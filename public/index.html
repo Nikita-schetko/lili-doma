@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffe7bd">
+<meta name="robots" content="noindex,nofollow">
+<title>Лили дома · 3D-игра</title>
+<link rel="icon" href="icon.png?v=3"><link rel="apple-touch-icon" href="icon.png?v=3">
+<link rel="stylesheet" href="style.css?v=12"><link rel="stylesheet" href="races.css?v=17">
+</head>
+<body>
+<canvas id="world" aria-label="Трёхмерная квартира Лили"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="balloon-icon" viewBox="0 0 64 64">
+ <g stroke="#773a41" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M32 45q-7 6 0 10t-4 7" fill="none"/><path d="m32 40 6 9H26Z" fill="#ff9a87"/>
+ <path fill="#ff6963" d="M32 45C10 43 2 4 32 3c30 1 22 40 0 42Z"/>
+ <path stroke="#fff8d3" stroke-width="5" d="M20 17q2-6 8-7" fill="none"/>
+ <path d="M25 24v2m14-2v2m-11 4q4 5 8 0" fill="none"/></g></symbol>
+<symbol id="mouse-icon" viewBox="0 0 64 64">
+ <g stroke="#573d5d" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M14 42C-2 42 0 20 11 22s1 12-1 7" stroke="#b26d85" fill="none"/>
+ <path fill="none" d="M21 27V13"/><path fill="#ffcc54" d="M20 9c7-15 18 4 0 6C3 15 8-5 20 9Z"/>
+ <circle cx="48" cy="24" r="10" fill="#9d9ad5"/><path d="M12 41c0-14 8-21 22-21s20 15 25 21c0 9-20 10-31 10S12 47 12 41Z" fill="#b4aaf0"/>
+ <circle cx="24" cy="52" r="5" fill="#ffe292"/><circle cx="45" cy="52" r="5" fill="#ffe292"/>
+ <circle cx="31" cy="24" r="11" fill="#c3bafb"/><circle cx="31" cy="24" r="6" stroke="none" fill="#ffadab"/><circle cx="46" cy="35" r="2" fill="#322531"/><circle cx="58" cy="41" r="4" fill="#ff969e"/></g></symbol>
+<symbol id="tower-icon" viewBox="0 0 64 64">
+ <g stroke="#794035" stroke-width="2.8" stroke-linejoin="round">
+ <path d="M32 22V4l14 4-14 6" fill="#ff7171"/>
+ <path fill="#ffcd57" d="M6 30h52v28H6Z"/><path fill="#5bcabc" d="M19 33V22h26v11M4 32h15v26H4Zm41 0h15v26H45Z"/>
+ <path fill="#ff7965" d="M2 32 12 16l10 16ZM42 32l10-16 10 16Z"/>
+ <path fill="#ffedc1" d="M25 58V46a7 7 0 0 1 14 0v12ZM12 39v7m40-7v7"/>
+ <path d="M32 14 18 25h28Z" fill="#38c9be"/></g></symbol>
+<symbol id="tricks-icon" viewBox="0 0 64 64">
+ <g stroke="#733932" stroke-linejoin="round" stroke-width="3">
+ <path fill="#f77d74" d="M12 26 5 13l13-1 8 14Z"/><path fill="#80dccc" d="m32 25 9-13 12-1 4 20Z"/>
+ <path d="m29 3 4 7 9 1-6 7 1 9-8-4-8 4 1-9-6-7 9-1Z" fill="#fff094"/>
+ <path fill="#ffbd57" d="M6 30h52l-5 26H11Z"/><rect x="4" y="25" width="56" height="9" rx="4" fill="#ffe283"/>
+ <path fill="none" stroke-linecap="round" d="M22 41v2m20-2v2m-15 3q5 6 10 0"/></g></symbol>
+<symbol id="paper-icon" viewBox="0 0 64 64">
+  <g stroke="#80452f" stroke-width="3" stroke-linejoin="round"><path fill="#fff9e6" d="M23 9h21c9 0 15 8 15 17v26H32V40H21Z"/>
+  <ellipse cx="22" cy="25" rx="16" ry="17" fill="#fffaf0"/><ellipse cx="22" cy="25" rx="6" ry="7" fill="#db9766"/>
+  <path fill="none" d="M38 25v27M39 35h19" stroke-dasharray="4 3"/></g>
+  <path d="M47 19c5-6 13 1 0 10-13-9-5-16 0-10" fill="#ef8278"/>
+</symbol>
+<symbol id="guitar-icon" viewBox="0 0 64 64"><path d="M24 17v28c0 10-18 13-18 2 0-7 9-11 13-9V15L55 7v31c0 10-18 13-18 2 0-7 9-11 13-9V19z" fill="#f47961" stroke="#66352c" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="wash-icon" viewBox="0 0 64 64">
+ <path d="M29 4Q23 14 12 28C-5 53 26 69 43 54Q61 41 29 4Z" fill="#6dd9ee" stroke="#416376" stroke-width="3.2"/>
+ <path d="M17 29q-5 5-4 11" fill="none" stroke="#eaffff" stroke-width="4" stroke-linecap="round"/>
+ <use href="#paw" xlink:href="#paw" color="#fff9dc" x="16" y="23" width="29" height="29"/>
+ <g stroke="#416376" stroke-width="2.6" fill="#ebffff"><circle cx="50" cy="14" r="6"/><circle cx="54" cy="31" r="8"/></g>
+</symbol>
+<symbol id="foam-icon" viewBox="0 0 64 64">
+  <g stroke="#286784" stroke-width="3" fill="#85edf0"><circle cx="39" cy="24" r="19"/>
+  <circle cx="18" cy="43" r="12" fill="#f69db8"/><circle cx="47" cy="51" r="6" fill="#ffe675"/></g>
+  <path d="M28 22q1-7 9-9M13 41q1-4 5-4" stroke="white" stroke-width="5" stroke-linecap="round" fill="none"/>
+</symbol>
+<symbol id="bone" viewBox="0 0 64 64"><path fill="#ffcc47" stroke="#ac5520" stroke-width="3.4" d="M12 32C1 33 1 46 9 48C5 61 23 64 25 51L49 31C61 35 66 18 55 16C59 4 42 1 39 13Z"/><path d="M9 39q2-4 6-3l26-20q0-5 5-6" stroke-width="4" fill="none" stroke="#fff3ad" stroke-linecap="round"/></symbol>
+<symbol id="paw" viewBox="0 0 64 64" fill="currentColor"><ellipse rx="7" ry="10" cx="10" cy="27" transform="rotate(-25 10 27)"/><ellipse rx="7" ry="10" cx="24" cy="15" transform="rotate(-8 24 15)"/><ellipse rx="7" ry="10" cx="41" cy="15" transform="rotate(10 41 15)"/><ellipse rx="7" ry="10" cx="54" cy="27" transform="rotate(24 54 27)"/><path d="M15 41Q33 14 49 41C60 56 47 62 37 58Q32 56 26 58C15 62 5 54 15 41"/></symbol>
+<symbol id="spark" viewBox="0 0 48 48"><path d="M24 1Q27 21 46 24Q28 26 24 47Q20 27 2 24Q21 20 24 1Z" stroke="#fff4cb" stroke-width="3" stroke-linejoin="round" fill="#ffbd24"/></symbol>
+<symbol id="map" viewBox="0 0 48 48" stroke-linejoin="round" stroke-width="3" stroke="#703e32"><path fill="#a0e1cd" d="M4 12l13-5 14 5 13-5v29l-13 5-14-5-13 5Z"/><path d="M17 7v29l14 5V12Z" fill="#ffefbb"/><path d="M24 28C10 14 17 4 24 4s14 10 0 24" fill="#ff705c"/><circle cx="24" cy="13" r="3" fill="#fff" stroke="none"/></symbol>
+<symbol id="speaker" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18h8L25 7v34L13 30H5Z" fill="#ffae55"/><path d="M32 17q6 7 0 14M38 10q12 14 0 28"/></symbol>
+<symbol id="leap" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M5 25 24 5l19 20M24 7v25M10 41q14-3 28 0"/></symbol>
+<symbol id="winter-icon" viewBox="0 0 64 64">
+ <g stroke="#5a4244" stroke-width="3" stroke-linejoin="round"><path fill="#efe0cb" d="M9 30Q6 20 8 6Q18 8 24 16Q32 14 40 16Q48 7 56 6Q57 19 55 30C70 66 -6 66 9 30Z"/></g>
+ <path fill="#8b7b77" d="m11 12 9 7-8 6zm42 0-9 7 8 6zM12 34Q20 20 32 23Q45 20 52 34Q55 46 32 51Q9 46 12 34"/>
+ <g fill="#83def9" stroke="#382e34" stroke-width="2"><circle cx="21" cy="34" r="5"/><circle cx="43" cy="34" r="5"/></g>
+ <path fill="#493639" d="M28 39Q32 37 36 39L32 44Z"/><path d="M26 45q3 3 6-2 3 5 6 2M6 40l11 2m-10 6 10-2m41-6-11 2m10 6-10-2" fill="none" stroke="#533d39" stroke-width="2" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="lili-icon" viewBox="0 0 64 64">
+ <path fill="#534652" stroke="#47323b" stroke-width="3" d="M17 20C1 18-3 57 16 49L32 34l16 15c19 8 15-31-1-29Z"/>
+ <path fill="#c4b9bd" stroke="#58444d" stroke-width="3" d="M13 22Q7 12 19 11Q22 3 32 7Q41 3 45 11Q57 12 51 22Q50 56 32 56T13 22Z"/>
+ <ellipse fill="#f6e9db" cx="32" cy="41" rx="14" ry="11"/>
+ <g fill="#342630"><circle cx="22" cy="30" r="4"/><circle cx="42" cy="30" r="4"/><ellipse cx="32" cy="38" rx="5" ry="3.5"/></g>
+ <path d="M26 44q2 16 12 0Z" fill="#f98083" stroke="#603436" stroke-width="2"/>
+ </symbol>
+<symbol id="bolt-icon" viewBox="0 0 64 64"><path d="M36 5 10 37h19l-5 22 30-35H36l7-19Z" fill="#ffdb39" stroke="#8e4931" stroke-width="5" stroke-linejoin="round"/><path d="m36 10-19 23h14" stroke="#fff8bc" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="box-icon" viewBox="0 0 64 64"><g stroke="#74402e" stroke-width="3" stroke-linejoin="round"><path fill="#ffc069" d="M8 23h48v33H8z"/><path fill="#42beb2" d="M6 15h52v12H6z"/><path fill="#fc7965" d="M32 15C10 20 8-6 32 14 55-6 56 19 32 15Z"/></g><use href="#paw" xlink:href="#paw" x="21" y="31" width="22" height="22" color="#ae5e3a"/></symbol>
+<symbol id="nose-icon" viewBox="0 0 64 64"><g fill="#fff3cd" stroke="#684041" stroke-linecap="round" stroke-width="3"><path d="M21 14q-7-6 0-11m11 10q-6-7 0-11m11 12q-5-6 0-10" fill="none"/><path d="M32 53C3 70-5 28 32 23c37 5 29 47 0 30Z"/><path d="M15 26c0-10 34-10 34 0 0 8-11 15-17 15s-17-7-17-15Z" fill="#483441"/><path d="M32 40v12" fill="none"/><path d="M22 26q3-4 9-3" stroke="white"/></g></symbol>
+<symbol id="eye-icon" viewBox="0 0 64 64"><path d="M4 32Q32-10 60 32 32 74 4 32Z" fill="#fffbdd" stroke="#5a3944" stroke-width="4"/><circle cx="32" cy="32" r="14" fill="#289f9f"/><circle cx="32" cy="32" r="8" fill="#432e3c"/><circle cx="36" cy="28" r="4" fill="white"/></symbol>
+<symbol id="swap-icon" viewBox="0 0 64 64"><path d="M9 21h44L42 10m13 33H11l11 11" stroke="#fff5ce" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+</defs></svg>
+<div id="cover" hidden>
+  <div id="hero">
+    <h1 aria-label="Лили дома">
+      <svg viewBox="0 0 520 346" aria-hidden="true">
+        <defs><g id="letters" text-anchor="middle" stroke-linejoin="round" paint-order="stroke">
+          <text x="257" y="151" font-size="177" transform="rotate(-7 257 151)" letter-spacing="-8">Лили</text>
+          <text x="259" y="292" font-size="178" transform="rotate(-3 259 292)" letter-spacing="-10">дома</text>
+        </g></defs>
+        <use href="#letters" xlink:href="#letters" y="13" fill="#7a352e" stroke="#7a352e" stroke-width="37"/>
+        <use href="#letters" xlink:href="#letters" fill="#fff7dd" stroke="#fff7dd" stroke-width="37"/>
+        <use href="#letters" xlink:href="#letters" y="7" fill="#aa4144" stroke="#903431" stroke-width="13"/>
+        <g font-size="177" text-anchor="middle" stroke-linejoin="round" stroke-width="7" paint-order="stroke">
+          <text x="257" y="151" fill="#ff625f" stroke="#c43844" transform="rotate(-7 257 151)" letter-spacing="-8">Лили</text>
+          <text x="259" y="292" fill="#37c7bb" stroke="#117c83" font-size="178" transform="rotate(-3 259 292)" letter-spacing="-10">дома</text>
+        </g>
+        <use href="#spark" xlink:href="#spark" x="5" y="66" width="55" height="55"/>
+        <use href="#spark" xlink:href="#spark" x="46" y="11" width="29" height="29"/>
+        <use href="#paw" xlink:href="#paw" x="388" y="-2" width="60" height="60" color="#ffb42d" transform="rotate(18 418 28)" stroke="#fffae3" stroke-width="4"/>
+        <use href="#spark" xlink:href="#spark" x="451" y="146" width="51" height="51"/>
+      </svg>
+    </h1>
+    <button id="start" class="cta"><svg viewBox="0 0 30 32"><path d="M3 5Q3 0 8 3L27 13Q32 16 27 19L8 30Q3 32 3 27Z" fill="currentColor"/></svg><span>Играть</span></button>
+    <button id="duo" class="pill"><svg viewBox="0 0 104 64" aria-hidden="true"><use href="#lili-icon" xlink:href="#lili-icon" width="64" height="64"/><use href="#winter-icon" xlink:href="#winter-icon" x="43" width="64" height="64"/></svg>Играть вместе</button>
+    <button id="free">Просто побегать</button>
+  </div>
+</div>
+<div id="tools" hidden>
+  <button id="help" class="round" aria-label="Как играть">?</button>
+  <button id="sound" class="round" aria-label="Звук"><svg><use href="#speaker" xlink:href="#speaker"/></svg></button>
+</div>
+<div id="counting" hidden>
+   <div class="eyelids"><svg viewBox="0 0 192 100" aria-hidden="true">
+     <path d="M24 50C4 12 44 19 49 9Q61-3 78 9C87 0 103 0 112 9 138-3 144 13 148 17Q181 12 169 51L160 99H33Z" fill="#dad0ce" stroke="#75484a" stroke-width="5"/>
+     <path d="M12 88Q4 57 28 41L41 98m139-10q8-31-16-47l-13 57" fill="#665662" stroke="#563945" stroke-width="6"/>
+     <ellipse cx="96" cy="89" rx="39" ry="23" fill="#fff3dd"/><ellipse cx="96" cy="77" rx="15" ry="10" fill="#45333c"/>
+     <path d="M49 50q12 16 24 0M119 50q12 16 24 0" fill="none" stroke="#523342" stroke-width="6" stroke-linecap="round"/>
+   </svg></div><span>Лили считает…</span><strong id="countdown">12</strong>
+   <small>Скоро искать Винтера!</small>
+ </div>
+<div id="hud" hidden>
+  <div id="viewer" hidden>
+    <div id="view-top">
+      <button id="view-exit" class="round" aria-label="Выйти из просмотра" title="Выйти из просмотра">×</button>
+      <div class="pill" id="view-stats"><svg viewBox="0 0 64 64"><use href="#eye-icon" xlink:href="#eye-icon"/></svg><span id="view-score">Зритель</span></div>
+    </div>
+    <div id="view-status" role="status"></div>
+    <div id="cameras" role="group" aria-label="За кем смотреть">
+      <button id="view-dog" aria-pressed="true" title="Камера Лили (1)"><svg viewBox="0 0 64 64"><use href="#lili-icon" xlink:href="#lili-icon"/></svg>Лили</button>
+      <button id="view-cat" aria-pressed="false" title="Камера Винтера (2)"><svg viewBox="0 0 64 64"><use href="#winter-icon" xlink:href="#winter-icon"/></svg>Винтер</button>
+    </div>
+  </div>
+  <div id="score">
+    <button id="pause" class="round" aria-label="Пауза"><svg viewBox="0 0 44 44"><path d="M15 11v22M29 11v22" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></svg></button>
+    <button id="tags" class="pill" hidden aria-label="Поимки и время"><svg><use href="#winter-icon" xlink:href="#winter-icon"/></svg><span id="tally"><span id="caught-cat">0</span><span class="muted">/3</span></span><span id="seconds">1:00</span><span id="buddy-label"></span></button>
+    <button id="counter" class="pill" aria-label="Показать след к косточке"><svg><use href="#bone" xlink:href="#bone"/></svg><span id="count">0</span><span class="muted">/5</span></button>
+    <button id="fetch" class="pill" hidden aria-label="Найти игрушку"><svg viewBox="0 0 60 60" stroke="#6b473d" stroke-width="3.3" stroke-linejoin="round">
+      <path fill="none" d="M15 23C16-1 44-1 45 23" stroke-width="5"/><path fill="#58cabb" d="M6 23H54L49 49Q29 56 11 49Z"/>
+      <rect x="4" y="18" width="52" height="10" fill="#ffe5a0" rx="4"/><use href="#paw" xlink:href="#paw" x="19" y="28" width="22" height="23" color="#fff9dc" stroke="none"/>
+    </svg><span id="packed">0</span><span class="muted">/3</span></button>
+    <button id="throw" class="pill" hidden aria-label="Бросить мячик"><svg viewBox="0 0 64 64"><circle fill="#fb615b" stroke="#7a352a" stroke-width="3" cx="32" cy="32" r="28"/><path d="M7 21Q23 44 56 17M6 38Q31 60 59 33" fill="none" stroke="#ffdc6b" stroke-width="7"/><ellipse cx="18" cy="17" rx="7" ry="4" transform="rotate(-35 18 17)" fill="#fff8d5"/></svg><span id="caught">0</span></button>
+  </div>
+  <div id="room" class="pill"></div>
+  <button id="atlas" class="round" aria-label="Карта квартиры"><svg><use href="#map" xlink:href="#map"/></svg></button>
+  <button id="center" class="round" aria-label="Камера за спину" title="Камера за спину (C)"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M6 17h8l4-6h12l4 6h8v22H6z" fill="#62d6ca"/><circle cx="24" cy="27" r="8" fill="#fff7dc"/><path d="m21 30 3-6 3 6"/></svg></button>
+  <div id="stick" role="group" aria-label="Двигать Лили"><div id="thumb"><svg><use href="#paw" xlink:href="#paw"/></svg></div></div>
+  <button id="play-object" class="pill" title="Поиграть лапкой (X)" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><use id="object-icon" href="#paper-icon" xlink:href="#paper-icon"/></svg><span id="object-label"></span></button>
+  <button id="toss" class="pill" aria-label="Бросить игрушку" hidden>Бросить</button>
+  <button id="power" hidden class="power" title="Способность (Shift)">
+    <svg viewBox="0 0 80 80" aria-hidden="true">
+      <circle id="charge" cx="40" cy="40" r="36" stroke="#fff5b8" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="226.2" transform="rotate(-90 40 40)"/>
+      <use id="power-art" href="#bolt-icon" xlink:href="#bolt-icon" x="10" y="8" width="60" height="60"/>
+    </svg>
+    <span id="power-time"></span><span id="power-label">Рывок</span>
+  </button>
+  <div id="hide-places" role="group" aria-label="Тайники" hidden>
+    <button id="place-sofa" aria-label="Под диваном"><svg viewBox="0 0 60 44" aria-hidden="true">
+      <path d="M11 34v6m38 0v-6" stroke-width="5"/>
+      <rect x="8" y="5" rx="8" width="44" height="26" fill="#94e4c5"/>
+      <path d="M30 7v15M13 21h34" fill="none" stroke="#48b299"/>
+      <path fill="#5ccbb2" d="M4 29V20a5 5 0 0 1 10 0v6h32v-6a5 5 0 0 1 10 0v9q0 7-7 7H11q-7 0-7-7Z"/>
+    </svg>Диван</button>
+    <button id="place-bed" aria-label="Под одеялом"><svg viewBox="0 0 60 44" aria-hidden="true">
+      <path fill="#fffbf2" d="M5 40V4h5v21h40V8h5v32h-5v-5H10v5Z"/>
+      <rect fill="#fffbf2" x="10" y="16" rx="4" width="18" height="9"/>
+      <path fill="#ff979a" d="M23 28v-8q0-7 7-7h12q8 0 8 8v7Z"/>
+      <path d="M32 15v11" stroke="#ffe0ca" stroke-width="4"/>
+    </svg>Кровать</button>
+    <button id="place-table" aria-label="Под кухонным столом"><svg viewBox="0 0 60 44" aria-hidden="true">
+      <path fill="#fff9de" d="M28 17h5v17l9 3v3H18v-3l10-3Z"/>
+      <rect fill="#ffcc79" x="4" y="12" width="52" height="9" rx="4"/>
+      <path fill="#99dce1" d="M22 3h14v4q0 6-7 6t-7-6Z"/>
+      <path fill="none" d="M36 4q9-1 3 5h-3"/>
+    </svg>Стол</button>
+  </div>
+  <button class="pill" id="watch" hidden><svg><use href="#eye-icon" xlink:href="#eye-icon"/></svg><span>Где Лили?</span></button>
+  <div id="actions">
+    <button id="woof" class="round" aria-label="Гавкнуть и найти след"><svg viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-width="4" stroke-linecap="round"><path d="M6 26c5-2 4-13 14-10 5 1 7-1 9 3 3 5-4 13-13 12l-4 6"/><path d="M32 11l4-6M38 20l7-2M36 29l6 5"/></svg></button>
+    <button id="jump" class="round" aria-label="Прыгнуть"><svg><use href="#leap" xlink:href="#leap"/></svg></button>
+  </div>
+  <div id="tricks" hidden>
+    <button class="pill" id="toybox" aria-controls="trick-list" aria-expanded="false"><svg viewBox="0 0 64 64"><use href="#tricks-icon" xlink:href="#tricks-icon"/></svg>Шалости</button>
+    <button class="pill" id="trick-join" hidden><svg viewBox="0 0 64 64"><use href="#balloon-icon" xlink:href="#balloon-icon"/></svg><span></span></button>
+    <div id="trick-state" class="pill" hidden>
+      <svg viewBox="0 0 64 64"><use href="#balloon-icon" xlink:href="#balloon-icon"/></svg><span id="trick-count" aria-live="polite"></span>
+      <button id="trick-stop" aria-label="Выйти из шалости">×</button>
+    </div>
+    <button class="pill" id="trick-hit" hidden><svg viewBox="0 0 64 64"><use href="#paw" xlink:href="#paw"/></svg><span></span></button>
+    <div id="trick-list" hidden>
+      <section role="dialog" aria-label="Шалости">
+        <button class="round" id="trick-close" aria-label="Закрыть">×</button>
+        <h2>Во что сыграем?</h2>
+        <div id="trick-choices">
+          <button id="toy-balloon"><svg viewBox="0 0 64 64"><use href="#balloon-icon" xlink:href="#balloon-icon"/></svg>Шарик<small>Гостиная</small></button>
+          <button id="toy-mouse"><svg viewBox="0 0 64 64"><use href="#mouse-icon" xlink:href="#mouse-icon"/></svg>Мышка<small>Кухня</small></button>
+          <button id="toy-tower"><svg viewBox="0 0 64 64"><use href="#tower-icon" xlink:href="#tower-icon"/></svg>Замок<small>Детская</small></button>
+          <button id="toy-guitar"><svg viewBox="0 0 64 64"><use href="#guitar-icon" xlink:href="#guitar-icon"/></svg>Гитара<small>Гостиная</small></button>
+          <button id="toy-foam"><svg viewBox="0 0 64 64"><use href="#foam-icon" xlink:href="#foam-icon"/></svg>Пузыри<small>Ванная</small></button>
+          <button id="toy-wash"><svg viewBox="0 0 64 64"><use href="#wash-icon" xlink:href="#wash-icon"/></svg>Помыть лапки<small>Ванная</small></button>
+          <button id="toy-paper"><svg viewBox="0 0 64 64"><use href="#paper-icon" xlink:href="#paper-icon"/></svg>Рулон<small>Туалет</small></button>
+        </div>
+      </section>
+    </div>
+  </div>
+  <button id="wash-join" class="pill" hidden><svg viewBox="0 0 64 64"><use href="#wash-icon" xlink:href="#wash-icon"/></svg><span>Помыть лапки</span></button>
+  <section id="wash-panel" aria-label="Купание Лили" hidden>
+    <div id="wash-heading" class="pill">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#wash-icon" xlink:href="#wash-icon"/></svg>
+      <span id="wash-title" aria-live="polite"></span><span id="wash-score"></span>
+    </div>
+    <button class="round" id="wash-stop" aria-label="Выйти из ванны">×</button>
+    <div id="wash-feet" class="pill">
+      <span id="wash-hint">Веди душ к лапкам</span>
+      <button id="wash-paw-2" aria-label="Передняя правая лапка"><span class="suds"></span><svg viewBox="0 0 64 64"><use href="#paw" xlink:href="#paw"/></svg><i><svg viewBox="0 0 32 32"><path d="M7 16l6 6L25 10" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>
+      <button id="wash-paw-3" aria-label="Передняя левая лапка"><span class="suds"></span><svg viewBox="0 0 64 64"><use href="#paw" xlink:href="#paw"/></svg><i><svg viewBox="0 0 32 32"><path d="M7 16l6 6L25 10" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>
+      <button id="wash-paw-0" aria-label="Задняя правая лапка"><span class="suds"></span><svg viewBox="0 0 64 64"><use href="#paw" xlink:href="#paw"/></svg><i><svg viewBox="0 0 32 32"><path d="M7 16l6 6L25 10" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>
+      <button id="wash-paw-1" aria-label="Задняя левая лапка"><span class="suds"></span><svg viewBox="0 0 64 64"><use href="#paw" xlink:href="#paw"/></svg><i><svg viewBox="0 0 32 32"><path d="M7 16l6 6L25 10" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>
+    </div>
+    <button class="pill" id="wash-dry" hidden><svg viewBox="0 0 64 64" stroke="#90483b" stroke-width="3" stroke-linejoin="round">
+      <path d="M15 8h33q9 0 9 9v26H46v12H8V17q0-9 7-9" fill="#ff978a"/><path d="M46 55V17q0-9 5-9" fill="none"/>
+      <path d="M10 43h34m-34 5h34" stroke="#fff0ae"/><use href="#paw" xlink:href="#paw" color="#fff3cd" x="17" y="13" width="21" height="21" stroke="none"/>
+    </svg>Вытереть лапки</button>
+  </section>
+  <div id="race-banner" hidden><span id="race-message" role="status"></span></div>
+  <div id="tip" role="status"></div>
+</div>
+<div id="overlay" hidden>
+ <section id="panel" role="dialog" aria-modal="true" aria-label="Меню игры">
+  <button class="round" id="close" aria-label="Закрыть">×</button>
+  <div id="invite" hidden>
+    <h2 id="race-title">Лили и Винтер</h2>
+    <div id="hall" hidden>
+      <div class="seats" role="group" aria-label="Кто в игре">
+       <button id="seat-cat" aria-pressed="false"><svg viewBox="0 0 64 64"><use href="#winter-icon" xlink:href="#winter-icon"/></svg><span>Винтер<small>Проверяю…</small></span></button>
+       <button id="seat-dog" aria-pressed="false"><svg viewBox="0 0 64 64"><use href="#lili-icon" xlink:href="#lili-icon"/></svg><span>Лили<small>Проверяю…</small></span></button>
+      </div>
+      <div id="hall-note" role="status" hidden></div>
+    </div>
+    <button id="spectate" class="pill" hidden><svg viewBox="0 0 64 64"><use href="#eye-icon" xlink:href="#eye-icon"/></svg>Смотреть игру</button>
+    <div id="variants" role="group" aria-label="Выбери игру">
+     <button id="race" aria-pressed="true"><svg viewBox="0 0 148 82" aria-hidden="true">
+       <path d="M8 28H33M2 43h24M86 13h15M62 68h28" stroke="#fef7d7" stroke-width="6" stroke-linecap="round"/>
+       <use href="#lili-icon" xlink:href="#lili-icon" x="21" y="10" width="75" height="75" transform="rotate(-10 56 45)"/>
+       <use href="#bolt-icon" xlink:href="#bolt-icon" x="78" y="1" width="66" height="70" transform="rotate(9 105 36)"/>
+     </svg>Догонялки</button>
+     <button id="hide-seek" aria-pressed="false"><svg viewBox="0 0 148 82" aria-hidden="true">
+      <use href="#winter-icon" xlink:href="#winter-icon" x="42" y="-2" width="66" height="66" transform="rotate(7 75 30)"/>
+      <path fill="#ffcc72" stroke="#824933" stroke-width="3" d="M39 44h72v33H39Z"/>
+      <path d="M39 44h72l13 15H97L76 45 54 60H22Z" fill="#ff9c51" stroke="#824933" stroke-linejoin="round" stroke-width="3"/>
+      <use href="#paw" xlink:href="#paw" x="62" y="50" width="24" height="24" color="#ad5738"/>
+      <use href="#spark" xlink:href="#spark" x="18" y="14" width="22" height="22"/><use href="#spark" xlink:href="#spark" x="111" y="2" width="17" height="17"/>
+     </svg>Прятки</button>
+     <button id="walk" aria-pressed="false"><svg viewBox="0 0 148 82" aria-hidden="true">
+       <use href="#lili-icon" xlink:href="#lili-icon" x="10" y="7" width="69" height="69" transform="rotate(-9 46 40)"/>
+       <use href="#winter-icon" xlink:href="#winter-icon" x="66" y="14" width="67" height="67" transform="rotate(9 98 50)"/>
+       <path d="M71 9C58-4 47 14 71 28 95 14 84-4 71 9" fill="#fb666d" stroke="#fff5d4" stroke-width="3"/>
+     </svg>Прогулка</button>
+    </div>
+    <p id="rules">У Лили есть минута, чтобы трижды поймать Винтера!</p>
+    <div id="choose">
+     <button class="cta" id="host">Играть вдвоём</button>
+     <p class="explain">Ты за Винтера, второй игрок за Лили</p>
+     <button id="invite-toggle" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 13v4h4v4m-5 0h2m6-8v3"/></svg><span>Пригласить Лили</span></button>
+     <button id="viewer-lobby" hidden>Пригласить зрителя</button>
+     <div class="training"><span>Тренировка</span></div>
+     <div class="solo">
+      <button id="practice"><svg><use href="#lili-icon" xlink:href="#lili-icon"/></svg>За Лили</button>
+      <button id="practice-cat"><svg><use href="#winter-icon" xlink:href="#winter-icon"/></svg>За Винтера</button>
+     </div>
+    </div>
+    <div id="invitation" hidden>
+      <button id="join" class="cta" hidden>Играть за Лили</button>
+      <p id="connection" class="explain" role="status"></p>
+      <div id="share" hidden>
+        <div class="invite-pair">
+          <button id="zoom-qr" aria-expanded="false" aria-label="Увеличить QR-код" hidden><canvas id="invite-qr" width="1" height="1"></canvas></button>
+          <div class="invite-actions">
+            <label for="invite-url" id="invite-label">Ссылка для Лили</label>
+            <input id="invite-url" type="text" readonly spellcheck="false" autocomplete="off" placeholder="Готовлю ссылку…">
+            <button id="copy" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Скопировать ссылку</span></button>
+          </div>
+        </div>
+        <div id="invite-note" role="status"></div>
+        <a id="second" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 64 64" aria-hidden="true"><use id="other-face" href="#lili-icon" xlink:href="#lili-icon"/></svg><span>Открыть Лили во втором окне</span></a>
+        <div class="window-note">Для проверки оставь оба окна на экране</div>
+      </div>
+    </div>
+  </div>
+  <div id="view-door" hidden>
+    <svg class="view-pets" viewBox="0 0 160 82"><use href="#lili-icon" xlink:href="#lili-icon" x="3" width="80" height="80"/><use href="#winter-icon" xlink:href="#winter-icon" x="77" width="80" height="80"/></svg>
+    <h2>Лили и Винтер</h2>
+    <p>Смотри, как играют друзья. Нажимай на мордочки, чтобы менять камеру.</p>
+    <button id="view-start" class="cta">Смотреть игру</button>
+  </div>
+  <div id="finish" hidden>
+    <svg class="duo-heads"><use id="champion" href="#lili-icon" xlink:href="#lili-icon"/></svg>
+    <h2 id="result"></h2>
+    <p id="outcome"></p>
+    <button class="cta" id="rematch">Ещё раз</button>
+    <button class="small" id="next-game" hidden>Сменить игру</button>
+   <button class="small" id="leave">В меню</button>
+  </div>
+  <div id="map-view" hidden></div>
+  <div id="guide" hidden>
+   <h2>Как играть</h2>
+   <p>Нажми «Смотреть игру», чтобы болеть за друзей. Переключай камеру кнопками «Лили» и «Винтер» или клавишами 1 и 2. Винтер может пригласить зрителя из меню паузы.</p>
+   <p>В семейной комнате видно, кто уже здесь. Нажми на своего зверька, затем на жёлтую кнопку. Когда оба готовы, игра начнётся сама. Винтер может сменить игру в меню паузы.</p>
+   <p>В догонялках Лили ловит Винтера три раза за минуту. Нажми на Винтера или его мордочку у счёта, чтобы побежать за ним. Гавкни, и появится след кота. Мяукни, чтобы позвать Лили!</p>
+   <p>Молния ускоряет Винтера. В прятках у него 12 секунд. Нажми на картинку дивана, кровати или стола, и Винтер сам побежит туда. Можно залезть в любую из семи коробок. «Спрятаться» выбирает ближайший тайник. Один раз можно сменить укрытие. Кнопка с глазом покажет Лили.</p>
+   <p>Играя за Лили, жми «Нюх», чтобы увидеть начало пути. Выбери картинку мебели или подбеги к коробке. Внимательно смотри, не торчит ли хвост! На поиски есть минута. На клавиатуре способности включаются клавишей Shift.</p>
+   <p>Найди пять золотых косточек. Подбеги к косточке, чтобы её забрать.</p>
+   <p>Веди лапку слева или нажми на пол. Камера сама повернётся вслед за Лили. Проведи пальцем, чтобы осмотреться. Кнопка с камерой вернёт вид со спины.</p>
+   <p>Кнопка со стрелкой помогает прыгнуть. Гавкни, и появится след! На карте можно выбрать комнату.</p>
+   <p>В «Прогулке» можно гулять вместе без таймера. Нажми на мордочку рядом с паузой, чтобы подбежать к другу. На карте видны оба зверька. Коснись гитары на диване в гостиной. Лили играет низкие ноты, а Винтер — высокие. Попробуйте сыграть вместе!</p>
+   <p>В «Шалостях» нажми на картинку. Твой зверёк сам побежит к игрушке. Друг может присоединиться по кнопке с такой же картинкой. Отбейте шарик семь раз, поймайте мышку пять раз и постройте замок в детской. Когда появится флажок, прыгайте или жмите «Бабах!»</p>
+   <p>В туалете нажми на рулон, чтобы размотать бумагу. В ванной коснись утёнка и лопни семь пузырей! Их можно ловить в прыжке, носом или пальцем. Вдвоём вы видите одни и те же пузыри.</p>
+   <p>На прогулке нажми на игрушку. Лили возьмёт её в зубы. Нажми на корзинку, чтобы отнести игрушку домой, или на «Бросить».</p>
+   <p>В гостиной коснись гитары. А на кухне нажми на проектор над диваном и поймай три светящиеся лапки!</p>
+   <p class="keys">WASD или стрелки · Пробел — прыжок · X — поиграть лапкой<br>Гав — B · Мяч — F · Карта — M · Поворот — Q и E · Камера — C<br>Корзинка — T · Бросить — R</p>
+   <button class="cta" id="ok">Понятно</button>
+  </div>
+  <div id="break" hidden>
+   <h2>Передышка</h2>
+   <button class="cta" id="resume">Продолжить</button>
+   <button class="small" id="change-game" hidden>Сменить игру</button>
+   <button class="small" id="viewer-share" hidden>Пригласить зрителя</button>
+   <button class="small" id="camera-mode">Камера за спиной</button>
+   <button class="small" id="how">Как играть</button>
+   <button class="small" id="home">В меню</button>
+  </div>
+  <div id="win" hidden>
+   <div id="prize"><svg><use href="#spark" xlink:href="#spark"/></svg><svg><use href="#bone" xlink:href="#bone"/></svg><svg><use href="#spark" xlink:href="#spark"/></svg></div>
+   <h2>Ура!</h2>
+   <p>Ты нашла все пять косточек!<br>Лили дарит тебе пять мокрых поцелуев!</p>
+   <button class="cta" id="again">Ещё раз</button>
+   <button class="small" id="roam">Просто побегать</button>
+  </div>
+ </section>
+</div>
+<div id="viewer-invite" hidden>
+ <section role="dialog" aria-modal="true" aria-label="Пригласить зрителя">
+   <h2>Смотреть игру</h2>
+   <p>По этой ссылке можно только смотреть. Оба места останутся у игроков.</p>
+   <canvas id="viewer-qr" width="1" height="1" hidden></canvas>
+   <input id="viewer-url" readonly aria-label="Ссылка для зрителя" placeholder="Готовлю ссылку…">
+   <p id="viewer-note" role="status"></p>
+   <button class="cta" id="viewer-copy">Скопировать ссылку</button>
+   <button id="viewer-back">Назад</button>
+ </section>
+</div>
+<div id="loading"><svg><use href="#paw" xlink:href="#paw"/></svg>Лили просыпается…</div>
+<noscript>Для этой игры нужен JavaScript.</noscript>
+<script src="game.js?v=29"></script>
+</body></html>

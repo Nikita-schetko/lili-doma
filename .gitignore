@@ -1,0 +1,10 @@
+node_modules/
+public/game.js
+public/game.js.LEGAL.txt
+preview/
+previous/
+.vercel/
+.env*
+*.zip
+*.log
+.DS_Store

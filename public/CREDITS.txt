@@ -1,0 +1,50 @@
+Лили дома
+
+Голос Лили собран из двух звуков, распространяемых на условиях CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Glitchedtones — Dog Shih Tzu Bark Single 06.wav
+https://freesound.org/people/Glitchedtones/sounds/372527/
+
+AntumDeluge — Puppy Bark
+https://freesound.org/people/AntumDeluge/sounds/583142/
+
+Для игры выбраны короткие фрагменты. Изменены частоты, громкость, темп и порядок звуков.
+
+Голос Винтера
+felipeborges — Cat meowing cute various.wav
+https://freesound.org/people/felipeborges/sounds/559362/
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Из записи взяты короткое мяуканье и трель. Для игры изменены темп, высота звука и громкость.
+
+Цокот коготков Лили
+Восемь фрагментов собственных записей по 0,1 секунды. Убран фоновый шум и выровнена громкость.
+
+Двор
+Расположение домов, дорожек и площадок взято из OpenStreetMap и упрощено.
+© Участники OpenStreetMap. Данные доступны на условиях Open Database License (ODbL).
+https://www.openstreetmap.org/copyright
+Фотографии двора в игру не входят, по ним нарисованы модели.
+
+QR Code Generator for JavaScript
+Copyright (c) 2009 Kazuhiko Arase
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
