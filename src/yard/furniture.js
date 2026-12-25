@@ -480,7 +480,8 @@ function swing(g,p,winter){
   }
 }
 
-function carousel(g,p,winter){
+// It turns in play/spin-parts.js, with whoever sits on it.
+export function carousel(g,p,winter){
   const R=.82,colours=[red,yellow,aqua,cream];
   stack(g,iron,0,0,0,[[.3,.0],[.3,.05],[.62,.1]],16);
   for(let i=0;i<8;i++){
@@ -536,6 +537,16 @@ function plank(b,winter){
   if(winter)crest(b,[[-.6,.055,0],[.6,.055,0]],.04,.25)
 }
 
+// One yellow arm of the trainer, hung at its axle. Both of them swing in play/gym-parts.js.
+export function trainer(q,winter){
+  const sun=0xffc81f;
+  pipe(q,sun,[[0,-.0,0],[.03,-1.33,0],[.62,-1.44,0],[.86,-1.26,0],[.99,-.76,0]],.027,6,.2,CAP);
+  blob(q,sun,0,0,0,.05,.05,.04,8,5);
+  brick(q,sun,.42,-1.365,0,.5,.03,.2,.012);for(let i=-2;i<=2;i++)box(q,tyre,.42+i*.085,-1.347,0,.035,.012,.15);
+  const pad=brick(q,sun,.955,-.86,0,.045,.32,.24,.018);pad.rotation.z=-.25;
+  pipe(q,tyre,[[.012,-.42,0],[.018,-.72,0]],.034,6,0,CAP);
+  if(winter){cap(q,.42,-1.345,0,.44,.19,.06,10);tuft(q,.99,-.7,0,.05,.05,.12)}
+}
 // An outdoor trainer: a pair of swinging steps under a thick grey post, and a
 // lower post with loops to hold on to.
 function bars(g,p,winter){
@@ -544,14 +555,6 @@ function bars(g,p,winter){
   slab(g,grey,[[-.8,1.42],[-.74,1.42],[-.6,1.56],[-.43,1.6],[-.43,1.72],[-.8,1.72]],.075,0,0,0,.018);
   pipe(g,iron,[[ax,ay,-.36],[ax,ay,.36]],.024,6);for(const z of [-1,1])blob(g,0xe7eaf2,ax,ay,z*.37,.04,.04,.03,8,5);
   for(const s of [-1,1]){
-    // One of the steps has just swung forward.
-    const q=group(g,ax,ay,s*.28);q.rotation.z=s*.05;
-    pipe(q,sun,[[0,-.0,0],[.03,-1.33,0],[.62,-1.44,0],[.86,-1.26,0],[.99,-.76,0]],.027,6,.2,CAP);
-    blob(q,sun,0,0,0,.05,.05,.04,8,5);
-    brick(q,sun,.42,-1.365,0,.5,.03,.2,.012);for(let i=-2;i<=2;i++)box(q,tyre,.42+i*.085,-1.347,0,.035,.012,.15);
-    const pad=brick(q,sun,.955,-.86,0,.045,.32,.24,.018);pad.rotation.z=-.25;
-    pipe(q,tyre,[[.012,-.42,0],[.018,-.72,0]],.034,6,0,CAP);
-    if(winter){cap(q,.42,-1.345,0,.44,.19,.06,10);tuft(q,.99,-.7,0,.05,.05,.12)}
     // Black pedals on the back of the post
     const pedal=brick(g,tyre,-.92,.34,s*.11,.035,.3,.09,.012);pedal.rotation.z=.24;box(g,steel,-.94,.34,s*.11,.03,.2,.03).rotation.z=.24;
     // Loops of the second post
@@ -935,10 +938,10 @@ export function makeFurniture(season){
   const winter=season==='winter',root=new T.Group(),still=new T.Group();
   root.name='furniture';root.add(still);
   const labels=[],sheets=[],lights=[],count={};
-  let carouselAt=null,seesawAt=null;
+  let seesawAt=null;
   for(const p of props){
     const i=count[p.kind]=(count[p.kind]||0)+1;
-    if(p.kind==='carousel'){carouselAt=p;continue}
+    if(p.kind==='carousel')continue;
     if(p.kind==='seesaw')seesawAt=p;
     const g=group(still,p.x,0,p.z,p.ry||0);
     models[p.kind](g,p,winter,p.kind==='nodogs'||p.kind==='bags'?labels:i);
@@ -951,18 +954,14 @@ export function makeFurniture(season){
   const signsMesh=labelMesh(root,labels);
   const batch=bake(still);
   root.add(signsMesh,meshSheet(sheets));
-  // The moving toys. The plank hangs about its pivot, where the batch material
+  // The plank of the seesaw moves. It hangs about its pivot, where the batch material
   // would paint it dark, so it gets a copy without that shading.
-  const ride=group(root,carouselAt.x,0,carouselAt.z);
-  carousel(ride,carouselAt,winter);bake(ride);
   const beam=group(root,seesawAt.x,.32,seesawAt.z);plank(beam,winter);bake(beam,batch.material.clone());beam.rotation.z=.165;
   let glow=null;
   if(winter)root.add(glow=glowMesh(lights));
   paints.clear();
   return {root,update(dt,t,see){
     if(see)beam.rotation.z=see.tilt;
-    // Gusts: the carousel turns back and forth.
-    ride.rotation.y=.42*sin(t*.17)+.12*sin(t*.41+1);
     if(glow)glow.material.uniforms.power.value=1+.035*sin(t*2.3)+.02*sin(t*7.1)
   }}
 }
