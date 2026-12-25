@@ -391,14 +391,14 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
   function* grumble(k,f,word,posts){
     const a=culprit,h=indexOf(a),n=number();goal.creep=0;word(a,atan2(a.x-cat.x,a.z-cat.z)||cat.heading);ask('scatter',f,a,null);
     k.lock(true,true,0,true,true);yield* k.wait(.38,(q,dt)=>{k.rest(cat,dt);k.face(cat,a,dt,13);crowd(k,dt,posts,0)});
-    filmed=false;frame(0);shot.id='hunt'+hunts;filmed=true;show(cat,'grump');tell(11,h,f.id,a.x,a.z);offend(n,h,f);
+    filmed=false;frame(0,'cross');shot.id='hunt'+hunts;filmed=true;show(cat,'grump');tell(11,h,f.id,a.x,a.z);offend(n,h,f);
     yield* k.wait(lasts.grump-.35,(q,dt)=>{k.rest(cat,dt);if(q<.7)k.face(cat,a,dt,6);if(a!==walk.lead())penitent=mine(a)?a:null;if(penitent&&q<.55){k.rest(a,dt);k.face(a,cat,dt,6)}crowd(k,dt,posts,0)});
     // A friend whom nobody plays knows what is to be done.
     if(!penitent||!feuds[n])return;
     for(let t=0;t<5&&gap(a,cat)>.76;){const dt=yield;t+=dt;const l=gap(a,cat)||1;k.rest(cat,dt);k.go(a,{x:cat.x+(a.x-cat.x)/l*.62,z:cat.z+(a.z-cat.z)/l*.62},2.7,dt,.1);crowd(k,dt,posts,0)}
     a.goal=null;if(gap(a,cat)>1.4)return;
     yield* k.wait(.25,(q,dt)=>{k.rest(cat,dt);k.rest(a,dt);k.face(a,cat,dt,14);k.face(cat,a,dt,14)});
-    yield* k.wait(peace(n,h),(q,dt)=>{k.rest(cat,dt);k.rest(a,dt);crowd(k,dt,posts,0)})
+    frame(0,'far');yield* k.wait(peace(n,h),(q,dt)=>{k.rest(cat,dt);k.rest(a,dt);crowd(k,dt,posts,0)})
   }
   // ---- Who is cross with whom: every screen knows it. By the number of the cat: {h, f, left, t}.
   const indexOf=a=>a===girl?0:a===dog?1:a===cat?number():5-number(),named=i=>i===0?girl:i===1?dog:bodyOf(i),ids=['girl','dog','cat','red'];
@@ -550,15 +550,17 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
   function shoo(f){if(f&&f.grounded&&!foreign(f))shove(f,cat,1.6,1)}
 
   // From where one sees his face, with room for the lens. `wide`: he and the bird fly round before it.
+  // `h` is the way from him to the lens; the stage has it the other way round, so its yaw is −h.
   // It cuts once, when he leaps, and from there on it glides: `lens` is where it is going to.
   function frame(wide,how){
-    let best=-9;const l=walk.lens,now=filmed?PI-lens.yaw:l?atan2(l.x-cat.x,l.z-cat.z):cat.heading+PI,far=wide?wide:how==='far'?2.7:how?2.35:2;
+    let best=-9;const l=walk.lens,now=filmed?-lens.yaw:l?atan2(l.x-cat.x,l.z-cat.z):cat.heading+PI,far=wide?wide:how==='far'?2.7:how?2.35:2;
     for(let i=0;i<16;i++){
       const h=now+i*PI/8,x=sin(h),z=cos(h),off=abs(turn(h,cat.heading));let s=nav.cameraSpace(cat,x,z,far+.4,1.1);
       // Not across the whole circle, and for a face from half ahead of him.
-      s-=.28*abs(turn(now,h));if(!wide)s-=.6*abs(off-(how==='far'?1.35:.55));
+      // A cross face is the whole joke: for that the lens goes round to the other side of him.
+      if(how==='cross')s-=1.7*abs(off-.62);else{s-=.28*abs(turn(now,h));if(!wide)s-=.6*abs(off-(how==='far'?1.35:.55))}
       for(const c of nav.rounds){const l=(c.x-cat.x)*x+(c.z-cat.z)*z;if(l>.2&&l<far+.3&&abs((c.x-cat.x)*z-(c.z-cat.z)*x)<c.r+.3)s-=1.5}
-      if(s>best+.01){best=s;lens.yaw=turn(0,PI-h);shot.side=turn(cat.heading,h)>0?1:-1}
+      if(s>best+.01){best=s;lens.yaw=turn(0,-h);shot.side=turn(cat.heading,h)>0?1:-1}
     }
     const on=how==='far'?.55:wide?0:.12;lens.x=cat.x+sin(cat.heading)*on;lens.z=cat.z+cos(cat.heading)*on;
     lens.far=far;lens.y=wide?.42:how==='far'?.24:.28;lens.high=wide?1.7:how==='far'?1:.78;glide(0)
@@ -616,7 +618,7 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
   function calm(){
     if(!live)return;
     // The leap was the joke. Whoever does not wait for the feather has done it all the same.
-    if(hunt.phase!=='creep'&&!bot)tom().count('birds',cat);
+    if(hunt.phase!=='creep'&&!bot&&hunt.end!=='grump')tom().count('birds',cat);
     const f=hunt.flock,up=hunt.phase==='fly'||hunt.phase==='flop'&&cat.y>cat.floor+.02;
     if(f&&f.host&&!foreign(f))ask('host',f,null);
     for(const t of tails)if(t.kind===9&&t.a===cat)t.left=0;
