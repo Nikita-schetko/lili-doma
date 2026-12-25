@@ -3,13 +3,14 @@ import {sculpt} from '../items.js';
 import {floorY} from '../layout.js';
 import {heightAt} from '../terrain.js';
 import {makeBatch,globe,carrot,stick,coal,flag,rgb,spring,smooth,clamp,mix} from './snow-things.js';
-import {at,place,starts,lanes,stripes,FOOT,FULL,GREEN,down,home,post as sign} from './slip-run.js';
-import {men,BOOM} from './slip-films.js';
+import {at,place,stripes,lasts,FOOT,FULL,GREEN,down,home,post as sign} from './slip-run.js';
+import {men} from './slip-films.js';
 
 // Down the hill without a sledge: what one sees and hears of it, see slip.js. At rest it is one mesh, the
 // icy strip with the four stripes below and the board above. Everything that moves is a second one, and
 // that is there only while somebody slides or a flag stands: snowmen, snow that flies, lines of wind.
 const {PI,sin,cos,abs,min,max,hypot,exp,random}=Math,tau=PI*2,dyes={girl:0xff6fa0,dog:0x3f86c4,cat:0x2fb7c4,red:0xff8a2a},names={girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Рыжик'};
+const balls={girl:.40,dog:.33,cat:.24,red:.24};
 const lineDyes=[0x7fb8ef,0x5cc26a,0xff9a3c,0xffc21a];
 
 // ---- The ground: ice, stripes, little poles beside them, the board
@@ -89,6 +90,11 @@ export function slipParts({season='winter',lightDevice=false,models={}}){
         while(a.due>1){a.due--;const s=random()<.5?-1:1,c=cos(down),n=sin(down),v=(.5+1.3*random())*(.4+fast);toss(b.x+c*s*.2-n*.1,.04,b.z-n*s*.2-c*.1,c*s*v+n*o.v*.5,(.5+1.3*random())*(.4+fast+.6*deep),-n*s*v+c*o.v*.5,.018+.03*random(),.55+.3*random());if(random()<.35+.3*deep)toss(b.x,.06,b.z,c*s*v*.6+n*o.v*.35,.4,-n*s*v*.6+c*o.v*.35,.13+.10*random(),.55,true)}
         if(own)streaks(b,o,t)
       }
+      // Head over heels he winds himself up: a snowball with a head, a tail and boots.
+      if(a.stage==='slide'&&o.mode==='roll'){
+        const T=lasts.roll,k=smooth(o.mt/.45)*(1-smooth((o.mt-T+.14)/.14)),q=balls[h],r=q*(.55+.45*k);
+        if(k>.05)batch.stamp(ball,batch.place(b.x,heightAt(b.x,b.z)+b.y-floorY+q*.92,b.z,b.heading,(b.tumble||0)*tau,0,r*k),white)
+      }
       if(own&&a.stage==='slide'&&tools){rush+=dt;if(rush>.28){rush=0;tools.play('sled-rush',b,o.mode==='sit'?.9:.5,{n:Math.round(9*min(1,o.v/FULL))})}}
       // The shake a moment after the bang.
       if(a.stage==='boom'&&tools&&was&&was.stage==='boom'&&was.t<.62&&a.t>=.62){if(h==='girl'){tools.play('slide-shuh',b,.6);tools.play('giggle',b,.9,{voice:0})}else{tools.play('brr',b,.8);tools.play('flaps',b,.5)}crown(12,b.x,.4,b.z,1.4,1.2,.025)}
@@ -117,7 +123,7 @@ export function slipParts({season='winter',lightDevice=false,models={}}){
       case 'kick':k.play('slide-scrape',d,.5);crown(5,x,.15,z,1,1.2,.025);break;
       case 'flip':k.play('gasp',d,.6);k.play(d.mode==='roll'?'slide-roll':d.mode==='lie'?'sled-spin':'sled-skid',d,.8);crown(16,x,.1,z,1.7,1.9,.035);cloud(6,x,.1,z,1.3,.2);if(own)k.say({back:'Ой, задом наперёд!',lie:'Ой, вверх ногами!',roll:'Кувырок!'}[d.mode],1.6);break;
       case 'knock':k.play('boing',d,.7);k.burst('stars',x,y+.4,z,.6);if(own)k.say('Бумс!',1);break;
-      case 'upright':k.play('giggle',d,.5,{voice:v});break;
+      case 'upright':k.play('giggle',d,.5,{voice:v});if(d.was==='roll'){k.play('slide-flump',d,.5);crown(16,x,.3,z,1.7,1.8,.045);cloud(6,x,.3,z,1.3,.2)}break;
       case 'man':k.play('sled-pop',d,1,{n:v});k.play('slip-man',d,.8);crown(20,x,.3,z,1.6,2.2,.04);cloud(10,x,.35,z,1.5,.26);if(own)k.say('Ты снеговик! Прыгай!',2.4);break;
       case 'hop':k.play('slip-hop',d,.7,{n:v});crown(5,x,.04,z,.8,.7,.022);break;
       case 'bump':k.play('boing',d,.9);k.burst('stars',x,y+.8,z,1);break;

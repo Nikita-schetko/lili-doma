@@ -9,7 +9,7 @@ import * as P from './slip-films.js';
 // on the icy strip, whoever is near sits down as well, a wiggle, and off. The stick keeps the balance, the
 // yellow button pushes with both hands: faster, and wobblier. Below the deep snow stops everybody, the
 // further the better, and turns him into a snowman: he hops about like that, and bursts. The best one of
-// this visit has a flag standing there. Rules only: no three, no page, no sound, Node plays them.
+// today has a flag standing there. Rules only: no three, no page, no sound, Node plays them.
 //
 // Every body is moved by its owner, see crew.js, and he says what it does with STATE: at each change and
 // once in 1.2 seconds. The others draw the same pose over the place that comes with the body. Nobody has
@@ -23,9 +23,14 @@ export const slipMedals=[
   {id:'slip-boom',name:'Снежный бабах',hint:'Стань снеговиком и бахнись о другого снеговика',icon:'slip-boom'}
 ];
 
+// The flag stands till the evening: the best one of today lies in this browser, like the ring's friends.
+const key='lili.3d.slip',today=()=>{const d=new Date();return d.getFullYear()*1e4+d.getMonth()*100+d.getDate()};
+function kept(){try{const q=JSON.parse(localStorage.getItem(key));if(q&&q.day===today()&&heroes.indexOf(q.who)>=0&&Number.isFinite(q.s))return {who:q.who,s:clamp(q.s,-5,R.LAST),u:R.flagU,t:-9}}catch(e){/* Private mode, Node. */}return null}
+const keepFlag=b=>{try{localStorage.setItem(key,JSON.stringify({day:today(),who:b.who,s:b.s}))}catch(e){/* Then it stands for this visit. */}};
+
 export function makeSlip({walk,nav,season='winter',rounds,emit=()=>{},tell=()=>{},taken=()=>false,tickets,pro}){
   if(season!=='winter')return {};
-  const {girl,dog,cat}=walk,kit=walk.kit,run={acts:{},best:null,race:null,seed:0,hard:false},my={on:'',t:0,push:{x:0,z:0},stick:0,tug:0,free:true,prizes:[],clean:false,hopped:false};
+  const {girl,dog,cat}=walk,kit=walk.kit,run={acts:{},best:kept(),race:null,seed:0,hard:false},my={on:'',t:0,push:{x:0,z:0},stick:0,tug:0,free:true,prizes:[],clean:false,hopped:false};
   const now={aspect:1.33},spare=pose(),work=pose(),spot={x:0,z:0};let time=0,lens=null,serial=0;
   const mine=a=>!!a&&!walk.away(a),me=()=>walk.who==='cat'?walk.skin||'cat':walk.who;
   const body=h=>h==='girl'?girl:h==='dog'?dog:h===(walk.skin||'cat')?cat:walk.mate,lead=()=>walk.who==='cat'?cat:walk.who==='dog'?dog:girl;
@@ -105,7 +110,7 @@ export function makeSlip({walk,nav,season='winter',rounds,emit=()=>{},tell=()=>{
   }
   function arrive(h,s,u){
     if(run.race){run.race.list[h]=s;run.race.n++}
-    if(s>R.FOOT-1&&(!run.best||s>run.best.s+.04)){run.best={who:h,s,u:R.flagU,t:time};const q=R.at(s,R.flagU);emit('flag',{who:h,x:q.x,z:q.z,mine:h===me()})}
+    if(s>R.FOOT-1&&(!run.best||s>run.best.s+.04)){run.best={who:h,s,u:R.flagU,t:time};keepFlag(run.best);const q=R.at(s,R.flagU);emit('flag',{who:h,x:q.x,z:q.z,mine:h===me()})}
   }
   // The race is over when nobody slides any more. Every screen looks for itself.
   function judge(){

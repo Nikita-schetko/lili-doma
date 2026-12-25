@@ -138,4 +138,11 @@ say('beside the ring, and when another game calls');
   assert(until(o,()=>G(g).run.acts.girl&&G(g).run.acts.girl.stage==='slide',25)>=0&&G(g).run.hard&&G(g).run.acts.girl.o.hard===R.HARD,'«Профи» does not begin');assert(until(o,()=>!Object.keys(G(g).run.acts).length,40)>=0);o.run(.4);grounded(g,'«Профи»');
   say('called off with the stick, the card, «Профи», nothing in summer')
 }
+// ---- The flag of today is still there after a reload, that of yesterday is not
+{
+  const box={},d=new Date(),day=d.getFullYear()*1e4+d.getMonth()*100+d.getDate();Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>k in box?box[k]:null,setItem:(k,v)=>{box[k]=String(v)}}});
+  const flag=q=>{box['lili.3d.slip']=typeof q==='string'?q:JSON.stringify(q);return G(yard('girl').players[0]).run.best};
+  assert.equal(flag({day,who:'red',s:2.1}).who,'red');assert.equal(flag({day:day-1,who:'red',s:2.1}),null);assert.equal(flag('nonsense'),null);assert.equal(flag({day,who:'nobody',s:1}),null);delete globalThis.localStorage;
+  say('the flag of today')
+}
 console.log('yard-slip: everything is fine')
