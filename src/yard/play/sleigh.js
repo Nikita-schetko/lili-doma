@@ -197,7 +197,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     if(run.dive)return down(dt);
     // On the top she looks down and waits for the word, but not for ever.
     if(run.crest>0){run.crest-=dt;if(run.crest<=0)dive();return null}
-    const w=guide.steer(dog,dog.heading,team.v,run.lap.n%W.marks.length,dt,run.eager);if(w.cue)emit('squirrel',{x:dog.x,z:dog.z});return round2way(w,dt)
+    const w=guide.steer(dog,dog.heading,team.v,run.lap.n%W.marks.length,dt,run.eager,run.lap.pro?run.lap.got:-1);if(w.cue)emit('squirrel',{x:dog.x,z:dog.z});return round2way(w,dt)
   }
   // Off the way and a wall before her nose: then she looks for the way round, like on any walk. And if the
   // sledge hangs behind a post, she tugs it free.
@@ -215,7 +215,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   // ---- «Съехать!» Down the hill she knows the way by herself: hold on!
   function dive(){run.crest=0;run.dive=true;run.rolls=true;guide.n=-1;guide.reset(dog,W.FOOT);guide.w=W.top+1;emit('dive',{x:dog.x,z:dog.z});return true}
   function down(dt){
-    const w=guide.steer(dog,dog.heading,team.v,W.FOOT,dt,1),off=abs(turn(dog.heading,Math.atan2(w.x,w.z)));
+    const w=guide.steer(dog,dog.heading,team.v,W.FOOT,dt,1,run.lap.pro?run.lap.got:-1),off=abs(turn(dog.heading,Math.atan2(w.x,w.z)));
     // First round, slowly: her passengers look down.
     if(off>.7)w.k=min(w.k,.5);else team.dive=.2;
     if(guide.w>=W.foot||gap(dog,W.marks[W.FOOT])<1.6||(run.diving=(run.diving||0)+dt)>14){run.dive=false;run.diving=0;guide.n=-1}
@@ -356,7 +356,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     // Whoever wants to go on pushes the stick: then they hurry.
     t.t+=dt*(t.t>1.3&&my.on&&(my.stick>.5||my.want)?1.45:1);F.wreck(t,team);
     for(const [at,cue,who] of t.score)if(a<=at&&t.t>at){const b=who&&body(who);emit('film',{cue,who:who||'girl',kind:F.kinds[t.kind],x:b?b.x:team.x,y:b?b.y+.4:.3,z:b?b.z:team.z,side:t.side})}
-    if(t.t>=F.LAST){run.tip=null;S.rest(team);my.want=false;run.fell=time;if(mine(dog)&&on('dog')){dog.heading=team.h;dog.x=team.x+sin(team.h)*1.92;dog.z=team.z+cos(team.h)*1.92}}
+    if(t.t>=F.LAST){run.tip=null;S.rest(team);my.want=false;run.fell=time;if(mine(dog)&&on('dog')){dog.heading=team.h;dog.x=team.x+sin(team.h)*1.92;dog.z=team.z+cos(team.h)*1.92;S.kerb(dog)}}
   }
 
   // ---- What of a pose belongs to the body, and what is only drawn over it, see wear() in sled.js
@@ -442,7 +442,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   }
   // Is there still anybody? Without a driver it stands, and after a moment it is over.
   function watch(dt){
-    const v=speed(),any=heroes.some(h=>act(h)&&live(h));my.still=v<.22&&my.stick<.12&&!run.tip&&!my.brake&&!run.rolls?my.still+dt:0;
+    const v=speed(),any=heroes.some(h=>act(h)&&live(h));my.still=v<.22&&(my.stick<.12||!live('dog')&&my.back>.22)&&!run.tip&&!my.brake&&(!run.rolls||live('dog'))?my.still+dt:0;
     my.gauge=max(0,my.gauge-dt);if(v>1.6)my.gauge=1.1;
     lost=any?0:lost+dt;
     if(speaker()&&lost>2.2&&v<.4||lost>7){end();return}
@@ -576,12 +576,12 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     return none
   }
   const mid={id:'',label:'',icon:'',at:null,hop:0},hold={down(){if(my.tired)return;my.held=true;emit('hold',{who:me(),x:lead().x,z:lead().z})},up(){my.held=false}};
-  const stop1={down(){my.brake=true;emit('whoa',{x:dog.x,z:dog.z,k:team.v})},up(){my.brake=false}};
+  const stop1={down(){my.brake=true;my.auto=0;emit('whoa',{x:dog.x,z:dog.z,k:team.v})},up(){my.brake=false}};
   const say=(id,label,icon,tap,hop=0,more=null)=>{mid.id=id;mid.label=label;mid.icon=icon;mid.at=lead();mid.hop=hop;delete mid.tap;delete mid.hold;if(more)mid.hold=more;else mid.tap=tap;return mid};
   function start(){my.auto=1.5;roll();emit('hup',{x:dog.x,z:dog.z});return true}
   const slide1=()=>{if(me()==='dog'&&mine(dog)){run.crest=1;return dive()}return word(3)};
   // Lili's player stands on the top himself: the button is there as long as he looks down.
-  const atTop=()=>!run.dive&&on('dog')&&(live('dog')?run.lap.n===W.FOOT&&gap(dog,W.crest)<3.6:run.crest>0);
+  const atTop=()=>!run.dive&&on('dog')&&(live('dog')?run.lap.n===W.FOOT&&my.still<6&&gap(dog,W.crest)<3.6:run.crest>0);
   function prompt(){
     if(!my.on)return null;const a=act(me()),drives=pilot()===me(),boss=captain()===me();
     if(run.tip)return say('sleigh-up','Ещё!','sleigh',()=>{my.want=true;return true});

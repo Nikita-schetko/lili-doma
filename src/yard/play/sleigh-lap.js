@@ -52,11 +52,13 @@ export function makeGuide(random=Math.random){
   const o={x:0,z:0,k:0};
   g.reset=(p,n)=>{g.n=n;g.w=find(p,n);g.squirrel=0;g.next=7+6*random();g.wild=false};
   // `eager` 0…1: what her passengers want. Gives where to and how firmly.
-  g.steer=(p,h,v,n,dt,eager=.8)=>{
+  g.steer=(p,h,v,n,dt,eager=.8,got=-1)=>{
     if(g.n!==n){const was=g.n;g.n=n;if(was<0||gap(p,way[g.w])>6)g.w=find(p,n)}
     let q=way[g.w];const reach=g.w===marks[n].i?1.0:1.35+v*.12;
     if(gap(p,q)<reach&&g.w!==marks[n].i){g.w=(g.w+1)%N;q=way[g.w];g.wild=random()<.34}
     ahead(p,g.w,1.5+v*.34,g.aim);
+    // «Профи»: she goes for the medals on the outside, `got` is the mask of those they have.
+if(got>=0){let least=6;golds.forEach((c,i)=>{const x=c.x-p.x,z=c.z-p.z,d=hypot(x,z);if(!(got>>i&1)&&d<least&&d>.2&&(x*sin(h)+z*cos(h))/d>.45&&gap(c,q)<8){least=d;g.aim.x=c.x;g.aim.z=c.z}})}
     // How sharp is it soon?
     const a=way[g.w],b=way[(g.w+1)%N],into=atan2(a.x-p.x,a.z-p.z),bend=g.w>=top&&g.w<foot?0:abs(turn(into,atan2(b.x-a.x,b.z-a.z))),near=gap(p,a);g.corner=bend;
     let k=eager;if(bend>.55&&near<.6+v*.75)k=min(k,g.wild?.86:.60);

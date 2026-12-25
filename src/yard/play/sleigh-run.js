@@ -17,6 +17,8 @@ export const TROT=2.3,TOP=5.2,SPURT=1.1;
 // The yard, the pavements round the house and the hill are for sledges. Where cars drive Lili stops short.
 export const road=(x,z)=>x<-27.12&&z<47.5||z>47.05&&x>-7.7;
 export const inside=(x,z)=>!road(x,z);
+// Back to the kerb, `d` metres at most.
+export function kerb(p,d=9){if(road(p.x,p.z)){if(p.x<-20)p.x=min(-27.1,p.x+d);else p.z=max(47.03,p.z-d)}return p}
 // Where it stands when nobody wants it: beside our porch, its nose to the long straight drive.
 export const home={x:-7.05,z:-7.25,h:0};
 // Humps to jump over and soft heaps to run into. They grow while somebody drives and go away again.
@@ -69,7 +71,7 @@ export function pull(R,L,want,dt,nav){
     // Round the sledge, never through it: when she turns about she takes a bend.
     const x=p.x-R.x,z=p.z-R.z,l=hypot(x,z)||1e-3;if(l<1.02){const q={x:p.x,y:0,z:p.z};nav.move(q,x/l*(1.02-l),z/l*(1.02-l),.28);const s=sin(L.heading),c=cos(L.heading);if(s*x+c*z<0){const a=s*z-c*x>=0?d:-d;nav.move(q,z/l*a,-x/l*a,.28)}p.x=q.x;p.z=q.z}
     const went=hypot(p.x-ox,p.z-oz);if(went<d*.45){if(R.v>2.6&&!(R.hit>0)){R.hit=.7;R.thud=R.v}R.v*=exp(-dt*9)}
-    L.x=p.x;L.z=p.z
+    kerb(p,3*dt+.02);L.x=p.x;L.z=p.z
   }
   R.hit=max(0,R.hit-dt)
 }
@@ -112,7 +114,7 @@ export function slide(R,L,dt,nav,mine=true){
 }
 export const hop=(R,up)=>{if(R.y>0)return false;R.vy=up;R.y=1e-4;return true};
 // Over one of the humps just now, and going along it?
-export function overHump(R,was){for(const q of humps){const x=R.x-q.x,z=R.z-q.z;if(hypot(x,z)<.70&&!(hypot(was.x-q.x,was.z-q.z)<.70)&&abs(sin(R.course-q.h))<.75)return q}return null}
+export function overHump(R,was){for(const q of humps){const x=R.x-q.x,z=R.z-q.z,r=q.big?1.1:.70;if(hypot(x,z)<r&&!(hypot(was.x-q.x,was.z-q.z)<r)&&abs(sin(R.course-q.h))<.75)return q}return null}
 
 // ---- The balance, -1…1: +1 and it goes over to its left. `lean` is how far they lean to the left, `hold` how
 // firmly they cling to the seat. Up to GREEN it is fun, up to RED one runner hangs in the air and
