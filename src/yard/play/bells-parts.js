@@ -17,19 +17,16 @@ const back=x=>{x=clamp(x);return 1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2)};
 const $=id=>document.getElementById(id);
 
 // ---- The panels: a friendly little box with a roof, a grille to talk into and one big yellow button.
-function panels(){
+function onePanel(){
   const m=sculpt();
-  for(const e of doors){
-    const at=spot(e,panel.u,0),turn=outward(e),put=g=>g.translate(0,0,0).rotateY(turn).translate(at.x,0,at.z);
-    const box=(c,x,y,z,w,h,d,rx=0)=>m.add(put(new T.BoxGeometry(w,h,d).rotateX(rx).translate(x,y,z)),c,null,.2);
-    const disc=(c,x,y,z,r,d,n=14)=>m.add(put(new T.CylinderGeometry(r,r*1.06,d,n).rotateX(PI/2).translate(x,y,z)),c,null,.12);
-    box(0x4d5a72,0,1.30,.272,.265,.50,.03);box(0x7ccbd8,0,1.30,.292,.235,.465,.035);box(0xe8564a,0,1.565,.315,.29,.035,.115,.22);
-    // The grille, and two little lamps above it like eyes.
-    for(let i=0;i<4;i++)box(0x33405c,0,1.445-i*.026,.311,.13-.018*abs(i-1.5),.011,.006);
-    for(const x of [-.06,.06])disc(0xfffdf2,x,1.505,.312,.017,.012,10);
-    disc(0xfffdf2,0,panel.y,.314,.073,.014,18);disc(0xffc936,0,panel.y,.322,.057,.026,18);
-    for(const x of [-.075,0,.075])box(0xfffdf2,x,1.107,.311,.055,.028,.005)
-  }
+  const box=(c,x,y,z,w,h,d,rx=0)=>m.add(new T.BoxGeometry(w,h,d).rotateX(rx).translate(x,y,z),c,null,.2);
+  const disc=(c,x,y,z,r,d,n=14)=>m.add(new T.CylinderGeometry(r,r*1.06,d,n).rotateX(PI/2).translate(x,y,z),c,null,.12);
+  box(0x4d5a72,0,1.30,.272,.265,.50,.03);box(0x7ccbd8,0,1.30,.292,.235,.465,.035);box(0xe8564a,0,1.565,.315,.29,.035,.115,.22);
+  // The grille, and two little lamps above it like eyes.
+  for(let i=0;i<4;i++)box(0x33405c,0,1.445-i*.026,.311,.13-.018*abs(i-1.5),.011,.006);
+  for(const x of [-.06,.06])disc(0xfffdf2,x,1.505,.312,.017,.012,10);
+  disc(0xfffdf2,0,panel.y,.314,.073,.014,18);disc(0xffc936,0,panel.y,.322,.057,.026,18);
+  for(const x of [-.075,0,.075])box(0xfffdf2,x,1.107,.311,.055,.028,.005)
   return m.merge()
 }
 // ---- What flies: all of it soft and a size bigger than life, or nobody would see it from the lawn.
@@ -70,7 +67,8 @@ const css=`#bells-talk{position:absolute;left:0;top:0;z-index:2;display:flex;ali
 
 export function bellsParts({lightDevice}){
   const root=new T.Group(),solid=new T.MeshLambertMaterial({vertexColors:true});root.name='Bells';
-  const box=new T.Mesh(panels(),solid);box.receiveShadow=false;root.add(box);
+  const box=new T.InstancedMesh(onePanel(),solid,doors.length),near=doors.map(()=>false),set=(i,k)=>{const at=spot(doors[i],panel.u,0);box.setMatrixAt(i,new T.Matrix4().makeRotationY(outward(doors[i])).scale(new T.Vector3(k,k,k)).setPosition(at.x,0,at.z));box.instanceMatrix.needsUpdate=true};
+  doors.forEach((e,i)=>set(i,1));box.frustumCulled=false;root.add(box);
   const voice=makeVoice(),geo=models();
   const show=(g,m,order)=>{const o=new T.Mesh(g,m);o.visible=false;o.frustumCulled=false;if(order)o.renderOrder=order;root.add(o);return o};
   // The button breathes when one could ring, and burns while it rings.
@@ -178,6 +176,8 @@ export function bellsParts({lightDevice}){
   }
   function update(dt,t,g,walk,camera){
     if(!g||!g.core)return;game=g;const me=walk.lead(),lines=g.core.lines;
+    // Whoever stands with his back to the wall has the lens right above a panel: that one steps aside.
+    if(camera){eye.setFromMatrixPosition(camera.matrixWorld);for(let i=0;i<doors.length;i++){const p=spot(doors[i],panel.u,.3),off=hypot(p.x-eye.x,p.z-eye.z)<(near[i]?1.05:.9);if(off!==near[i]){near[i]=off;set(i,off?0:1)}}}
     glow.visible=mark.visible=thing.visible=room.visible=head.visible=door.visible=gap_.visible=wings[0].visible=wings[1].visible=confetti.visible=false;for(const c of treats)c.visible=false;
     // The nearest film is the one I see and hear. Two doors at once are far apart.
     let L=null,far=18;for(const id in lines){const d=hypot(lines[id].e.x-me.x,lines[id].e.z-me.z);if(d<far){far=d;L=lines[id]}}
