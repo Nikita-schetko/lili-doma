@@ -229,7 +229,7 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       // Whoever has built or struck it sees it come down, too.
       const b=body(me()),falls=(tw.mode===FELL||tw.mode===STRUCK)&&tw.t<2.4&&!!b&&inside(b)&&(tw.by===me()||time-build.left<9||gap(b,tower)<1.6),leaps=!!b&&w.busy()&&doing[me()]&&doing[me()].kind==='charge';
       if(!build.on&&!falls&&!leaps&&!(stands()&&(wind.i===MARBLE||runs[0].on&&runs[0].t<1&&runs[0].by===me())))return null;const h=.22+.06*tw.n;
-      return wide()?Object.assign(shot,{x:9.75,y:1.12,z:-3.05,tx:8.05,ty:.10+h,tz:-4.20,fov:52}):Object.assign(shot,{x:9.42,y:1.40,z:-2.10,tx:8.30,ty:-.02+h,tz:-4.10,fov:66})
+      return wide()?Object.assign(shot,{x:9.72,y:1.46,z:-2.26,tx:8.08,ty:.06+h,tz:-4.20,fov:43}):Object.assign(shot,{x:9.42,y:1.40,z:-2.10,tx:8.30,ty:-.02+h,tz:-4.10,fov:66})
     },
     things(){
       const list=[];if(w.room()!=='playroom')return list;

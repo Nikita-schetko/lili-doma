@@ -58,7 +58,7 @@ function person(s){
 const state=(x,z)=>{const s={mode:'chase',p:{x,y:.018,z},heading:Math.PI,speed:0,room:'hall',activity:0,floor:.018};resetJump(s);return s};
 function sane(p){
   const b=p.house?null:p.solo,f=p.s.fun;if(b)assert(Number.isFinite(b.x+b.y+b.z+b.heading));if(f)for(const k in f)assert(Number.isFinite(f[k]),'the pose has no number for '+k);
-  for(const g of [p.h,p.b]){const v=g.view();if(v)for(const k of ['x','y','z','tx','ty','tz','fov'])assert(Number.isFinite(v[k]),'the lens has no '+k);const q=g.gauge();if(q)assert(q.value>=0&&q.value<=1&&q.from<q.to&&q.from>=0&&q.to<=1.001,JSON.stringify(q));for(const o of g.toss.items){const w=g.toss.where(o,{});assert(Number.isFinite(w.x+w.y+w.z))}}
+  for(const g of [p.h,p.b]){const v=g.view();if(v)for(const k of ['x','y','z','tx','ty','tz','fov'])assert(Number.isFinite(v[k]),'the lens has no '+k);if(v)assert(nav.valid(v.x,v.z,.05),'the lens is in the furniture '+v.x+' '+v.z);const q=g.gauge();if(q)assert(q.value>=0&&q.value<=1&&q.from<q.to&&q.from>=0&&q.to<=1.001,JSON.stringify(q));for(const o of g.toss.items){const w=g.toss.where(o,{});assert(Number.isFinite(w.x+w.y+w.z))}}
   assert(p.b.tw.n>=0&&p.b.tw.n<=B.most);for(const r of p.b.runs){const w=p.b.where(r,{});assert(Number.isFinite(w.x+w.z+w.a));assert(w.x>6.2&&w.x<10.1&&w.z>-5.4&&w.z<-1.3,'it has run out of the room')}
 }
 function alone(){
