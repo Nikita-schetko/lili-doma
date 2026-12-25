@@ -34,7 +34,7 @@ for(const season of ['summer','winter']){
   // «Паровозик» is one too: a round, and everybody does the same in it.
   // On the swings and the carousel anybody sits and anybody pushes, the training machine, hide and seek and the hoop are for everybody, too.
   // The children in the yard answer to everybody, only a word on the button is another.
-  assert(both.every(id=>/^(seesaw|see|car|leave)|^snow-start$|^worm-go$|^seek-call$|^hoop-go$|^sleigh-go$|^swing(-push)?$|^spin(-push)?$|^gym(-rival)?$|^kids-(hi|boo|tag|peace)$/.test(id)),season+': the same button for both: '+both);
+  assert(both.every(id=>/^(seesaw|see|car|leave)|^snow-start$|^(worm|statue|potato)-go$|^seek-call$|^hoop-go$|^sleigh-go$|^swing(-push)?$|^spin(-push)?$|^gym(-rival)?$|^kids-(hi|boo|tag|peace)$/.test(id)),season+': the same button for both: '+both);
   for(const id of ['serve','toss','pat'])assert(seen.girl.has(id)&&!seen.dog.has(id),id+' belongs to the girl: '+[...seen.girl]);
   for(const id of ['sniff','toilet','ask','roll'])assert(seen.dog.has(id)&&!seen.girl.has(id),id+' belongs to Lili: '+[...seen.dog]);
   if(season==='winter')assert(seen.dog.has('light'));
