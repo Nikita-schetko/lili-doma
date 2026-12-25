@@ -61,7 +61,7 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   const pulls={},doing={},films={},wants={},guests={},still={},skill=makeSkill({wide:.20,from:.40,to:.92,random}),aimer=makeSkill({random});
   // What the page tells: how wide the picture is. The object of a game is copied once, so this lies one deeper.
   const now={aspect:1.33,inn:false,dark:0,row:0,seen:{},glance:0};
-  let time=0,said=0,away=0,left=-9,eager=true,goal=null,cool=0,shrugged=0;
+  let time=0,said=0,away=0,left=-9,eager=true,goal=null,cool=0,shrugged=0,side=1;
   const idx=h=>heroes.indexOf(h),me=()=>w.me(),body=h=>w.body(h),mine=h=>{const b=body(h);return !!b&&!w.away(b)},here=h=>!!body(h)&&w.here(h),live=h=>w.here(h)&&w.live(h);
   const nursery=p=>p.x>6.25&&p.z<-1.36&&p.z>-5.4&&p.x<10.05,first=()=>heroes.filter(live)[0];
   const set=()=>proj.kind===FLOOR&&gap(proj,lamp)<.06,dark=()=>!!blind.shut&&film.on,mine2=()=>pulls[me()];
@@ -180,10 +180,11 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       const x=goal.x-b.x,z=goal.z-b.z,d=hypot(x,z);if(d>.05&&goal.t<2.4&&still[h]<.6){w.kit.step(b,x,z,min(1.7,.35+d*4),dt);still[h]=b.pace<.1?still[h]+dt:0;return}
       const s=goal.swat;goal=null;if(s)swat(h)
     }
-    w.kit.rest(b,dt);w.kit.face(b,{x:wall.x+2,z:b.z},dt,8)
+    // From the side: only like that a shadow has a nose, ears and a tail.
+    if(abs(sin(b.heading-PI/2))>.2)side=cos(b.heading)>0?1:-1;w.kit.rest(b,dt);w.kit.face(b,{x:b.x+.45,z:b.z+side},dt,8)
   }
   // From here my shadow is just tall enough for that height.
-  function tall(h,y){const now=mark(h).m,least=(y-.12-lens.y)/(reach[h]-lens.y);return clamp(now,max(1.2,least),max(1.3,huge[h]*.92))}
+  function tall(h,y){const now=mark(h).m,least=(y-.12-lens.y)/(reach[h]-lens.y);return clamp(now,max(1.9,least),max(1.3,huge[h]*.92))}
 
   // ---- Friends without a player: they come, sit down at the side, laugh, and sometimes try as well
   const seats=[{x:8.76,z:-3.66},{x:9.30,z:-1.74},{x:8.74,z:-1.62}];
@@ -294,7 +295,7 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     if(pulls[h])return wide?aim(7.72,1.42,-3.52,8.72,1.22,-5.25,60):aim(8.00,1.50,-3.30,8.92,1.22,-5.2,74);
     if(d&&d.kind==='call'||proj.kind===HELD&&proj.who===h&&proj.t<.5&&proj.from&&proj.from.y>1.5)return wide?aim(4.92,1.55,-4.42,3.15,1.18,-3.62,56):aim(4.90,1.55,-4.42,3.2,1.10,-3.66,76);
     if(now.inn&&film.count>=need&&film.since>2.9&&film.since<4.9)return aim(9.62,1.02,-2.0,b.x-.1,h==='girl'?.86:.42,b.z-.05,wide?54:70,film.since<3.0);
-    if(now.inn||now.glance>0&&nursery(b)&&film.on)return wide?aim(7.06,1.78,-2.56,10,1.40,-2.56,min(66,62+(now.aspect>1.6?-8:0)),film.count>=need&&film.since>=4.9&&film.since<5.0):aim(6.98,1.86,-2.56,10,1.30,-2.56,82,film.count>=need&&film.since>=4.9&&film.since<5.0);
+    if(now.inn||now.glance>0&&nursery(b)&&film.on)return wide?aim(7.04,1.86,-2.56,10,1.16,-2.56,min(66,64+(now.aspect>1.6?-6:0)),film.count>=need&&film.since>=4.9&&film.since<5.0):aim(6.98,1.90,-2.56,10,1.18,-2.56,84,film.count>=need&&film.since>=4.9&&film.since<5.0);
     return null
   }
 

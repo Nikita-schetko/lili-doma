@@ -116,7 +116,7 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     screen.material.opacity=bright*(.13+.87*night);beam.material.opacity=bright*(.02+.10*night)*(1+.05*sin(clock*17));dust.material.opacity=.75*night*bright;
     sheet+=dt;if(sheet-drawn>(lightDevice?.09:.045)||drawn<0){drawn=sheet;paint(can.getContext('2d'),g,tools.own());screen.material.map.needsUpdate=true}
     const a=dust.geometry.attributes.position.array;for(let i=0;i<specks;i++){const s=.12+.86*rand(i,1),u=((rand(i,2)+clock*.014*(1+rand(i,4))+.02*sin(clock*.6+i))%1),v=((rand(i,3)+clock*.010)%1);a[i*3]=lens.x+(wall.x-lens.x)*s;a[i*3+1]=lens.y+(wall.y0+(wall.y1-wall.y0)*v-lens.y)*s;a[i*3+2]=lens.z+(wall.z0+(wall.z1-wall.z0)*u-lens.z)*s}dust.geometry.attributes.position.needsUpdate=true;
-    if(night>.25){shade.material.opacity=.80*night*bright;shadows(g)}else shade.visible=false
+    if(night>.25){shade.material.opacity=.66*night*bright;shadows(g)}else shade.visible=false
   }
   const giggles={girl:1,dog:.9,cat:1.1,red:.95};
   function event(what,d,q){

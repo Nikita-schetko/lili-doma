@@ -85,8 +85,8 @@ export const films=[
     boom:(c,x,y,a,q)=>{const u=min(1,a/.7);at(c,x,y-70*sin(PI*u),1,u*tau,()=>mouse(c,0,0,1.05,q,1,q.t*20,u>=1?1:0));if(a<.7)cheese(c,x+20,y-120+60*u,.8);if(a>1)for(let i=0;i<3;i++)twinkle(c,x+cos(q.t*5+i*2.1)*44,y-52+sin(q.t*5+i*2.1)*12,8)},
     fin:(c,a,q)=>{for(let i=0;i<5;i++)mouse(c,((a*96-i*88)%640+640)%640-60,214-abs(sin(q.t*6+i))*20,1.05,q,1,q.t*18+i,1);for(let i=0;i<4;i++)cheese(c,60+i*120,60+14*sin(q.t*4+i),.7)}},
   {id:'rabbit',back:(c,t)=>{tent(c,t)},over:c=>stage(c),
-    star:(c,x,y,q)=>{bunny(c,x,y+4,1.08,q,q.up)},
-    boom:(c,x,y,a,q)=>{bunny(c,x,min(230,y+4+max(0,a-1.4)*240),1.1+.1*sin(a*20)*max(0,1-a),q,1,1);pow(c,x,y-30,a,'#e04a63')},
+    star:(c,x,y,q)=>{slab(c,card,x-22,y+30,44,max(0,212-y));bunny(c,x,y+4,1.08,q,q.up)},
+    boom:(c,x,y,a,q)=>{const Y=min(260,y+4+max(0,a-1.4)*300);slab(c,card,x-22,Y+26,44,max(0,216-Y));bunny(c,x,Y,1.1+.1*sin(a*20)*max(0,1-a),q,1,1);pow(c,x,y-30,a,'#e04a63')},
     fin:(c,a,q)=>{parade(5,(i,x,k)=>bunny(c,60+i*90,300-k*106-(i%2)*14,.86,q,1,1),a);dog(c,W/2,120-20*abs(sin(q.t*5)),1.25,q.t*8,card,card);for(let i=0;i<7;i++)oval(c,(i*73+a*90)%W,(a*120+i*53)%H,6,6,['#e04a63','#fff','#7a4ad0'][i%3])}},
   {id:'rocket',back:(c,t,q)=>{night(c,t);moon(c,392,74,42,Object.assign({},q,{mood:q.a<2?'jump':''}),q.k)},
     star:(c,x,y,q)=>rocket(c,x,y,.95,q.up,q),
@@ -121,7 +121,7 @@ export function paint(c,g,me){
   const f=g.film,n=films[f.n],fin=f.count>=5&&f.since>1.6,s=g.out()?g.actor():null,k=fin?0:f.count;
   q.t=f.t;q.a=f.since;q.k=k;q.mood=f.fright>0?'fright':f.taunt<1.2?'taunt':f.jump<.6?'jump':'';
   c.save();c.clearRect(0,0,W,H);
-  if(fin){if(f.n!==6)n.back(c,f.t,q);q.mood='';n.fin(c,f.since-1.6,q)}
+  if(fin){if(f.n===3)night(c,f.t);else if(f.n!==6)n.back(c,f.t,q);q.mood='';n.fin(c,f.since-1.6,q)}
   else{
     n.back(c,f.t,q);
     if(s){const grow=min(1,max(0,(f.t-f.born)/.5)),x=s.u*W,y=(1-s.v)*H-(f.jump<.6?26*wave(f.jump,0,.6):0);q.dir=s.dir;q.up=s.up;
