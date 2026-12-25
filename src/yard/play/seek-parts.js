@@ -200,7 +200,7 @@ export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
       else if(winter){if(k<0)bit(0,ey-.02,ez,.170,.105,.150,0x5f8f3a);bit(k*.085,ey+.085,ez+.03,.052,.056,.050,0xf7f7f0);bit(k*.085,ey+.092,ez+.070,.024,.028,.020,0x1c1a1a)}
       else{bit(k*.052,ey+.105,ez,.036,.090,.036,coat,0,0,-k*(.62+f));bit(k*.050,ey+.028,ez+.030,.050,.030,.022,0xff7fae,0,0,k*.35);if(k<0){bit(0,ey+.115,ez,.036,.100,.036,coat,.12,0,f);bit(0,ey+.028,ez+.034,.022,.022,.022,0xff5f9a)}}
     }
-    if(cat(h))for(let i=0;i<5;i++){const u=i/4;bit(.05*sin(u*3+t*3)*2*u+wag*.12*u,ty+.30*u*u+.06*u,tz-.06-.17*sin(u*PI*.62),.040-.006*u,.058,.040-.006*u,i===4?(h==='red'?0xfff0da:0xe8dccc):coat)}
+    if(cat(h))for(let i=0;i<7;i++){const u=i/6;bit(.05*sin(u*3+t*3)*2*u+wag*.14*u,ty+.32*u*u+.05*u,tz-.05-.19*sin(u*PI*.60),.050-.010*u,.062,.050-.010*u,i===6?(h==='red'?0xfff0da:0xe8dccc):coat)}
     else if(h==='dog'){for(let i=0;i<3;i++)bit(wag*.10*i,ty+.07*i,tz-.05-.05*i,.055,.060,.055,i===2?0xd8d3d3:coat)}
     if(q.w>.02){
       const hue=h==='girl'?(winter?0x6d5a8c:0xff7fae):h==='dog'?0xa39b9d:h==='red'?0xfff0da:0xf2e4d4,row=h==='girl'?[[0,0]]:[[.11,0],[-.12,PI]];
