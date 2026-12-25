@@ -127,18 +127,18 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
   function feared(){for(const h of ['cat','red']){const a=there(h)&&body(h);if(a)a.r=1.1*(h==='cat'?temper.cat.wary*(1-.75*T.ghost.cat):temper.red.wary)}}
 
   // ---- How they walk. The ninja keeps his head low and his eyes narrow, the hooligan has his tail
-  // up like a flag and rolls from side to side. It lies in `quiet`, below every film.
+  // up like a flag and rolls from side to side. It lies in `gait`, below every
+  // pose and film, see funOf() in antics.js.
   function gait(h,dt){
     const a=there(h)&&body(h);if(!a)return;const g=gaits[h]||(gaits[h]={});
     const go=loose(h)&&!a.air&&a.pace>.25&&!(h==='red'&&T.flop);g.w=(g.w||0)+((go?1:0)-(g.w||0))*ease(dt,6);g.way=(g.way||0)+a.pace*dt;
-    if(a.quiet&&a.quiet!==g.f)return;
     // Ryzhik cannot stand still for long, and every screen sees that by itself. No film: anybody may play with him.
     const rests=h==='red'&&loose(h)&&!a.air&&a.pace<.05&&!(a.fun&&a.fun.k>0)&&!walk.over;g.idle=rests?(g.idle||0)+dt:0;
-    if(rests&&g.idle%14>6&&g.idle%14<6+lasts.bored){const f=g.f||(g.f={}),t=g.idle%14-6;Object.assign(f,plain);f.k=hold(t,-.01,lasts.bored+.01,.2);pose('bored',f,t,h);a.quiet=f;return}
-    if(g.w<.03){if(a.quiet===g.f)a.quiet=null;return}
+    if(rests&&g.idle%14>6&&g.idle%14<6+lasts.bored){const f=g.f||(g.f={}),t=g.idle%14-6;Object.assign(f,plain);f.k=hold(t,-.01,lasts.bored+.01,.2);pose('bored',f,t,h);a.gait=f;return}
+    if(g.w<.03){a.gait=null;return}
     const f=Object.assign(g.f||(g.f={}),plain);f.k=g.w;
     if(h==='cat'){f.hx=.13;f.neck=-.5;f.shut=.26;f.droop=.22}else{f.wag=.75;f.hz=.13*sin(g.way*5.2);f.hx=-.10;f.mouth=.16;f.neck=.3}
-    a.quiet=f
+    a.gait=f
   }
   function manner(dt){
     const h=me();if(!small(h))return;const a=body(h);a.zip=temper[h].zip;

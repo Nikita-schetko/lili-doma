@@ -66,7 +66,7 @@ for(const season of ['winter','summer'])part('Ryzhik alone '+season,()=>{
   }
   // While he runs there is one thing to press, and a finger on the ground does not end it.
   T(p).left=most;put(p,'red',table.x+1.3,table.z+1);put(p,'dog',table.x+7,table.z+5);y.run(9);T(p).left=most;put(p,'red',table.x+1.3,table.z+1);y.run(.3);press(p,'cats-grab');until(y,()=>T(p).run,4,'he has them');
-  assert(w.games.busy()&&/^cats-/.test(w.action().id));assert(w.games.tap({x:-6,z:-14},()=>99)&&T(p).run);y.run(.5);assert(w.cat.pace>1||!T(p).run,'he runs there');until(y,()=>!T(p).run,60,'the end');assert(!w.games.busy());y.run(4);
+  assert(w.games.busy()&&/^cats-/.test(w.action().id));assert(w.games.tap({x:-6,z:-14},()=>99)&&T(p).run);y.run(.5);assert(w.cat.pace>1||!T(p).run,'he runs there');until(y,()=>!T(p).run,60,'the end');y.run(4);assert(!w.games.busy());
   console.log('   ate them '+ate+' times, was caught '+got+' times');assert(ate&&medal(p,'cats-thief'));
   // «МЯУ!»
   put(p,'red',-5,-15);put(p,'girl',-4,-14);put(p,'dog',-6,-14);y.run(6);cats(p).called('red');let up=0;for(let i=0;i<20;i++){y.run(1/30);up=Math.max(up,w.dog.y)}assert(up>.1,'she hops');
