@@ -88,7 +88,7 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
     if(news){const q=news;news=null;if(q.race===now.race&&now.stage===0){turnTo(now.n,now.race,1,q.i,0);announce();return}}
     if(now.stage===0&&now.t>=s.sing+s.look){turnTo(now.n+1,now.race,0,-1,0);announce()}
     else if(now.stage===1&&now.t>=SCARE){turnTo(now.n+1,now.race+1,0,-1,0);announce()}
-    else if(ask||time-told>1.5){ask=false;announce()}
+    else if(ask||time-told>1.2){ask=false;announce()}
   }
   // «Ой-ой-ой!»: he jumps, and all of them run.
   function scared(){

@@ -102,7 +102,7 @@ export function statueParts({season='summer'}={}){
       if(shown&&(near||now.on)){turned=act(game,t,dt);man.root.rotation.y=turned;man.root.position.y=.018+hop;man.update(dt,p)}
     }
     // The lines say it as well, right before one's feet: one looks at one's own hero, not at him.
-    const red=now.on&&now.key==='run'&&!now.stage&&game.looks();glow+=((red?1:0)-glow)*(1-Math.exp(-dt*16));ground.material.color.setRGB(1,1-.62*glow,1-.68*glow);
+    const red=now.on&&now.key==='run'&&!now.stage&&game.looks();glow+=((red?1:0)-glow)*(1-Math.exp(-dt*16));ground.material.color.setRGB(1,1-.62*glow,1-.68*glow);ground.material.emissive.setRGB(.62*glow,.05*glow,.02*glow);
     ring.visible=shown&&now.on&&now.key==='run';if(ring.visible){ring.material.color.setHex(now.stage?0xffd23f:game.looks()?0xf0402f:0x4fd04a);const k=1+.05*sin(t*(game.looks()?16:5));ring.scale.set(k,1,k)}
     hum(game)
   }
