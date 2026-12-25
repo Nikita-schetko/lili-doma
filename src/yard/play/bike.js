@@ -543,7 +543,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     const kitty=h!=='dog',room=kitty&&!run.seat&&!run.out;
     if(r)return room&&r.stage==='go'&&r.v<3.4&&!r.air?[lift2]:none;
     if(!parked())return none;
-    if(!live('girl')&&there('girl')&&gap(girl,b)<14&&!(mine(girl)&&!led('girl'))){please.label=kitty?'Прокати!':'Наперегонки!';return [please]}
+    if(!live('girl')&&there('girl')&&!walk.fetched&&gap(girl,b)<14&&!(mine(girl)&&!led('girl'))){please.label=kitty?'Прокати!':'Наперегонки!';return [please]}
     return room?[lift2]:none
   }
   function climbIn(){if(!ready()||run.seat||gap(lead(),b)>3.2)return false;if(walk.busy())walk.stop();if(walk.tom&&walk.tom.on)walk.tom.alight();sitDown(me());my.on='seat';my.t=my.tug=0;my.loose=my.stick<.2;return true}

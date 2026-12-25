@@ -93,7 +93,8 @@ for(const k of ['sniff','five','lick','tail','shake','boo','hug','belly','bow'])
       y.run(1/8,steer);const q=y.players[Math.floor(random()*y.players.length)],k=random();
       if(k<.4){if(q.walk.antics.use())n++}else if(k<.5)q.walk.hop();else if(k<.55)q.walk.use();else if(k<.6){const f=body(q,heroes[Math.floor(random()*4)]);q.walk.send({x:f.x+.8,z:f.z})}else if(k<.61)q.walk.stop()
     }
-    for(const q of y.players)q.walk.stop();y.run(6);
+    // The longest film, Lili with her paws over her eyes, takes nine seconds on the screens of the others.
+    for(const q of y.players)q.walk.stop();y.run(9.5);
     for(const q of y.players){for(const h of heroes)assert(!q.walk.antics.acting(h)||q.walk.antics.acting(h)==='brr'||q.walk.antics.acting(h)==='bow',q.walk.antics.acting(h));assert(!q.walk.antics.balls().length)}
     const bows=new Set(y.players.map(q=>q.walk.antics.bow()));assert(bows.size===1,'the bow is on '+[...bows]);
     console.log(season,n,'pranks of four children')

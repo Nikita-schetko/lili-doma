@@ -32,8 +32,8 @@ for(const season of ['summer','winter']){
   const both=[...seen.girl].filter(id=>seen.dog.has(id));
   // The snowman is a game for everybody, each has another half of the work: hers is the big ball, Lili's the small one.
   // «Паровозик» is one too: a round, and everybody does the same in it.
-  // On the swings anybody sits and anybody pushes.
-  assert(both.every(id=>/^(seesaw|see|car|leave)|^snow-start$|^worm-go$|^swing(-push)?$/.test(id)),season+': the same button for both: '+both);
+  // On the swings anybody sits and anybody pushes, hide and seek and the hoop are for everybody, too.
+  assert(both.every(id=>/^(seesaw|see|car|leave)|^snow-start$|^worm-go$|^seek-call$|^hoop-go$|^sleigh-go$|^swing(-push)?$/.test(id)),season+': the same button for both: '+both);
   for(const id of ['serve','toss','pat'])assert(seen.girl.has(id)&&!seen.dog.has(id),id+' belongs to the girl: '+[...seen.girl]);
   for(const id of ['sniff','toilet','ask','roll'])assert(seen.dog.has(id)&&!seen.girl.has(id),id+' belongs to Lili: '+[...seen.dog]);
   if(season==='winter')assert(seen.dog.has('light'));
