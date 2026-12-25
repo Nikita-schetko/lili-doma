@@ -19,7 +19,8 @@ let seed=77;
 export const reseed=(n=77)=>{seed=n};
 export const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 // ---- One yard on the wire
-export function post({lag=[.03,.12],season='summer',games=list}={}){
+// `given`: tickets or a «Профи» of its own for makeGames().
+export function post({lag=[.03,.12],season='summer',games=list,given={}}={}){
   let t=100;const seats=[null,null,null,null],players=[],mail=[];
   const post={season,players,seats,get t(){return t},
     join(hero,name,skew=0){
@@ -43,7 +44,7 @@ export function post({lag=[.03,.12],season='summer',games=list}={}){
       const w=p.walk=makeWalk({nav,season,random,emit});w.nav=nav;
       w.guests=makeFriends({walk:w,nav,random,emit});w.car=makeKadjarPlay({walk:w,nav,season,random,emit});w.tom=makeWinterPlay({walk:w,nav,season,random,emit});w.see=makeSeesaw({walk:w,nav,random,emit});
       w.antics=makeAntics(yardPlace({random,walk:w,crew:p.crew,emit,winter:season==='winter'}));
-      w.games=makeGames({walk:w,nav,season,random,keep:p.keep,emit,games,tell:(...v)=>{if(!p.quiet)p.crew.tell('game',...v)}});
+      w.games=makeGames({...given,walk:w,nav,season,random,keep:p.keep,emit,games,tell:(...v)=>{if(!p.quiet)p.crew.tell('game',...v)}});
       return w};
       const w=p.dress(season);
       seats[i]=name;players.push(p);p.crew.open(hero,seats);p.crew.bind(w);
