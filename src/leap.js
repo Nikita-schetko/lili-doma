@@ -24,7 +24,11 @@ export function leapStep(p,position,dt,cat=false){
       p.v=impulse(cat);p.air=true;push=true
     }
   }
+  const was=position.y;
   position.y+=(p.v-g*dt*.5)*dt;
+  // On a slow device one step down is longer than the edge of a cushion is thick: nobody falls through
+  // the sofa he is over, or just over the edge of, and is stuck in it.
+  if(position.y<p.floor&&was>p.floor-.07)position.y=p.floor;
   p.v-=g*dt;
   return push
 }
