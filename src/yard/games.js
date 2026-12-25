@@ -21,6 +21,7 @@
 //   still()        no crumbs and no scent on the ground meanwhile: one only looks
 //   steady()       the camera does not turn round behind the walker: up on the stick stays forward
 //   nameless(a)    this friend plays in a film just now: his name does not hang over it
+//   secret(a)      he hides just now: no name over him, no face on the map, nobody is led to him
 //   fit(body,hero) a hero of another player who rides on something of mine: put him where
 //                  that is on this very screen, see hold() in crew.js
 //   keepsOff(body) a companion led by the game stays where he is
@@ -157,7 +158,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   return {all,find:name=>all.filter(g=>g.name===name)[0]||null,
     busy:()=>any('busy'),has:a=>any('has',a),keepsOff:a=>any('keepsOff',a),
     offers(lead){let out=none;const name=only();for(const g of all)if(g.offers&&sole(g,name)){const q=g.offers(lead);if(q&&q.length)out=out.concat(q)}return out},
-    loose:()=>any('loose'),still:()=>any('still'),steady:()=>any('steady'),nameless:a=>any('nameless',a),fit:(a,h)=>each('fit',a,h),
+    loose:()=>any('loose'),still:()=>any('still'),steady:()=>any('steady'),nameless:a=>any('nameless',a),secret:a=>any('secret',a),fit:(a,h)=>each('fit',a,h),
     prompt:()=>first('prompt'),view:(...v)=>first('view',...v),jump:()=>any('jump'),
     // The game whose picture is on it comes first.
     voice:who=>all.some(g=>g.speech&&g.voice&&g.speech()&&g.voice(who))||any('voice',who),speech:()=>first('speech'),

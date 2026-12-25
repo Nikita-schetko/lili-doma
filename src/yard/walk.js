@@ -664,7 +664,7 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
   function nudge(){return !state.act&&!state.treasure&&prepareJump(dog)}
   function flock(n){
     for(let i=0;i<n;i++)count('pigeons',dog);
-    if(n&&state.tom&&!(state.hunt&&state.hunt.on))state.tom.count('birds',cat)
+    if(n&&state.tom&&!(state.hunt&&state.hunt.on)&&!(state.games&&state.games.only()))state.tom.count('birds',cat)
   }
   function hop(){
     if(state.games&&state.games.jump())return true;

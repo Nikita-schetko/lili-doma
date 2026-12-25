@@ -12,11 +12,16 @@ const steady=(w,why)=>{
   for(const [n,a] of [['girl',w.girl],['dog',w.dog]]){
     assert([a.x,a.y,a.z,a.heading,a.pace].every(Number.isFinite),n+' is NaN '+why);
     // Lili may stand on a bench or in the sandbox. Then she is above it, not inside.
-    if(a.y<.1)assert(nav.valid(a.x,a.z,.15),n+' is inside something '+why+' '+a.x.toFixed(2)+','+a.z.toFixed(2))
+    // Nor is it a mistake that she sits in the middle of a bush in «Прятки», see yard-seek.mjs.
+    const sits=w.games&&w.games.find('seek'),in_=!!sits&&sits.now.on&&!!sits.now.st[n]&&(sits.now.st[n].mode==='place'||!!sits.now.st[n].pop);
+    if(a.y<.1&&!in_)assert(nav.valid(a.x,a.z,.15),n+' is inside something '+why+' '+a.x.toFixed(2)+','+a.z.toFixed(2))
   }
   // On the strap or off it: then she runs for a ball, comes back with it, or sees to a smell of her own.
   // While Lili looks for her, and until she has come back from her hiding place, the girl may be farther away.
   const game=w.games&&w.games.find('lili');if(game&&game.now.phase)w.sought=w.time+5;
+  // In «Прятки» they run to opposite ends of the yard, and it takes a while until she has caught up.
+  if(w.games&&w.games.find('seek')&&w.games.find('seek').now.on){w.sought=w.time+30;return}
+  if(w.time<(w.sought||-1)&&w.sought-w.time>5)return;
   assert(Math.hypot(w.girl.x-w.dog.x,w.girl.z-w.dog.z)<(w.loose()?w.time<(w.sought||-1)?25:17:w.length+1.3),'the leash is '+Math.hypot(w.girl.x-w.dog.x,w.girl.z-w.dog.z).toFixed(1)+' m '+why)
 };
 function outing(season,fps,who){
