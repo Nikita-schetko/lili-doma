@@ -522,7 +522,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     if(!want&&scene){scene='';backFor=.16;cut.id='bike-back'+(++shots)}
     if(scene==='jump'){cut.x=b.x+sin(b.h)*.15;cut.z=b.z+cos(b.h)*.15;cut.yaw=-(b.h+eye);cut.far=tall?2.5:2.9;cut.y=.78+b.y*.86;cut.high=.95+b.y*.45;view=cut;return}
     if(scene==='crash'){const k=F.go(r.t,.3,1.2);cut.x=mix(b.x,r.into.x,.72);cut.z=mix(b.z,r.into.z,.72);cut.yaw=-(r.at.h+eye);cut.far=mix(3.1,tall?2.1:2.45,k);cut.y=.82;cut.high=1.28;view=cut;return}
-    if(scene==='topple'){const d=.5*clamp((b.x-r.at.x)*sin(r.at.h)+(b.z-r.at.z)*cos(r.at.h)-.6,-.4,tall?.5:1.5);middle=middle===null?d:middle+(d-middle)*ease(dt,5);cut.x=r.at.x+sin(r.at.h)*middle;cut.z=r.at.z+cos(r.at.h)*middle;cut.yaw=-(r.at.h+eye);cut.far=(tall?2.4:2.75)+.55*max(0,middle);cut.y=.55;cut.high=.92;view=cut;return}
+    if(scene==='topple'){const d=.5*clamp((b.x-r.at.x)*sin(r.at.h)+(b.z-r.at.z)*cos(r.at.h)-.72,-1,tall?-.66:2.3);middle=middle===null?d:middle+(d-middle)*ease(dt,5);cut.x=r.at.x+sin(r.at.h)*middle;cut.z=r.at.z+cos(r.at.h)*middle;cut.yaw=-(r.at.h+eye);cut.far=(tall?2.4:2.75)+.55*max(0,middle);cut.y=.55;cut.high=.92;view=cut;return}
     if(backFor>0){backFor-=dt;cut.x=b.x+sin(b.h)*.4;cut.z=b.z+cos(b.h)*.4;cut.yaw=PI-b.h;cut.far=lens.far;cut.y=lens.y;cut.high=lens.high;view=cut;return}
     if(my.on==='seat'){
       // Whoever sits in the basket sees the faces, from the side ahead. Has he the bar, then the way as well.
