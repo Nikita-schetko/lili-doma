@@ -46,7 +46,7 @@ function lightFixture(g,x,z,style){
   const c=group(g,x,0,z);
   cyl(c,0xcf9571,0,H-.04,0,.11,.085,.071);
   if(!style){
-    cyl(c,new T.MeshBasicMaterial({color:0xfff6d7}),0,H-.08,0,.145,.128,.06,24);return;
+    cyl(c,new T.MeshBasicMaterial({color:0xfff6d7}),0,H-.08,0,.145,.128,.06,24).userData.lamp=true;return;
   }
   cyl(c,0x715347,0,2.665,0,.009,.009,.35,6);
   cyl(c,0xffcf89,0,2.426,0,.11,.248,.24,24);
@@ -54,7 +54,7 @@ function lightFixture(g,x,z,style){
     let a=i*Math.PI/12;
     rod(c,0xffecd2,[Math.sin(a)*.11,2.55,Math.cos(a)*.11],[Math.sin(a)*.25,2.302,Math.cos(a)*.25],.014)
   }
-  ball(c,new T.MeshBasicMaterial({color:0xfff4c9}),0,2.302,0,.213,.077,.213);
+  ball(c,new T.MeshBasicMaterial({color:0xfff4c9}),0,2.302,0,.213,.077,.213).userData.lamp=true;
 }
 function windowTrim(f,width,r,type){
   if(type==='glass'){if(r.id==='kitchen')patioWindow(f,width);return}

@@ -877,6 +877,8 @@ export function makeOuting({world,sound,s,ui}){
     if(id==='yard-prank'&&!active){ui.visitor(id);return true}
     if(id==='go-out'&&!active){ui.leave(()=>open());return true}
     if(id==='go-out'){open();return true}
+    // Indoors the yellow button belongs to the games of the flat, see home/play.js.
+    if(!active&&/^yard-act/.test(id))return !!ui.flat&&ui.flat(id);
     if(!active||busy)return false;
     sound.unlock();
     // On a ride there is a horn instead of a bark and of a jump.
@@ -1264,11 +1266,11 @@ export function makeOuting({world,sound,s,ui}){
     if(mode!=='end')face.card('');
     return true
   }
-  return {showing:()=>play.showing()||active&&(face.showing()||circle.showing()||dash.showing()),play,medals,open,close,frame,click,key,keyup,tap,orbit,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
+  return {showing:()=>play.showing()||active&&(face.showing()||circle.showing()||dash.showing()),play,medals,keep,open,close,frame,click,key,keyup,tap,orbit,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
     // For social.js: news from the server while the yard is open.
     // The same button, sounds and flash for the pranks at home, see home-antics.js.
     // And the names and portraits of the friends for home-visit.js.
-    face:{tags:face.tags,crew:face.crew,no:face.no,quit:()=>face.open(false)},
+    face:{tags:face.tags,crew:face.crew,no:face.no,act:face.act,hop:face.hop,quit:()=>face.open(false)},
     pranks:{show:(o,call)=>face.prank(s.door&&s.door.busy()?null:o,call),flash:face.flash,glass:face.glass,play(name,gain,more){noises.setEnabled(!$('sound').classList.contains('off'));noises.play(name,gain,more)}},
     seated,seats(list){if(crew){crew.sit(list);if(active)face.pause(!!vote&&vote.resting(),walk.lodger())}},hears(h,m){if(crew)crew.take(h,m)},refused(h){if(!active)return;denied=t;face.no(h);sound.play('spring',0);say(titles[h]+': уже играют! Выбери другого.',2.6)},
     hero:()=>crew?crew.me():'',together,announce:(text,time)=>active&&say(text,time),lost(){if(crew)crew.sit([null,null,null,null])},busy:()=>busy,debug:()=>({crew,vote,card,circle,dash,noises,seek,walk,yard,nav,season,mode,event})}

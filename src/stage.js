@@ -92,6 +92,22 @@ export function stage(canvas){
     lastBurst=t;burstX=p.x;burstZ=p.z;
   }
   let width,height,scale=lightDevice?.96:1.55;
+  // The whole flat goes dark, for the cinema of a game (home/play.js): one sheet over the picture, multiplied.
+  // Windows and lamps that stay bright are drawn after it, and so is every transparent thing of a game with a
+  // renderOrder of 62. While the lights are on it costs nothing.
+  let night=null;const lamps=[];
+  function dim(k,{windows=false,lamps:lit=false}={}){
+    if(!night){
+      if(!(k>0))return;
+      night=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,blending:T.MultiplyBlending,uniforms:{uTone:{value:new T.Color()}},
+        vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform vec3 uTone;void main(){gl_FragColor=vec4(uTone,1.);}'}));
+      night.frustumCulled=false;night.renderOrder=58;night.name='Night';scene.add(night);
+      for(const r of rooms)r.decor.traverse(m=>{if(m.userData.lamp)lamps.push(m)})
+    }
+    night.visible=k>.002;night.material.uniforms.uTone.value.setRGB(1-.87*k,1-.85*k,1-.74*k);
+    const on=night.visible;street.over(on&&windows);
+    for(const m of lamps){const bright=on&&lit;if(m.material.transparent!==bright){m.material.transparent=bright;m.material.needsUpdate=true}m.renderOrder=bright?61:0}
+  }
   function resize(){
     width=canvas.clientWidth;height=canvas.clientHeight;
     camera.aspect=width/Math.max(1,height);
@@ -424,10 +440,11 @@ export function stage(canvas){
       }
     }
     wasMenu=menu;
-    if(house&&s.antics&&!washing&&!s.activity){
+    const film=s.antics&&s.antics.view()||s.games&&s.games.pair();
+    if(house&&(s.antics||film)&&!washing&&!s.activity){
       // Nose to nose: from the side, so that one sees who licks whom.
       if(!lens)lens=makeLens(blocks);
-      const e=lens.pair(p,s.antics.view(),aspect,reduced?1:dt,camera.position);
+      const e=lens.pair(p,film,aspect,reduced?1:dt,camera.position);
       if(e.k>0){
         const k=e.k*e.k*(3-2*e.k);eyeQ.copy(camera.quaternion);camera.position.lerp(eyeP.set(e.x,e.y,e.z),k);
         eyeP.copy(camera.position);camera.position.set(e.x,e.y,e.z);camera.lookAt(e.tx,e.ty,e.tz);eyeQ.slerp(camera.quaternion,k);
@@ -438,7 +455,9 @@ export function stage(canvas){
     if(s.door&&!menu)s.door.lens(camera,aspect);
     // The nooks: what hops and bulges there, and the lens while my hero is in one.
     if(s.nooks&&!menu)s.nooks.frame(dt,t);
-    if(house&&!washing&&!s.activity)veil(house);
+    // The later games: their lens, their light and all that moves, see home/play.js.
+    if(s.games&&!menu)s.games.draw(dt,t);
+    if(house&&!washing&&!s.activity&&!(s.games&&s.games.close()))veil(house);
     updateDoor(p,camera.position,house?nearDoor(house):duo?s.other:ballPosition);
     camera.updateProjectionMatrix();
     if(asCat){x=d.x;y=d.y;z=d.z;rot=d.heading}
@@ -551,5 +570,5 @@ export function stage(canvas){
       if(Math.hypot((p.x+1)*width/2-x,(1-p.y)*height/2-y)<radius)return v;
     }
   }
-  return {street,dog,cat,ginger,kid,model,project,sees,lightDevice,adapt,sharpness,blocks,rugs,bones,render,pickBox,hitWinter,resize,burst,groundPoint,pick,camera,renderer,scene,grip:dog.grip};
+  return {dim,street,dog,cat,ginger,kid,model,project,sees,lightDevice,adapt,sharpness,blocks,rugs,bones,render,pickBox,hitWinter,resize,burst,groundPoint,pick,camera,renderer,scene,grip:dog.grip};
 }

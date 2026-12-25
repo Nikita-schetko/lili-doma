@@ -18,7 +18,7 @@ export function makeHomeNooks({s,world,nav,antics,show,play,sound,go,stop,busy,p
     here:h=>s.house?s.house.here(h):alone()?h==='dog':duo()&&(h==='dog'||h==='cat'),
     live:h=>s.house?h===s.house.hero||s.house.crew.here(h):alone()||h===s.role||!practice(),
     mine:h=>s.house?s.house.crew.mine(h):alone()||live()&&(h===s.role||practice()),
-    taken:h=>{const b=w.body(h);return !!s.antics&&s.antics.held(b)||!!s.door&&s.door.holds(b)||!!s.house&&!!s.mud&&!!s.mud.holds&&s.mud.holds(b)||!!(s.house||duo())&&(s.activity>0||called(b))},
+    taken:h=>{const b=w.body(h);return !!s.antics&&s.antics.held(b)||!!s.door&&s.door.holds(b)||!!s.house&&!!s.mud&&!!s.mud.holds&&s.mud.holds(b)||!!s.house&&!!s.games&&s.games.holds(b)>0||!!(s.house||duo())&&(s.activity>0||called(b))},
     room:()=>s.room,busy:()=>busy()||!!s.antics&&!!antics.antics.acting(w.me()),
     go(p){auto=true;go(p);auto=false},stop(){auto=true;stop();auto=false},
     // In the walk for two there is one word on the line, see `nook` in api/duo.js.
