@@ -27,7 +27,7 @@ export const loud=6;
 // Where the two cats differ. `notice`: how quickly pigeons get suspicious of him (1 as usual, .6 slower),
 // `sees`: the same for one look at a cat who moves. `drag`: how fast and far a pigeon drags him along,
 // `grip`: how long his paws hold. `cross`: seconds he is offended if nobody makes it up.
-export const manners={cat:{notice:1,sees:1,drag:1,grip:1,cross:14},red:{notice:1,sees:1,drag:1,grip:1,cross:14}};
+export const manners={cat:{notice:.75,sees:.8,drag:.92,grip:1,cross:14},red:{notice:1.35,sees:1.15,drag:1.4,grip:1.3,cross:3.6}};
 // How long the feather sails down and how long he wears it.
 export const sail=2.1,wear=9;
 // What a bag full of feathers brings: the white pigeon walks behind him, then she
@@ -603,7 +603,8 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
           // «Мрр-р!» A paw stamps, and then he looks the other way with his nose up: hmpf.
           case 'grump':{const off=smooth((t-1.75)/.25);f.lash=hold(t,0,2.9,.15);f.droop=hold(t,0,2.9,.12);f.puff=.75*hold(t,0,2.2,.15);f.shut=.42*(1-off)+.9*off;f.mouth=.75*hold(t,.12,.95,.08)+.35*bump(t,1.15,1.5);
             f.hx=.16*hold(t,.1,1.6,.15)-.34*off;f.hz=.09*sin(t*31)*hold(t,.12,.95,.1);f.hy=.95*off*hold(t,1.7,2.9,.15);f.neck=.45*off;f.paw=bump(t,.95,1.2)+bump(t,1.28,1.53);f.px=.05;f.py=.17;f.pz=.27;f.squash=.35*(bump(t,1.1,1.3)+bump(t,1.43,1.63));break}
-          case 'sulk':f.lash=.9;f.droop=1;f.shut=.4;f.hx=.10;f.puff=.25;f.mouth=.35*bump(t%4.2,2.6,3.2);break;
+          // Winter turns his back on everybody and washes, very thoroughly. Ryzhik only grumbles, and it is soon over.
+          case 'sulk':if(a===(walk.skin==='red'?walk.mate:cat)){const still_=(a.pace||0)<.1?1:0;f.lash=.35;f.sit=.95*still_;f.groom=still_;f.groomAt=max(.01,t);f.shut=.7;f.droop=.4*(1-still_);f.hx=.1;break}f.lash=.9;f.droop=1;f.shut=.4;f.hx=.10;f.puff=.25;f.mouth=.35*bump(t%4.2,2.6,3.2);break;
           case 'after':f.wide=1;f.hx=-.45*hold(t,.2,1.4,.15);f.neck=.3;f.mouth=.4;f.droop=.3;break
         }
       }
@@ -717,7 +718,7 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
     // The poses melt away by themselves, wherever the hunt was cut. `low` tells the others
     // that nobody should tickle him now, see antics.js.
     if(mine(cat))cat.low=live;
-    if(mine(cat))for(const key in poses){const v=cat[key]||0,w=goal[key],n=v+(w-v)*ease(dt,poses[key]*(w<v&&!live?1.6:1));cat[key]=abs(n-w)<.012?w:n}
+    if(mine(cat))for(const key in poses){const v=cat[key]||0,w=key==='flop'&&cat.sprawl?1:goal[key],n=v+(w-v)*ease(dt,poses[key]*(w<v&&!live?1.6:1));cat[key]=abs(n-w)<.012?w:n}
     for(const a of [cat,walk.mate]){
       if(!a)continue;
       if(a.plume>0)a.plume=max(0,a.plume-dt);

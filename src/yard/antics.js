@@ -258,7 +258,7 @@ export function makeAntics(w){
     }
     pal=h;
     if(!free(h))return null;
-    const b=w.body(h),all=menu(me,h).concat(w.throws&&w.duel(h,true)?['duel']:[]),list=all.filter(id=>id==='boo'?behind(a,b)&&a.pace<2:id==='bow'?!bow&&w.live(h):id==='belly'?b.pace<.3&&!(h==='dog'&&w.laden&&w.laden()):id==='tail'?!w.open||w.open(b,.95):true);
+    const b=w.body(h),all=menu(me,h).concat(w.throws&&w.duel(h,true)?['duel']:[]),list=all.filter(id=>id==='boo'?!(w.sly&&small(me)&&h==='dog')&&behind(a,b)&&a.pace<2:id==='bow'?!bow&&w.live(h):id==='belly'?b.pace<.3&&!(h==='dog'&&w.laden&&w.laden()):id==='tail'?!w.open||w.open(b,.95):true);
     // The two that need the right moment come first, but not all the time.
     if(list.indexOf('boo')>=0&&time-booed>7)return make('boo');
     if(time-hugged>30&&group())return make('heap');
@@ -454,7 +454,8 @@ export function yardPlace({walk,crew,emit,winter,nav,random}){
   const open=(q,r)=>!nav||[0,1,2,3,4,5,6,7].every(i=>nav.valid(q.x+sin(i*PI/4)*r,q.z+cos(i*PI/4)*r,.12));
   // Snowballs are a game of their own. A yard without it has none.
   let of=null,snow=null;const snowy=()=>{if(walk.games!==of){of=walk.games;snow=of&&of.find('snow')||null;if(snow&&!snow.toss)snow=null}return snow};
-  return {winter,random,get throws(){return !!snowy()},toss:to=>snowy().toss(to),grip:(on,to)=>!!snowy()&&snow.grip(on,to),aiming:()=>!!snowy()&&!!snow.now.aim,target:()=>snowy().target(),duel:(h,ask)=>snowy().duel(h,ask),balls:()=>snowy()?snow.now.balls:none,open,emit,eye:()=>walk.glance,me:crew.me,body:crew.body,here:()=>heroes.filter(out),there:out,live:crew.here,mine:crew.mine,first:()=>crew.host()===crew.me(),
+  // `sly`: here a cat has a «Бу!» of his own for Lili, see play/cats.js.
+  return {winter,random,get sly(){return !!walk.games&&!!walk.games.find&&!!walk.games.find('cats')},get throws(){return !!snowy()},toss:to=>snowy().toss(to),grip:(on,to)=>!!snowy()&&snow.grip(on,to),aiming:()=>!!snowy()&&!!snow.now.aim,target:()=>snowy().target(),duel:(h,ask)=>snowy().duel(h,ask),balls:()=>snowy()?snow.now.balls:none,open,emit,eye:()=>walk.glance,me:crew.me,body:crew.body,here:()=>heroes.filter(out),there:out,live:crew.here,mine:crew.mine,first:()=>crew.host()===crew.me(),
     busy:()=>walk.busy()||!!walk.games&&(walk.games.busy()||walk.games.mute())||walk.over||!!walk.treasure||!out(crew.me()),
     pink:()=>walk.games&&walk.games.pink?walk.games.pink():null,
     // With a cat on her back Lili does not roll over.
