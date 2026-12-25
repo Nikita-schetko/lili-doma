@@ -248,7 +248,7 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   // Everything is over: another hero, the yard, the menu. Everybody back on the floor, no trace left.
   function close(){
     stop();dismiss();rounds.stop('off');
-    for(const h of heroes){const b=bodyOf(h);if(!b)continue;b.quiet=null;b.fun=null;if(!away(b)&&!b.air&&b.y>ground+.05){b.floor=nav.move(b,0,0);if(b.y>b.floor+.05){b.air=true;b.v=0}}}
+    for(const h of heroes){const b=bodyOf(h);if(!b)continue;b.quiet=null;b.fun=null;b.tilt=b.bank=b.tumble=b.sink=0;if(!away(b)&&!b.air&&b.y>ground+.05){b.floor=nav.move(b,0,0);if(b.y>b.floor+.05){b.air=true;b.v=0}}}
   }
   return {all,w,find:name=>all.filter(g=>g.name===name)[0]||null,rounds,tick,close,stop,send,
     busy:amid,drives,only,mute:rounds.mute,has:b=>!!b&&(hasBody(b)||!!script&&script.list.indexOf(heroOf(b))>=0),

@@ -25,9 +25,11 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
   let rules=null,stay=null,all=null,watching=[],auto=false,lent=false,still=0,moved=0,won=false,shown=null,clean=true,last={};
   // Alone in the flat there is only Lili, and she is the state of the game itself.
-  const solo={hero:'dog',out:true,wave:0,cheer:0,perch:0,nook:0,quiet:null,
+  const solo={hero:'dog',out:true,wave:0,cheer:0,perch:0,nook:0,
     get x(){return s.p.x},set x(v){s.p.x=v},get y(){return s.p.y},set y(v){s.p.y=v},get z(){return s.p.z},set z(v){s.p.z=v},get pace(){return s.speed*2.42},set pace(v){s.speed=v/2.42}};
-  for(const k of ['heading','speed','air','v','windup','impact','floor','bark','fun'])Object.defineProperty(solo,k,{get:()=>s[k],set(v){s[k]=v}});
+  for(const k of ['heading','speed','air','v','windup','impact','floor','bark','fun','quiet'])Object.defineProperty(solo,k,{get:()=>s[k],set(v){s[k]=v},enumerable:true});
+  // On a slope, askew, head over heels: stage.js looks for it here, see slung() there.
+  const slant={tilt:0,bank:0,tumble:0,sink:0};for(const k in slant)Object.defineProperty(solo,k,{get:()=>slant[k],set(v){slant[k]=v}});
   const where=()=>s.house||(s.mode==='free'||s.mode==='play'?solo:null),me=()=>s.house?s.house.hero:'dog';
   const body=h=>s.house?s.house.here(h)?s.house.body(h):null:h==='dog'?solo:null;
   // A nook, a prank, the door, the bath, the paws under the shower: whoever is in one of them is not for the games.
@@ -106,6 +108,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   // ---- A stay begins and ends
   function begin(){
     build();watching=[];const h=s.house;
+    if(!h){for(const k in slant)slant[k]=0;s.slung=slant}
     rules=makeHomeGames({host,season:outing.season(),keep,emit:event,tell:(...v)=>{if(h&&s.house===h)h.tell('game',...v)},games:games||undefined});
     clean=false;hud.classList.add('flat-play')
   }
