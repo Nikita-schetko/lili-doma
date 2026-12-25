@@ -3,7 +3,8 @@
 //
 // The tower: hold, let go in the green, and the block lands on the others. A little too weak and it lies nearer to him, a
 // little too strong and it lies further away: whoever sees that it leans to one side may lean it back. Too much of it
-// and all comes down on his head. A cat without a player creeps up to it: shout, or he bats it down. A marble that is
+// and all comes down on his head. A friend without a player
+// creeps up to it, or the robot: shout, or it comes down. A marble that is
 // aimed at the tower, a wind-up robot that walks into it, one great leap: bang. Two soft toys fly at heads.
 import {clamp,turn} from '../navigation.js';
 import {makeSkill} from '../skill.js';
@@ -60,7 +61,7 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   function enter(i){build.on=true;build.i=i;build.t=0;build.hold=false;build.v=0;build.cool=.2;zone();emit('enter',{})}
   function leave(){if(!build.on)return;build.on=build.hold=false;build.left=time;const b=body(me());if(b&&!w.away(b)&&!b.air)b.y=b.floor=nav.move(b,0,0)}
   const ready=()=>build.on&&!build.cool&&!build.fly&&tw.mode===STANDS&&tw.n<most;
-  const throwing={down(){if(ready()){build.hold=true;build.t=0}},up(){
+  const throwing={down(){if(ready()){build.hold=true;build.t=build.v=0}},up(){
     if(!build.hold)return;build.hold=false;if(build.t<.09)return;
     const c=(build.from+build.to)/2,e=(build.v-c)/((build.to-build.from)/2);let q=0;
     if(abs(e)<=.35)q=0;else if(abs(e)<=1)q=round(e*3)||(e>0?1:-1);else{const far=(abs(e)-1)*(build.to-build.from)/2/.10;q=far<=1?(e>0?1:-1)*(4+round(far*3)):e>0?99:-99}
@@ -87,11 +88,13 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     yield* k.wait(.3);begin(h,'laugh',true);yield* k.wait(.4)
   };
 
-  // ---- The thief: a cat without a player who cannot bear that something stands
+  // ---- The thief: a friend without a player who cannot bear that something stands
   function creeping(dt){
-    const t=thief;if(t.h){t.t+=dt;if(!w.aide.busy(t.h)&&t.t>.3){t.h='';t.near=false;t.next=13+random()*9}return}
+    const t=thief;if(t.robot){const r=runs[ROBOT];if(r.on!==4||!rolling(r)||!stands())t.robot=t.near=false;return}if(t.h){t.t+=dt;if(!w.aide.busy(t.h)&&t.t>.3){t.h='';t.near=false;t.next=13+random()*9}return}
     if(!build.on||tw.n<4||tw.n>=most||!stands())return;if((t.next-=dt)>0)return;
-    const h=heroes.find(h=>puss(h)&&h!==me()&&w.here(h)&&w.alone(body(h))&&!w.other(body(h))&&!w.aide.busy(h)&&!taken(body(h)));if(!h){t.next=5;return}
+    const can=h=>h!==me()&&w.here(h)&&w.alone(body(h))&&!w.other(body(h))&&!w.aide.busy(h)&&!taken(body(h)),h=heroes.find(h=>puss(h)&&can(h))||heroes.find(can);
+    // Nobody else at home: the robot does it.
+    if(!h){const r=runs[ROBOT];if(r.on){t.next=5;return}const p=homes[ROBOT];start(r,4,p.x,p.z,atan2(tower.x-p.x,tower.z-p.z),6);t.robot=t.near=true;t.next=16+random()*9;emit('sneak',{h:'robot',x:p.x,z:p.z});return}
     t.scared=false;t.near=false;
     if(w.aide.start(function*(k){
       const b=body(h),from={x:9.0,z:-3.3};yield* k.bring(b,from,2.4,.2,9);if(!stands())return;t.near=true;emit('sneak',{h,x:b.x,z:b.z});
@@ -101,18 +104,18 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       if(!stands())return;yield* k.look(b,tower,.1);begin(h,'flick',true,.4);yield* k.wait(.22);strike(h,atan2(tower.x-b.x,tower.z-b.z));yield* k.wait(1);begin(h,'sly',true);yield* k.wait(1.6)
     },h,{name:'blocks-thief'})){t.h=h;t.t=0}else t.next=4
   }
-  function shoo(){if(!thief.near||!thief.h)return false;thief.scared=true;return true}
+  function shoo(){if(!thief.near)return false;if(thief.robot){const r=runs[ROBOT],p=where(r,{});thief.robot=thief.near=false;start(r,5,p.x,p.z,atan2(p.x-tower.x,p.z-tower.z),2.2);emit('shoo',{h:'robot',x:p.x,z:p.z});return true}if(!thief.h)return false;thief.scared=true;return true}
 
   // ---- Things that run by themselves: from the same four numbers the same way on every screen
   function trace(r){
-    const out=[],dt=1/30;let {x,z,a}=r,v=r.i===MARBLE?r.p:r.on===3?1.3:.42;const wide=r.i===MARBLE?.06:.12,ok=(x,z)=>x>6.3&&x<10&&z<-1.45&&z>-5.32&&nav.valid(x,z,wide),long=r.i===MARBLE?7:r.p;
+    const out=[],dt=1/30;let {x,z,a}=r,v=r.i===MARBLE?r.p:r.on===3?1.3:r.on===5?.9:r.on===4?.15:.42;const wide=r.i===MARBLE?.06:.12,room=(x,z)=>x>6.3&&x<10&&z<-1.45&&z>-5.32,ok=(x,z)=>room(x,z)&&nav.valid(x,z,wide),long=r.i===MARBLE?7:r.p;
     let dx=sin(a),dz=cos(a);
     for(let t=0;t<long;t+=dt){
       out.push([x,z,atan2(dx,dz),v]);
-      if(r.i===MARBLE){v=max(0,v-dt*(.18+.42*v));if(v<.05)break;const nx=x+dx*v*dt,nz=z+dz*v*dt;if(ok(nx,nz)||!ok(x,z)){x=nx;z=nz}else{if(!ok(nx,z))dx=-dx;if(!ok(x,nz))dz=-dz;v*=.86}}
+      if(r.i===MARBLE){v=max(0,v-dt*(.18+.42*v));if(v<.05)break;const nx=x+dx*v*dt,nz=z+dz*v*dt;if(ok(nx,nz)||t<.5&&!ok(x,z)&&room(nx,nz)){x=nx;z=nz}else{if(!ok(nx,z))dx=-dx;if(!ok(x,nz))dz=-dz;v*=.86}}
       else{
         if(r.on===3){const b=atan2(dx,dz)+dt*(5*sin(t*4));dx=sin(b);dz=cos(b)}
-        const nx=x+dx*v*dt,nz=z+dz*v*dt;if(ok(nx,nz)||!ok(x,z)&&t<1){x=nx;z=nz}else{const b=atan2(dx,dz)+1.9;dx=sin(b);dz=cos(b)}
+        const nx=x+dx*v*dt,nz=z+dz*v*dt;if(ok(nx,nz)||t<1&&!ok(x,z)&&room(nx,nz)){x=nx;z=nz}else{const b=atan2(dx,dz)+1.9;dx=sin(b);dz=cos(b)}
       }
     }
     out.push([x,z,atan2(dx,dz),0]);return out
@@ -124,13 +127,14 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   const rolling=r=>!!r.on&&r.t*30<r.path.length-1;
   const sayRun=r=>{r.at=time;tell(2,r.i,r.ord,r.on,r.x,r.z,r.a,r.p)};
   function setRun(r,on,x,z,a,p){const was=r.on;r.on=on;r.x=x;r.z=z;r.a=a;r.p=p;r.t=0;r.bumped=.3;r.path=on?trace(r):none;r.fell=false;r.crashed=false;emit(on?'run':'home',{i:r.i,on,was,x,z,p})}
+  // The robot: 1 it walks and dances at the end, 2 hardly wound up, 3 overwound, 4 on the sly to the tower, 5 off with a fright.
   const cut=v=>round(v*1000)/1000;
   function start(r,on,x,z,a,p){r.ord=rank(r);setRun(r,on,cut(x),cut(z),cut(a),cut(p));sayRun(r)}
   function running(dt){
     for(const r of runs){
       r.t+=dt;if(!r.on)continue;const p=where(r),go=rolling(r);r.bumped-=dt;
       // It runs into the tower. He who has set it going says so.
-      if(go&&stands()&&!r.crashed&&hypot(p.x-tower.x,p.z-tower.z)<(r.i===MARBLE?.17:.21)&&(r.i===MARBLE?p.v>.35:true)){r.crashed=true;if(keeper(r)===me()){const n=tw.n;strike(me(),p.a);if(r.i===MARBLE&&n>=5)emit('medal',{id:'blocks-strike'})}}
+      if(go&&stands()&&!r.crashed&&r.on!==5&&hypot(p.x-tower.x,p.z-tower.z)<(r.i===MARBLE?.17:.21)&&(r.i===MARBLE?p.v>.35:true)){r.crashed=true;if(keeper(r)===me()){const n=tw.n;strike(me(),p.a);if(r.i===MARBLE&&n>=5)emit('medal',{id:'blocks-strike'})}}
       if(!go&&!r.fell){r.fell=true;emit(r.i===MARBLE?'rest':'stop',{on:r.on,x:p.x,z:p.z});if(r.i===ROBOT&&r.on===1)for(const h of heroes)if(w.here(h)&&inside(body(h))&&!doing[h]&&!build.on)begin(h,'cheer')}
       if(r.bumped<=0)for(const h of heroes){
         const b=body(h);if(!b||!mine(h)||!w.here(h)||w.other(b)||b.y>.12)continue;const d=hypot(p.x-b.x,p.z-b.z);
@@ -176,7 +180,7 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     time+=dt;tw.t+=dt;const h=me(),b=body(h);
     for(let i=flights.length;i--;)if((flights[i].t+=dt)>flights[i].T+(flights[i].q===99||flights[i].q===-99?.7:0))flights.splice(i,1);
     if(build.on){
-      if(!b||w.away(b)||w.other(b)||w.busy())leave();
+      if(!b||w.away(b)||w.other(b)||w.busy()||taken(b))leave();
       else{
         const s=spots[build.i];b.speed=b.pace=0;if(!b.air){b.x+=(s.x-b.x)*min(1,dt*9);b.z+=(s.z-b.z)*min(1,dt*9);b.y=b.floor=ground}b.heading+=turn(b.heading,atan2(tower.x-b.x,tower.z-b.z))*min(1,dt*9);
         build.cool=max(0,build.cool-dt);if(build.hold){build.t+=dt;build.v=swing(build.t/1.05)}
@@ -214,7 +218,7 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   return Object.assign(g,{offers,
     tick(dt,push,input){if(into>=0){const i=into;into=-1;if(!taken(w.lead())&&!w.busy())enter(i)}tick(dt,push,input)},
     has:b=>build.on&&heroOf(b)===me(),busy:()=>build.on,steer:()=>build.on||wind.i>=0,
-    prompt(){if(!build.on)return null;const b=body(me());if(thief.near){cry.at=b;return cry}if(tw.mode===STANDS&&tw.n>=most){bang.at=b;return Object.assign({},bang,{scene:undefined,tap(){leave();play(charge,'blocks-bang')}})}if(tw.mode!==STANDS)return null;put.at=b;return put},
+    prompt(){if(!build.on)return null;const b=body(me());if(thief.near){const h=me();cry.at=b;cry.label=h==='dog'?'Гав!':h==='girl'?'Кыш!':'Мяу!';cry.icon=thief.robot?'blocks-robot':thief.h==='dog'?'blocks-dog':'blocks-cat';return cry}if(tw.mode===STANDS&&tw.n>=most){bang.at=b;return Object.assign({},bang,{scene:undefined,tap(){leave();play(charge,'blocks-bang')}})}if(tw.mode!==STANDS)return null;put.at=b;return put},
     gauge(){
       if(build.on)return tw.mode===STANDS&&tw.n<most&&!build.fly?{value:build.v*(build.hold?1:0),from:build.from,to:build.to,warm:[[max(0,build.from-.10),build.from],[build.to,min(1,build.to+.10)]],icon:'blocks-tower'}:null;
       if(wind.i===ROBOT)return {value:min(1,wind.t/winding),from:wind.from,to:wind.to,hot:[wind.to,1],icon:'blocks-robot'};
@@ -222,7 +226,7 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     },
     view(){
       if(!build.on&&!(wind.i===MARBLE&&stands()))return null;const h=.22+.06*tw.n;
-      return wide()?Object.assign(shot,{x:9.72,y:1.05,z:-3.15,tx:8.02,ty:.34+h,tz:-4.12,fov:50}):Object.assign(shot,{x:9.35,y:1.25,z:-2.45,tx:8.05,ty:.40+h,tz:-4.10,fov:62})
+      return wide()?Object.assign(shot,{x:9.75,y:1.12,z:-3.05,tx:8.05,ty:.10+h,tz:-4.20,fov:52}):Object.assign(shot,{x:9.42,y:1.40,z:-2.10,tx:8.30,ty:-.02+h,tz:-4.10,fov:66})
     },
     things(){
       const list=[];if(w.room()!=='playroom')return list;
@@ -249,7 +253,7 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
         if(!(a>tw.ord)){if(a<tw.ord&&keeper(tw)===me()&&time-tw.at>.6)sayTower();return}
         if(!(b>=0&&b<=most)||!(c>=0)||!(d>=0&&d<=3))return;tw.ord=a;setTower(b,c,d,heroes[e]||from,f/100)
       }else if(op===2){
-        const r=runs[a];if(!r)return;if(!(b>r.ord)){if(b<r.ord&&keeper(r)===me()&&time-r.at>.6)sayRun(r);return}r.ord=b;setRun(r,clamp(c|0,0,3),d,e,f,clamp(goal,0,12))
+        const r=runs[a];if(!r)return;if(!(b>r.ord)){if(b<r.ord&&keeper(r)===me()&&time-r.at>.6)sayRun(r);return}r.ord=b;setRun(r,clamp(c|0,0,5),d,e,f,clamp(goal,0,12))
       }else if(op===3&&heroes[a]&&body(heroes[a]))flight(heroes[a],b)
     }
   })

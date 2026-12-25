@@ -2,7 +2,7 @@
 // the pictures in mischief-icons.js. All the things are one mesh and one draw call; bubbles, eyes in the dark and the
 // spots of the mirror ball are there only while there is something to show.
 import * as T from 'three';
-import {group,box,ball,cyl,torus,rod} from '../kit.js';
+import {group,box,ball,cyl,torus,rod} from './low.js';
 import {pieces,place,joint,fresh} from '../nook-things.js';
 import {hallIcons} from './mischief-icons.js';
 import {heroes,seats,bed,canopy,pile,switches,slippers,hats,foods,umbrella} from './hall.js';
@@ -40,7 +40,7 @@ const P={shut:0,open:1,flip:2,half:3,hat:4,slip:9,plate:11,rocker:14,feather:17}
 function handle(g){rod(g,wood,[0,-.10,0],[0,.62,0],.010);for(let i=0;i<5;i++){const a=t=>[.034-.034*cos(t),-.10-.034*sin(t),0];rod(g,wood,a(i*PI/5),a((i+1)*PI/5),.011)}ball(g,gold,0,.74,0,.012,.03,.012)}
 // Eight sectors of cloth in two colours. `r` how wide, `h` how high the top is over the edge; below nought: inside out.
 function cloth(g,r,h,y){
-  const n=8,rows=4,pos=[[],[]],put=(c,...v)=>{for(const q of v)pos[c].push(...q)},at=(a,k)=>[r*sin(k*half)*sin(a),y-h*(1-cos(k*half))-(k===1?0:0),r*sin(k*half)*cos(a)];
+  const n=8,rows=3,pos=[[],[]],put=(c,...v)=>{for(const q of v)pos[c].push(...q)},at=(a,k)=>[r*sin(k*half)*sin(a),y-h*(1-cos(k*half))-(k===1?0:0),r*sin(k*half)*cos(a)];
   for(let i=0;i<n;i++)for(let j=0;j<rows;j++){const a=i*2*PI/n,b=(i+1)*2*PI/n,m=(a+b)/2,k=j/rows,l=(j+1)/rows,sag=q=>1-.06*q,p=(t,q)=>{const v=at(t,q);if(t===m){v[0]*=sag(q)*.97;v[2]*=sag(q)*.97;v[1]+=.05*q*q*Math.sign(h)}return v};for(const [u,v] of [[a,m],[m,b]]){put(i%2,p(u,k),p(u,l),p(v,l),p(u,k),p(v,l),p(v,k))}}
   for(let c=0;c<2;c++){const f=new T.BufferGeometry(),v=pos[c],w=v.slice();for(let i=0;i<v.length;i+=9)w.push(v[i],v[i+1]-.004,v[i+2],v[i+6],v[i+7]-.004,v[i+8],v[i+3],v[i+4]-.004,v[i+5]);f.setAttribute('position',new T.Float32BufferAttribute(w,3));f.computeVertexNormals();g.add(new T.Mesh(f,new T.MeshLambertMaterial({color:c?sun:red})))}
 }
@@ -52,7 +52,7 @@ function models(){
     // Half open: whoever is under it sees nothing.
     g=>{handle(g);cloth(g,.25,.62,.72);for(let i=0;i<8;i++){const a=i*PI/4;ball(g,milk,.25*sin(a),.10,.25*cos(a),.012)}},
     // Hats: each stands on y 0 and is made for a head of .09.
-    g=>{for(let i=0;i<5;i++)cyl(g,i%2?sun:teal,0,.022+i*.044,0,.080-(i+1)*.0155,.080-i*.0155,.044,14);ball(g,red,0,.236,0,.028);for(let i=0;i<8;i++)ball(g,milk,.080*sin(i*PI/4),.006,.080*cos(i*PI/4),.014)},
+    g=>{for(let i=0;i<5;i++)cyl(g,i%2?sun:teal,0,.022+i*.044,0,.080-(i+1)*.0155,.080-i*.0155,.044,12);ball(g,red,0,.236,0,.028);for(let i=0;i<6;i++)ball(g,milk,.080*sin(i*PI/3),.006,.080*cos(i*PI/3),.012)},
     g=>{cyl(g,night,0,.006,0,.135,.135,.012,20);cyl(g,night,0,.085,0,.092,.080,.150,18);cyl(g,red,0,.032,0,.0835,.082,.034,18);ball(g,sun,.08,.032,.03,.014)},
     g=>{ball(g,ink,0,.045,0,.100,.070,.088);for(const s of [-1,1]){const w=box(g,ink,s*.052,.070,.066,.135,.110,.020,.008);w.rotation.z=-s*.42;const v=box(g,ink,s*.052,.070,-.066,.135,.110,.020,.008);v.rotation.z=-s*.42;const t=box(g,gold,s*.056,.122,.068,.130,.012,.024);t.rotation.z=-s*.42}ball(g,milk,0,.078,.080,.027,.027,.012);for(const s of [-1,1])ball(g,ink,s*.011,.080,.091,.007);rod(g,milk,[-.036,.042,.080],[.036,.058,.080],.006);rod(g,milk,[.036,.042,.080],[-.036,.058,.080],.006)},
     g=>{cyl(g,0xffffff,0,.045,0,.082,.080,.09,18);for(let i=0;i<7;i++)ball(g,0xffffff,.060*sin(i*.9),.120+.01*(i%2),.060*cos(i*.9),.050);ball(g,0xffffff,0,.150,0,.062)},
@@ -76,7 +76,7 @@ export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,too
     N.copy(o.matrixWorld);if(h==='dog'){M.copy(m.root.matrixWorld).invert();Q.setFromEuler(E.set(-(b.tilt||0),b.heading,b.bank||0,'YXZ'));M.premultiply(pivot.compose(V.set(b.x,b.y,b.z),Q,ONE));N.premultiply(M)}
     return N
   }
-  const hatAt={girl:[0,-.028,0,1.18],dog:[0,-.012,0,1.05],cat:[0,.0,0,.74],red:[0,.0,0,.74]};
+  const hatAt={girl:[0,-.028,0,1.02],dog:[0,-.012,0,1.05],cat:[0,.0,0,.74],red:[0,.0,0,.74]};
   function hat(n,h,w){
     const m=set.at(P.hat+n-1);if(!h||w.other(w.body(h))){place(m,0,-9,0);return}
     const o=bone(h,w,p=>p.crown);if(!o){place(m,0,-9,0);return}
@@ -91,7 +91,10 @@ export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,too
       const {FLYING,WEAK,FLIP,WIND}=umbrella;on=u.phase===FLYING?P.open:u.phase===FLIP?P.flip:u.phase===WEAK?P.half:P.shut;const h=u.h,m=set.at(on),tall=h==='girl'?1.36:h==='dog'?.86:.70;
       let k=1;if(u.phase===FLYING)k=.55+.45*soft(u.t/.12)+.10*sin(min(1,u.t*4)*PI);
       if(u.phase===WEAK)place(m,b.x,b.y+tall*.52,b.z,b.heading+.3*sin(time*3),.05*sin(u.t*9),.08*sin(u.t*7),1.12);
-      else{const sway=u.phase===WIND?.05*sin(u.t*30)*u.t:.0,f=h==='girl'?.08:.12,s=h==='girl'?-.05:0;place(m,b.x+sin(b.heading)*f+cos(b.heading)*s,b.y+tall-.02,b.z+cos(b.heading)*f-sin(b.heading)*s,b.heading+(u.phase===FLIP?time*9:u.phase===FLYING?time*1.2:0),(b.tilt||0)+sway,(b.bank||0)+sway,h==='girl'?1:.94,(h==='girl'?1:.94)*k)}
+      else{
+        // In the hand that holds it, wherever the wind blows him.
+        const sway=u.phase===WIND?.05*sin(u.t*30)*u.t:.0,o=bone(h,w,p=>h==='girl'?p.palm[0]:p.paw||p.nose),n=h==='girl'?1:.94;if(o)U.setFromMatrixPosition(o);else U.set(b.x,b.y+tall,b.z);
+        if(h!=='girl'){U.x=(U.x+b.x)/2;U.z=(U.z+b.z)/2;U.y=max(U.y,b.y+tall-.08)}place(m,U.x,U.y+.02,U.z,b.heading+(u.phase===FLIP?time*9:u.phase===FLYING?time*1.2:0),(b.tilt||0)*.4+sway,(b.bank||0)*.4+sway,n,n*k)}
     }else place(set.at(P.shut),canopy.x,canopy.y,canopy.z,-half,PI+.03*sin(time*1.4),0);
     for(const i of all)if(i!==on)set.hide(i)
   }
@@ -127,12 +130,12 @@ export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,too
     for(let i=0;i<3;i++){c.fillStyle=i<(s.n||0)?'#ffc62e':'#e8dff0';c.beginPath();c.arc(104+i*24,146,7,0,PI*2);c.fill();c.lineWidth=2.5;c.stroke()}
     q.map.needsUpdate=true
   }
-  function dreams(g,w,dt){
+  function dreams(g,w,dt,camera){
     for(const h of heroes){
       const s=g.sleepers[h],b=w.body(h),on=!!s&&!!b&&s.phase==='nap'&&(h===tools.own()||s.slot<2&&!(g.sleepers[tools.own()])),q=bubbles[h]||(on?bubble(h):null);if(!q)continue;
       q.k+=((on?1:0)-q.k)*(1-exp(-dt*6));q.s.visible=q.k>.03;if(!q.s.visible||!b)continue;
       if(on&&time-q.drawn>(lightDevice?.08:.045)){q.drawn=time;dreamt(q,h,g)}
-      const big=(h===tools.own()?.98:.66)*q.k;q.s.scale.set(big,big*.75,1);q.s.position.set(b.x-.03,b.y+(h==='girl'?1.18:.78)+.015*sin(time*1.7),b.z-.05)
+      const big=(h===tools.own()?.98:.66)*(camera.aspect<1?.66:1)*q.k;q.s.scale.set(big,big*.75,1);q.s.position.set(b.x-.03,b.y+(h==='girl'?1.18:.78)+.015*sin(time*1.7),b.z-.05)
     }
   }
 
@@ -177,7 +180,7 @@ export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,too
     const k=g.tickle.h&&me?1:0;if(k){const v=w.body(g.tickle.h);if(v){const s=sin(time*17);place(set.at(P.feather),v.x-.10+.05*s,v.y+.36,v.z+.16+.03*s,.4,1.9+.3*s,.4*s)}}else set.hide(P.feather);
     // The keys on their hook.
     const r=g.ring.t,a=r<2.4?.55*sin(r*15)*exp(-r*1.6):0;ring.makeTranslation(-1.157,1.50,1.32).multiply(pivot.makeRotationX(a)).multiply(M.makeTranslation(1.157,-1.50,-1.32));
-    dreams(g,w,dt);dark(g,w)
+    dreams(g,w,dt,camera);dark(g,w)
   }
   const voice=h=>max(0,heroes.indexOf(h));
   function event(what,d,q){

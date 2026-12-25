@@ -72,9 +72,9 @@ const use=(p,id)=>{const o=p.games.action();assert(o,'no button, '+id+' was want
 const held=(p,run,f,limit=4)=>{p.press();for(let t=0;t<limit&&!f();t+=1/60)run(1/60);p.let()};
 const mid=q=>(q.from+q.to)/2;
 // A dreamer who bites when it is in the green, or never then.
-function dream(p,run,good=true){const d=p.h.dream;for(let i=0;i<900;i++){if(!d.cool){const inn=d.v>d.from+.03&&d.v<d.to-.03;if(inn===good){assert.equal(p.games.action().id,'hall-bite');p.games.use();return}}run(1/60)}throw Error('nothing to bite')}
+function dream(p,run,good=true){const d=p.h.dream;for(let i=0;i<900;i++){if(!d.cool){if(good?d.v>d.from+.03&&d.v<d.to-.03:d.v<d.from-.02||d.v>d.to+.02){assert.equal(p.games.action().id,'hall-bite');p.games.use();return}}run(1/60)}throw Error('nothing to bite')}
 // A hand that throws `e` halves of the green beside its middle.
-function block(p,run,e=0){const b=p.b.build;for(let i=0;i<240&&(b.cool||b.fly);i++)run(1/60);const to=mid(b)+e*(b.to-b.from)/2;held(p,run,()=>b.v>=to-.008);run(.62)}
+function block(p,run,e=0){const b=p.b.build;for(let i=0;i<240&&(b.cool||b.fly);i++)run(1/60);if(abs(e)>2){b.from=.45;b.to=.65}const to=Math.min(.98,Math.max(.13,mid(b)+e*(b.to-b.from)/2));held(p,run,()=>b.v>=to-.008);run(.62)}
 const free=(p,why)=>{const b=p.games.w.lead();assert(!p.games.busy(),why+': she is not free');assert(b.y<.1&&nav.valid(b.x,b.z,.24),why+': she stands in something '+b.x+' '+b.y+' '+b.z)};
 
 // ---- Lili alone at home: her bed
@@ -98,7 +98,7 @@ const free=(p,why)=>{const b=p.games.w.lead();assert(!p.games.busy(),why+': she 
   p.go(.5);assert.equal(h.umb.phase,H.umbrella.FLYING);for(let i=0;i<200&&!(p.games.gauge()&&p.games.gauge().value<.4&&p.games.action());i++)p.go(1/60);p.games.use();assert.equal(h.umb.phase,H.umbrella.WEAK);p.go(2.5);free(p,'the flight');
   // She flies where the stick says, not through the wall.
   take();held(p,run,()=>h.umb.t/1.35>=mid(h.umb));p.raw={a:0,f:-1};p.go(1.6);assert(b.z<4.1,'the stick does not lead her '+b.z);p.raw={a:1,f:0};p.go(3);p.raw=null;p.go(2);free(p,'the wall');
-  take();p.raw={a:0,f:-1};p.go(.6);p.raw=null;p.go(.3);free(p,'she cannot put it back');take();p.press();p.go(.4);p.games.stop();p.let();p.go(1);free(p,'broken off')
+  take();p.raw={a:0,f:-1};p.stick={x:0,z:1};p.go(.6);p.raw=p.stick=null;p.go(.3);free(p,'she cannot put it back');take();p.press();p.go(.4);p.games.stop();p.let();p.go(1);free(p,'broken off')
 }
 // ---- Hats, slippers, keys, the light
 {
@@ -111,18 +111,21 @@ const free=(p,why)=>{const b=p.games.w.lead();assert(!p.games.busy(),why+': she 
 }
 // ---- The tower, the marble, the robot
 {
-  const p=alone(),b=p.solo,g=p.b,run=t=>p.go(t),start=()=>{put(p,8.05,-3.5);p.go(2);use(p,'blocks-build');p.go(1.2);assert(g.build.on,'she does not build')};p.go(.3);
+  const p=alone(),b=p.solo,g=p.b,run=t=>p.go(t),start=()=>{g.thief.next=1e9;put(p,8.05,-3.5);p.go(2);use(p,'blocks-build');p.go(1.2);assert(g.build.on,'she does not build')};p.go(.3);
   start();for(let i=0;i<B.most;i++){block(p,run);assert.equal(g.tw.n,i+1);assert(g.view()&&g.lumps().length===1)}assert.equal(p.medal('blocks-tower'),1);assert.equal(p.count('done'),1);
   assert.equal(p.games.action().id,'blocks-bang');p.games.use();p.go(3.5);assert.equal(g.tw.mode,B.STRUCK);free(p,'the leap');p.go(4);assert.equal(g.tw.n,0);
   // Always too strong, and yet in the green: it leans, and comes down on her head. Whoever leans it back may go on.
   start();for(let i=0;i<8&&g.tw.mode===B.STANDS;i++)block(p,run,.92);assert.equal(g.tw.mode,B.FELL,'it stands like glued');assert(p.count('film',d=>d.kind==='bonk')>=1);p.go(5);assert.equal(g.tw.n,0);assert(g.build.on);
   for(let i=0;i<B.most;i++)block(p,run,i%2?.92:-.92);assert.equal(g.tw.n,B.most,'it cannot be balanced');p.games.jump();p.go(.3);free(p,'she jumps away');
   p.go(1);g.setAll(4,g.tw.code%Math.pow(19,4),0);start();const n=g.tw.n;block(p,run,-9);assert.equal(g.tw.n,n);assert(p.count('own')===1);block(p,run,9);assert.equal(g.tw.n,n-1,'too far takes no block along');assert.equal(p.count('over'),1);
-  p.raw={a:0,f:-1};p.go(.6);p.raw=null;p.go(.3);free(p,'the stick');
+  p.raw={a:0,f:-1};p.stick={x:0,z:1};p.go(.6);p.raw=p.stick=null;p.go(.3);free(p,'the stick');
   g.setAll(6,[0,0,0,0,0,0].reduce((c,q,i)=>B.pack(c,i,q),0),0);put(p,7.72,-4.7);p.go(1);assert.equal(p.games.action().id,'blocks-marble');held(p,run,()=>abs(B.swing(g.wind.t/.9)-mid(g.wind))<.03);p.go(1.5);assert.equal(g.tw.mode,B.STRUCK,'the marble does not hit');assert.equal(p.medal('blocks-strike'),1);
   p.go(26);assert.equal(g.runs[0].on,0,'the marble does not come home');
   for(const [at,on] of [[()=>mid(g.wind),1],[()=>g.wind.from*.4,2],[()=>Math.min(.99,g.wind.to+.02),3]]){put(p,8.56,-4.7);p.go(1);assert.equal(p.games.action().id,'blocks-robot');held(p,run,()=>g.wind.t/1.6>=at());p.go(.2);assert.equal(g.runs[1].on,on);put(p,7,-1.8);p.go(22);assert.equal(g.runs[1].on,0,'the robot does not come home')}
   g.setAll(3,B.pack(B.pack(B.pack(0,0,1),1,0),2,-1),0);put(p,1,1);p.go(30);assert.equal(g.tw.n,0,'nobody tidies up');
+  // Nobody else is at home: the robot creeps up to the tower. A bark, and it spins away; or it walks into it.
+  start();for(let i=0;i<5;i++)block(p,run);g.thief.next=0;p.go(.1);assert(g.thief.near&&g.runs[1].on===4);assert.equal(p.games.action().id,'blocks-shoo');p.go(1);p.games.use();p.go(4);assert.equal(g.tw.n,5);assert.equal(g.tw.mode,0,'it has not been chased away');assert.equal(p.count('shoo'),1);
+  p.go(12);assert(!g.runs[1].on);g.thief.next=0;p.go(7);assert.equal(g.tw.mode,B.STRUCK,'the robot does not get there');p.games.stop();p.go(20);
   // Whatever the marble does: it never leaves the room, and it stops.
   for(let i=0;i<200;i++){const r={i:i%2,on:i%2?1+i%3:1,x:7.4+random()*1.8,z:-4.8+random()*2.6,a:random()*7,p:i%2?6:1+random()*2.4},t=g.trace(r);assert(t.length<400);for(const q of t)assert(q[0]>6.2&&q[0]<10.1&&q[1]<-1.4&&q[1]>-5.4)}
 }
@@ -153,11 +156,11 @@ const toBed=(f,p)=>{put(p,.2,2.8);f.run(.6);const o=p.h.offers(bodyOf(p)).find(o
 // Every hero by himself with the friends whom the game leads.
 for(const h of heroes){
   const f=flats(),p=f.join(h,'A');f.run(2);const pals=heroes.filter(q=>q!==h&&p.house.here(q));toBed(f,p);f.run(9);assert(pals.filter(q=>p.h.napping(q)).length>=1,'nobody lies down beside '+h);dream(p,t=>f.run(t));f.run(1);
-  p.raw={a:0,f:1};f.run(.6);p.raw=null;f.run(5);assert.deepEqual(Object.keys(p.h.sleepers),[],'they sleep on');for(const q of heroes){const b=p.house.body(q);if(b&&p.house.here(q))assert(b.y<.6&&nav.valid(b.x,b.z,.2),q+' is stuck after the nap of '+h+' '+b.x+' '+b.z)}
+  p.raw={a:0,f:1};p.stick={x:-1,z:0};f.run(.6);p.raw=p.stick=null;f.run(5);assert.deepEqual(Object.keys(p.h.sleepers),[],'they sleep on');for(const q of heroes){const b=p.house.body(q);if(b&&p.house.here(q))assert(b.y<.6&&nav.valid(b.x,b.z,.2),q+' is stuck after the nap of '+h+' '+b.x+' '+b.z)}
   put(p,-.36,3.7);f.run(1);p.games.w.play(p.h.offers(bodyOf(p)).find(o=>o.id==='hall-ring').scene,{});f.run(8);if(pals.length)assert(p.count('film',d=>d.h!==h&&(d.kind==='listen'||d.kind==='shrug'))>=1,'nobody runs to the door for '+h);
   put(p,8.05,-3.5);f.run(14);p.games.w.play(p.b.offers(bodyOf(p)).find(o=>o.id==='blocks-build').scene,{});f.run(1.4);assert(p.b.build.on);for(let i=0;i<4;i++)block(p,t=>f.run(t));assert(p.b.tw.n>=3||p.b.tw.mode,h+' cannot build');
   // The thief comes, once he is shouted at, once he is let.
-  const cats=pals.filter(puss);if(cats.length){let near=0;for(let i=0;i<900&&!near;i++){f.run(1/30);near=p.b.thief.near}assert(near,'no thief comes to '+h);const n=p.b.tw.n;assert.equal(p.games.action().id,'blocks-shoo');p.games.use();f.run(3);assert.equal(p.b.tw.n,n);assert.equal(p.b.tw.mode,0);assert.equal(p.count('shoo'),1);
+  {let near=0;for(let i=0;i<900&&!near;i++){f.run(1/30);near=p.b.thief.near}assert(near,'no thief comes to '+h);const n=p.b.tw.n;assert.equal(p.games.action().id,'blocks-shoo');p.games.use();f.run(3);assert.equal(p.b.tw.n,n);assert.equal(p.b.tw.mode,0);assert.equal(p.count('shoo'),1);
     p.b.thief.next=0;for(let i=0;i<900&&!p.b.tw.mode;i++)f.run(1/30);assert.equal(p.b.tw.mode,B.STRUCK,'he does not touch it')}
   p.games.stop();f.run(8);free(p,'after the tower')
 }
@@ -165,7 +168,7 @@ for(const h of heroes){
   const f=flats(),g=f.join('girl','A'),d=f.join('dog','B'),c=f.join('cat','C');f.run(2.5);
   toBed(f,d);agree(f,'one sleeps');toBed(f,c);agree(f,'two sleep');assert.notEqual(g.h.sleepers.dog.slot,g.h.sleepers.cat.slot);
   // She tickles: just right, then too long.
-  put(g,.28,2.8);f.run(1);let o=g.games.action();assert.equal(o.id,'hall-tickle');held(g,t=>f.run(t),()=>g.games.w.hold.t/1.6>=mid(g.h.tickle));f.run(1);assert.equal(g.count('tickled',q=>q.res===1),1);const who=g.events.filter(q=>q.what==='tickled')[0].h,victim=f.players.find(p=>p.hero===who);assert.equal(victim.count('tickled'),1,'the sleeper knows nothing of it');
+  put(g,.28,3.2);f.run(1);let o=g.games.action();assert.equal(o.id,'hall-tickle');held(g,t=>f.run(t),()=>g.games.w.hold.t/1.6>=mid(g.h.tickle));f.run(1);assert.equal(g.count('tickled',q=>q.res===1),1);const who=g.events.filter(q=>q.what==='tickled')[0].h,victim=f.players.find(p=>p.hero===who);assert.equal(victim.count('tickled'),1,'the sleeper knows nothing of it');
   f.run(1.5);held(g,t=>f.run(t),()=>g.games.w.hold.t/1.6>=g.h.tickle.to+.05);f.run(3);assert(f.players.some(p=>p.count('startled')),'nobody jumps up');agree(f,'one is awake');
   for(const p of [d,c])if(p.h.sleepers[p.hero])p.games.jump();f.run(2);agree(f,'all are awake');
   // Two put their hand on the umbrella at the same moment: one has it.

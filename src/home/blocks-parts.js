@@ -1,6 +1,6 @@
 // Building blocks and small things of the nursery: what one sees and hears of it. See shows.js beside it, the rules are in
 // blocks.js, the pictures in mischief-icons.js. Everything is one mesh and one draw call.
-import {group,box,ball,cyl,torus,rod} from '../kit.js';
+import {group,box,ball,cyl,torus,rod} from './low.js';
 import {pieces,place} from '../nook-things.js';
 import {blocksIcons} from './mischief-icons.js';
 import {heroes,tower,box as chest,most,size,step,offset,lean,homes,toys,MARBLE,ROBOT,STANDS,FELL,STRUCK,TIDY} from './blocks.js';
@@ -90,8 +90,8 @@ export function blocksParts({scene,reduced,tools}){
     }
     // ---- What runs by itself
     const a=g.runs[MARBLE],b=g.runs[ROBOT];let p=g.where(a,V);const roll=a.on?a.t*min(6,p.v*14):0;place(set.at(P.marble),p.x,.058,p.z,p.a,roll,0);
-    p=g.where(b,V);const go=g.rolling(b),wind=g.wind.i===ROBOT,hard=wind?g.wind.t:0,ph=time*13,wild=b.on===3&&go,over=b.on&&!go?b.t-(b.path.length-1)/30:0;
-    const flop=b.on===2||b.on===3?soft(over/.35):0,dance=b.on===1&&over>0&&over<2.6?1:0,y=.072+(go?.012*abs(sin(ph)):0)+(wild?.12*abs(sin(time*9)):0)+(dance?.05*abs(sin(time*10)):0)+(wind?.004*sin(time*60):0),turn=(b.on?p.a:.15)+(dance?over*7:0)+(wild?time*6:0),lie=flop*half;
+    p=g.where(b,V);const go=g.rolling(b),wind=g.wind.i===ROBOT,hard=wind?g.wind.t:0,ph=time*(b.on===4?6:13),wild=(b.on===3||b.on===5)&&go,over=b.on&&!go?b.t-(b.path.length-1)/30:0;
+    const flop=b.on===2||b.on===3||b.on===5?soft(over/.35):0,dance=b.on===1&&over>0&&over<2.6?1:0,y=.072+(go?.012*abs(sin(ph)):0)+(wild?.12*abs(sin(time*9)):0)+(dance?.05*abs(sin(time*10)):0)+(wind?.004*sin(time*60):0),turn=(b.on?p.a:.15)+(dance?over*7:0)+(wild?time*6:0),lie=flop*half;
     const tilt=(go?.09*sin(ph):0)+(wind?.03*sin(time*50)*hard:0);place(set.at(P.robot),p.x,y*(1-.35*flop),p.z,turn,lie,tilt);
     for(const k of [0,1]){const swing=go||dance?.55*sin(ph+k*PI):flop?.5*sin(over*20+k*PI)*max(0,1-over*.5):0;place(set.at(P.left+k),p.x,(y+(go?.012*max(0,sin(ph+k*PI)):0))*(1-.35*flop),p.z,turn,lie+swing*.5,tilt*.4)}
     wag+=dt*(wind?9:go?wild?-30:-5:0);const kx=sin(turn)*-.048,kz=cos(turn)*-.048;place(set.at(P.key),p.x+kx*(1-flop),y*(1-.35*flop)+.13*(1-flop)+.05*flop,p.z+kz*(1-flop),turn,lie,wag);
@@ -113,12 +113,12 @@ export function blocksParts({scene,reduced,tools}){
     else if(what==='own')q.play('blocks-own',at,1);
     else if(what==='over')q.play('blocks-over',at,1);
     else if(what==='tidy')q.play('blocks-tidy',at,.8);
-    else if(what==='sneak'){q.play('blocks-sneak',at,1);q.say('Кот крадётся! Кыш!',2.2)}
-    else if(what==='shoo')q.meow(d.h,.8);
+    else if(what==='sneak')q.play('blocks-sneak',at,1);
+    else if(what==='shoo'){if(d.h==='dog')q.woof(.7);else if(d.h!=='robot'&&d.h!=='girl')q.meow(d.h,.8)}
     else if(what==='voice'){if(d.h==='dog')q.woof(1);else if(d.h!=='girl')q.meow(d.h,1);else q.play('gasp',at,1)}
     else if(what==='click')q.play('blocks-click',at,1,{n:d.n});
     else if(what==='aim')q.play('blocks-aim',at,1);
-    else if(what==='run'){if(d.i===MARBLE)q.play(d.was?'blocks-kick':'blocks-roll',at,1);else if(d.on===3)q.play('blocks-spring',at,1)}
+    else if(what==='run'){if(d.i===MARBLE)q.play(d.was?'blocks-kick':'blocks-roll',at,1);else if(d.on===3||d.on===5)q.play('blocks-spring',at,1)}
     else if(what==='stop'){q.play(d.on===1?'blocks-robot-end':'blocks-robot-flop',at,1);if(d.on===1)q.burst('stars',d.x,.4,d.z,.6)}
     else if(what==='item')q.play(d.kind===2?'whoosh':'blocks-toy',at,d.kind===0?.5:.9);
     else if(what==='hit')q.play('oof',at,.7);

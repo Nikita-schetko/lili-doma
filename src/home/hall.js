@@ -78,7 +78,7 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     for(const h of heroes){
       const q=sleepers[h],b=body(h);if(!q)continue;if(!b||!w.here(h)){delete sleepers[h];continue}
       q.t+=dt;q.c+=dt;q.bite+=dt;const own=mine(h);
-      if(!own&&time-q.heard>6||own&&w.other(b)){if(own)leave(h);else delete sleepers[h];continue}
+      if(!own&&time-q.heard>6||own&&(w.other(b)||taken(b))){if(own)leave(h);else delete sleepers[h];continue}
       if(q.phase===IN&&q.t>=wayIn(q)){q.phase=NAP;q.t=0;emit('plop',{h,x:b.x,y:b.y,z:b.z});if(own)sayBed(h)}
       else if(q.phase===OUT&&q.t>=long.out){if(own){leave(h);begin(h,'stretch',true);continue}if(q.t>2){delete sleepers[h];continue}}
       if(q.phase===NAP&&(q.snore-=dt)<=0){q.snore=2.7;emit('snore',{h,x:b.x,y:b.y,z:b.z})}
@@ -147,7 +147,7 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   function umbrellas(dt,input){
     if(!umb.phase)return;umb.t+=dt;const h=umb.h,b=body(h);
     if(!umb.own){if(!b||time-umb.heard>5)shut(false);return}
-    if(!b||w.away(b)||w.other(b)){shut();return}
+    if(!b||w.away(b)||w.other(b)||taken(b)){shut();return}
     b.air=false;b.v=0;b.speed=b.pace=0;umb.base=b.floor=nav.move(b,0,0);
     if(umb.phase<FLYING){b.heading+=turn(b.heading,PI)*min(1,dt*9);b.y=umb.base;if(umb.phase===WIND&&umb.t>winding)windUp.up()}
     else if(umb.phase===FLYING){
@@ -196,7 +196,7 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       if(girl){
         // On the floor beside the bed, the head on her arms, the arms on the edge.
         f.hip=1;f.hipy=.17;f.bend=.62+.03*s;f.feet=1;f.ux=-.16;f.vx=.16;f.uy=f.vy=.03;f.uz=.26;f.vz=.20;f.toe=-.2;hands(f,.12,.30,.40);f.flat=1;f.shut=1;f.hx=.42+.03*s;f.hz=.24;f.mouth=.12+.08*s
-      }else if(dog){f.low=1;f.shut=1;f.squash=.07*s;f.mouth=.10+.10*max(0,s);f.wag=0;f.hz=.10;if(!wide&&c%9>6.6){f.low=0;f.back=1;f.kick=.35;f.mouth=.3}}
+      }else if(dog){f.splat=1;f.shut=1;f.hx=.30;f.neck=-.35;f.squash=.08*s;f.mouth=.10+.10*max(0,s);f.wag=0;f.hz=.16;if(!wide&&c%9>6){f.splat=0;f.back=1;f.kick=.35;f.hx=0;f.neck=0;f.mouth=.3}}
       else{f.sit=1;f.shut=1;f.hx=.55+.04*s;f.squash=-.38+.07*s;f.hz=.22;f.neck=-.3;f.droop=.35;f.mouth=.06}
       return n>0
     }
@@ -242,8 +242,9 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     const held=toss.held(me());if(!held)for(let i=0;i<switches.length;i++){const s=switches[i],d=hypot(b.x-s.sx,b.z-s.sz);if(d<.62)out.push({id:'hall-light',label:lights.bits&1<<i?'Включи!':'Щёлк!',icon:'hall-light',at:{x:s.sx,z:s.sz},range:.62,far:true,bias:i?.45:.2,soft:true,scene:flip(i)})}
     if(!inside(b)&&!held)return out;
     for(const o of toss.offers(b,'Тапок!','hall-slipper'))out.push(o);if(held)return out;
-    const t=ticklish();if(t)out.push({id:'hall-tickle',label:'Щекочи!',icon:'hall-tickle',at:body(t),range:1.2,bias:-.75,hold:tickling});
-    else if(room4(me())!==undefined)out.push({id:'hall-bed',label:asleep()?'К ним!':'Спать!',icon:'hall-bed',at:near,range:.85,bias:0,soft:true,scene:toBed});
+    // At the head of a sleeper the button tickles, at his tail one lies down beside him.
+    const t=ticklish();if(t)out.push({id:'hall-tickle',label:'Щекочи!',icon:'hall-tickle',at:{x:.38,z:3.22},range:1.0,bias:-.12,hold:tickling});
+    if(room4(me())!==undefined)out.push({id:'hall-bed',label:asleep()?'К ним!':'Спать!',icon:'hall-bed',at:t?{x:.38,z:2.45}:near,range:.85,bias:0,soft:true,scene:toBed});
     if(!umb.phase)out.push({id:'hall-umbrella',label:'Зонтик!',icon:'hall-umbrella',at:holder,range:.72,bias:0,soft:true,scene:toUmb});
     out.push({id:'hall-hat',label:'Шляпа!',icon:'hall-hat',at:hatter,range:.6,bias:.02,soft:true,scene:wear()},{id:'hall-ring',label:'Дзынь!',icon:'hall-ring',at:ringer,range:.6,bias:.02,soft:true,scene:bell()});
     return out
