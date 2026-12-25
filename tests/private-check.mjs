@@ -27,7 +27,7 @@ try{
   let r=check('--files');assert(r.ok,r.text);assert(/no \.env\.family and no \.env\.work/.test(r.text));
   const code=randomBytes(16).toString('hex'),general={
     'the code of a room':['#yard='+code+'.'+code,'?x=1#lili='+code],'a link past':['og.jpg?_vercel_'+'share='+'Ab3'.repeat(8)],'an address of Vercel':['https://my-game-1a2b.vercel'+'.app/'],
-    'a folder of somebody':['cd /Use'+'rs/anna/game'],'an e-mail address':['anna.b@mail'+'.by'],'a password in an address':['rediss'+'://default:abc123'+'@host.example.com:6379'],'a private key':['-----BEGIN '+'PRIVATE KEY-----'],
+    'a folder of somebody':['cd /Use'+'rs/anna/game'],'an e-mail address':['anna.b@mail'+'.org'],'a password in an address':['rediss'+'://default:abc123'+'@host.example.com:6379'],'a private key':['-----BEGIN '+'PRIVATE KEY-----'],
     'a map with its turn or scale':['from Open'+'StreetMap, turned 12.5'+'°','OS'+'M, drawn at 70 '+'%','мас'+'штаб 1:3, взято из Open'+'StreetMap'],
     'a place on a map':['point 41.89'+'021, 12.49'+'223','lat'+': 41.9','https://www.open'+'streetmap.org/way/1'],
     'drawn from private pictures':['drawn from the family'+' photos','modelled after old'+' panoramas','a photo of'+' the house','нарисовано по семейным'+' фото'],
@@ -72,7 +72,7 @@ try{
   r=check('--files');assert(r.ok,'the files are clean');r=check();assert(!r.ok&&/src\/b\.js in [0-9a-f]+:1 {2}the number of a house/.test(r.text),'an old commit brings it along:\n'+r.text);
   p=run('git',['push','origin','main']);assert(!p.ok&&/STOP/.test(p.text),'the hook lets it out:\n'+p.text);
   git('reset','-q','--hard','origin/main');
-  for(const [words,as] of [['For Ксюша',who],['Fine',['-c','user.name=Кузнецов','-c','user.email=a@users.noreply.github.com']],['Fine',['-c','user.name=me','-c','user.email=me@mail'+'.by']]]){
+  for(const [words,as] of [['For Ксюша',who],['Fine',['-c','user.name=Кузнецов','-c','user.email=a@users.noreply.github.com']],['Fine',['-c','user.name=me','-c','user.email=me@mail'+'.org']]]){
     commit(words,as);p=run('git',['push','origin','main']);assert(!p.ok&&/commit [0-9a-f]{8}:\d+ {2}/.test(p.text),words+'\n'+p.text);git('reset','-q','--hard','origin/main')
   }
   git(...who,'tag','-a','v1','-m','for Ксюша');p=run('git',['push','origin','v1']);assert(!p.ok,'a tag tells it: '+p.text);

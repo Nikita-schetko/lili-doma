@@ -42,6 +42,8 @@ for (const file of readdirSync(chunks)) {
 assert(tree,'This version of the Vercel tool keeps its list of files somewhere else');
 const up=new Set((await tree(root,{isDirectory:true,prebuilt:false},()=>{})).fileList.map(file=>relative(root,file)));
 const family=existsSync(join(root,'.env.family'));
+// The site of a family without its far.json would show made-up houses round the yard, and nobody would notice.
+assert(!family||existsSync(join(root,'private/street/far.json'))||process.env.MADE_UP_FAR,'private/street/far.json is missing: made-up houses would stand round the yard. MADE_UP_FAR=1 if that is meant.');
 const street=['street-summer.jpg','street-winter.jpg','street-shapes.js'];
 for (const path of ['build.mjs',...street.map(f=>'art/street/'+f),...(family?['.env.family',...[...street,'far.json'].map(f=>'private/street/'+f).filter(f=>existsSync(join(root,f)))]:[])]) {
   assert(up.has(path),path+' would not be uploaded');
