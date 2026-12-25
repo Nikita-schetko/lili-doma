@@ -84,6 +84,8 @@ function startGame(){
      if(id==='go-out')s.door.leave(()=>social.out());else if(id==='yard-prank'){if(nooks.press()||antics.press())sound.play('tap')}else if(i>=0)party.portrait(i);else{if(s.mode==='chase'&&!chase.visiting())menu();social.open()}
    },
    leave:work=>s.door.leave(work),
+   // The button «Во что поиграем?» and the yellow one belong to the games of the flat in here.
+   playroom:()=>games.window(),flat:id=>games.click(id),
    enter(){if(chase.visiting())chase.close();roaming=s.mode==='free';remember();stopMoving();hide();announce('');toys.reset(false);s.basket=false;ball.reset();fun.reset();nooks.reset();games.reset();s.fun=s.slung=null;
      uncover()},
    home(along){

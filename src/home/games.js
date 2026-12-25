@@ -212,7 +212,7 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   function clear(p,r=0){
     for(const g of all||none)if(g.lumps)for(const q of g.lumps()||none){
       const x=p.x-q.x,z=p.z-q.z,l=hypot(x,z)||1e-3,d=min(q.r+r-l,.09);if(d<=0)continue;
-      const s=x*cos(p.heading)-z*sin(p.heading)>=0?.35:-.35,ox=p.x,oz=p.z;p.x+=(x/l+z/l*s)*d;p.z+=(z/l-x/l*s)*d;
+      const s=x*cos(p.heading)-z*sin(p.heading)>=0?-.35:.35,ox=p.x,oz=p.z;p.x+=(x/l+z/l*s)*d;p.z+=(z/l-x/l*s)*d;
       if(p.y<.1&&!nav.valid(p.x,p.z,.25)){p.x=ox;p.z=oz}
     }
   }

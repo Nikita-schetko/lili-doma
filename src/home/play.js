@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {makeHomeGames} from './games.js';
+import {makeHomeGames,list} from './games.js';
 import {shows} from './shows.js';
 import {makeLoose} from '../nook-parts.js';
 import {heroes} from '../rounds.js';
@@ -20,9 +20,10 @@ const titles={girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Ры�
 const smooth=x=>x*x*(3-2*x),{hypot,min,max,exp}=Math;
 
 // `outing` lends what the yard has already: the window (play), the medals, the button (face), the sounds (pranks), the marks (keep).
-export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say,go,halt,locate,quiet,paused,shelf,games,parts=shows}){
+export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say,go,halt,locate,quiet,paused,shelf}){
   const $=id=>document.getElementById(id),hud=$('hud'),{play:ui,medals,face,pranks}=outing,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
+  const games=list.slice(),parts=shows.slice();
   let rules=null,stay=null,all=null,watching=[],auto=false,lent=false,still=0,moved=0,won=false,shown=null,clean=true,last={};
   // Alone in the flat there is only Lili, and she is the state of the game itself.
   const solo={hero:'dog',out:true,wave:0,cheer:0,perch:0,nook:0,
@@ -109,7 +110,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   function begin(){
     build();watching=[];const h=s.house;
     if(!h){for(const k in slant)slant[k]=0;s.slung=slant}
-    rules=makeHomeGames({host,season:outing.season(),keep,emit:event,tell:(...v)=>{if(h&&s.house===h)h.tell('game',...v)},games:games||undefined});
+    rules=makeHomeGames({host,season:outing.season(),keep,emit:event,tell:(...v)=>{if(h&&s.house===h)h.tell('game',...v)},games});
     clean=false;hud.classList.add('flat-play')
   }
   function reset(){
@@ -194,7 +195,9 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     if(code!=='KeyX'&&code!=='Enter'||!shown)return false;
     if(!click('yard-act-down'))click('yard-act');return true
   }
-  return {frame,draw,reset,tap,click,key,keyup(code){if(rules&&(code==='KeyX'||code==='Enter'||!code))rules.grab(false)},window:open,
+  // A test puts a game of its own at the end of both lists: the numbers of the others stay.
+  function plug(name,make,part){reset();games.push([name,make]);if(part){parts.push([name,part]);all=null}}
+  return {plug,frame,draw,reset,tap,click,key,keyup(code){if(rules&&(code==='KeyX'||code==='Enter'||!code))rules.grab(false)},window:open,
     // For main.js: my hero is led by a game, or a game wants the raw stick.
     steer:(a,f,dt)=>!!rules&&rules.steer(a,f,dt),drives:()=>!!rules&&rules.drives(),speed:()=>rules?rules.speed():1,
     busy:()=>!!rules&&rules.busy(),only:()=>rules?rules.only():'',mute:()=>!!rules&&rules.mute(),
