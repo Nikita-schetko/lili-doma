@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {group,ball,rod,seed,bake} from '../kit.js';
 import {trees,bushes,thujas,spruce,neighbours,outside,courtyard as site,house,front,wildwood} from './layout.js';
+import {backdrop} from './far.js';
 import {heightAt} from './terrain.js';
 
 // Trees, bushes and the spruce with its lights. Leaves are puffed cards that
@@ -567,7 +568,7 @@ function plantThuja(b,i,ctx){
 
 const crown=7.02;
 // Reach of the boughs. Below the players' heads it stays inside the round
-// collider, above it the skirt spreads, as on the big tree of the district.
+// collider, above it the skirt spreads, as on a big old tree.
 const reach=y=>y<1.6?mix(1.22,1.5,clamp((y-.3)/1.1)):y<2.05?mix(1.5,2.2,(y-1.6)/.45):mix(2.2,.1,pow((min(y,crown)-2.05)/(crown-2.05),.9));
 
 function plantSpruce(ctx){
@@ -675,7 +676,8 @@ function horizon(winter){
   const paved=(x,z)=>front.roads.concat(front.sidewalks).some(q=>inside(x,z,q.x0,q.x1,q.z0,q.z1,.5));
   // The court of the neighbours is an open lawn with paths, see acrossTheLawn(): only
   // bushes grow by its walls, with gaps for the porches.
-  const theirCourt=(x,z,cell)=>x>-70.6&&x<-41.2&&z>-27&&z<-.9&&(cell!=='shrub'||!(x<-67.2&&Math.abs(z+20.8)>2.6&&z<-5.4||z>-2.6&&x>-63&&Math.abs(x+48.4)>2.6));
+  const {lawn,road}=backdrop,within=(x,z,[a,b,c,d])=>x>a&&x<b&&z>c&&z<d;
+  const theirCourt=(x,z,cell)=>within(x,z,lawn.area)&&(cell!=='shrub'||!lawn.beds.some(q=>within(x,z,q)));
   // Seen from two steps away a card is only paper. Round the hill grow real plants, see `wildwood`.
   const beside=(x,z)=>x>15.7&&x<38&&z>0&&z<49.4;
   let garden=false;
@@ -706,7 +708,7 @@ function horizon(winter){
   // The meadow runs on to the north with saplings and thujas, open towards the houses.
   row((x,z,k)=>tree(x,z,k),-21,-38,16,-38.5,7.4,.6);
   for(let i=0;i<13;i++){const x=mix(-34,15,(i+r())/13),z=-35-r()*9;if(free(x,z))card('fir',x,z,.62+r()*.2,1+r()*.35)}
-  row(shrub,-19,-40.5,15,-41,5.4);row(tree,-60,-47,14,-47,8.2,.95);row(tree,-60,-53,64,-53,8.6,1.05);row(shrub,-34,-49.5,16,-49.5,4.6,1.1);
+  row(shrub,-19,road.hedge[0],15,road.hedge[1],5.4);row(tree,-60,-47,14,-47,8.2,.95);row(tree,-60,-53,64,-53,8.6,1.05);row(shrub,-34,-49.5,16,-49.5,4.6,1.1);
   // A dark old grove on the ridge behind the court.
   for(let i=0;i<30;i++){
     const a=i*gold,d=Math.sqrt((i+.5)/30),x=52+cos(a)*d*13,z=-45+sin(a)*d*13,k=9+r()*4.2-d*2.4;
@@ -725,8 +727,7 @@ function horizon(winter){
   row(tree,18,43.5,48,43.5,4.6,1.05);row(shrub,18.6,41.6,34,41.6,2.1);
   // Young trees and round bushes on the lawns of the neighbours, clear of its playground.
   garden=true;
-  for(const [cell,x,z,h] of [['round',-61.6,-24.6,3.4],['slim',-68.6,-25.6,3.8],['round',-68.7,-12.6,3.2],['slim',-60.8,-8.2,3.6],['round',-54.6,-7.6,3.1],['round',-42.9,-19.4,3.2],['fir',-68.4,-8.4,2.6],
-    ['shrub',-63,-22.6,1.1],['shrub',-49.4,-17.8,1.05],['shrub',-46.4,-15.4,1.1],['shrub',-56.8,-8.2,1],['shrub',-44.4,-12.2,1]])card(cell,x,z,h*(cell==='shrub'?1.6:.95),h,1,cell==='shrub'?-.05:0,cell==='shrub'?.36:0);
+  for(const [cell,x,z,h] of lawn.trees)card(cell,x,z,h*(cell==='shrub'?1.6:.95),h,1,cell==='shrub'?-.05:0,cell==='shrub'?.36:0);
   // The woods close the horizon behind the last houses.
   const ring=[];
   for(let i=0;i<56;i++){const a=i*tau/56,C=cos(a),S=sin(a),k=pow(pow(abs(C/108),5)+pow(abs(S/116),5),-.2);ring.push([-2+C*k,-1+S*k])}

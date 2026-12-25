@@ -1,9 +1,8 @@
-// The street side of the house, simplified from OpenStreetMap (© contributors,
-// ODbL) and partly made up. Same axes and scale as layout.js, which
-// adds these places to the walkable world. The street itself is turned to
-// follow the axes; the dogs, the cats and the glade are made up.
-//   A real passage in the corner of the house leads here from the courtyard,
+// The street side of the house, as invented as the yard, see layout.js, which adds these
+// places to the walkable world. Same axes and units.
+//   A passage in the corner of the house leads here from the courtyard,
 //   and so does the path round its end wall, past the water machine.
+import {backdrop} from './far.js';
 export const arch={x0:-11.9,x1:-9.3,z0:31.1,z1:39.8,h:2.75};
 // The strip along the long wing, then everything in front of the short one.
 export const west={x0:-31.6,x1:-20.3,z0:-17.5,z1:39.8};
@@ -37,14 +36,14 @@ export const roads=[
   {id:'bend',x0:-36.4,x1:-31.6,z0:47.2,z1:69},
   {id:'lot',x0:-6,x1:19,z0:47.2,z1:61},
   {id:'drive',x0:-4.6,x1:1.4,z0:61,z1:69},
-  // The far row of cars, broken by the end wall of the house beyond.
+  // The far row of cars. In its gap stands the end wall of the house beyond.
   {id:'row',x0:-41,x1:-36.4,z0:-17.5,z1:-6},{id:'row',x0:-41,x1:-36.4,z0:10.8,z1:35.5},
   {id:'street',x0:-95,x1:95,z0:69,z1:77}
 ];
 export const sidewalks=[{x0:-95,x1:95,z0:66.6,z1:69},{x0:-95,x1:95,z0:77,z1:79.4}];
-export const school={x0:-50,x1:30,z0:88,z1:104,h:13};
+export const school=backdrop.school;
 
-// Parked cars, noses to the path: the models that really stand here, see `kinds`
+// Parked cars, noses to the path: a motley row, see `kinds`
 // in street.js. A bay is 4.2 x 1.75 m, `ry` turns the nose. A cat lies on the blue
 // Golf (bonnet .98, roof 1.44), another one under the yellow Niva.
 const high={passat:1.45,estate:1.5,xc90:1.62,smax:1.56,rav4:1.6,kuga:1.6,astra:1.5,van:1.85,logan:1.5,golf:1.45,niva:1.58};
@@ -56,7 +55,7 @@ export const cars=[
   westCar(30.6,'kuga',0x4a4f57),westCar(33.2,'estate',0xc3c8cd),
   southCar(-4.6,'astra',0xc6cacf),southCar(.6,'passat',0x2e4a78),southCar(3.2,'rav4',0xf1f2f1),southCar(8.4,'golf',0xd0493c),southCar(13.6,'estate',0x5a7a68)
 ];
-// The family's own Renault Kadjar stands with its trunk to the path, next to the
+// The white Kadjar of the game stands with its trunk to the path, next to the
 // free places, so that one can walk round it. See kadjar.js and kadjar-play.js.
 export const kadjar={x:-29.5,z:-11,ry:-Math.PI/2,w:4.2,d:1.75,h:1.6};
 // Grandma and Grandpa have come: their car, nose to the path, a free bay on both sides. See megane.js.
@@ -106,7 +105,7 @@ export const trees=[
   [-23,-13.4],[-23.2,1.6],[-23,19.4],[-22.8,33.6],[-18.4,43],[-4.2,42.8],[1.2,42.8],[14,42.8],
   [-29.6,57.4],[-26.4,59.8],[-12,49.8],[-10.8,54.6],[-23.5,64.9],[-13.2,65],[-28.4,65],[-9,61]
 ].map(([x,z],i)=>({x,z,r:.13,h:3,kind:i%4===3?'birch':i%3===1?'rowan':'maple'}));
-// One old lime that was here before the houses. A cat likes it.
+// One old lime. A cat likes it.
 export const lime={x:-24.2,z:57.6,r:.34,h:6.4};
 export const bushes=[
   [-21.4,-15.6],[-21.4,-1.4],[-21.4,8.2],[-21.4,17],[-21.4,31.6],[-21.4,37.6],[-16,41],[-13.6,41],[-6.6,41],[-1.6,41],[8.8,41],[12.4,41],
@@ -123,7 +122,7 @@ export const zones=[
 ];
 export const sniffs=[
   {id:'wheel',name:'Колесо',news:'Эта машина ездила на озеро!',x:-26.8,z:-3.2,fx:-27.5,fz:-3.2},
-  {id:'corner17',name:'Угол дома',news:'Тут ходит хаски!',x:-21.2,z:40.6,fx:-20.5,fz:40},
+  {id:'corner',name:'Угол дома',news:'Тут ходит хаски!',x:-21.2,z:40.6,fx:-20.5,fz:40},
   {id:'dustbins',name:'Навес',news:'Фу! Рыбьи головы!',x:-21.9,z:52.6,fx:-22.5,fz:52.6},
   {id:'stump',name:'Пенёк',news:'Пахнет грибами!',x:-21.5,z:57.6,fx:-22.2,fz:57.6},
   {id:'log',name:'Бревно',news:'Здесь грызли палку!',x:-10.4,z:57.7,fx:-10.4,fz:58.4}

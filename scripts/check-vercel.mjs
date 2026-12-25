@@ -8,7 +8,7 @@ import {
 import {homedir, tmpdir} from 'node:os';
 import {basename, dirname, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {parseEnv} from 'node:util';
+import {album} from '../build.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const [cli,flag,...extra] = process.argv.slice(2);
@@ -42,8 +42,10 @@ for (const file of readdirSync(chunks)) {
 assert(tree,'This version of the Vercel tool keeps its list of files somewhere else');
 const up=new Set((await tree(root,{isDirectory:true,prebuilt:false},()=>{})).fileList.map(file=>relative(root,file)));
 const family=existsSync(join(root,'.env.family'));
+// The site of a family without its far.json would show made-up houses round the yard, and nobody would notice.
+assert(!family||existsSync(join(root,'private/street/far.json'))||process.env.MADE_UP_FAR,'private/street/far.json is missing: made-up houses would stand round the yard. MADE_UP_FAR=1 if that is meant.');
 const street=['street-summer.jpg','street-winter.jpg','street-shapes.js'];
-for (const path of ['build.mjs',...street.map(f=>'art/street/'+f),...(family?['.env.family',...street.map(f=>'private/street/'+f).filter(f=>existsSync(join(root,f)))]:[])]) {
+for (const path of ['build.mjs',...street.map(f=>'art/street/'+f),...(family?['.env.family',...[...street,'far.json'].map(f=>'private/street/'+f).filter(f=>existsSync(join(root,f)))]:[])]) {
   assert(up.has(path),path+' would not be uploaded');
 }
 for (const path of up) assert(!/(^|\/)\.env(?!\.family$)|^private\/(?!street(\/|$))|^(handoff|scripts|tests|previous|preview|\.vercel)\/|\.md$/.test(path),path+' would be uploaded');
@@ -156,10 +158,10 @@ function build(temp) {
   assert.deepEqual(shown,meant);
   for (const file of files(out)) {
     assert(!/(^|\/)\.env|(^|\/)(private|art|handoff)\//.test(file.replace(/^functions\/[^]*?node_modules\/.*/,'')),file+' must not be there');
-    if (!/node_modules/.test(file)) assert(!/CHILD_NAME\s*=|HOUSES\s*=/.test(readFileSync(join(out,file),'latin1')),file+' holds .env.family');
+    if (!/node_modules/.test(file)) assert(!/CHILD_NAME\s*=|HOUSES\s*=|STREET_SIGN\s*=/.test(readFileSync(join(out,file),'latin1')),file+' holds .env.family');
   }
   if (!flag) {
-    const set=join(root,family && parseEnv(readFileSync(join(root,'.env.family'),'utf8')).HOUSES?'private/street':'art/street');
+    const set=album();
     for (const file of street.slice(0,2)) assert(readFileSync(join(out,'static',file)).equals(readFileSync(join(set,file))),file+' is of the other set');
   }
   console.log('PASS · offline Vercel production build · '+(flag?'existing public':'rebuilt from source, '+(family?'the game of the family':'the made-up game')));

@@ -67,7 +67,7 @@ export const stairArt={
     // The painted nose of a step.
     c.fillStyle='#8a5b45';c.fillRect(0,0,w,h*.17);c.fillStyle='#a87660';c.fillRect(0,0,w,h*.04)
   },
-  // One leaf of the lift: grey-brown, brushed, and low down what somebody of six has stuck on it.
+  // One leaf of the lift: grey-brown, brushed, and low down what a child has stuck on it.
   slide(c,w,h){
     const g=c.createLinearGradient(0,0,w,0);for(const [t,k] of [[0,'#8d8379'],[.18,'#b3a99d'],[.42,'#a1978b'],[.7,'#beb4a7'],[1,'#8a8076']])g.addColorStop(t,k);
     c.fillStyle=g;c.fillRect(0,0,w,h);const d=seed(31);for(let i=0;i<70;i++){c.fillStyle=i%2?'#ffffff14':'#4a403816';c.fillRect(d()*w,0,1,h)}

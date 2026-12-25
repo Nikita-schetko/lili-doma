@@ -1,5 +1,5 @@
 // The pictures of the line before a full yard: eight little animals for those who wait, and ten things
-// that one may say. A child of six cannot type, and the link may reach strangers: so nobody ever sends
+// that one may say. A small child cannot type, and the link may reach strangers: so nobody ever sends
 // words, only the number of a picture. Drawn like everything else here, no emoji.
 const ink='#5f3a30';
 const symbol=(id,body)=>`<symbol id="wait-${id}" viewBox="0 0 64 64"><g stroke="${ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${body}</g></symbol>`;
