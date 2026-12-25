@@ -180,7 +180,7 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
   }
 
   // ---- «Кто там балуется?» Everybody near the door is in it. His owner says what became of him.
-  const counting=L=>!!L.look&&L.t>L.at.said-1.2&&L.t<L.look;
+  const counting=L=>!!L.look&&L.t>L.at.talk+1&&L.t<L.look;
   function fate(h,e){
     const b=body(h);if(gap(b,spot(e,0,1))>FAR)return 2;
     return behind(e,b)?1:0
@@ -378,10 +378,13 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
   function lens(dt,push){
     const g=core.go;my.push=push>.3?my.push+dt:0;core.lens=null;
     if(walk.over||busyRound())return;
-    const L=g&&g.on?g.L:mineLine();if(!L){my.view='';return}
-    const {talk,said}=L.at,small=me()!=='girl';
-    if(L.t<talk+.1||L.t<over(L)&&!L.look&&!(L.fx&&L.t>L.fxAt-.5)&&my.view==='phone'&&my.push<.15||L.look&&L.t<said-.25&&my.view==='phone'&&my.push<.15){
-      core.lens=look('phone',L.e,[-.75,2.75,small?1.35:1.55],[1.15,.45,small?1.12:1.38],1.18);return
+    const small=me()!=='girl',phone=e=>look('phone',e,[-.75,2.75,small?1.35:1.55],[1.15,.45,small?1.12:1.38],1.18);
+    // On his last steps already: when the finger comes down the lens is there.
+    if(g&&!g.on){if(gap(lead(),stand(g.e,me()))<1.6)core.lens=phone(g.e);return}
+    const L=g?g.L:mineLine();if(!L){my.view='';return}
+    const {talk,said}=L.at;
+    if(L.t<talk+.1||L.t<over(L)&&!L.look&&!(L.fx&&L.t>L.fxAt-.5)&&my.view==='phone'&&my.push<.15||L.look&&L.t<said-.25&&my.view==='phone'&&my.push<.15&&gap(lead(),stand(L.e,me()))<.5){
+      core.lens=phone(L.e);return
     }
     // The window and the ground before the door, until it is down: so one sees where to run. The stick
     // means what one sees, see yard-stage.js.
@@ -443,7 +446,7 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
     const b=lead(),e=near(b,5);if(!e)return none;
     const L=core.lines[e.id],i=doors.indexOf(e);
     // One touch, and he runs to the nearest bush.
-    if(L&&!!L.look&&L.t>L.at.said-1.1&&L.t<L.look&&core.aim&&!behind(L.e,b,L.list||undefined)&&able()){hide.at=b;return [hide]}
+    if(L&&counting(L)&&core.aim&&!behind(L.e,b,L.list||undefined)&&able()){hide.at=b;return [hide]}
     if(L&&asks(L)){const o=talkers[i],[label,icon]=speaks[kindOf(me())];o.label=label;o.icon=icon;o.at=b;return [o]}
     // While he talks the button waits for the next one: a second touch in between is kept, see ring().
     if(L&&speaking(e)&&(L.by!==me()||L.look||answers[L.a].fx==='ask'&&!L.reply||L.t<L.at.talk+.5)||!able())return none;

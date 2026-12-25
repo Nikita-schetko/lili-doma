@@ -58,14 +58,15 @@ const bright=[0xff5f57,0xffc936,0x5fc36a,0x4fa8ee,0xb57be8,0xff8fc0];
 // Where a mouth is, and where a hat sits: [ahead, how high].
 const bites={girl:[.19,.985],dog:[.55,.66],cat:[.36,.37],red:[.36,.37]},place={girl:[.02,1.30],dog:[.40,.90],cat:[.20,.60],red:[.20,.60]},sizes={sock:1.25,cookie:1.15,duck:1.15,bolt:1.1};
 
-const css=`#bells-talk{position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;max-width:min(92%,27em);max-width:92%;padding:.42em .95em .42em .42em;box-sizing:border-box;background:#fffdf6;border:4px solid #5f3a30;border-radius:1.7em;color:#4a2c25;font:900 21px/1.18 Nunito,Arial,sans-serif;pointer-events:none;box-shadow:0 5px 0 #5f3a3033;transform-origin:20% 100%}
+const css=`#bells-talk{position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;max-width:92%;padding:.42em .95em .42em .42em;box-sizing:border-box;background:#fffdf6;border:4px solid #5f3a30;border-radius:1.7em;color:#4a2c25;font:900 21px/1.18 Nunito,Arial,sans-serif;pointer-events:none;box-shadow:0 5px 0 #5f3a3033;transform-origin:20% 100%}
 #bells-talk[hidden],#bells-count[hidden]{display:none}#bells-talk svg{flex:none;width:4.1em;height:4.1em;margin-right:.55em;border-radius:50%;overflow:hidden}#bells-talk p{margin:0;max-width:16.500em;text-align:left}
 #bells-talk>i{position:absolute;left:3.200em;bottom:-.95em;width:1.3em;height:.85em;overflow:hidden}#bells-talk>i:before{content:"";position:absolute;left:.15em;top:-.62em;width:.85em;height:.85em;background:#fffdf6;border:4px solid #5f3a30;transform:rotate(38deg) skew(12deg,12deg)}
 #bells-talk.up>i{bottom:auto;top:-.95em;transform:scaleY(-1)}
 #bells-talk>b{position:absolute;right:-.5em;top:-1.05em;padding:.12em .6em;background:#ffd04a;border:3px solid #5f3a30;border-radius:1em;font-size:.82em;white-space:nowrap}
 #bells-talk ellipse.mouth{transform-origin:center;transform-box:fill-box}
 #bells-count{position:absolute;left:50%;top:13%;z-index:2;width:3.300em;margin-left:-1.650em;text-align:center;font:900 46px/1 Nunito,Arial,sans-serif;color:#fffdf6;-webkit-text-stroke:3px #5f3a30;text-shadow:0 4px 0 #5f3a30;pointer-events:none}#bells-count svg{display:block;width:1.500em;height:1.500em;margin:0 auto -.1em}
-@media(max-width:600px){#bells-talk{font-size:17px}#bells-count{font-size:38px}}`;
+#bells-talk s{text-decoration:none;white-space:nowrap}
+@media(max-width:600px){#bells-talk{font-size:17px}#bells-count{font-size:38px}}@media(max-height:480px){#bells-talk{font-size:15px;border-width:3px}#bells-count{font-size:32px;top:19%}}`;
 
 export function bellsParts({lightDevice}){
   const root=new T.Group(),solid=new T.MeshLambertMaterial({vertexColors:true});root.name='Bells';
@@ -107,17 +108,20 @@ export function bellsParts({lightDevice}){
   const muted=()=>{const b=$('sound');return document.hidden||!!b&&b.classList.contains('off')};
   function balloon(L,w,walk,camera,t){
     page();if(!talk)return;
-    const p=people[w.who];
+    const {id}=people[w.who];
     if(said!==w.key){
-      said=w.key;talk.innerHTML=`<svg viewBox="0 0 64 64" style="background:${faces[p.id].back}">${drawn(p.id,.2)}</svg><p></p><i></i>`;talk.querySelector('p').textContent=w.text;mouth=talk.querySelector('.mouth');talk.hidden=false;badge=null
+      said=w.key;talk.innerHTML=`<svg viewBox="0 0 64 64" style="background:${faces[id].back}">${drawn(id,.2)}</svg><p></p><i></i>`;
+      // «Хр-р-р» stays in one piece.
+      const p=talk.querySelector('p');w.text.split(' ').forEach((q,i)=>{if(i)p.appendChild(document.createTextNode(' '));const o=q.indexOf('-')>0?document.createElement('s'):null;if(o){o.textContent=q;p.appendChild(o)}else p.appendChild(document.createTextNode(q))});
+      mouth=talk.querySelector('.mouth');talk.hidden=false;badge=null
     }
     if(fresh&&!badge&&w.t>.5){badge=document.createElement('b');badge.textContent=fresh===people.length?'Все соседи!':'Новый сосед! '+fresh+' из '+people.length;talk.appendChild(badge)}
     // The mouth goes with the voice, or as fast as one reads.
-    const open=w.t<w.long-.5?abs(sin(w.t*11))*.75+abs(sin(w.t*4.3))*.25:.1,m=faces[p.id].mouth;
+    const open=w.t<w.long-.5?abs(sin(w.t*11))*.75+abs(sin(w.t*4.3))*.25:.1,m=faces[id].mouth;
     if(mouth&&abs(open-mouthAt)>.08){mouthAt=open;mouth.setAttribute('ry',(1+open*m[2]*.95).toFixed(1))}
     const up=!!L.verdict,q=up?spot(L.e,.45,.2):spot(L.e,panel.u,panel.v);v3.set(q.x,up?pane.y-.78:1.62,q.z).project(camera);if(talk.classList.contains('up')!==up)talk.classList.toggle('up',up);
     const wide=talk.offsetWidth,high=talk.offsetHeight,sw=innerWidth,sh=innerHeight,seen=v3.z<1&&abs(v3.x)<1.15&&abs(v3.y)<1.3,x=(v3.x*.5+.5)*sw,y=(-v3.y*.5+.5)*sh;
-    const top=sw<sh?sh*.13:sh*.045+58,left=clamp(seen?x-wide*.24:(sw-wide)/2,8,max(8,sw-wide-8)),above=clamp(seen?up?y+20:y-high-14:top,min(top,sh*.2),sh*(up?.42:.52)),k=back(w.t/.28);
+    const top=sw<sh?sh*.13:sh<480?44:sh*.045+58,left=clamp(seen?x-wide*.24:(sw-wide)/2,8,max(8,sw-wide-8)),above=clamp(seen?up?y+20:y-high-14:top,min(top,sh*.2),sh*(up?.42:.52)),k=back(w.t/.28);
     talk.style.transform=`translate(${left.toFixed(1)}px,${above.toFixed(1)}px) scale(${max(.05,k).toFixed(3)}) rotate(${(1.2*sin(t*2.1)).toFixed(2)}deg)`
   }
 
