@@ -357,9 +357,10 @@ export function makeYardUI(click,pickSeason){
       act.style.animation='none';void act.offsetWidth;act.style.animation=''
     }),
     // What we can do together with the friend next to me, see antics.js.
-    prank:(a,answer)=>set('prank',a?a.id+a.to+(answer?'!':'')+ginger:'',()=>{
+    prank:(a,answer)=>set('prank',a?a.id+a.to+a.icon+(answer?'!':'')+ginger:'',()=>{
       prank.hidden=!a;if(!a)return;
-      point(prank.querySelector('use'),own('antic-'+a.icon));prank.querySelector('small').textContent=a.label;
+      // A picture of its own for this round button, or the one a game has for its card.
+      const own1='antic-'+a.icon;point(prank.querySelector('use'),own(document.getElementById(own1)?own1:iconId(a.icon)));prank.querySelector('small').textContent=a.label;
       prank.setAttribute('aria-label',a.label);prank.title=a.label+' (Z)';prank.classList.toggle('answer',!!answer);
       prank.style.animation='none';void prank.offsetWidth;prank.style.animation=''
     }),

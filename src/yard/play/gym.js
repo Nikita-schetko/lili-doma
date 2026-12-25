@@ -213,7 +213,7 @@ export function makeGym(given){
   }
 
   // ---- What the button says
-  const go={id:'gym',label:'Тренажёр!',icon:'gym-ride',at:{x:0,z:0},range:1.35,bias:-1.6,hop:1,tap:()=>come(0)},rival={id:'gym-rival',label:'Кто сильнее?',icon:'gym-pull',at:{x:0,z:0},range:1.9,bias:-2.4,hop:1,tap:()=>come(1)},middle={id:'',label:'',icon:'',at:null,hop:0,tap:press};
+  const go={id:'gym',ride:true,label:'Тренажёр!',icon:'gym-ride',at:{x:0,z:0},range:1.35,bias:-1.6,hop:1,tap:()=>come(0)},rival={id:'gym-rival',ride:true,label:'Кто сильнее?',icon:'gym-pull',at:{x:0,z:0},range:1.9,bias:-2.4,hop:1,tap:()=>come(1)},middle={id:'',label:'',icon:'',at:null,hop:0,tap:press};
   function offers(a){
     if(!ready()||gap(a,rig)>3)return none;
     if(free(0)){const p=door(0,a);go.at.x=p.x;go.at.z=p.z;return [go]}

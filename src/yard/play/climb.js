@@ -338,7 +338,7 @@ export function makeClimb(given){
   }
 
   // ---- What the buttons say
-  const lone={x:0,z:0},climbUp={id:'climb',label:'Полезли!',icon:'climb-up',at:lone,range:1.25,bias:-1.5,hop:1,tap:()=>come()},paws={id:'climb-paws',label:'Наверх!',icon:'climb-post',at:lone,range:1.3,bias:-1.5,hop:1,tap:()=>come()};
+  const lone={x:0,z:0},climbUp={id:'climb',ride:true,label:'Полезли!',icon:'climb-up',at:lone,range:1.25,bias:-1.5,hop:1,tap:()=>come()},paws={id:'climb-paws',ride:true,label:'Наверх!',icon:'climb-post',at:lone,range:1.3,bias:-1.5,hop:1,tap:()=>come()};
   const bite={id:'climb-shoe',label:'Хвать туфлю!',icon:'climb-shoe',at:lone,range:2.2,bias:-2.6,hop:1,tap:()=>come()},yell={id:'climb-call',label:'Гав! Лезь!',icon:'climb-call',at:lone,range:1.6,bias:-.6,tap(){callGirl();emit('call',spotOf('dog'))}};
   const take={id:'climb-take',label:'Отдай туфлю!',icon:'climb-shoe',at:null,range:catchAt,bias:-5,hop:1,tap:()=>giveBack()},hand={id:'climb-give',label:'Отдать туфлю',icon:'climb-shoe',at:null,range:catchAt,bias:-3,hop:1,tap:()=>giveBack()};
   function offers(a){

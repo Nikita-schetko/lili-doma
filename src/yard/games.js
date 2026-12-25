@@ -6,8 +6,11 @@
 //   offers(lead)   what the yellow button could do now: {id,label,icon,at,range,bias,face?,scene?|tap?}
 //   busy()         the game has the stick or the button: nothing else is offered meanwhile
 //   prompt()       the button in the middle of my own scene or while busy: {id,label,icon,at,tap,hop?}
+//                  An offer with `ride:true` puts one onto something: for `rest` seconds after one has got off again it
+//                  is not there, or a thumb that goes on pressing would be up again at once, for ever
 //   wish()         {id,icon,at,rank,say?}: rank 0 before everything (it is going on right now),
-//                  1 before the errands and jokes, 2 when there is nothing else, see choose()
+//                  1 before the errands and jokes, 2 when there is nothing else, see choose(). `endless:true`: a game
+//                  that never ends by itself, its rank 0 is good for 70 seconds
 //   has(body)      I move this body: the stick, the leash and the others keep their hands off
 //   tick(dt,push,input)  every small step, after the walk
 //   jump()         the arrow; true: it was mine
@@ -103,7 +106,8 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   const rounds=makeRounds({tickets,emit:(what,d)=>emit('game',Object.assign({},d,{game:'rounds',what})),tell:(...v)=>{if(seat>=0)tell(seat,...v)},w:{
     me:myself,live:h=>h===myself()||!!walk.crew&&walk.crew.here(h),mine:h=>!walk.away||!walk.away(bodyOf(h)),season:()=>season,random,
     here(h){const j=h===skin()?walk.tom:walk.mate;return h==='girl'||h==='dog'||!!j&&!!j.out},
-    stop(){if(walk.see&&walk.see.riding()||walk.busy&&walk.busy())walk.stop()}}});
+    // Off whatever I sit on: the seesaw, a scene of mine, or a game that has the stick, a sledge as well as a swing.
+    stop(){if(walk.see&&walk.see.riding()||walk.busy&&walk.busy()||any('busy'))walk.stop()}}});
   const all=games.map(([name,make],i)=>Object.assign({name},make({walk,nav,season,random,keep,rounds,tickets,pro,bodyOf,heroOf,taken:a=>taken(i,a),
     emit:(what,d)=>emit('game',Object.assign({},d,{game:name,what})),tell:(...v)=>tell(i,...v)})));
   for(const g of all)if(g.round)rounds.add(g.name,g.round);
@@ -117,6 +121,10 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     if(rounds.open())return [{id:'round-join',label:'Играю!',icon:r.card.icon,at:lead,range:9,bias:-60,hop:2,soon:true,tap:rounds.join}];
     return r.at===0&&r.boss()&&r.t>1.5&&r.players().length>=r.card.min?[{id:'round-go',label:'Начали!',icon:r.card.icon,at:lead,range:9,bias:-60,soon:true,tap:()=>r.next()}]:none
   }});
+  // Whoever is in the middle of a game keeps his yellow button, he may be holding on with it. For him «Играю!»
+  // is the pink one; join() takes him off whatever he sits on.
+  const come={id:'round-come',to:'',label:'Играю!',icon:'',hop:2,tap:()=>rounds.join()};
+  function calls(){const r=rounds.now();if(!r||!any('busy')||!rounds.open())return null;come.icon=r.card.icon;return come}
   const only=()=>rounds.only(),sole=(g,name)=>!name||g.name===name||g.name==='rounds';
   const first=(f,...v)=>{for(const g of all)if(g[f]){const q=g[f](...v);if(q)return q}return null};
   const each=(f,...v)=>{for(const g of all)if(g[f])g[f](...v)};
@@ -129,8 +137,14 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   // bubble for a while and nobody went there steps back, so that nothing hides the rest for good.
   // Of the wishes that can wait each has its turn, the one just played last.
   const patience=40,cold=150,again=60,onto=8,back=all.map(()=>({key:'',till:0})),played=all.map(()=>-again),road={key:'',by:-1,rank:0,from:0,best:0,mark:0,dull:0,moved:-onto};
-  let clock=0,said=0;
-  const wishOf=i=>{const w=all[i].wish&&all[i].wish();return w||null},keyOf=(w,by)=>by+' '+w.id+' '+w.icon;
+  let clock=0,said=0;const rest=3;
+  // A game without an end that goes on and on (`endless` in its wish) has been in the bubble long enough by and
+  // by: then the errands and whoever is waiting come before it, until one has been away from it for a while.
+  const spell=all.map(()=>({from:0,at:-99})),enough=70;
+  const wishOf=i=>{
+    const w=all[i].wish&&all[i].wish();if(!w||!w.endless||w.rank!==0)return w||null;
+    const q=spell[i];if(clock-q.at>20)q.from=clock;q.at=clock;return clock-q.from>enough?Object.assign({},w,{rank:2,quiet:false}):w
+  },keyOf=(w,by)=>by+' '+w.id+' '+w.icon;
   // The first one up to and with this rank. The last call (rank 2) never comes back empty-handed.
   let by=-1;
   function find(rank){
@@ -176,7 +190,11 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   }
   return {all,passing:i=>!!all[i]&&!!all[i].passing,find:name=>all.filter(g=>g.name===name)[0]||null,
     busy:()=>any('busy'),has:a=>any('has',a),keepsOff:a=>any('keepsOff',a),
-    offers(lead){let out=none;const name=only();for(const g of all)if(g.offers&&sole(g,name)){const q=g.offers(lead);if(q&&q.length)out=out.concat(q)}return out},
+    offers(lead){
+      let out=none;const name=only();
+      all.forEach((g,i)=>{if(!g.offers||!sole(g,name))return;let q=g.offers(lead);if(q&&q.length&&clock-played[i]<rest)q=q.filter(o=>!o.ride);if(q&&q.length)out=out.concat(q)});
+      return out
+    },
     loose:()=>any('loose'),still:()=>any('still'),steady:()=>any('steady'),nameless:a=>any('nameless',a),secret:a=>any('secret',a),fit:(a,h)=>each('fit',a,h),
     prompt:()=>first('prompt'),view:(...v)=>first('view',...v),jump:()=>any('jump'),
     // The game whose picture is on it comes first.
@@ -185,7 +203,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     tap:(...v)=>all.some(g=>g.tap&&(!g.busy||g.busy())&&g.tap(...v)),
     things(){let out=none;for(const g of all)if(g.things){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
     // A round has my hero: its name, else ''. `mute`: and nobody plays pranks meanwhile.
-    rounds,only,mute:rounds.mute,drafted:a=>rounds.drafted(heroOf(a)),gauge:()=>first('gauge'),pink:()=>first('pink'),
+    rounds,only,mute:rounds.mute,drafted:a=>rounds.drafted(heroOf(a)),gauge:()=>first('gauge'),pink:()=>calls()||first('pink'),
     // Everything one could play now, the rounds first.
     menu(){
       const out=rounds.cards.map(c=>{const why=rounds.why(c.name);return {id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.ticket,off:why,go:()=>rounds.start(c.name)}}).filter(c=>c.off!=='summer'&&c.off!=='winter');

@@ -1,7 +1,7 @@
 import {clamp,turn} from '../../navigation.js';
 import {prepareJump} from '../../leap.js';
 import {plain} from '../antics.js';
-import {floorY} from '../layout.js';
+import {floorY,home} from '../layout.js';
 
 // Two cats, two tempers. Winter is a ninja: nobody hears him, whoever does not move a whisker is hardly
 // there any more, he jumps off walls and steals one sausage while Lili looks the other way. Ryzhik is a
@@ -41,13 +41,13 @@ export function felled(q){
 }
 // ---- What a face and four paws do, in the words of `plain` in antics.js. The numbers go over the network.
 export const films=['','boo','wash','fright','puzzled','tug','gulp','burp','nyah','share','pant','thief','bonk','guard','proud','spin','bored'];
-export const lasts={boo:1.25,wash:2.9,fright:1.1,puzzled:2.2,tug:.7,gulp:.5,burp:2.5,nyah:1.8,share:3,pant:1.15,thief:2.5,bonk:1.5,guard:.9,proud:1.5,spin:.55,bored:2.2};
+export const lasts={boo:1.25,wash:2.5,fright:1.1,puzzled:2.2,tug:.7,gulp:.5,burp:2.5,nyah:1.8,share:3,pant:1.15,thief:2.5,bonk:1.5,guard:.9,proud:1.5,spin:.55,bored:2.2};
 export function pose(name,f,t,h){
   const pet=h!=='girl';
   switch(name){
     case 'boo':{const u=hold(t,0,1.15,.1);if(pet){f.rear=.95*u;f.hands=u;f.hh=.52+.03*sin(t*30);f.hd=.24}f.mouth=.95*u;f.wide=u;f.puff=.5*u;f.wag=.6*u;break}
     // It was not me. I am only washing myself here.
-    case 'wash':f.sit=hold(t,0,2.9,.2);f.groom=hold(t,.2,2.7,.25);f.groomAt=max(.01,t-.2);f.shut=.7*f.groom;f.hy=.8*hold(t,2.35,2.85,.12);break;
+    case 'wash':f.sit=hold(t,0,2.5,.2);f.groom=hold(t,.2,2.3,.25);f.groomAt=max(.01,t-.2);f.shut=.7*f.groom;f.hy=.8*hold(t,1.95,2.45,.12);break;
     case 'fright':{const u=hold(t,0,1.1,.09);f.wide=u;f.mouth=.9*hold(t,0,.7,.08);f.puff=.7*u;f.hx=-.24*u;f.squash=.5*bump(t,0,.3);if(pet)f.droop=u;else{f.right=f.left=u;f.rx=-.2;f.lx=.2;f.ry=f.ly=1.28;f.rz=f.lz=.16}break}
     case 'puzzled':{const u=hold(t,0,2.2,.2),s=t<1.1?1:-1;f.hz=.42*s*u*smooth(abs(t-1.1)/.2);f.wide=.6*u;f.hy=.25*s*u;f.mouth=.15*u;f.droop=.2*u;break}
     // Her tail between his teeth, and off.
@@ -293,7 +293,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
           const dt=yield;G.t+=dt;k.rest(dog,dt);k.face(dog,c,dt,11);dog.sit=(dog.sit||0)+(.8-(dog.sit||0))*ease(dt,9);
           if(G.t>.3&&c.pace>.4&&gap(c,dog)<5.2&&lurking()){
             // «Гав!» — Who, me? I am only washing myself.
-            G.mode='seen';spotted++;show('dog','guard');emit('woof',{x:dog.x,z:dog.z});emit('spotted',{x:c.x,z:c.z,n:spotted});keep('cat',1.9);show('cat','wash');
+            G.mode='seen';spotted++;show('dog','guard');emit('woof',{x:dog.x,z:dog.z});emit('spotted',{x:c.x,z:c.z,n:spotted});keep('cat',lasts.wash);show('cat','wash');
             yield* k.wait(2,(u,dt)=>{k.rest(dog,dt);k.face(dog,c,dt,9)});break
           }
         }
@@ -324,7 +324,9 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
       vanish(h,.95);yield* k.wait(.8,(u,dt)=>k.rest(a,dt));const p=behind(b,.72)||q;put(a,p,floorY,atan2(b.x-p.x,b.z-p.z));if(h===me()||who===me())look_(b,a,3.6);
       yield* k.wait(.18,(u,dt)=>k.rest(a,dt));show(h,'boo');emit('boo',{x:a.x,z:a.z,who:h});tell(1,ids.indexOf(h),ids.indexOf(who));startle(who);
       yield* k.wait(1.15,(u,dt)=>{k.rest(a,dt);if(mine(who)&&u>.4)k.face(b,a,dt,9)});
-      show(h,'wash');if(firm(who))show(who,'puzzled');yield* k.wait(1.5,(u,dt)=>k.rest(a,dt))
+      show(h,'wash');if(firm(who))show(who,'puzzled');
+      // As long as he washes himself the scene goes on, or he would sit there and slide along; a push on the stick ends both.
+      k.lock(false,who==='dog'&&mine(dog),6,true,true);yield* k.wait(lasts.wash,(u,dt)=>k.rest(a,dt))
     }else{
       for(let t=0;t<3&&gap(a,b)>.8;){const dt=yield;t+=dt;const p=behind(b,.7)||q;k.go(a,p,3,dt,.12)}a.goal=null;if(gap(a,b)>1.2)return;
       yield* k.look(a,b,.08);show(h,'tug');emit('tug',{x:a.x,z:a.z,who:h});tell(1,ids.indexOf(h),ids.indexOf(who));yield* k.wait(.3,(u,dt)=>k.rest(a,dt));startle(who);start(h,0,h!==me())
@@ -357,6 +359,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
   }
 
   // ---- What the button says. The same words for both of them.
+  const porch=home.side==='x'?{x:home.x+.75,z:home.z}:{x:home.x,z:home.z-.75};
   function offers(){
     if(walk.who!=='cat')return none;const h=me(),a=body(h),r=T.run,out=[];
     if(!there(h)||!mine(h)||walk.over)return none;
@@ -364,6 +367,8 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     // In the air next to a wall there is one more jump for a ninja.
     if(h==='cat'&&a.air&&!seat(h).arc&&loose(h)&&kicks<2&&brick(a,.8))return [{id:'cats-wall',label:'Прыг!',icon:'cats-wall',at:a,range:9,bias:-40,hop:2,soon:true,tap:kick}];
     if(!firm(h))return none;
+    // The door is the door: there the button takes one home, as with the children in kids.js.
+    if(gap(a,porch)<2.7)return none;
     if(T.left&&!r&&gap(a,table)<1.75)out.push({id:'cats-grab',label:'Хвать!',icon:'cats-sausage',at:table,range:1.9,bias:-7,hop:2,soon:true,scene:scene(function*(k){
       k.lock(false,false,0,false,true);
       const d=gap(a,table);if(d>.8){const q={x:table.x+(a.x-table.x)/d*.62,z:table.z+(a.z-table.z)/d*.62};yield* k.bring(a,q,2.8,.12,3)}yield* k.look(a,table,.08);
@@ -394,7 +399,8 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     if(r){const c=body(r.h);if(r.h===h)return {id:'cats-run',icon:r.had?'cats-sausage':'cats-flop',at:c,rank:0,say:r.had?'Удирай! Съешь все сосиски!':'Удирай!'};
       if((h==='dog'||h==='girl')&&gap(walk.lead(),c)<22)return {id:'cats-catch',icon:r.had?'cats-thief':'cats-boo',at:c,rank:0,say:r.had?'Он стащил сосиски! Лови!':'Лови его!'}}
     if(walk.who!=='cat'||!there(h))return null;
-    if(T.guard&&h==='cat')return T.guard.mode==='look'||T.guard.mode==='turn'?{id:'cats-still',icon:'cats-shadow',at:table,rank:0,say:'Замри! Лили смотрит!'}:{id:'cats-sneak',icon:'cats-sausage',at:table,rank:0,say:'Крадись, пока она не смотрит!'};
+    // Only to a cat who is really at it: whoever strolls about the yard is not told «Замри!» every five seconds.
+    if(T.guard&&h==='cat'&&gap(walk.lead(),table)<4.5)return T.guard.mode==='look'||T.guard.mode==='turn'?{id:'cats-still',icon:'cats-shadow',at:table,rank:0,say:'Замри! Лили смотрит!'}:{id:'cats-sneak',icon:'cats-sausage',at:table,rank:0,say:'Крадись, пока она не смотрит!'};
     return T.left&&T.time>cooled?{id:'cats-plate',icon:'cats-sausage',at:table,rank:2,say:h==='cat'?'Там сосиски! Крадись!':'Там сосиски! Хватай и беги!'}:null
   }
   const near_=()=>{const l=walk.lead(),d=gap(l,table)||1;for(const s of [1.5,1.2,2]){const q={x:table.x+(l.x-table.x)/d*s,z:table.z+(l.z-table.z)/d*s};if(free(q.x,q.z))return q}return {x:table.x,z:table.z+1.5}};
