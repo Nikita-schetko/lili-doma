@@ -33,7 +33,7 @@ export function makeMud(){
     // Every print on the floor takes a little along, but it never makes her clean.
     lose(d){for(let i=0;i<4;i++)if(legs[i]>dusty)legs[i]=max(dusty,legs[i]-d);m.body=max(0,min(m.body,m.level+.12)-d)},
     clean(){legs[0]=legs[1]=legs[2]=legs[3]=m.body=0;m.looked=m.asked=false},
-    reset(){m.clean();m.known=m.told=false;for(let i=0;i<4;i++)m.seen.legs[i]=0;m.seen.body=0},
+    reset(){m.clean();m.known=m.told=false;if(m.cats)m.cats.cat=m.cats.red=0;for(let i=0;i<4;i++)m.seen.legs[i]=0;m.seen.body=0},
     frame(dt){
       const k=1-Math.exp(-dt*7),v=m.seen;v.winter=m.winter;
       for(let i=0;i<4;i++){v.legs[i]+=(legs[i]-v.legs[i])*k;if(abs(v.legs[i]-legs[i])<.002)v.legs[i]=legs[i]}
