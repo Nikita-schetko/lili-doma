@@ -98,7 +98,8 @@ function step(f,s,mind=child){for(const p of f.players){p.mind=mind;if(mind!==ch
 
 // ---- Nothing has stayed behind
 const empty=o=>!o||typeof o!=='object'||Object.keys(o).every(k=>!o[k]||typeof o[k]==='object'&&empty(o[k]));
-const carries=(f,p,h)=>p.games.all.some(g=>g.toss&&g.toss.items.some(o=>o.who===h))||f.players.some(q=>q.hero===h&&q.games.full());
+// And whoever stands in the kitchen dances as long as the loudspeaker plays.
+const carries=(f,p,h)=>!!p.games.find('speaker').now()||p.games.all.some(g=>g.toss&&g.toss.items.some(o=>o.who===h))||f.players.some(q=>q.hero===h&&q.games.full());
 function tidy(f,why){
   for(const p of f.players){
     const who=why+': '+p.hero;let_(p);assert.equal(R(p).now(),null,who+' still has a round, '+key(p));

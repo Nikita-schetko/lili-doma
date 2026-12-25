@@ -11,7 +11,7 @@ import {post,reseed,random,nav} from './yard-post.mjs';
 import {freely} from '../src/tickets.js';
 import {floorY} from '../src/yard/layout.js';
 
-const heroes=['girl','dog','cat','red'],seasons={battle:'winter',seek:'summer',worm:'summer',kids:'winter',sums:'summer',statue:'winter',potato:'summer'};
+const heroes=['girl','dog','cat','red'],seasons={battle:'winter',seek:'summer',worm:'summer',kids:'winter',sums:'summer',statue:'winter',potato:'summer',marks:'summer'};
 const ways=['bye','close','silent','reload','crash','slowload','other','become','nap','sleep','sleepaway'],roles=['boss','star','guest'];
 const R=p=>p.walk.games.rounds,key=p=>R(p).now()?R(p).now().key:'',{hypot,abs,min}=Math;
 const games=Object.keys(seasons),only=process.env.ONLY,all=!!process.env.ALL;
@@ -131,7 +131,7 @@ function scene(name,phase,way,role,seed){
 }
 
 // ---- The other games: somebody begins, a friend gets on too, others stand by. Then one of them goes in his way.
-const rides={swing:'summer',spin:'summer',climb:'winter',gym:'summer',hoop:'summer',bells:'winter',bike:'summer',sleigh:'winter',slip:'winter',slide:'summer',sled:'winter',snow:'winter',snowman:'winter',seesaw:'summer'},hours=[.8,3,7,14];
+const rides={swing:'summer',spin:'summer',climb:'winter',gym:'summer',hoop:'summer',bells:'winter',bike:'summer',sleigh:'winter',slip:'winter',slide:'summer',sled:'winter',snow:'winter',snowman:'winter',seesaw:'summer',cats:'summer',wash:'winter'},hours=[.8,3,7,14];
 const crews={sleigh:g=>g.run.on?g.run.acts:{},sled:g=>g.run.ride?g.run.ride.acts:{},slip:g=>g.run.acts,spin:g=>g.on,gym:g=>g.on,climb:g=>g.on,swing:g=>g.seats.reduce((o,s)=>{if(s.h)o[s.h]=1;return o},{})};
 // To the place, and whatever the yellow button says there.
 function begin(p,name){
