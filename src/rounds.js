@@ -84,12 +84,13 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
   function enter(h){
     if(!r||r.in(h))return;
     if(r.players().length>=r.card.max){const b=r.players().filter(q=>!w.live(q)).pop();if(b)leave(b)}
-    (r.at?r.late:r.first).push(h);if(r.at&&r.card.join)r.card.join(r,h);emit('join',{hero:h,mine:h===w.me()})
+    (r.at?r.late:r.first).push(h);if(r.at&&!r.tidy&&r.card.join)r.card.join(r,h);emit('join',{hero:h,mine:h===w.me()})
   }
   function leave(h){
     if(!r||!r.in(h))return;
     r.first=r.first.filter(q=>q!==h);r.late=r.late.filter(q=>q!==h);
-    if(r.at&&r.card.part)r.card.part(r,h);emit('part',{hero:h,mine:h===w.me()})
+    // After `end` the game has forgotten the round already: whoever goes while the kind words are read is no news to it.
+    if(r.at&&!r.tidy&&r.card.part)r.card.part(r,h);emit('part',{hero:h,mine:h===w.me()})
   }
   // I do not want to any more. The others go on.
   function quit(){
@@ -177,11 +178,11 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
       if(keep&&r.missed>1||r.away&&(mask|mask>>4)&bit(me)){const id=r.id,yes=keep?1:0;todo=()=>tell(2,id,heroes.indexOf(me),yes)}
       if(!r.at&&!at){r.first=now;r.late=late;if(keep)r.first.push(me)}
       else{for(const q of r.players())if(now.concat(late).indexOf(q)<0&&!(keep&&q===me))leave(q);if(!r)return;
-        for(const q of now)if(!r.in(q)){r.first.push(q);if(r.begun&&r.card.join)r.card.join(r,q)}for(const q of late)if(!r.in(q))enter(q)}
+        for(const q of now)if(!r.in(q)){r.first.push(q);if(r.begun&&!r.tidy&&r.card.join)r.card.join(r,q)}for(const q of late)if(!r.in(q))enter(q)}
       const old=r.extra;r.extra=extra;
       if(at>r.at){if(!r.at&&!keep){r.first=now;r.late=late}step(at,at!==r.at+1||t>1.6);if(!r)return}
       if(at===r.at&&abs(t-r.t)>.45)r.t=t;
-      if(old!==extra&&r.begun&&r.card.extra)r.card.extra(r,old)
+      if(old!==extra&&r.begun&&!r.tidy&&r.card.extra)r.card.extra(r,old)
     }
   }
   // Somebody has come into the place: he hears of it at once.
