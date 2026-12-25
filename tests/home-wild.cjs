@@ -39,7 +39,9 @@ async function hands(page,hero,errors){
     did.push('LETS GO');for(let i=0;i<4;i++){await p.keyboard.press('Escape');await wait(80);if(await p.evaluate(()=>document.getElementById('overlay').hidden))break}
     await p.evaluate(()=>{const L=liliTest;for(const id of ['close','resume','trick-close','study-close','play-close']){const e=document.getElementById(id);if(e&&e.offsetWidth)e.click()}if(L.state.mode==='yard'){const w=L.outing.debug().walk;w.games.rounds.quit();w.antics.grab(false);w.stop();return}if(L.games.rules){L.games.rules.rounds.quit();L.games.rules.stop()}L.nooks.free();if(L.toys)L.toys.toss();const a=document.getElementById('toss');if(a&&a.offsetWidth)a.click()});
     await wait(1500);await p.evaluate(()=>{const L=liliTest;if(!document.getElementById('overlay').hidden)document.getElementById('resume').click();if(L.state.mode==='yard'){L.outing.debug().walk.stop();return}L.nooks.free();if(L.games.rules)L.games.rules.stop()});await wait(3800);
-    const q=await p.evaluate(look);
+    let q=await p.evaluate(look);
+    // He may have walked out through the front door by himself: home again.
+    if(q.mode==='yard'&&first.mode!=='yard'){did.push('HOME AGAIN');await p.waitForFunction(()=>!liliTest.outing.busy());await p.evaluate(()=>liliTest.outing.click('yard-leave'));await p.waitForFunction(()=>liliTest.state.mode!=='yard'&&!liliTest.outing.busy()&&!liliTest.state.door.busy());await wait(2500);q=await p.evaluate(look)}
     if(q.loading)await note('the page says it is loading',JSON.stringify(q.seen));
     if(q.night||q.light>.02)await note('it stays dark',q.light+' '+q.hud);
     if(q.busy)await note('a game does not let go',q.hud);
@@ -57,8 +59,8 @@ async function hands(page,hero,errors){
   while(Date.now()<end){
     const list=await p.evaluate(visible),ok=list.filter(b=>b.free&&b.inside);
     // What a child sees: no button lies on another, none is cut off, nothing covers one of them.
-    // The shelf of the old pranks is a window of its own.
-    if(!list.some(b=>!b.hud&&b.free||b.id==='trick-close')){
+    // The shelf of the old pranks is a window of its own, and behind the curtain nothing shall be pressed.
+    if(!list.some(b=>b.by==='yard-fade')&&!list.some(b=>!b.hud&&b.free||b.id==='trick-close')){
       for(const b of list.filter(b=>b.hud)){if(!b.free&&b.inside&&!/^(world|HTML|BODY)$/.test(b.by)&&!/trick/.test(b.id))await note('button '+b.id+' is covered by '+b.by,b.text);if(b.l<-1||b.t<-1||b.l+b.w>width+1||b.t+b.h>height+1)await note('button '+b.id+' is cut off',[b.l,b.t,b.w,b.h].map(Math.round)+' '+b.text)}
       const h=list.filter(b=>b.hud&&!/trick/.test(b.id));h.forEach((a,i)=>h.slice(i+1).forEach(b=>{const x=Math.min(a.l+a.w,b.l+b.w)-Math.max(a.l,b.l),y=Math.min(a.t+a.h,b.t+b.h)-Math.max(a.t,b.t);if(x>5&&y>5)note('buttons '+a.id+' and '+b.id+' lie on each other',Math.round(x)+'x'+Math.round(y)+' '+a.text+' / '+b.text)}))
     }

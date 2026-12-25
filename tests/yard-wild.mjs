@@ -4,6 +4,7 @@
 // lets go of everything, and then what must always hold is looked at: he stands on the ground where one can stand, no
 // pose is left on him, he walks off, no game has him any more, and every button did something.
 // No page, no three, no server. SEED=5 RUNS=40 SECONDS=300 SEASON=winter LOUD=1; without them half a minute.
+// A fault names its seed and second: SEED=30 RUNS=1 TRACE=cat,59,64 shows that hero from second 59 to 64.
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {post,nav,random,reseed,gap} from './yard-post.mjs';

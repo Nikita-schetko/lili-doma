@@ -4,6 +4,7 @@
 // a child lets go of everything, and then what must always hold is looked at: he stands on the floor where one can
 // stand, no pose is left on him, he can walk off, no game has him any more, and every button did something.
 // No page, no three, no network. SEED=5 RUNS=40 SECONDS=300 LOUD=1; without them half a minute.
+// A fault names its seed and second: SEED=30 RUNS=1 TRACE=cat,59,64 shows that hero from second 59 to 64.
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {navigation} from '../src/navigation.js';
@@ -130,8 +131,7 @@ function free(f,p){
     if(i>14&&p.s.speed>.5&&!looked){looked=true;trace()}}
   // Into a corner? Then he tries it another way.
   for(let i=0;i<4&&far<.7;i++){p.stick={x:[1,0,-1,0][i],z:[0,1,0,-1][i]};f.run(.8);far=max(far,hypot(b.x-x,b.z-z))}
-  p.stick=null;if(far<.7&&!p.paused&&process.env.DEEP)console.log('STUCK',run,p.now(),p.hero,b.x,b.y,b.z,b.floor,b.air,'nook',p.nooks.busy(),p.nooks.steer(0,0,0),'game',p.games.steer(0,0,0),p.games.drives(),p.games.speed(),p.games.all.map(g=>g.name+(g.speed?g.speed():'')+(g.steer?'|'+g.steer(0,0,0):'')).join(' '),nav.path(p.s.p,[{x:0,z:-2}]).length,JSON.stringify(to));
-  if(far<.7&&!p.paused)fault(p,'he cannot walk off',far.toFixed(2)+' m, '+(names(p)||p.last))
+  p.stick=null;if(far<.7&&!p.paused)fault(p,'he cannot walk off',far.toFixed(2)+' m, '+(names(p)||p.last))
 }
 
 // ---- The hands
