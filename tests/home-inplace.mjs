@@ -38,8 +38,8 @@ assert(steps(nav,{x:0,z:-2},{x:8,z:-2.5},3).length>8);
   assert(downs>2&&far>40,downs+' '+far)
 }
 
-// Over something low, Lili's bowls for instance, a lens is in the open.
-const all=blocks(),above=v=>{const l=all.filter(b=>v.x>b.x0-.06&&v.x<b.x1+.06&&v.z>b.z0-.06&&v.z<b.z1+.06);return l.length>0&&l.every(b=>b.h<v.y-.3)};
+// Over something low, Lili's bowls or the table, a lens is in the open.
+const all=blocks(),above=v=>{const l=all.filter(b=>v.x>b.x0-.06&&v.x<b.x1+.06&&v.z>b.z0-.06&&v.z<b.z1+.06);return l.length>0&&l.every(b=>b.h<v.y-.2)};
 // ---- The page in short: the state, the host, the nooks, the stick. See play.js and main.js.
 const world=()=>({scene:new T.Scene(),camera:new T.PerspectiveCamera(),lightDevice:false,project:()=>({x:0,y:0,front:false,far:1}),sees:()=>true});
 function person(s){
