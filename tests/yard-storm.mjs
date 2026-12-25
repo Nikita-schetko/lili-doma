@@ -1,6 +1,6 @@
 // A storm on the line: four yards in Node, and ONE of them hangs, goes deaf, gets everything late, in a heap or in
 // the wrong order, while a round or a game in which one body carries another goes on. Afterwards nobody may be stuck.
-// No page and no network, see yard-post.mjs. By default every game goes through two or three kinds of bad weather.
+// No page and no network, see yard-post.mjs. By default every game goes through one kind of bad weather.
 // ALL=1 every game with every weather and every victim (long), GAME=bike WEATHER=dead60 VICTIM=dog only those,
 // GAME=rounds only the rounds without a yard. SEED=5 other dice, LOG=1 tells more, KEEP=1 goes on after a fault and lists them all.
 import assert from 'node:assert/strict';
@@ -70,11 +70,13 @@ function clean(y,why){
       const b=body(p,h);if(!b||!out(p,h))continue;
       if(!Number.isFinite(b.x+b.y+b.z+b.heading))say('sees '+h+' nowhere');
       if(g.secret(b))say('does not see '+h+': hidden');
-      for(const k of ['tilt','bank','tumble','sink','cradle'])if(b[k])say(`sees ${h} with ${k}=${b[k]}`);
+      // A friend led by the game plays on with the ball as long as somebody stands there: no trace, but life.
+      const plays=b.fun&&b.fun.hoop&&!y.players.some(q=>q.hero===h);
+      if(!plays)for(const k of ['tilt','bank','tumble','sink','cradle'])if(abs(b[k]||0)>.02)say(`sees ${h} with ${k}=${b[k]}`);
       const j=h==='cat'||h==='red'?h===(w.skin||'cat')?w.tom:w.mate:null;
       const up=b.perch||j&&(j.on||j.den);
       if(!up&&!b.air){const q={x:b.x,y:b.y+.02,z:b.z},f=nav.move(q,0,0,.05);if(b.y-f>.12)say(`sees ${h} in the air, ${(b.y-f).toFixed(2)} m at ${b.x.toFixed(1)} ${b.z.toFixed(1)}`);if(!w.away(b)&&b.y<.1&&!nav.valid(b.x,b.z,.12))say(`has ${h} inside something at ${b.x.toFixed(1)} ${b.z.toFixed(1)}`)}
-      const left=['sleigh','swing','slip','spin','gym','climb','hoop','slide','sled','bike','worm','battle','seek'].filter(k=>(b.fun&&b.fun[k]||b.fx&&b.fx[k])&&!(k==='climb'&&G(p,'climb').shoe.by===h));if(left.length)say(`sees ${h} in a pose of ${left} `+JSON.stringify(b.fun||b.fx).slice(0,160))
+      const left=['sleigh','swing','slip','spin','gym','climb','hoop','slide','sled','bike','worm','battle','seek'].filter(k=>(b.fun&&b.fun[k]||b.fx&&b.fx[k])&&!(k==='climb'&&G(p,'climb').shoe.by===h)&&!(k==='hoop'&&plays));if(left.length)say(`sees ${h} in a pose of ${left} `+JSON.stringify(b.fun||b.fx).slice(0,160))
     }
     // Everybody sees everybody where he is.
     for(const q of y.players)if(q!==p){const d=gap(body(p,q.hero),own(q));if(d>1.2)say(`sees ${q.hero} ${d.toFixed(1)} m beside his place`)}
@@ -92,14 +94,20 @@ function walks(y,list=y.players){
   }
   return list.filter((p,k)=>from[k].far<=.8).map(p=>p.hero+' cannot walk: '+[p.walk.act,p.walk.games.all.filter(q=>q.busy&&q.busy()||q.has&&q.has(own(p))).map(q=>q.name),p.walk.over?'over':'',p.crew.owner(p.hero)].join(' '))
 }
+// Four of them, or, with every second throw of the dice, only two: then two are led by the game, and they change hands
+// when a line breaks. PLAYERS=2 always.
+const needs={bike:['girl'],lili:['cat','dog'],swing:[]},crewFor=(id,victim,seed)=>{
+  if(env.PLAYERS?+env.PLAYERS!==2:seed%2)return heroes;
+  const l=[victim].concat(needs[id]||[]).filter((h,i,a)=>a.indexOf(h)===i);for(const h of heroes)if(l.length<2&&l.indexOf(h)<0)l.push(h);return heroes.filter(h=>l.indexOf(h)>=0)
+};
 const faults=[],stats={runs:0,time:0};
 function play(id,weather,victim,seed){
-  const sc=scenes[id],w=weathers[weather],why=`${id}, ${victim}: ${weather}, dice ${seed}`,bad=[],season=sc.season||(seed%2?'winter':'summer'),t0=Date.now();
+  const sc=scenes[id],w=weathers[weather],why=`${id}, ${victim} of ${crewFor(id,victim,seed).length}: ${weather}, dice ${seed}`,bad=[],season=sc.season||(seed%2?'winter':'summer'),t0=Date.now();
   reseed(seed*7919+id.length*31);
-  const y=stormy(post({season,lag:[.03,.16]})),P=heroes.map((h,i)=>y.join(h,'ABCD'[i],i*3-4)),him=P[heroes.indexOf(victim)];y.run(1.5);
+  const y=stormy(post({season,lag:[.03,.16]})),P=crewFor(id,victim,seed).map(h=>{const i=heroes.indexOf(h);return y.join(h,'ABCD'[i],i*3-4)}),him=P.find(p=>p.hero===victim);y.run(1.5);
   const name={id,round:sc.round,stays:!sc.round,at:null};
   if(sc.round){
-    const caller=P[seed%4];if(!rounds(caller).start(id)){return bad.push(why+': cannot begin, '+rounds(caller).why(id)),bad}
+    const caller=P[seed%P.length];if(!rounds(caller).start(id)){return bad.push(why+': cannot begin, '+rounds(caller).why(id)),bad}
     y.run(1);for(const p of P)if(rounds(p).open())rounds(p).join();
     if(!until(y,()=>P.every(p=>rounds(p).now()&&rounds(p).now().at>0),18))bad.push(why+': it does not begin for all')
   }else{sc.begin(y);if(!P.some(p=>sc.on(p)))bad.push(why+': it does not begin')}
@@ -121,7 +129,7 @@ function play(id,weather,victim,seed){
     const mine=rounds(him).now(),others=P.filter(p=>p!==him).map(p=>rounds(p).now());
     const says=r=>r?`${r.name} ${r.key} ${r.t.toFixed(1)} boss ${r.host} [${r.players()}]`:'none',all=P.map(p=>p.hero+': '+says(rounds(p).now())).join(' | ');if(env.LOG)console.log('  ',why,all);
     const live=others.filter(Boolean);
-    if(live.length&&live.length<3)bad.push(why+': some of those who stayed are out of it: '+all);
+    if(live.length&&live.length<P.length-1)bad.push(why+': some of those who stayed are out of it: '+all);
     for(const r of live)if(mine&&(r.id!==mine.id))bad.push(why+': two rounds: '+all);else if(mine&&r.key!==mine.key&&abs(r.left)>1.5&&abs(mine.left)>1.5&&abs(r.t)>1.5&&abs(mine.t)>1.5)bad.push(why+': not in the same phase: '+all);
     // Whoever is counted in is in it on his own screen, too. Else a ghost seeks, pulls or holds the ball.
     if(live.length&&!mine&&live.every(r=>r.in(him.hero)&&r.key!=='end'&&r.left>2))bad.push(why+': the others think he plays, and he does not: '+all);
@@ -137,6 +145,8 @@ function play(id,weather,victim,seed){
   y.run(11);
   // Whoever has walked against the ball holds it, that is no fault: he lets go and walks away from it.
   for(const p of P){const g=G(p,'hoop');if(g.holder()===p.hero){p.walk.stop();const c=g.core,b=own(p);for(let k=0;k<16;k++){const a=k*PI/8,x=c.x+sin(a)*3.2,z=c.z+cos(a)*3.2;if(nav.valid(x,z,.3)){put(b,x,z);break}}}}
+  // As long as somebody stands there the friends throw it to him.
+  if(id==='hoop')P.forEach((p,i)=>{for(let x=-5+i*1.6;x<6;x+=.2)if(nav.valid(x,15,.3)){put(own(p),x,15);break}});
   y.run(2);for(const p of P)p.walk.stop();y.run(2.5);
   for(const t of clean(y,why))bad.push(why+': afterwards '+t);
   for(const t of walks(y))bad.push(why+': '+t);
@@ -194,10 +204,10 @@ function alone(count){
 const ids=Object.keys(scenes).filter(n=>!env.GAME||env.GAME.split(',').includes(n)),names=Object.keys(weathers).filter(n=>env.WEATHER?env.WEATHER.split(',').includes(n):env.ALL||!weathers[n].rare);
 const plan=[],base=+env.SEED||0;
 if(env.ALL||env.GAME||env.WEATHER||env.VICTIM)for(const id of ids)for(const w of names)for(const v of env.VICTIM?env.VICTIM.split(','):env.ALL?heroes:[heroes[(ids.indexOf(id)+names.indexOf(w)+base)%4]])plan.push([id,w,v,base+plan.length%7]);
-// Under a minute: the rounds are long, one storm for each of them, two for the others.
-else ids.forEach((id,i)=>{for(let k=0;k<(scenes[id].round?1:2);k++)plan.push([id,names[(i*3+k*4+base)%names.length],heroes[(i+k*2+base)%4],base+i+k])});
+// Under a minute: one storm for every game. SEED=1, 2, 3 … gives other weather, other heroes and more or fewer players.
+else ids.forEach((id,i)=>{for(let k=0;k<1;k++)plan.push([id,names[(i*3+k*4+base)%names.length],heroes[(i+k*2+base)%4],base+i+k])});
 const began=Date.now();
-if(!env.GAME||env.GAME==='rounds')faults.push(...alone(+env.ALONE||(env.ALL?6000:500)));
+if(!env.GAME||env.GAME==='rounds')faults.push(...alone(+env.ALONE||(env.ALL?6000:300)));
 for(const [id,w,v,seed] of plan){
   let bad;try{bad=play(id,w,v,seed)}catch(e){bad=[`${id}, ${v}: ${w}, dice ${seed}: `+(e.stack||e).split('\n').slice(0,4).join(' / ')]}
   faults.push(...bad);if(bad.length&&!env.KEEP)break

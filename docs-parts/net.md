@@ -18,9 +18,9 @@
 **Проверка.** Погода общая, `tests/storm.mjs`: зависло на 3 и 10 с, обрыв на 15, 60 и 300 с, опоздания, не по порядку, другой сервер, мигает каждые 10 с.
 
 ```sh
-node tests/yard-storm.mjs    # каждая игра двора; GAME=bike WEATHER=dead60 VICTIM=dog, ALL=1 всё, KEEP=1 LOG=1
+node tests/yard-storm.mjs    # минута; SEED=5 другая погода и герои, GAME=bike WEATHER=dead60 VICTIM=dog PLAYERS=2, ALL=1 всё, KEEP=1 LOG=1
 node tests/home-storm.mjs    # то же дома
-PORT=4340 PART=15,60,hang,cut,server,redis node tests/yard-storm.cjs    # два браузера, два сервера, свой Redis; сборка debug
+PORT=4340 PART=15,60,hang,cut,change,server,redis node tests/yard-storm.cjs    # два браузера, два сервера, свой Redis; сборка debug
 ```
 
 Новый раунд попадает в обе проверки сам. Новую игру, где кого-то везут, допиши в `scenes`.
