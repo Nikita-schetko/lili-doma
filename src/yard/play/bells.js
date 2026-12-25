@@ -66,7 +66,8 @@ function memory(){try{const v=JSON.parse(localStorage.getItem(store));if(Array.i
 export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},taken=()=>false,rounds=null}){
   const {girl,dog,kit}=walk;
   // games.js makes a copy of what comes out of here: everything that changes lives one step deeper.
-  const core={lines:{},heard:memory(),fresh:0,go:null,lens:null,hidden:0,tall:false,aim:null};
+  // `next`: this answer comes next, for the pictures and the tests.
+  const core={next:undefined,again:0,lines:{},heard:memory(),fresh:0,go:null,lens:null,hidden:0,tall:false,aim:null};
   const my={rings:0,grump:-1,last:{},view:'',cut:0,push:0,free:0,lens:null,idle:0};
   const me=()=>walk.who==='cat'?walk.skin||'cat':walk.who,lead=()=>walk.lead();
   const body=h=>h==='girl'?girl:h==='dog'?dog:h===(walk.skin||'cat')?walk.cat:walk.mate;
@@ -83,6 +84,7 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
   function choose(e){
     const list=homes[e.id],last=my.last[e.id]||[],known=core.heard,met=known.map(i=>answers[i].p),calm=my.rings-my.grump<3;
     let best=-1,cost=1e9;
+    if(core.next!==undefined){best=core.next;core.next=undefined;return best}
     for(const i of list){
       const a=answers[i],hide=a.fx==='hide';
       // The window with the moustache is something for in between: the third ring at the earliest.
@@ -106,9 +108,9 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
   const over=L=>{
     if(L.verdict)return L.verdict.at+lasts(L.verdict.text)+.3;
     if(L.look)return L.look+3+LOOK;
-    if(L.reply)return L.reply.at+lasts(L.reply.text)+.2;
+    if(L.reply)return max(L.reply.at+lasts(L.reply.text)+.2,L.fx?L.fxAt+(L.fx==='confetti'?1:FALL+.5):0);
     if(answers[L.a].fx==='ask')return L.at.said+EARS+3;
-    return L.at.said+.2
+    return max(L.at.said+.2,L.fx?L.fxAt+(L.fx==='confetti'?1:FALL+.5):0)
   };
   const last=L=>max(over(L)+.4,L.fx&&L.fx!=='confetti'?L.fxAt+FALL+(L.got?.1:lies):L.fx?L.fxAt+2.5:0,L.got?L.gotAt+5:0);
 
@@ -117,8 +119,11 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
   const able=()=>!stops()&&!walk.busy()&&!taken(lead())&&!(walk.who==='dog'&&(dog.carry||walk.fetched))&&!(walk.who==='girl'&&(walk.bag||walk.pouring))&&!(walk.who==='cat'&&!there(me()));
   const speaking=e=>{const L=core.lines[e.id];return !!L&&L.t<over(L)};
   function ring(id){
-    const e=door(id);if(!e||core.go||speaking(e)||!able())return false;
-    emit('warm',{});core.go={e,t:0,on:false,push:0};lead().goal=null;return true
+    const e=door(id);if(!e||core.go||!able())return false;
+    emit('warm',{});
+    // Somebody talks: as soon as he has finished.
+    if(speaking(e)){core.again=id;return false}
+    core.again=0;core.go={e,t:0,on:false,push:0};lead().goal=null;return true
   }
   // From further away: one runs there first, steering away calls it off.
   function run(id){
@@ -148,7 +153,8 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
     const L=g.L,t=L.t,{press,talk}=L.at,k=1-Math.exp(-dt*14);
     b.x+=(p.x-b.x)*k;b.z+=(p.z-b.z)*k;b.pace=b.speed=0;b.goal=null;b.way=[];
     b.heading+=turn(b.heading,outward(g.e)+PI+(h==='girl'?.06:0))*(1-Math.exp(-dt*16));
-    b.y=floorY+lift(h,t,press,talk);b.floor=floorY;
+    // The floor comes along: he does not fly, he holds on.
+    b.y=b.floor=floorY+lift(h,t,press,talk);
     // He may go as soon as somebody speaks. The cat has to slide down first.
     if(t>talk+(h==='girl'||h==='dog'?.05:.5)||core.lines[g.e.id]!==L){b.y=b.floor=floorY;core.go=null}
   }
@@ -207,6 +213,23 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
       if(kit.go(b,goal,3,dt,.14))kit.face(b,spot(L.e,0,0),dt,9)
     }
   }
+  // While somebody rings the friends come and listen, each where he hides nobody from the lens.
+  const ears=[[2.35,1.25],[-.15,.95],[.62,.72]];
+  function gather(L,dt){
+    let n=0;const face=spot(L.e,1.3,.3);
+    for(const h of heroes){
+      const b=body(h),r=bots[h];if(!b||h===me())continue;
+      if(!led(h)||gap(b,face)>6){if(r)delete bots[h];continue}
+      const q=r||(bots[h]={L,at:null,wait:0});if(q.L!==L){q.L=L;q.at=null}if(!q.at)q.at=spot(L.e,...ears[h==='girl'||me()==='girl'&&h==='dog'?0:1+n++%2]);
+      if(kit.go(b,q.at,2.6,dt,.16)&&L.t>L.at.press)kit.face(b,L.t>L.at.talk+.3?spot(L.e,.2,2.2):face,dt,7)
+    }
+  }
+  const stays=L=>L.by===me()&&!L.look&&(L.t<L.at.talk||my.view==='phone'||my.view==='window')&&gap(lead(),stand(L.e,me()))<1.6;
+  // I listen too: half turned round, so that one sees my face.
+  function turnUp(L,dt){
+    const b=lead();if(core.go||L.t<L.at.talk+.25||my.push>0||b.pace>.2||!mine(b)||L.t>over(L))return;
+    kit.face(b,spot(L.e,-.9,1.75),dt,5)
+  }
   function free(L){for(const h in bots)if(!L||bots[h].L===L)delete bots[h]}
 
   // ---- What flies out of the window
@@ -240,6 +263,7 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
     const n=answers[L.a].rings;for(let i=0;i<n;i++)once(L,'ring'+i,press+.32+1.15*i,()=>emit('dial',p));
     once(L,'talk',talk,()=>emit('pick',p));
     note(L);
+    if(stays(L)){gather(L,dt);turnUp(L,dt)}else if(!L.look)free(L);
     if(L.crack){once(L,'crack',L.crack,()=>emit('creak',Object.assign({open:true},w)));once(L,'shut',said+.5,()=>emit('creak',Object.assign({open:false},w)))}
     if(answers[L.a].fx==='ask'&&!L.reply&&L.t>said+EARS+.4)reply(L,3,said+EARS+.4);
     if(L.fx){
@@ -271,10 +295,10 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
     const {talk,said}=L.at,p=answers[L.a].p;
     if(L.verdict&&L.t<over(L))return {who:p,text:L.verdict.text,t:L.t-L.verdict.at,long:lasts(L.verdict.text),key:L.id+'v'};
     if(L.verdict||L.look&&L.t>said+.15)return null;
-    if(L.reply&&L.t>=L.reply.at)return L.t<over(L)?{who:p,text:L.reply.text,t:L.t-L.reply.at,long:lasts(L.reply.text),key:L.id+'r'}:null;
+    if(L.reply&&L.t>=L.reply.at)return L.t<L.reply.at+lasts(L.reply.text)+.25?{who:p,text:L.reply.text,t:L.t-L.reply.at,long:lasts(L.reply.text),key:L.id+'r'}:null;
     if(L.t<talk||L.reply)return null;
     const ask=answers[L.a].fx==='ask';
-    return L.t<(ask?said+EARS:over(L))?{who:p,text:answers[L.a].text,t:L.t-talk,long:lasts(answers[L.a].text),key:L.id+'a'}:null
+    return L.t<(ask?said+EARS:said+.25)?{who:p,text:answers[L.a].text,t:L.t-talk,long:lasts(answers[L.a].text),key:L.id+'a'}:null
   }
 
   // ---- How they look meanwhile. Numbers in the words of `plain` in antics.js, on every screen alike.
@@ -330,10 +354,10 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
   function dress(dt,t){
     for(const h of heroes){
       const b=body(h);if(!b)continue;let w=null,hop=false;
-      if(there(h)&&!b.perch&&!b.air)for(const id in core.lines){
+      if(there(h)&&!b.perch)for(const id in core.lines){
         const L=core.lines[id],d=gap(b,spot(L.e,1,1));
         if(L.by===h&&L.t<L.at.talk+(h==='girl'||h==='dog'?.1:.45)&&d<2.5){w=ringer(L,h,b);hop=h!=='girl';break}
-        if(d>FAR+2||b.pace>.35)continue;
+        if(d>FAR+2||b.pace>.35||b.air)continue;
         if(L.got===h&&L.t<L.gotAt+(L.fx==='cookie'?2.2:4.4)){w=L.fx==='cookie'?caught(L.t-L.gotAt):crowned(L.t-L.gotAt);break}
         if(L.verdict&&L.fate[h]===0&&L.t>L.verdict.at+1.5&&L.t<L.verdict.at+3.8){w=caught(L.t-L.verdict.at-1.5);break}
         if(L.look&&L.t>L.at.said+.3&&L.t<over(L)){if(behind(L.e,b,L.list||(L.list=covers(L.e))))w=ducked(L,h,b,t);break}
@@ -374,6 +398,7 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
   let clock=0;
   function tick(dt,push=0){
     clock+=dt;mount(dt,push);core.aim=null;
+    if(core.again){const e=door(core.again);if(push>.5||gap(lead(),stand(e,me()))>2.2)core.again=0;else if(!speaking(e))ring(e.id)}
     if(busyRound()){if(core.go)quit();for(const id in core.lines){delete core.lines[id];emit('hush',{})}free()}
     for(const id in core.lines)play(core.lines[id],dt);
     dress(dt,clock);lens(dt,push)
@@ -399,15 +424,16 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
   }
 
   // ---- What the button offers
-  const rings=doors.map(e=>({id:'bells-ring',label:'Позвонить!',icon:'bells-ring',at:null,range:e.home?.62:1.9,bias:e.home?-8:.35,soon:true,e,tap(){ring(e.id)}}));
+  const rings=doors.map(e=>({id:'bells-ring',label:'Позвонить!',icon:'bells-ring',at:null,range:e.home?.62:1.9,bias:e.home?-8:-.7,soon:true,e,tap(){ring(e.id)}}));
   const speaks=[['Это я!','bells-me'],['Гав!','bells-woof'],['Мяу!','bells-meow']],talkers=doors.map(e=>({id:'bells-say',label:'',icon:'',at:null,range:5,bias:-30,soon:true,hop:2,e,tap(){const L=core.lines[e.id];if(L)speak(L)}}));
   function offers(){
     if(core.go||walk.over)return none;
     const b=lead(),e=near(b,5);if(!e)return none;
     const L=core.lines[e.id],i=doors.indexOf(e);
     if(L&&asks(L)){const o=talkers[i],[label,icon]=speaks[kindOf(me())];o.label=label;o.icon=icon;o.at=b;return [o]}
-    if(speaking(e)||!able())return none;
-    const o=rings[i];o.at=stand(e,me());o.label=L||my.last[e.id]?'Ещё раз!':'Позвонить!';return [o]
+    // While he talks the button waits for the next one: a second touch in between is kept, see ring().
+    if(L&&speaking(e)&&(L.by!==me()||L.look||answers[L.a].fx==='ask'&&!L.reply||L.t<L.at.talk+.5)||!able())return none;
+    const o=rings[i];o.at=stand(e,me());o.label=core.again?'Сейчас…':L||my.last[e.id]?'Ещё раз!':'Позвонить!';return [o]
   }
   const hint={id:'bells-hide',icon:'bells-hide',at:null,rank:0,say:'Прячься скорей!'};
   function wish(){
