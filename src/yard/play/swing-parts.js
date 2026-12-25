@@ -137,7 +137,7 @@ function swarm(geo,n,name){
   for(let i=0;i<n;i++)m.setColorAt(i,new T.Color(1,1,1));m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.name=name;m.frustumCulled=false;m.visible=false;m.renderOrder=5;return m
 }
 // The steps of the ladder of stars, the last one says: that is too much.
-const steps=[.24,zone.good,.66,.87,zone.fine,zone.high+.06],tints=[0xffffff,0xffe27a,0xffd23f,0xffc02e,0xff9f2e,0xff5a4d].map(c=>new T.Color(c)),dull=new T.Color(0xb9c4d4),notes=[0xff6f9f,0x4cc4e0,0xffb52e,0x7cc84e,0xb98bf0].map(c=>new T.Color(c));
+const steps=[.24,zone.good,.66,.87,zone.fine,zone.high+.06],tints=[0xffffff,0xffe27a,0xffd23f,0xffc02e,0xff9f2e,0xff5a4d].map(c=>new T.Color(c)),dull=new T.Color(0xb9c4d4),gold=new T.Color(0xffc62e),notes=[0xff6f9f,0x4cc4e0,0xffb52e,0x7cc84e,0xb98bf0].map(c=>new T.Color(c));
 
 export function swingParts({season='summer'}){
   const winter=season==='winter',root=new T.Group();root.name='Swings';
@@ -145,7 +145,7 @@ export function swingParts({season='summer'}){
   const mat=material(),mesh=s.build(mat),u=mat.userData.u;mesh.name='Swing';mesh.castShadow=false;mesh.receiveShadow=true;mesh.frustumCulled=true;
   // As far as it can ever swing, and as far as a flag can stand.
   mesh.geometry.boundingSphere=new T.Sphere(new T.Vector3(rig.x,1,rig.z+2),5.6);
-  const stars=swarm(starGeo(),steps.length,'SwingStars'),tunes=swarm(noteGeo(),10,'SwingNotes'),zeds=swarm(zedGeo(),4,'SwingZeds');
+  const stars=swarm(starGeo(),steps.length+10,'SwingStars'),tunes=swarm(noteGeo(),10,'SwingNotes'),zeds=swarm(zedGeo(),4,'SwingZeds');
   root.add(mesh,stars,tunes,zeds);
   const lit=steps.map(()=>0),pop=steps.map(()=>9),fliers=Array.from({length:10},()=>({age:9,life:1,x:0,y:0,z:0,vx:0,c:0,size:1})),letters=Array.from({length:4},()=>({age:9,x:0,y:0,z:0}));
   const M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),turn=new T.Quaternion(),Z=new T.Vector3(0,0,1);let shown=0,near=9,next=0,told=0,hint=0;
@@ -168,6 +168,12 @@ export function swingParts({season='summer'}){
         const a=steps[i],r=rig.L-.02,w=ease(0,1,shown),size=w*(yes?1.05+.55*Math.exp(-pop[i]*6)*cos(pop[i]*14):.62)*(i===steps.length-1?1.25:1);
         put(stars,i,seatX(q.i)+side*(.56+.05*i),rig.top-r*cos(a)+.16,rig.z+r*sin(a),max(.001,size),yes?.16*sin(t*3+i):0,camera);stars.setColorAt(i,yes?tints[i]:dull)
       }
+      // «Профи»: ten more over the beam, one for each time at the very top.
+      const c=my.pro?game.now.count:0,age=game.now.countT;
+      for(let i=0;i<10;i++){
+        const yes=i<c,fresh=i===c-1?Math.exp(-age*5)*cos(age*13):0,all=c>=10?.14*sin(t*7+i):0;
+        put(stars,steps.length+i,rig.x+(i-4.5)*.185,rig.top+.30+.12*sin(PI*i/9),rig.z+.02,my.pro?ease(0,1,shown)*(yes?1.05+.9*fresh+all:.6):.0001,yes?.2*sin(t*3+i):0,camera);stars.setColorAt(steps.length+i,yes?gold:dull)
+      }
       stars.instanceMatrix.needsUpdate=stars.instanceColor.needsUpdate=true
     }
     let n=0;fliers.forEach((f,i)=>{f.age+=dt;const k=f.age/f.life,ok=k<1;if(ok)n++;put(tunes,i,f.x+f.vx*f.age+.06*sin(f.age*4+i),f.y+.62*f.age,f.z,ok?f.size*ease(0,.18,k)*(1-ease(.7,1,k)):.0001,.22*sin(f.age*5+i),camera)});
@@ -184,15 +190,25 @@ export function swingParts({season='summer'}){
     switch(what){
       case 'come':if(own&&!told)told=1;break;
       case 'hop':k.play('hup',d,.45);break;
-      case 'sit':k.play('swing-sit',d,.8);if(own&&told===1){told=2;k.say('Жми, когда качели сзади!',3)}break;
-      case 'behind':if(own&&hint<1){hint=1;k.say('Толкай, когда качели рядом!',3)}break;
+      case 'sit':k.play('swing-sit',d,.8);if(own&&told===1){told=2;k.say('Жми на зелёном!',3)}break;
+      case 'behind':if(own&&hint<1){hint=1;k.say('Толкай на зелёном!',3)}break;
       case 'creak':k.play('swing-creak',d,.35+.4*min(1,d.A),{n:d.front?1:0});break;
       case 'rush':k.play('sled-rush',d,.35+.4*(d.A-.7),{n:round(9*min(1,d.A/1.3))});break;
-      case 'note':if(d.second)k.play('swing-along',d,.7,{n:d.n%3,voice:d.chord});else k.play('swing-note',d,.85,{n:d.step+1,voice:d.chord});sing(x,y,z,d.n);if(d.n%8===7)k.hearts(x,y+(over[who]||.9),z);break;
+      case 'note':if(d.second)k.play('swing-along',d,.7,{n:d.n%3,voice:d.chord});else k.play('swing-note',d,.85,{n:d.step+1,voice:d.chord,note:d.rich});sing(x,y,z,d.n);if(d.rich>1&&!d.second)sing(x,y+.1,z,d.n+2);if(d.n%8===7)k.hearts(x,y+(over[who]||.9),z);break;
       case 'sung':k.play('swing-sung',d,1);k.hearts(x,y+(over[who]||.9),z);k.burst('stars',x,y+.7,z,1);if(own)k.say('Песенка до конца! Браво!',2.6);for(let i=0;i<5;i++)sing(x,y,z,i);break;
       case 'up':k.play('swing-up',d,.5+.35*min(1,d.q),{n:min(9,round(d.A*7))});if(d.q>1.5)k.burst('puffs',x,y+.2,z-.3,.8);break;
       case 'shove':k.play('hup',{x,y,z:z-.4},.3);break;
-      case 'miss':k.play('swing-miss',d,.8);break;
+      case 'miss':k.play('swing-miss',d,.8);k.play('swing-sour',d,.8);break;
+      // Just right: a bell in the key of the bar, and sparks that grow with the row.
+      case 'exact':k.play('swing-exact',d,.7,{n:min(8,d.row),voice:d.chord});k.burst('stars',x,y+.12,z-.1,.3+.09*min(6,d.row));break;
+      case 'near':k.play('swing-bent',d,.8);break;
+      case 'over':k.play('swing-over',d,1);if(who)k.play('gasp',d,.6);if(own)k.say('Ой-ой-ой!',1.4);break;
+      case 'rattle':k.play('swing-slack',d,.9);if(own)k.say('Не так часто!',1.4);break;
+      case 'both':k.play('swing-both',d,1,{voice:d.chord});k.hearts(x,y,z);k.burst('stars',x,y+.1,z,.6+.12*min(4,d.n));if(d.n===2)k.say('Вместе! В такт!',1.6);break;
+      case 'count':k.play('swing-count',d,1,{n:min(12,d.n)});k.burst('stars',x,rig.top+.35,rig.z,.5);if(own)k.say(d.n+'!',1.1);break;
+      case 'ten':k.play('swing-ten',d,1);k.play('swing-hooray',d,.8);for(const a of [-.8,0,.8]){k.burst('stars',rig.x+a,rig.top+.4,rig.z,1.2);k.hearts(rig.x+a,rig.top,rig.z)}if(own)k.say('Десять! Ты звезда!',3);break;
+      case 'lost':k.play('swing-bent',d,.5);if(own)k.say('Ещё разок!',1.6);break;
+      case 'best':if(d.n>=10)k.say('Рекорд: '+d.n+'!',2.6);break;
       case 'air':k.play('whoosh',d,.5);k.play('oof',d,.35);k.burst('puffs',x,.1,z+.4,.6);break;
       case 'slack':k.play('swing-slack',d,1);if(who)k.play('gasp',d,.5);if(own&&told<4){told=4;k.say('Ой-ой! Слишком высоко!',2)}break;
       case 'yawn':k.play('swing-yawn',d,.8,{voice:v});break;
@@ -244,7 +260,7 @@ export function swingParts({season='summer'}){
 }
 
 // ---- Sounds, cooked in the kitchen of yard-sounds.js, soft and short
-export const swingGaps={'swing-sit':.3,'swing-creak':.25,'swing-note':.12,'swing-along':.12,'swing-sung':2,'swing-up':.25,'swing-miss':.4,'swing-slack':.5,'swing-yawn':1.4,'swing-tight':.8,'swing-clap':.4,'swing-bonk':.4,'swing-off':.4,'swing-flag':.8,'swing-hooray':.6};
+export const swingGaps={'swing-sit':.3,'swing-exact':.3,'swing-bent':.4,'swing-sour':.6,'swing-both':1,'swing-over':1,'swing-count':.5,'swing-ten':2,'swing-creak':.25,'swing-note':.12,'swing-along':.12,'swing-sung':2,'swing-up':.25,'swing-miss':.4,'swing-slack':.5,'swing-yawn':1.4,'swing-tight':.8,'swing-clap':.4,'swing-bonk':.4,'swing-off':.4,'swing-flag':.8,'swing-hooray':.6};
 export const swingRecipes=({tone,puff,throat,chime,string,spring})=>{
   const C=261.63,up=n=>C*Math.pow(2,n/12),chords=[[-12,4,7],[-7,5,9],[-5,2,7],[-3,0,4]];
   return {
@@ -252,7 +268,19 @@ export const swingRecipes=({tone,puff,throat,chime,string,spring})=>{
     // Iron on iron, high up on the beam: «и-и», and on the way back «у-у».
     'swing-creak'(t,g,{n}){const k=n?1:.8;tone(t,620*k,.26,.028*g,{to:760*k,type:'triangle',attack:.09,trill:19});puff(t,1500*k,.22,.026*g,{to:2100*k,q:3,attack:.08})},
     // A bar of the waltz: oom with the note, pah, pah.
-    'swing-note'(t,g,{n,voice:c}){const [low,a,b]=chords[c%4],k=up(n-1+12);chime(t,k,.7,.10*g);tone(t,k,.34,.035*g,{type:'triangle',attack:.012});tone(t,up(low),.34,.10*g,{type:'triangle',attack:.012});for(const d of [.205,.41]){tone(t+d,up(a),.14,.034*g,{type:'triangle',attack:.01});tone(t+d,up(b),.14,.034*g,{type:'triangle',attack:.01})}},
+    // `note` says how many are playing already: at first the tune with a low note, then the whole waltz,
+    // and in the end a second voice on top.
+    'swing-note'(t,g,{n,voice:c,note:rich}){const [low,a,b]=chords[c%4],k=up(n-1+12);chime(t,k,.7,.10*g);tone(t,k,.34,.035*g,{type:'triangle',attack:.012});tone(t,up(low),.34,.10*g,{type:'triangle',attack:.012});if(rich>1){chime(t+.012,k*1.5,.5,.045*g);chime(t+.205,k*2,.35,.03*g)}if(rich)for(const d of [.205,.41]){tone(t+d,up(a),.14,.034*g,{type:'triangle',attack:.01});tone(t+d,up(b),.14,.034*g,{type:'triangle',attack:.01})}},
+    'swing-exact'(t,g,{n,voice:c}){const q=chords[c%4];[q[1],q[2],q[1]+12].forEach((m,i)=>chime(t+i*.045,up(m+12),.38,(.05+.006*n)*g));puff(t,2600,.05,.09*g,{to:4200,attack:.003})},
+    // Not quite: the note slips off.
+    'swing-bent'(t,g){tone(t,523,.42,.12*g,{to:455,type:'triangle',attack:.02,trill:9});chime(t,494,.3,.035*g)},
+    // Two notes that cannot stand each other slide down the stairs.
+    'swing-sour'(t,g){for(const [k,v] of [[392,.09],[415,.08],[277,.06]])tone(t+.05,k,.6,v*g,{to:k*.62,type:'triangle',attack:.02,trill:7});puff(t+.05,900,.3,.05*g,{to:300,q:1.2,attack:.02})},
+    'swing-both'(t,g,{voice:c}){const q=chords[c%4];[q[0],q[0]+12,q[1]+12,q[2]+12,q[1]+24,q[2]+24].forEach((m,i)=>{chime(t+i*.028,up(m),1.1,.07*g);tone(t+i*.028,up(m),.7,.028*g,{type:'triangle',attack:.02})})},
+    // Up and up it goes, as on a slide whistle.
+    'swing-over'(t,g){tone(t,300,1.05,.15*g,{to:1250,attack:.06,trill:6});tone(t,302,1.05,.05*g,{to:1262,type:'triangle',attack:.06});puff(t,500,1,.12*g,{to:2400,q:.7,attack:.3})},
+    'swing-count'(t,g,{n}){const m=[0,2,4,5,7,9,11,12,14,16,17,19,21][Math.min(12,n)];chime(t,up(m+12),.7,.12*g);chime(t+.07,up(m+19),.5,.06*g);tone(t,up(m),.25,.05*g,{type:'triangle',attack:.01})},
+    'swing-ten'(t,g){[0,4,7,12,7,12,16,19,24].forEach((m,i)=>{chime(t+i*.10,up(m+12),.7,.09*g);tone(t+i*.10,up(m),.22,.05*g,{type:'triangle',attack:.012})});for(const m of [0,7,12,16,24])tone(t+.95,up(m),1.1,.04*g,{type:'triangle',attack:.04})},
     'swing-along'(t,g,{n,voice:c}){const q=chords[c%4];chime(t+.02,up(q[n%3?n%3:1]+12),.5,.05*g)},
     'swing-sung'(t,g){[12,16,19,24,28].forEach((n,i)=>{chime(t+i*.09,up(n),.8,.08*g);tone(t+i*.09,up(n-12),.3,.04*g,{type:'triangle',attack:.012})});for(const n of [0,7,16])tone(t+.5,up(n),.9,.045*g,{type:'triangle',attack:.05})},
     // Air under the seat, a little higher each time.
@@ -289,6 +317,8 @@ export const swingIcons=
   icon('swing-ride',line('M8 61 17 5M56 61 47 5',4.5,wood)+line('M12 6H52',5.500,wood)+`<g transform="translate(27 45) rotate(-16)">${line('M-7-39V-1M9-39V-1',2.400,grey)}${board}${rider}</g>`)+
   // Feet ahead, and up it goes.
   icon('swing-pump',`<g transform="translate(24 50) rotate(-20)">${ropes(46)}${board}${rider}</g>`+shape('M50 3 62 17H55V32H45V17H38Z',sun)+line('M6 60Q28 64 50 50',3,teal))+
+  // «Профи»: up there, and a row of stars.
+  icon('swing-top',line('M22 2 12 34M40 2 30 34',2.6,grey)+`<g transform="translate(21 36) rotate(17)">${board}${rider}</g>`+star(46,14,.62)+star(55,30,.52)+star(54,47,.44)+line('M4 58Q24 62 42 54',3,teal))+
   // Two hands against the seat.
   icon('swing-push',`<g transform="translate(42 48) rotate(-10)">${ropes(46)}${board}${at(1,-15,1.08,face())}${shape('M-6-2C-8-9-4-10 1-10 6-10 8-8 7-2Z','#ff8fb4')}</g>`+shape('M3 30Q3 25 9 26L20 30 17 23Q17 18 22 20L31 32 31 42 24 47 10 45Q2 42 3 30Z',skin)+line('M11 34H20M11 39H20',2.200)+line('M4 53H15M8 59H20',3,teal))+
   // For the scale: only the seat.

@@ -346,7 +346,7 @@ export function makeActor({root,body,head,eyes,squint,jaw,tongue,lick,ears,tail,
   function act(f,time){
     if(!kept)keep();
     played=true;
-    const k=clamp(f.k),yawn=clamp((f.yawn||0)*k),whee=clamp((f.whee||0)*k),groom=clamp((f.groom||0)*k),hike=abs(clamp((f.hike||0)*k,-1,1)),pawed=f.groomSide>0?1:-1;
+    const k=clamp(f.k),yawn=clamp((f.yawn||0)*k),whee=clamp((f.whee||0)*k),groom=clamp((f.groom||0)*k),lash=clamp((f.lash||0)*k),hike=abs(clamp((f.hike||0)*k,-1,1)),pawed=f.groomSide>0?1:-1;
     if(groom){
       if(bath.from<0||time-bath.last>.3)bath.from=time;bath.last=time;
       // Three licks on the paw, then twice with the wet paw from behind the ear over the eye, and again.
@@ -575,6 +575,8 @@ export function makeActor({root,body,head,eyes,squint,jaw,tongue,lick,ears,tail,
       if(hike)lean(i,.30*quiver*u,1,-.30*(1-u)*(1-u)+.05*sin(time*34+1)*u,hike);
       if(f.wind>0||whee)lean(i,.42*u*sin(time*15-3.2*u),.42+.5*u*sin(time*15-.6-3.4*u),-1,.85*clamp(max((f.wind||0)*k,.8*whee)));
       if(p)lean(i,1.5*u*whirl(.75+.25*u),mix(.55,.25,u),-.75,clamp(1.3*gust(.75+.2*u)+.5*fluff))
+      // Cross: low behind him, and it whips from side to side, the tip a little later.
+      if(lash){const q=sin(time*8.5-2.1*u);lean(i,1.7*u*q*(1.35-.35*q*q),.12+.42*u*(1-abs(q)),-.8,lash)}
     }
     tailRope((1-air)*k,.95*max(arch,.6*puff)+.25*fluff,max(arch,clamp(f.puff*k),.5*fluff));
 

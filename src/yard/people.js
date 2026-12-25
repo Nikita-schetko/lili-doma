@@ -364,10 +364,11 @@ function paint(kind,F,winter){
 }
 
 // ---- the head and what grows on it -----------------------------------
-const ROWS=[-1,-.965,-.89,-.8,-.7,-.6,-.5,-.4,-.3,-.2,-.09,.03,.17,.33,.5,.68,.84,.95,1];
+const rows=[-1,-.965,-.89,-.8,-.7,-.6,-.5,-.4,-.3,-.2,-.09,.03,.17,.33,.5,.68,.84,.95,1];
 const OPEN=.35,GAPE=.0225;
-function buildHead(c,F,K,bare,{hoops=false,girl=false,ears=true}={}){
-  const {skull,face}=K,m=24;
+// `fine`: columns of the skull, points along an eye and along the mouth. Small children far away need fewer.
+function buildHead(c,F,K,bare,{hoops=false,girl=false,ears=true,fine:[m,M,W]=[24,10,10],ROWS=rows}={}){
+  const {skull,face}=K;
   // Columns are denser in front. `bare` is the lowest hidden height by angle.
   const angle=j=>{const u=j/m*2-1;return PI*u-.42*sin(PI*u)};
   c.sheet(MILK,ROWS.length-1,m,(i,j,p)=>{skull(ROWS[i]*TOP,angle(j),p);return mix(.8,1,ease(-1,-.62,ROWS[i]))},{
@@ -386,7 +387,7 @@ function buildHead(c,F,K,bare,{hoops=false,girl=false,ears=true}={}){
     if(hoops)c.egg(0xffcf62,s*.108,-.041,-.006,.0042,.0055,.0042,{seg:6,rows:4})
   }
   // Eyes: a painted almond on a little bulge, the lid slides over it.
-  const M=10,{ex,ey,half}=F;
+  const {ex,ey,half}=F;
   const upper=t=>mix(-.0024,.001,t)+F.up*pow(sin(PI*pow(t,.9)),.72),lower=t=>mix(-.0024,.001,t)-F.lo*pow(sin(PI*pow(t,1.12)),.8);
   const gap=F.up+F.lo,shut=t=>clamp((upper(t)-lower(t))/gap);
   const bulge=(x,y)=>face(x,y)+.0022+.0036*sqrt(max(0,1-pow((abs(x)-ex)/(half*1.2),2)-pow((y-ey)/.0245,2)));
@@ -412,7 +413,7 @@ function buildHead(c,F,K,bare,{hoops=false,girl=false,ears=true}={}){
     },{hold:(p,i,j)=>{const w=shut(min(1,(s>0?j:L-j)/L*far));return [[LIDS,w],[HEAD,1-w]]}})
   }
   // The mouth is modelled half open, the jaw bone moves its lower half.
-  const W=10,drop=j=>pow(max(0,1-pow(j/W*2-1,2)),.66),lip=j=>{
+  const drop=j=>pow(max(0,1-pow(j/W*2-1,2)),.66),lip=j=>{
     const t=j/W*2-1,e=1-t*t,mid=F.mouth+F.curl*t*t-.001,top=mid+.0016*OPEN*e,low=mid-.0006-GAPE*OPEN*drop(j);
     return {x:t*F.mw*1.06,top,low,up:top+.0036*pow(e,.7)+.0004+.0012*bell(abs(t)-.24,.16)*e,down:low-.0062*pow(e,.72)-.0002,e}
   };
@@ -919,14 +920,14 @@ function reach(upper,lower,from,to,pole,L,M){
 const SIDE=12;
 // This three.js reads the bones with WebGL 2 functions only. An old tablet gets
 // the same lookup in the older language; the texture is SIDE pixels wide.
-const oldBones=(shader,renderer)=>{
+const oldBones=side=>(shader,renderer)=>{
   if(renderer.capabilities.isWebGL2)return;
   shader.vertexShader=shader.vertexShader.replace('#include <skinning_pars_vertex>',`
     uniform mat4 bindMatrix;uniform mat4 bindMatrixInverse;uniform highp sampler2D boneTexture;
     vec4 bonePixel(const in float k){return texture2D(boneTexture,(vec2(mod(k,SIDE),floor(k/SIDE))+.5)/SIDE);}
-    mat4 getBoneMatrix(const in float i){float j=floor(i+.5)*4.;return mat4(bonePixel(j),bonePixel(j+1.),bonePixel(j+2.),bonePixel(j+3.));}`.replace(/SIDE/g,SIDE+'.'))
+    mat4 getBoneMatrix(const in float i){float j=floor(i+.5)*4.;return mat4(bonePixel(j),bonePixel(j+1.),bonePixel(j+2.),bonePixel(j+3.));}`.replace(/SIDE/g,side+'.'))
 };
-const cloth=map=>{const m=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});m.onBeforeCompile=oldBones;return m};
+const cloth=(map,side=SIDE)=>{const m=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});m.onBeforeCompile=oldBones(side);return m};
 
 export function makePerson(kind='student',season='summer'){
   if(!bodies[kind])kind='student';
@@ -1098,3 +1099,5 @@ export function makePerson(kind='student',season='summer'){
   blinkAt=time+1.4;
   return {root,hand,left,head:bones[HEAD],height:J.head+TOP*B.big,update}
 }
+// The workshop is lent to the children of kids-model.js, who are cheaper: all of them are one mesh.
+export {clay,tailor,joints,makeSkull,buildHead,cap,hem,curve,paint,cloth,reach,skinOf,hairTint,bright,inHair,inPrint,inWool,blank,OPEN,GAPE};

@@ -32,6 +32,8 @@
 //   release()      the walk was stopped: everybody back on the ground, no trace left
 //   hear(hero,...numbers)  the same game on another screen has said something with tell()
 //   greet(hero)    somebody has come into the yard
+//   passing        true: what it tells is worth nothing two seconds later, it will say it again. Then a
+//                  screen that sleeps does not keep it, see crew.js
 //   round          a game for everybody at once, with a call, phases and an end, see ../rounds.js
 //   menu()         cards for the window «Во что поиграем?»: [{id,title,icon,at?,then?,go?,off?,who?}]. `at`: one
 //                  runs there, `then()` when one has arrived; or `go()` at once. `off`: a short word why not now.
@@ -165,7 +167,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     if(w.rank===0)road.from=clock;
     if(by>=0&&w.rank>0&&(road.dull>patience||clock-road.from>2*patience&&clock-road.moved>onto)){back[by].key=key;back[by].till=clock+cold;road.key=''}
   }
-  return {all,find:name=>all.filter(g=>g.name===name)[0]||null,
+  return {all,passing:i=>!!all[i]&&!!all[i].passing,find:name=>all.filter(g=>g.name===name)[0]||null,
     busy:()=>any('busy'),has:a=>any('has',a),keepsOff:a=>any('keepsOff',a),
     offers(lead){let out=none;const name=only();for(const g of all)if(g.offers&&sole(g,name)){const q=g.offers(lead);if(q&&q.length)out=out.concat(q)}return out},
     loose:()=>any('loose'),still:()=>any('still'),steady:()=>any('steady'),nameless:a=>any('nameless',a),secret:a=>any('secret',a),fit:(a,h)=>each('fit',a,h),
@@ -194,7 +196,9 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     clear(p,r=0){
       for(const q of lumps()){
         const x=p.x-q.x,z=p.z-q.z,l=hypot(x,z)||1e-3,d=min(q.r+r-l,.09);if(d<=0)continue;
-        const s=x*cos(p.heading)-z*sin(p.heading)>=0?-.35:.35;p.x+=(x/l+z/l*s)*d;p.z+=(z/l-x/l*s)*d
+        const s=x*cos(p.heading)-z*sin(p.heading)>=0?-.35:.35,ox=p.x,oz=p.z;p.x+=(x/l+z/l*s)*d;p.z+=(z/l-x/l*s)*d;
+        // Not into a bench that stands beside it.
+        if(nav&&nav.valid&&!nav.valid(p.x,p.z,.25)&&nav.valid(ox,oz,.25)){p.x=ox;p.z=oz}
       }
     },
     tick(dt,push,input){clock+=dt;for(let i=0;i<all.length;i++)if(all[i].busy&&all[i].busy())played[i]=clock;each('tick',dt,push,input)},release:()=>each('release'),greet:h=>each('greet',h),
