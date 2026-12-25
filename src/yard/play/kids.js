@@ -10,7 +10,7 @@
 // Every screen walks them by itself. The first player leads them: he says what each does next, and now
 // and then where everybody is, `n` only grows. What a player does to one of them his own screen says
 // at once. In a round of tag its boss says where they run.
-import {floorY} from '../layout.js';
+import {floorY,home} from '../layout.js';
 import {turn,clamp} from '../../navigation.js';
 import {plain} from '../antics.js';
 import {heroes} from '../../rounds.js';
@@ -75,7 +75,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
   // ---- One of them begins something. `x,z`: for HIDE the place to run to, else where he is.
   function set(k,code,who,arg,n,x,z,t=0){
     const old=k.code;
-    if(code!==LIFE||old!==LIFE)k.rest=0;
+    if(code!==LIFE||old!==LIFE||arg!==k.arg)k.rest=0;
     if(k===step&&core.ride.on&&code!==LIFE){core.ride.on=false;core.ride.x=k.x+cos(k.heading)*.24;core.ride.z=k.z-sin(k.heading)*.24;core.ride.h=k.heading}
     if(k.i===1&&code===LIFE&&arg!==k.arg){core.art.old=k.arg;k.work=0}
     k.code=code;k.who=who||'';k.arg=arg;k.n=n;k.t=t;k.since=0;k.way=none;k.there=false;k.stuck=0;
@@ -342,11 +342,12 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
       const f=core.films[h];if(!f)continue;const a=body(h);f.t+=dt;
       const T=f.code===BOO?1.25:f.code===TICKLE+90?1.2:f.code===FIVE?1.5:2.3;
       // Whoever wants to go on goes on.
-      if(!a||f.t>T||f.t>.7&&a.pace>.9&&f.code!==TICKLE+90||a.air&&f.t>.5){if(a&&a.fun===f.pose)a.fun=null;core.films[h]=null;continue}
-      if(!f.pose)f.pose=Object.assign({},plain,{k:0});
-      if(a.fun&&a.fun!==f.pose){core.films[h]=null;continue}
-      a.fun=heroPose(f.pose,h,f.code,f.t,T,a,f.k);
-      if(!(walk.away&&walk.away(a))&&a.pace<.5&&f.code!==TICKLE+90)a.heading+=turn(a.heading,atan2(f.k.x-a.x,f.k.z-a.z))*ease(dt,9)
+      if(!a||f.t>T||f.t>.7&&a.pace>.9&&f.code!==TICKLE+90||a.air&&f.t>.5){bare(h);continue}
+      // My own hero has it as a quiet pose of the walk, for a friend's this is the only one who knows.
+      const own=!(walk.away&&walk.away(a));if(!f.pose)f.pose=Object.assign({},plain,{k:0});
+      if(!own&&a.fun&&a.fun!==f.pose||own&&walk.busy&&walk.busy()){bare(h);continue}
+      heroPose(f.pose,h,f.code,f.t,T,a,f.k);if(own&&walk.mime)walk.mime(a,f.pose);else a.fun=f.pose;
+      if(own&&a.pace<.5&&f.code!==TICKLE+90)a.heading+=turn(a.heading,atan2(f.k.x-a.x,f.k.z-a.z))*ease(dt,9)
     }
   }
 
@@ -371,6 +372,8 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
       const k=nearest(a,q=>q.code===TAG&&!(tag.key===FLEE&&(q.puff>0||q.win>0)),2.8);if(!k)return none;
       const o=tag.key===CATCH?oGrab:tag.key===FLEE?oScare:null;if(!o)return none;pick.i=k.i;o.at=k;offers_.push(o);return offers_
     }
+    // The door is the door: there the button takes one home.
+    if(gap(a,porch)<2.7)return none;
     const hid=nearest(a,q=>q.code===HIDE&&q.there,2.4),k=hid||nearest(a,quiet,2.6);if(!k)return none;
     pick.i=k.i;let o;
     if(hid)o=oPeace;
@@ -396,7 +399,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     if(tag.on||!out(me())||walk.busy&&walk.busy())return none;const a=lead(),l=[];
     for(const k of kids)if((quiet(k)||k.code===HIDE)&&gap(a,k)<13){const q=things_[k.i];q.x=k.x;q.z=k.z;l.push(q)}return l
   }
-  const wall={x:fort.x,z:fort.z,r:fort.r},walls=[wall];
+  const porch=home.side==='x'?{x:home.x+.75,z:home.z}:{x:home.x,z:home.z-.75},wall={x:fort.x,z:fort.z,r:fort.r},walls=[wall];
 
   // ---- The others
   function hear(from,op,i,...v){
@@ -405,8 +408,11 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
       if(!started)begin();const [q,h,n,x,z,t=0]=v,code=q%16,arg=floor(q/16);if(!k||!(code<lasts.length)||!isFinite(x+z+n))return;
       if(tag.on||code===TAG||code===DOWN)return;
       if(op===STATE&&n<k.n&&k.since<4)return;
-      if(op===ACT&&n<k.n||n===k.n&&code!==k.code&&op===ACT)return;
-      if(n===k.n&&code===k.code){if(code!==HIDE){const d=gap(k,{x,z});if(d>6){k.x=x;k.z=z}else if(d>.7)k.drift={x:x-k.x,z:z-k.z}}return}
+      if(op===ACT&&n<k.n)return;
+      // Two have said something at the same moment: what a player did counts more than what the child would have done.
+      const dull=q=>q===LIFE||q===LOOK||q===COPY,same=code===k.code&&(arg===k.arg||code!==LIFE);
+      if(n===k.n&&!same&&(op===ACT?!dull(k.code)||dull(code)&&heroes.indexOf(from)>heroes.indexOf(me()):k.since<1.5))return;
+      if(n===k.n&&same){if(code!==HIDE){const d=gap(k,{x,z});if(d>6){k.x=x;k.z=z}else if(d>.7)k.drift={x:x-k.x,z:z-k.z}}return}
       // A film that is long over here must not begin again.
       if(op===STATE&&lasts[code]&&t>lasts[code])return;
       if(code===LIFE)k.life=arg;
@@ -417,7 +423,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     if(op===TOUCH)caught(k,from,v[0],v[1]);else if(op===TICKLE)tickled(k,from);else if(op===SCARE)scare(k,from)
   }
   function report(dt){
-    said-=dt;if(said>0||!leads()||tag.on||!company())return;said=2.4;turnOf=(turnOf+1)%3;
+    said-=dt;if(said>0||!leads()||tag.on||!company())return;said=3;turnOf=(turnOf+1)%3;
     const k=kids[turnOf],q=k.code===HIDE?k.to:k;tell(STATE,k.i,k.code+16*k.arg,heroes.indexOf(k.who)+1,k.n,r2(q.x),r2(q.z),r2(min(99,k.t)))
   }
   function tick(dt){
@@ -429,8 +435,9 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     for(const k of kids){const t0=k.since===0?-1:k.t,c=k.code;run(k,dt);if(k.code===c)cues(k,t0)}
     acts(dt);report(dt);if(lens){lensFor-=dt;if(lensFor<=0||lensFor<1.4&&lead().pace>1)lens=null}
   }
-  function release(){for(const h in core.films){const f=core.films[h],a=body(h);if(f&&a&&a.fun===f.pose)a.fun=null;core.films[h]=null}lens=null;tag.grab=0}
+  function bare(h){const f=core.films[h],a=body(h);core.films[h]=null;if(!f||!a)return;if(a.fun===f.pose)a.fun=null;if(walk.mime&&f.pose)walk.mime(a,null)}
+  function release(){for(const h in core.films)if(core.films[h])bare(h);lens=null;tag.grab=0}
   return {core,kids,names,round:roundCard,offers,tick,hear,things,release,cover,act,
-    lumps:()=>winter&&core.fort.k>.12?walls:none,view:()=>lens,
+    passing:true,lumps:()=>winter&&core.fort.k>.12?walls:none,view:()=>lens,
     greet(){said=0},busy:()=>false}
 }
