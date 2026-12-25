@@ -27,6 +27,13 @@ export function makeFade(){
     if(g.k<=0){bare(g);root.visible=false;return 0}
     dress(g,smooth(g.k));return g.k
   }
-  function reset(){all.forEach(bare);all.clear()}
-  return {step,reset,gone:root=>all.has(root)&&all.get(root).k<=0}
+  // He is thin air for a while, `k` of him is left: the ninja who does not move, see play/cats.js.
+  const thin=new Map();
+  function haunt(root,k){
+    let g=thin.get(root);
+    if(k>=1){if(g){bare(g);thin.delete(root)}return}
+    if(all.has(root))return;if(!g)thin.set(root,g={root,k:1,list:null});dress(g,k)
+  }
+  function reset(){all.forEach(bare);all.clear();thin.forEach(bare);thin.clear()}
+  return {step,reset,haunt,gone:root=>all.has(root)&&all.get(root).k<=0}
 }

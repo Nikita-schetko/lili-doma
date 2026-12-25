@@ -778,5 +778,7 @@ export function makeYardSounds(){
     for(const name of ['pointerup','touchend','keydown'])document.addEventListener(name,wake,{capture:true,passive:true});
     document.addEventListener('visibilitychange',settleAll)
   }
-  return {play,stop,engine,ambience,setEnabled}
+  // Where a player of long music (jukebox-sound.js) may pour its sound: {ctx,out}, null while it is silent here.
+  const wire=()=>ready()?{ctx,out:master}:null;
+  return {play,stop,engine,ambience,setEnabled,wire}
 }
