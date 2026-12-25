@@ -113,13 +113,13 @@ export function potatoParts({season='summer',models={}}={}){
 const ink='#5f3a30',icon=(id,b)=>`<symbol id="${id}-icon" viewBox="0 0 64 64"><g stroke="${ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${b}</g></symbol>`;
 const line=(d,w=3,k=ink)=>`<path d="${d}" fill="none" stroke="${k}" stroke-width="${w}"/>`,shape=(d,k,more='')=>`<path d="${d}" fill="${k}" ${more}/>`;
 // A potato with a face, its middle at 0,0.
-const tater=(x,y,k,c,mouth,turn=0)=>`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">`+shape('M-20 3C-22-10-10-17 2-16 14-16 22-9 21 3 20 14 10 17-2 17-13 17-19 13-20 3Z',c)+'<circle cx="-7" cy="-3" r="2.600" fill="#5f3a30" stroke="none"/><circle cx="7" cy="-3" r="2.600" fill="#5f3a30" stroke="none"/>'+mouth+'</g>';
+const tater=(x,y,k,c,mouth,turn=0)=>`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">`+shape('M-20 3C-22-10-10-17 2-16 14-16 22-9 21 3 20 14 10 17-2 17-13 17-19 13-20 3Z',c)+'<g fill="#a8713a" stroke="none"><ellipse cx="-13" cy="6" rx="2.200" ry="1.500"/><ellipse cx="13" cy="9" rx="2.400" ry="1.500"/><ellipse cx="-3" cy="-11" rx="2.200" ry="1.300"/><ellipse cx="14" cy="-7" rx="1.800" ry="1.300"/></g><circle cx="-7" cy="-3" r="2.600" fill="#5f3a30" stroke="none"/><circle cx="7" cy="-3" r="2.600" fill="#5f3a30" stroke="none"/>'+mouth+'</g>';
 const oh='<circle cx="0" cy="7" r="4" fill="#7a2e35" stroke-width="2"/>',smile=line('M-6 5Q0 12 6 5',2.600),steamy=line('M20 16q-5-5 0-9M32 13q-5-5 0-9M44 16q-5-5 0-9',3.400,'#35b8cc');
-const flame=shape('M12 58C4 48 10 38 15 32 15 38 19 38 20 34 24 28 22 22 30 16 30 24 36 26 38 32 40 28 41 26 46 24 44 32 56 40 52 52 50 58 46 60 32 61 20 62 15 61 12 58Z','#ffb52e');
+const flame=shape('M8 50C0 38 8 28 9 18 15 22 17 25 18 28 20 18 26 14 30 6 36 13 40 18 42 27 45 22 48 20 53 16 53 27 64 37 56 50 50 60 42 62 32 62 22 62 14 60 8 50Z','#ff7a3c')+shape('M15 50C11 42 15 37 17 32 22 36 24 34 31 24 37 33 41 36 46 32 49 38 53 43 49 50 44 57 20 57 15 50Z','#ffd04a','stroke="none"');
 export const potatoIcons=
-  icon('potato',flame+tater(32,38,1.02,'#ef7a3c',oh)+line('M21 11q-4-4 0-8M43 11q-4-4 0-8',3.400,'#35b8cc'))+
-  icon('potato-throw',line('M4 50Q14 20 38 20',3.600,'#35b8cc')+line('M4 38Q10 26 20 20M10 58Q14 48 20 42',3,'#35b8cc')+tater(43,26,.95,'#ef7a3c',oh,14))+
-  icon('potato-dash',line('M4 20H22M2 32H17M6 44H22',4,'#35b8cc')+shape('M27 36Q26 27 35 27 44 28 46 35 55 35 60 40 61 47 54 47H31Q27 46 27 36Z','#7fc9ff')+line('M28 42H55',2.500)+tater(15,54,.36,'#ef7a3c','')+line('M24 12l6 6M34 8v8M44 12l-6 6',3,'#ffb52e'))+
+  icon('potato',flame+tater(32,41,.98,'#deab68',oh))+
+  icon('potato-throw',line('M4 50Q14 20 38 20',3.600,'#35b8cc')+line('M4 38Q10 26 20 20M10 58Q14 48 20 42',3,'#35b8cc')+tater(43,26,.95,'#deab68',oh,14))+
+  icon('potato-dash',line('M4 20H22M2 32H17M6 44H22',4,'#35b8cc')+shape('M27 36Q26 27 35 27 44 28 46 35 55 35 60 40 61 47 54 47H31Q27 46 27 36Z','#7fc9ff')+line('M28 42H55',2.500)+tater(15,54,.36,'#deab68','')+line('M24 12l6 6M34 8v8M44 12l-6 6',3,'#ffb52e'))+
   // Cool paws: a potato in an ice cube.
   icon('potato-cool',shape('M8 18 32 6 56 18V46L32 59 8 46Z','#bfe8fb')+tater(32,34,.80,'#d6a566',smile)+line('M8 18 32 30 56 18',2.200,'#6fb8e0')+line('M15 26V34M49 40V46',3,'#fff'))+
   icon('potato-dance',tater(32,38,1.05,'#ffe08a',line('M-7 4Q0 14 7 4',2.600))+shape('M12 32C10 20 20 14 24 19 25 9 40 9 41 18 48 14 55 22 51 32 47 26 43 33 39 27 34 33 30 32 27 27 22 34 17 27 12 32Z','#fffdf6')+line('M8 44 2 36M56 44 62 36M22 54 18 61M42 54 47 61',4));

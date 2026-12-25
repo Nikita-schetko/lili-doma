@@ -19,7 +19,7 @@ const quick=3.2,plain=2.72,leap=4.9;
 const STATE=1,PASS=2,DASH=3,COUNT=4;
 export const potatoMedals=[
   {id:'potatoCool',name:'Холодные лапки',hint:'Подержи картошку три раза и ни разу не взорвись за всю игру!',icon:'potato-cool'},
-  {id:'potatoAim',name:'Меткая картошка',hint:'За одну игру пять раз попади картошкой в друга!',icon:'potato-throw'}];
+  {id:'potatoAim',name:'Меткая картошка',hint:'За одну игру восемь раз попади картошкой в друга!',icon:'potato-throw'}];
 // How long the potato `k` lasts. Nobody knows it, but one hears and sees it coming.
 export const fuse=(dice,k)=>17+8*dice(k*5+401);
 
@@ -139,7 +139,7 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
     if(a.t<a.T)return;now.air=null;now.born=0;
     if(a.kind===1&&mine(c)&&hypot(c.body.x-a.x1,c.body.z-a.z1)>.8&&kids[a.from]&&kids[a.from].on){if(c===own()&&playing())say('dodged',c);pass(c.i,a.from,2,a.x1,a.z1);return}
     c.had++;feel(c,'hot');
-    if(a.kind===1){const f=kids[a.from];if(f&&f.on&&f.body){f.aimed++;say('hit',c,{from:f.hero});if(f===own()&&playing()&&f.aimed===5)emit('medal',{id:'potatoAim'})}}else say('caught',c,{back:a.kind===2})
+    if(a.kind===1){const f=kids[a.from];if(f&&f.on&&f.body){f.aimed++;say('hit',c,{from:f.hero});if(f===own()&&playing()&&f.aimed===8)emit('medal',{id:'potatoAim'})}}else say('caught',c,{back:a.kind===2})
   }
   function wear(c,dt){
     const b=c.body,f=c.face.begin(),girl=c.i===0,t=c.moodT,k=c.i,hot=has(c)&&now.key==='run';let on=.35,rate=13;const x=c.face.fx;x.white=x.snow=x.spray=x.dizzy=0;
@@ -219,7 +219,10 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
     // Held upright the phone looks along the court. Whoever has it is always in the picture as well.
     const q=h&&h.on&&h.body?h.body:b;
     if(tall){lens.yaw=PI/2;lens.x=clamp(b.x*.6+q.x*.4+.5,field.x0+2.0,field.x1-2.4);lens.z=mid.z+(b.z-mid.z)*.6;lens.far=4.4;lens.high=4.9}
-    else{lens.yaw=0;lens.x=mid.x+(b.x*.7+q.x*.3-mid.x)*.72;lens.z=mid.z-.25+(b.z-mid.z)*.35;lens.far=4.7;lens.high=3.9}
+    else{
+      // Both of them, and neither under the stick: the farther apart, the farther away is the lens.
+      const wide=max(0,abs(b.x-q.x)-2.2);lens.yaw=0;lens.x=(b.x*.55+q.x*.45)-.3;lens.z=mid.z+.35+((b.z+q.z)/2-mid.z)*.45;lens.far=4.5+.16*wide;lens.high=4.1+.28*wide
+    }
     return lens
   }
   const at={x:stop.x,z:stop.z},call={id:'potato-go',label:'Горячая картошка!',icon:'potato',at,range:1.7,bias:-.4,tap:()=>rounds.start('potato')};
