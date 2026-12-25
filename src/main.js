@@ -116,7 +116,7 @@ function startGame(){
  const nooks=s.nooks=makeHomeNooks({s,world,nav,antics,show:outing.pranks.show,play:outing.pranks.play,sound,go:navigate,stop:()=>{route=[];walkingTo='';s.speed=0},
    paused:()=>!!modal,practice:()=>chase.training(),
    // The balloon, the guitar, the tub: the other half of the pair is waited for there.
-   called:b=>b===s.other&&(!party.girl()||fun.wash.waiting())&&!!fun.companionMusic(b),busy:()=>!!modal||!!s.activity||fun.busy()||!!(s.wash&&s.wash.focus)||toys.busy()||!!s.carry||s.projecting||s.door.busy()||games.busy()||!!games.only()});
+   called:b=>b===s.other&&(!party.girl()||fun.wash.waiting())&&!!fun.companionMusic(b),busy:()=>!!modal||!!s.activity||fun.busy()||!!(s.wash&&s.wash.focus)||toys.busy()||!!s.carry||s.projecting||s.door.busy()||games.busy()||!!games.only()&&!games.nooks()});
  // The friends in the flat of the common yard, up to four.
  const party=makeHomeVisit({s,nav,world,sound,fun,face:outing.face,noise:outing.pranks.play,antics:()=>antics,say:announce,sit:social.sit,occupied:toys.occupied,
    run(a,text){pursue(a,text)},map:{roomOf:a=>roomAt(a.x,a.z),project:world.project,sees:world.sees}});
@@ -357,8 +357,9 @@ function startGame(){
    if(moved<.00002&&!s.air)s.speed=0;
    const r=roomAt(p.x,p.z);if(r&&r.id!==s.room)location();
    // Not behind the curtain of the yard: whoever is called there would win at home and never arrive.
-   if(s.mode==='play'&&!outing.busy())checkItems();
-   if(s.mode==='free'||s.basket){
+   // In the middle of a round nobody picks up bones or toys on the run.
+   if(s.mode==='play'&&!outing.busy()&&!games.only())checkItems();
+   if((s.mode==='free'||s.basket)&&!games.only()){
      toys.tick(dt);
      if(!kitchenHint&&s.room==='kitchen'&&s.speed===0&&!route.length&&time>tipUntil&&!ball.position()&&!toys.light.active()){
        kitchenHint=true;announce('Нажми на проектор над диваном!',3.2);

@@ -27,6 +27,8 @@ export function makeNooks(w,list=all){
   const no=h=>heroes.indexOf(h),dur=(n,what,h)=>{const v=list[n].time[what];return typeof v==='function'?v(h):v};
   const spot=e=>list[e.n].spots[e.slot];
   const who=(n,h)=>!list[n].who||list[n].who.indexOf(h)>=0;
+  // A round of hide and seek has put him in, home/hide.js: he stays until it lets him go.
+  const kept=h=>!!w.keeps&&w.keeps(h);
   const inside=h=>!!acts[h]&&!acts[h].going&&(acts[h].phase==='in'||acts[h].phase==='stay');
   // The place in it that is free for him, or -1.
   const free=(n,h)=>list[n].spots.findIndex((p,i)=>!heroes.some(q=>q!==h&&acts[q]&&acts[q].n===n&&acts[q].slot===i&&acts[q].phase!=='out'));
@@ -143,7 +145,7 @@ export function makeNooks(w,list=all){
     if(o.n===undefined||!list[o.n])return false;
     return set(o.n,free(o.n,me))
   }
-  function set(n,slot){if(slot<0)return false;way={n,slot,t:0,asked:0,to:'',p:list[n].spots[slot]};return true}
+  function set(n,slot,far=0){if(slot<0)return false;way={n,slot,t:0,asked:0,to:'',p:list[n].spots[slot],far};return true}
   // Beside what sticks out, on the side that is free.
   function beside(e,h){
     const p=spot(e),a=w.body(h),l=list[e.n].finders;let best=null,least=1e9;
@@ -304,15 +306,15 @@ export function makeNooks(w,list=all){
           const o=spot(e);
           if(gap(b,o)>.45&&h!==me){drop(h)}
           else{b.x=o.x;b.z=o.z;b.speed=0;if(h!==me)b.pace=0;b.heading=e.phase==='in'&&e.t<.5?b.heading+turn(b.heading,o.h)*(1-Math.exp(-dt*12)):o.h+PI}
-          if(e.left&&e.phase==='stay'&&(e.left-=dt)<=0&&(e.near<.4||e.mate||e.left<-8))leave(h);
+          if(e.left&&e.phase==='stay'&&!kept(h)&&(e.left-=dt)<=0&&(e.near<.4||e.mate||e.left<-8))leave(h);
           // The game waits for him elsewhere: at the balloon, the guitar, the tub.
-          if(h!==me&&!w.live(h)&&e.phase==='stay'&&w.taken(h))leave(h);
+          if(h!==me&&!w.live(h)&&e.phase==='stay'&&w.taken(h)&&!kept(h))leave(h);
           // Who has crept in to somebody does not stay there alone.
-          if(h!==me&&e.left>.8&&e.mate&&!e.two&&e.phase==='stay')e.left=.8;
+          if(h!==me&&e.left>.8&&e.mate&&!e.two&&e.phase==='stay'&&!kept(h))e.left=.8;
           // A friend who has hidden cannot keep still: a rustle, for whoever has not seen the tail.
           if(h!==me&&e.left&&e.phase==='stay'&&(e.itch-=dt)<0){e.itch=3+dice()*2.5;poke(e,dice()<.5?-1:1,true)}
           // A friend who hid with me has no player any more, or I have become somebody else.
-          if(h!==me&&!w.live(h)&&!e.left&&e.phase==='stay')e.left=2.5;
+          if(h!==me&&!w.live(h)&&!e.left&&e.phase==='stay'&&!kept(h))e.left=2.5;
           b.nook=inside(h)?code(e):0
         }else if(gap(b,p)>(e.phase==='in'&&e.t<.7?1.3:.6))drop(h);
         cues(h,e)
@@ -416,6 +418,9 @@ export function makeNooks(w,list=all){
     left=null
   }
   return {tick,look,offer,button,press,use,steer,knock,hear,tap,call,go,reset,again,enter,leave,find,seek,
+    // For home/hide.js: what is near me, a free place, off to it (for so many seconds), pull him out, a rustle, «?» and «!».
+    near,free,set,who,beside:(v,h)=>inside(v)?beside(acts[v],h):null,pull(h,v){const how=draw();if(!find(h,v,how))return false;w.tell(1,no(h),no(v),how);return true},
+    stir(h,to){if(inside(h))poke(acts[h],to,true)},ask(h,found){w.emit('nook-ask',{h,found});w.tell(3,no(h),+found)},
     // Whom I lead just now: home-crew.js keeps its hands off him.
     held:b=>heroes.some(h=>(acts[h]||finds[h]||script[h])&&w.here(h)&&w.body(h)===b),
     inside,pose:h=>looks[h].h&&(acts[h]||fades[h])?looks[h]:null,busy:()=>{const me=w.me();return !!me&&(!!acts[me]||!!finds[me])},

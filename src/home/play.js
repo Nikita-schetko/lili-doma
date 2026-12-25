@@ -14,6 +14,7 @@ const css=`
 #hud.flat-play #yard-act:not([hidden]){display:flex}
 #hud.flat-first #play-object,#hud.flat-first #go-out,#hud.flat-first #toss{display:none!important}
 #hud.flat-play #play-open{z-index:1}
+#hud.flat-play.rounding #wash-join{display:none!important}
 #hud.flat-play.in-nook #play-open,#hud.flat-play.washing #yard-act,#hud.flat-play.washing #play-round,#hud.flat-play.washing #play-gauge{display:none}
 @media(max-width:590px) and (orientation:portrait){#hud.flat-first #tricks #toybox,#hud.flat-play.flat-act #tricks #toybox{display:none}#hud.flat-play #yard-act{max-width:62vw;overflow:hidden;text-overflow:ellipsis}}`;
 const titles={girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Рыжик'},reasons={busy:'Сейчас уже играем!',few:'Нужны друзья! Позови их.',girl:'Это для Девочки!',dog:'Это для Лили!',cat:'Это для кота!',who:'Это не для тебя: смени героя!'};
@@ -41,7 +42,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   }
   // Nothing else has my hero, his mouth is empty and no window is open.
   const free=()=>!paused()&&!quiet()&&!s.activity&&!s.wash&&!s.carry&&!s.projecting&&!fun.busy()&&!toys.busy()&&!s.door.busy()&&!nooks.busy()&&!nooks.coming()&&!(s.antics&&s.antics.held(body(me())));
-  const host={me,body,nav,here:h=>s.house?s.house.here(h):h==='dog',live:h=>s.house?h===s.house.hero||s.house.crew.here(h):h==='dog',mine:h=>s.house?h===s.house.hero||s.house.crew.mine(h):h==='dog',
+  const host={me,body,nav,nooks:nooks.rules,here:h=>s.house?s.house.here(h):h==='dog',live:h=>s.house?h===s.house.hero||s.house.crew.here(h):h==='dog',mine:h=>s.house?h===s.house.hero||s.house.crew.mine(h):h==='dog',
     other,free,room:()=>s.room,roomOf(p){const r=roomAt(p.x,p.z);return r?r.id:''},
     go(p){auto=true;go(p);auto=false},halt(){auto=true;halt();auto=false},
     film(kind,a,b,x){
@@ -202,7 +203,8 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     steer:(a,f,dt)=>!!rules&&rules.steer(a,f,dt),drives:()=>!!rules&&rules.drives(),speed:()=>rules?rules.speed():1,
     busy:()=>!!rules&&rules.busy(),only:()=>rules?rules.only():'',mute:()=>!!rules&&rules.mute(),
     call(){if(rules)rules.call()},free(){if(rules&&!auto)rules.call()},jump:()=>!!rules&&rules.jump(),voice:()=>!!rules&&rules.voice(),films:()=>lent,
-    has:b=>!!rules&&rules.has(b),holds:b=>rules?rules.holds(b):0,nameless:b=>!!rules&&rules.nameless(b),fit(b,h){if(rules)rules.fit(b,h)},
+    has:b=>!!rules&&rules.has(b),holds:b=>rules?rules.holds(b):0,nameless:b=>!!rules&&rules.nameless(b),
+    secret:b=>!!rules&&rules.secret(b),nooks:()=>!!rules&&rules.nooks(),keeps:h=>!!rules&&rules.keeps(h),fit(b,h){if(rules)rules.fit(b,h)},
     pair:()=>pairing,close:()=>shot.k>.5,view:()=>!!rules&&(shot.k>.02||!!pairing),
     greet(h){if(rules)rules.greet(h);if(s.house)marks.forEach((n,i)=>{const v=outing.keep.get(n);if(v)s.house.tell('keep',i,v)})},hear(h,v){if(rules)rules.hear(h,v)},hearKeep,
     get rules(){return rules},parts:()=>all,tools,shot,light}
