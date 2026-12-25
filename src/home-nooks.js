@@ -1,6 +1,7 @@
 import {makeNooks,heroes} from './nooks.js';
 import {makeNookStage} from './nook-parts.js';
 import {kinds} from './yard/antics.js';
+import {bearing} from './hide-senses.js';
 
 // The page around nooks.js: whose flat it is just now, what one hears, what the button shows.
 // Three kinds of play use it: Lili alone (free play and the bones), the walk for two, and
@@ -41,7 +42,7 @@ export function makeHomeNooks({s,world,nav,antics,show,play,sound,go,stop,busy,p
     if(g){const k=q.heading,f=g[0]-(where?0:.12);at.x=q.x+Math.sin(k)*f+Math.cos(k)*g[1];at.z=q.z+Math.cos(k)*f-Math.sin(k)*g[1];at.y=g[2]}
     else{at.x=b.x;at.y=b.y+.2;at.z=b.z}return at
   }
-  const noise=(name,p,gain,more)=>{const g=loud(p)*gain;if(g>.03)play(name,g,more)};
+  const noise=(name,p,gain,more)=>{const g=loud(p)*gain;if(g>.03)play(name,g,world.camera?Object.assign({pan:bearing(world.camera.matrixWorld.elements,s.p,p).pan},more):more)};
   function emit(name,d){
     const p=place(d.h,d.n,d.burst&&d.where),voice={voice:Math.max(0,no(d.h))};
     if(name==='nook-cue'){noise(d.sound,p,d.gain,voice);if(d.burst)antics.burst(d.burst,p.x,Math.max(.08,p.y),p.z,.7)}
