@@ -83,12 +83,14 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
     if(!change)return;now.stage=stage;now.who=who;song(now.r.dice,n,race,s);
     if(stage){now.film=0;scared()}else for(const c of kids){if(c.what==='pose'||c.what==='home')c.what='';c.stop=0;c.brain.ready=false}
   }
-  const announce=()=>{told=time;tell(TURN,now.n,now.race,now.stage,now.t,now.who+1)};
+  // Something new is said twice: a third of a second later once more, for whoever has missed it.
+  let twice=false;
+  const announce=fresh=>{twice=!!fresh;told=time;tell(TURN,now.n,now.race,now.stage,now.t,now.who+1)};
   function lead1(dt){
-    if(news){const q=news;news=null;if(q.race===now.race&&now.stage===0){turnTo(now.n,now.race,1,q.i,0);announce();return}}
-    if(now.stage===0&&now.t>=s.sing+s.look){turnTo(now.n+1,now.race,0,-1,0);announce()}
-    else if(now.stage===1&&now.t>=SCARE){turnTo(now.n+1,now.race+1,0,-1,0);announce()}
-    else if(ask||time-told>1.2){ask=false;announce()}
+    if(news){const q=news;news=null;if(q.race===now.race&&now.stage===0){turnTo(now.n,now.race,1,q.i,0);announce(true);return}}
+    if(now.stage===0&&now.t>=s.sing+s.look){turnTo(now.n+1,now.race,0,-1,0);announce(true)}
+    else if(now.stage===1&&now.t>=SCARE){turnTo(now.n+1,now.race+1,0,-1,0);announce(true)}
+    else if(ask||time-told>(twice?.35:1.2)){ask=false;announce()}
   }
   // «Ой-ой-ой!»: he jumps, and all of them run.
   function scared(){
@@ -206,7 +208,7 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
   }
   const words=[null,['Тише всех','statue-mouse'],['Лучшая статуя','statue'],['Больше всех хохота','statue-laugh'],['Железное терпение','statue-stop'],['Самый быстрый шажок','statue-step'],['Мастер замирать','statue']];
   const tests=[[1,c=>c.touched],[2,c=>c.poses],[3,c=>c.caught],[4,c=>1/(1+c.caught)]];
-  const awards=r=>r.players().map(h=>{const c=kids[heroes.indexOf(h)],w=words[verdict(r.extra||judge(kids.filter(q=>q.on),tests,6),c.i)||6]||words[6];return {hero:h,title:w[0],icon:w[1]}});
+  const awards=r=>heroes.filter(h=>r.in(h)).map(h=>{const c=kids[heroes.indexOf(h)],w=words[verdict(r.extra||judge(kids.filter(q=>q.on),tests,6),c.i)||6]||words[6];return {hero:h,title:w[0],icon:w[1]}});
   function label(){
     if(now.key==='ready')return 'Дедушка поёт — иди. Смотрит — замри!';if(now.key==='best')return 'Все вместе — памятник!';
     if(now.stage){const c=kids[now.who];return c?'Ой-ой! '+names[c.hero]+(c.i<2?' добралась!':' добрался!'):'Ой-ой-ой!'}

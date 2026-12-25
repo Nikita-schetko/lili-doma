@@ -71,7 +71,9 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
 
   // ---- What the boss decides
   const next=()=>{const l=ons().filter(c=>c.i!==now.holder),q=l.length?l[floor(now.r.dice(now.k*3+431)*l.length)]:ons()[0];if(q)pass(-1,q.i,3,mid.x,mid.z)};
-  const announce=()=>{told=time;const l=now.last;tell(STATE,now.k*4+now.stage,now.t,now.n,now.holder,now.from)};
+  // Something new is said once more a third of a second later, for whoever has missed it.
+  let known='';
+  const announce=()=>{told=time;tell(STATE,now.k*4+now.stage,now.t,now.n,now.holder,now.from)};
   function decide(){
     const h=kids[now.holder],f=fuse(now.r.dice,now.k);
     if(now.stage===0){
@@ -83,6 +85,7 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
       if(now.k+1>=potatoes){now.r.next();return}
       now.k++;now.stage=0;now.t=0;next();announce()
     }
+    const news=now.n+'.'+now.stage+'.'+now.k;if(news!==known){known=news;told=time-.85}
     if(ask||time-told>1.2){ask=false;announce()}
   }
   function burst(){
@@ -185,7 +188,7 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
   }
   const words=[null,['Ни капельки пюре','potato-cool'],['Лучший танец в пюре','potato-dance'],['Мастер увернуться','potato-dash'],['Меткая картошка','potato-throw'],['','potato'],['Самый горячий игрок','potato']];
   const tests=[[2,c=>c.booms],[1,c=>c.booms?0:c.had],[3,c=>c.dodged],[4,c=>c.gave]];
-  const awards=r=>r.players().map(h=>{const c=kids[heroes.indexOf(h)],w=words[verdict(r.extra||judge(ons(),tests,6),c.i)]||words[6];return {hero:h,title:w[0],icon:w[1]}});
+  const awards=r=>heroes.filter(h=>r.in(h)).map(h=>{const c=kids[heroes.indexOf(h)],w=words[verdict(r.extra||judge(ons(),tests,6),c.i)]||words[6];return {hero:h,title:w[0],icon:w[1]}});
   function label(){
     const c=kids[now.holder];if(now.key==='ready')return 'Получил — скорее отдай другому!';if(now.key==='best')return 'Всем по картошке!';
     if(!c||!c.on)return 'Лови!';if(now.stage)return c===own()?'БАБАХ! Вся в пюре!'.replace('Вся',c.i<2?'Вся':'Весь'):'БАБАХ! '+names[c.hero]+' в пюре!';

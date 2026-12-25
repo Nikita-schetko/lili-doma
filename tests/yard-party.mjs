@@ -49,7 +49,7 @@ for(const [who,season] of [['girl','summer'],['girl','winter'],['dog','summer'],
   const n=S[0].now.n;y.leave(P[1]);y.run(12,brain);const Q=y.players;assert(Q.every(p=>find(p,'statue').now.on&&find(p,'statue').now.n>n),'he has stopped singing');
   // One presses the cross and plays something else.
   assert(R(Q[2]).quit());y.run(1,brain);{const p=Q[2],g=find(p,'statue');assert(!g.busy()&&!g.view(1.3)&&!g.has(p.walk.lead())&&!g.prompt(),'he has quit and is still held')}
-  y.run(R(Q[0]).now().left+1,brain);y.run(1);for(const p of [Q[0],Q[1]])assert.equal(R(p).now().key,'best');y.run(BEST+1);
+  y.run(R(Q[0]).now().left+1,brain);y.run(1);for(const p of [Q[0],Q[1]])assert.equal(R(p).now().key,'best');until(y,'end',12,()=>null,[Q[0],Q[1]]);
   assert.deepEqual(R(Q[0]).view().list,R(Q[1]).view().list,'they see different words');y.run(15);for(const p of Q)clean(p,'four '+p.hero)
 }
 // ---- Broken off in the middle, and then another round
@@ -90,7 +90,7 @@ for(const [who,season] of [['girl','summer'],['girl','winter'],['dog','summer'],
   const Q=y.players;for(const p of Q){const h=find(p,'potato').kids[find(p,'potato').now.holder];assert(h&&h.on,'nobody has it')}
   // Another one quits and goes for a walk: he is free at once, the others go on.
   const q=Q[2];assert(R(q).quit());y.run(1,p=>player(p));{const f=find(q,'potato');assert(!f.busy()&&!f.view(1.3)&&!f.has(q.walk.lead()),'he has quit and is still held')}
-  const two=[Q[0],Q[1]];until(y,'best',120,p=>player(p),two);y.run(FEAST+1.2);assert.deepEqual(R(two[0]).view().list,R(two[1]).view().list,'they see different words');y.run(15);for(const p of Q)clean(p,'potato, four, '+p.hero);log.push('порознь до '+worst.toFixed(1)+' s')
+  const two=[Q[0],Q[1]];until(y,'best',120,p=>player(p),two);until(y,'end',12,lazy,two);assert.deepEqual(R(two[0]).view().list,R(two[1]).view().list,'they see different words');y.run(15);for(const p of Q)clean(p,'potato, four, '+p.hero);log.push('порознь до '+worst.toFixed(1)+' s')
 }
 // ---- Broken off while it flies, then the other game
 {
