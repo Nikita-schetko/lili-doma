@@ -25,7 +25,9 @@ function call(p,most=20){const a=p.walk.action();assert(a&&/^sleigh/.test(a.id),
 function grounded(p,why){
   for(const h of heroes){
     const b=body(p,h);if(!b||p.walk.away(b)||(h==='cat'||h==='red')&&!(slot(p,h)&&slot(p,h).out))continue;if(b.perch)continue;
-    assert(abs(b.y-.018)<.03||b.air,`${why}: ${h} hangs at ${b.y}`);assert(nav.valid(b.x,b.z,.15),`${why}: ${h} stands in something ${b.x.toFixed(1)} ${b.z.toFixed(1)}`)
+    assert(abs(b.y-.018)<.03||b.air,`${why}: ${h} hangs at ${b.y}`);
+    {const T=G(p).run.team,n=sin(T.h),c=cos(T.h),x=b.x-T.x,z=b.z-T.z,k=Math.max(-.62,Math.min(.74,x*n+z*c)),d=hypot(x-n*k,z-c*k);assert(d>.3||b.air,`${why}: ${h} stands in the middle of the sledge, ${d.toFixed(2)}`)}
+   assert(nav.valid(b.x,b.z,.15),`${why}: ${h} stands in something ${b.x.toFixed(1)} ${b.z.toFixed(1)}`)
   }
   for(const h of heroes){const b=body(p,h);if(!b)continue;assert(!b.fun||!b.fun.sleigh,`${why}: ${h} still sits`);assert(!b.sleigh&&!b.tilt&&!b.bank&&!b.tumble&&!b.sink,`${why}: ${h} is askew`);assert(!b.fx||!b.fx.sleigh,`${why}: ${h} keeps the snow`)}
   assert(!G(p).run.on&&!G(p).my.on,`${why}: the ride goes on`);assert(!p.walk.roams,`${why}: the camera stays free`);assert(!G(p).view()&&!G(p).gauge(),`${why}: camera or scale are left`)

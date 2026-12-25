@@ -88,6 +88,12 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     const c=cos(team.h),n=sin(team.h),b=body(h),at=(x,z)=>({x:team.x+c*x+n*z,z:team.z-n*x+c*z});if(h==='dog')return at(0,S.TOW-.04);
     const s=(b.x-team.x)*c-(b.z-team.z)*n>=0?1:-1,z=h==='girl'?-.1:h==='cat'?-1.0:.45,x=h==='cat'?.35:.66,p=at(s*x,z);return nav.valid(p.x,p.z,.22)?p:at(-s*x,z)
   }
+  // Round the boards, not across them: Lili on her way to the nose, a cat on his way to the back.
+  function round1(h,b,d){
+    if(h==='girl'||run.go)return d;const c=cos(team.h),n=sin(team.h),x=(b.x-team.x)*c-(b.z-team.z)*n,z=(b.x-team.x)*n+(b.z-team.z)*c;
+    if(abs(x)>.88||(h==='dog'?z>1.0||z<-1.6&&abs(x)>.6:h==='cat'?z<-.8:z>.2&&z<.7))return d;const s=x<0?-1:1,to=h==='dog'?(z<-1?-.7:1.15):h==='cat'?-.95:.45;
+    return {x:team.x+c*1.0*s+n*to,z:team.z-n*1.0*s+c*to}
+  }
   function seat(h,b){const a=act(h);a.stage='hop';a.t=0;a.from={x:b.x,z:b.z,y:max(0,b.y-floorY),h:b.heading};if(mine(b))who(h,2);emit(h==='dog'?'yoke':'hop',{who:h,x:b.x,y:b.y,z:b.z})}
   function boarding(dt){
     // The friends led by the game come by themselves: Lili and the girl from further off than a cat.
@@ -99,7 +105,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
         const d=door(h),far=gap(b,d);if(a.t<5&&!(h!=='girl'&&h!=='dog'&&a.t>2.5))coming=true;
         if(!mine(b)){if(a.t>9)delete run.acts[h];continue}
         const v=speed(),near=h==='dog'?.30:.42;
-        if(kit.go(b,d,max(2.9,v+1.2),dt,h==='dog'?.12:.2)&&far<near+.7||far<near||v>.6&&gap(b,team)<1.35||a.t>3.2&&far<2.4)seat(h,b);
+        if(kit.go(b,round1(h,b,d),max(2.9,v+1.2),dt,h==='dog'?.12:.2)&&far<near+.7||far<near||v>.6&&gap(b,team)<1.35||a.t>3.2&&far<2.4)seat(h,b);
         else if(a.t>9)leave(h)
       }else if(a.stage==='hop'){
         coming=true;if(a.t>=(h==='dog'?F.YOKE:F.HOP)){a.stage='on';a.t=0;emit('sit',{who:h,x:b.x,y:.3,z:b.z});if(h!=='dog')team.jolt=1;if(h===me()&&on('dog'))my.hint=max(my.hint,1)}
@@ -109,8 +115,19 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   }
 
   // ---- Off it: hop() to the side, or at once.
+  // How far a place is from the boards: nobody is to stand in the middle of the sledge.
+  function beside(q){const n=sin(team.h),c=cos(team.h),x=q.x-team.x,z=q.z-team.z,k=clamp(x*n+z*c,-.62,.74);return hypot(x-n*k,z-c*k)}
+  // And nobody walks through it: whoever comes against the boards slides along them.
+  function solid(dt){
+    const n=sin(team.h),c=cos(team.h);
+    for(const h of heroes){
+      const b=body(h);if(!b||act(h)||!mine(b)||!there(h)||b.perch||b.y>.24)continue;
+      const x=b.x-team.x,z=b.z-team.z,k=clamp(x*n+z*c,-.62,.74),dx=x-n*k,dz=z-c*k,d=hypot(dx,dz),R=h==='girl'?.44:.38;if(d>=R)continue;
+      const m=min(R-d,3.4*dt),q={x:b.x,y:b.y,z:b.z},s=x*c-z*n<0?-1:1;if(d>.04)ground0.move(q,dx/d*m,dz/d*m,.2);else ground0.move(q,c*s*m,-n*s*m,.2);b.x=q.x;b.z=q.z
+    }
+  }
   function ground(b,to){
-    const p=to||{x:b.x,z:b.z},free=q=>nav.valid(q.x,q.z,.24);let q=null;
+    const p=to||{x:b.x,z:b.z},free=q=>nav.valid(q.x,q.z,.24)&&beside(q)>.46;let q=null;
     for(const k of [0,.3,.6,.9,1.3,1.8])for(let i=0;i<(k?10:1)&&!q;i++){const s={x:p.x+sin(i*PI/5)*k,z:p.z+cos(i*PI/5)*k};if(free(s))q=s}
     q=q||{x:S.home.x,z:S.home.z+1.2};if(gap(b,q)>.02){b.x=q.x;b.z=q.z}
     resetJump(b);b.y=b.floor=floorY;b.v=0;b.pace=b.speed=0;b.goal=null;b.way=[];b.stuck=0;if(b!==girl&&b!==dog)b.low=false;bare(b)
@@ -119,7 +136,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   // `h` does not want to any more. Lili just steps out of her harness.
   function leave(h,quick){
     const a=act(h),b=body(h);if(!a)return;const own=mine(b);if(own)who(h,0);
-    if(h==='dog'||a.stage==='go'||quick){delete run.acts[h];if(b){bare(b);if(own&&a.stage!=='go')ground(b);if(h==='dog'&&a.stage!=='go')unhitched()}}
+    if(h==='dog'||a.stage==='go'||quick){delete run.acts[h];if(b){bare(b);if(own&&(a.stage!=='go'||beside(b)<.4))ground(b);if(h==='dog'&&a.stage!=='go')unhitched()}}
     else if(a.stage!=='down')hopOff(h);
     if(h===me()&&my.on)quit()
   }
@@ -134,7 +151,8 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   function end(){
     if(!run.on)return;for(const h of heroes)if(act(h)&&(mine(body(h))))leave(h);S.rest(team);run.go=false;where(0,2);over()
   }
-  function over(){run.on=false;run.gone=run.id;run.goneAt=time;run.tip=null;run.idle=0;team.v=0;for(const h of heroes)if(act(h)&&act(h).stage!=='down'){if(!mine(body(h)))delete run.acts[h];else leave(h,true)}if(my.on)quit()}
+  // Whoever still sits hops down, also when somebody else has said that it is over.
+  function over(){run.on=false;run.wreck=!!run.tip;run.gone=run.id;run.goneAt=time;run.tip=null;run.idle=0;team.v=0;for(const h of heroes)if(act(h)&&act(h).stage!=='down'){if(!mine(body(h)))delete run.acts[h];else leave(h,run.wreck||act(h).stage!=='on')}if(my.on)quit()}
 
   // ---- What I want with my thumb
   function wants(dt){
@@ -313,6 +331,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
       for(const h of heroes)if(act(h)){const a=act(h),b=body(h);a.t+=dt;if(a.stage!=='down'||!b||a.t>=F.OFF+.06){delete run.acts[h];if(b&&mine(b))ground(b,a.to);else bare(b)}}
       dress();idle(dt)
     }
+    solid(dt);
     // The body of my own hero after a change of heroes: nothing of the ride may stay on it.
     for(const h of heroes){const b=body(h);if(b&&b.sleigh&&!act(h))bare(b)}
     shoot(dt)
@@ -380,7 +399,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     if(!run.on||!my.on&&!heroes.some(h=>act(h)&&mine(body(h))&&!live(h))){if(my.on)quit();return}
     if(!my.on)return;
     snap={t:time,me:me(),acts:{},v:team.v,gear:team.gear,tip:run.tip,go:run.go,at:{x:team.x,z:team.z,h:team.h},places:{}};
-    for(const h of heroes){const a=act(h),b=body(h);if(!a||!mine(b))continue;snap.acts[h]=a;snap.places[h]={x:b.x,z:b.z,heading:b.heading};delete run.acts[h];if(a.stage==='go')bare(b);else ground(b)}
+    for(const h of heroes){const a=act(h),b=body(h);if(!a||!mine(b))continue;snap.acts[h]=a;snap.places[h]={x:b.x,z:b.z,heading:b.heading};delete run.acts[h];if(a.stage==='go'&&beside(b)>.4)bare(b);else ground(b)}
     run.tip=null;quit();team.v=0
   }
   function resume(){
@@ -479,5 +498,5 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   return {run,my,offers,prompt,wish,has,tick,tap,hear,greet,release,fit,lumps,things,call,end,gauge,tip,
     busy:()=>!!my.on,jump,
     view:()=>lens,menu:()=>[card()],loose:()=>run.on&&(!!act('dog')||!!act('girl')),still:()=>!!my.on,
-    nameless:b=>!!run.tip&&has(b),post:b=>run.on&&has(b)?run.start:null}
+    nameless:b=>run.on&&(run.go||!!run.tip)&&has(b),post:b=>run.on&&has(b)?run.start:null}
 }

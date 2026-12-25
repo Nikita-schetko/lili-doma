@@ -56,7 +56,7 @@ function harness(){
 }
 // ---- A heap of soft snow; the humps are the same one, long and flat.
 function mound(){
-  const g=new T.SphereGeometry(1,16,7,0,tau,0,PI/2),p=g.attributes.position,v=V(0,0,0);
+  const g=new T.SphereGeometry(1,16,5,0,tau,0,PI/2),p=g.attributes.position,v=V(0,0,0);
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const k=1+.05*sin(v.x*5+v.z*3)+.04*sin(v.z*7-v.x*2),y=v.y;p.setXYZ(i,v.x*k,y*y*(1.6-.6*y)*(1+.05*sin(v.x*9)),v.z*k)}
   g.computeVertexNormals();const n=g.attributes.normal,c=new Float32Array(p.count*3),q=rgb(0xffffff);
   for(let i=0;i<p.count;i++){const y=p.getY(i);q.set(0xffffff).lerp(rgb(0xbfd6f2),clamp((1-n.getY(i))*.75+(y<.1?.25:0)));c[i*3]=q.r;c[i*3+1]=q.g;c[i*3+2]=q.b}
@@ -66,7 +66,7 @@ function mound(){
 function ramps(){
   const m=sculpt();
   for(const q of humps){
-    const c=cos(q.h),n=sin(q.h),at=(x,z)=>[q.x+c*x+n*z,q.z-n*x+c*z],g=new T.PlaneGeometry(1.8,2.3,18,12).rotateX(-PI/2),p=g.attributes.position,run=[];
+    const c=cos(q.h),n=sin(q.h),at=(x,z)=>[q.x+c*x+n*z,q.z-n*x+c*z],g=new T.PlaneGeometry(1.8,2.3,18,9).rotateX(-PI/2),p=g.attributes.position,run=[];
     for(let i=0;i<p.count;i++){
       // A round heap that somebody has patted flat, with the ruts of all who have jumped here before.
       let x=p.getX(i),z=p.getZ(i);const a=atan2(z,x),edge=1+.05*sin(a*5+q.x)+.04*sin(a*3+q.z),r=pow(pow(abs(x)/.9,2.6)+pow(abs(z)/1.15,2.6),1/2.6);if(r>1){x/=r;z/=r}x*=edge;z*=edge;
@@ -133,14 +133,14 @@ export function sleighParts({season,lightDevice,models}){
   }
 
   // ---- Every frame
-  const at=V(0,0,0),nose=[V(0,0,0),V(0,0,0)],hand=V(0,0,0);let ran=false,worn=null,due=0,still='';
+  const at=V(0,0,0),nose=[V(0,0,0),V(0,0,0)],hand=V(0,0,0);let eye={x:0,z:0},ran=false,worn=null,due=0,still='';
   const roll=(x,y,o)=>{const b=o.b,s=b>0?-1:1,a=abs(b),c=cos(o.h),n=sin(o.h),X=x*cos(b)-y*sin(b)+s*HALF*(1-cos(a));o.out.set(o.x+c*X+n*o.z,o.y+y*cos(b)+x*sin(b)+HALF*sin(a),o.zz-n*X+c*o.z);return o.out};
   function strand(k,A,B,sag,ground,R=.011){for(let i=0;i<=N;i++){const u=i/N,q=pts[i];q[0]=mix(A.x,B.x,u);q[2]=mix(A.z,B.z,u);q[1]=max(ground,mix(A.y,B.y,u)-4*sag*u*(1-u))}thread(k,R)}
   const from={x:0,y:0,zz:0,z:0,h:0,b:0,out:at},A=V(0,0,0),B=V(0,0,0);
   function update(dt,t,game,walk,camera){
     if(!game||!walk)return;const run=game.run,S=run.team;
-    const far=camera?hypot(camera.position.x-S.x,camera.position.z-S.z):0,near=far<46;root.visible=near||run.on||flying>0;if(!root.visible)return;
-    body.visible=sheet.visible=ropes.visible=near;
+    const far=camera?hypot(camera.position.x-S.x,camera.position.z-S.z):0,near=far<38;root.visible=near||run.on||flying>0;if(!root.visible)return;
+    body.visible=near;ropes.visible=far<20;sheet.visible=far<26||run.on;eye=camera?camera.position:S;
     // The sledge itself: over on one runner it turns about that one.
     const tip=run.tip,b=tip?tip.over||0:bankOf(S),s=b>0?-1:1,a=abs(b),c=cos(S.h),n=sin(S.h),x=s*HALF*(1-cos(a)),jolt=S.jolt||0;
     body.position.set(S.x+c*x,S.y+floorY-.006+HALF*sin(a)-.012*jolt*sin(t*46),S.z-n*x);body.rotation.set(pitch(S)+.012*jolt*sin(t*39),S.h,b);
@@ -187,9 +187,9 @@ export function sleighParts({season,lightDevice,models}){
     const g=run.grow;if(g<=0&&!hills.visible)return;hills.visible=jumps.visible=g>.002;if(!hills.visible)return;let i=0;
     // Out of the ground they come one after the other.
     jumps.scale.y=max(.001,land(g));jumps.position.y=-.03*(1-land(g));
-    heaps.forEach((q,j)=>{const k=land(clamp(run.heaps[j]*1.2))*land(clamp(g*1.6-j*.05));grown[i]+=(k-grown[i])*(1-exp(-dt*(k<grown[i]?30:5)));hill(i,q.x,q.z,j*1.3,.46+.05*sin(j),.42,.36*grown[i]);i++});
+    heaps.forEach((q,j)=>{const k=land(clamp(run.heaps[j]*1.2))*land(clamp(g*1.6-j*.05));grown[j]+=(k-grown[j])*(1-exp(-dt*(k<grown[j]?30:5)));if(grown[j]>.02&&hypot(q.x-eye.x,q.z-eye.z)<30)hill(i++,q.x,q.z,j*1.3,.46+.05*sin(j),.42,.36*grown[j])});
     // Where she has gone in head first the snow stands up round her.
-    const t=run.tip,k=t&&t.kind===2&&run.acts.girl?land((t.t-.42)/.08)*(1-.75*land((t.t-1.12)/.3))*(1-land((t.t-2.2)/.5)):0;hill(i,t?t.girl.x:0,t?t.girl.z:0,.4,.50,.46,.27*k);
+    const t=run.tip,k=t&&t.kind===2&&run.acts.girl?land((t.t-.42)/.08)*(1-.75*land((t.t-1.12)/.3))*(1-land((t.t-2.2)/.5)):0;if(k>.01)hill(i++,t.girl.x,t.girl.z,.4,.50,.46,.27*k);hills.count=i;
     hills.instanceMatrix.needsUpdate=true
   }
 
