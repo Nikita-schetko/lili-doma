@@ -22,6 +22,8 @@
 //   leap(b)        he jumps, if he stands
 //   mime(b,{…}|null)  a quiet pose, only on this screen
 // An object of a game may have as well:
+//   gone(h)        nobody plays this hero any more: his player has left, or become somebody else, perhaps without
+//                  a last word. His body may be null now, or mine to lead: take him off whatever he sat on
 //   speed()        a factor for the pace of my own hero while the stick leads him
 //   steer(a,f,dt)  true: the game wants the raw stick itself, my hero stays where the game puts him
 // An offer counts only in the room where I am, unless it is `far:true` or less than .9 m away.
@@ -82,8 +84,8 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   function fall(b,dt){leapStep(b,b,dt,puss(heroOf(b)));b.floor=nav.move(b,0,0);settle(b,b)}
   const leap=b=>!deaf(b)&&prepareJump(b,puss(heroOf(b)));
 
-  // ---- Quiet poses, as in walk.js: they come and go softly and lie in `body.quiet`.
-  const poses={},spots=/^([aprlg][xyz]|h[xyzhd])$/;
+  // ---- Quiet poses, as in walk.js: they come and go softly and lie in `body.quiet`. `spots`: the same list as there.
+  const poses={},spots=/^([aprlguv][xyz]|h[xyzhd]|hip[yz]|toe|groom(Side|At))$/;
   function mime(b,numbers){const h=heroOf(b);if(!h)return;let q=poses[h];if(!q){if(!numbers)return;q=poses[h]={want:null,k:0,now:{}}}q.want=numbers}
   function easePoses(dt){
     for(const h in poses){
@@ -218,8 +220,10 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   }
 
   // ---- Every small step. `input`: {x,z} where the stick leads in the flat, {a,f} the raw stick.
+  const alive={};
   function tick(dt,input){
     if(!(dt>0))return;
+    for(const h of heroes){const on=host.here(h)&&host.live(h);if(alive[h]&&!on)for(const g of all)if(g.gone)g.gone(h);alive[h]=on}
     time+=dt;if(hold.on)hold.t+=dt;
     const push=input?hypot(input.x,input.z):0,b=lead();
     if(order)approach(dt);

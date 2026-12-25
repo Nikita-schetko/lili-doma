@@ -17,7 +17,7 @@ function rules({w,rounds,emit,tell,heroOf}){
     jump(){if(!on())return false;off(w.me());tell(2,order.indexOf(w.me()));return true},
     view:()=>on()?{x:.6,y:1.2,z:-1.1,tx:at.x,ty:.75,tz:at.z,fov:52}:null,
     menu:()=>[{id:'toy',title:'Качели',icon:'balloon',at,then(){g.there=1}}],things:()=>[{x:-1.9,y:.6,z:-3.2,r:40,tap(){g.touched=1}}],
-    release(){const h=w.me();if(g.up[h]){off(h);tell(2,order.indexOf(h))}},hear(h,n,i){if(n===1)g.up[order[i]]=.4;else if(n===2)delete g.up[order[i]];else g.heard=(g.heard||0)+1},
+    release(){const h=w.me();if(g.up[h]){off(h);tell(2,order.indexOf(h))}},gone:off,hear(h,n,i){if(n===1)g.up[order[i]]=.4;else if(n===2)delete g.up[order[i]];else g.heard=(g.heard||0)+1},
     round:{title:'Беготня',icon:'balloon',words:'Бегай и прыгай!',min:2,max:4,bots:true,pranks:false,phases:[['run',9]],begin(){g.begun=1},end(){g.ended=1},awards:r=>r.players().map(h=>({hero:h,title:'Самый быстрый хвост',icon:'heart'}))}}
 }
 function parts({scene,world,lightDevice}){
@@ -25,7 +25,7 @@ function parts({scene,world,lightDevice}){
   return {root,update(dt,t,g,w){toyParts.t=t;root.visible=!!g&&Object.keys(g.g.up).length>0},event(what,d,q){toyParts.events.push(what);if(what==='dark')q.dim(d.k,{seconds:.35,windows:true});if(what==='on')q.play('thump',{x:0,z:0},1)},clear(){toyParts.cleared=(toyParts.cleared||0)+1}}
 }
 (async()=>{
-  const browser=await kind.launch(kind===chromium?{args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']}:{}),errors=[];let step='';
+  const watch=setInterval(()=>{if(process.env.LOUD)console.log(step)},4000);watch.unref();const browser=await kind.launch(kind===chromium?{args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']}:{}),errors=[];let step='';
   async function page(width,height,url){
     const c=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true}),p=await c.newPage();
     p.on('pageerror',e=>errors.push(e.stack||e.message));p.setDefaultTimeout(15000);await p.goto(url);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);
@@ -60,7 +60,11 @@ function parts({scene,world,lightDevice}){
       step=width+' the menu in the middle';await put(p,-.3,-2.2);await wait(700);await p.tap('#yard-act');await until(p,'!!toy.up.dog','she does not get on again');await p.tap('#pause');await p.tap('#home');await wait(300);
       assert(await p.evaluate(()=>!liliTest.games.rules&&!document.getElementById('hud').classList.contains('flat-play')&&!!toyParts.cleared&&!liliTest.state.fun),'something is left in the menu');
       await alone(p,'start');await wait(700);assert.equal(await free(p,'play-open'),'');await p.keyboard.press('g');await wait(150);assert(await p.isVisible('#play-window'));await p.keyboard.press('Escape');await wait(100);assert(!await p.isVisible('#play-window'));
-      await put(p,-.3,-2.2);await wait(700);await p.keyboard.press('x');await until(p,'!!toy.up.dog','the key X does nothing');await p.context().close();console.log(width+'x'+height+' OK')
+      await put(p,-.3,-2.2);await wait(700);await p.keyboard.press('x');await until(p,'!!toy.up.dog','the key X does nothing');
+      step=width+' a film alone, and out into the yard by the card';await p.keyboard.press('Space');await wait(400);await p.evaluate(()=>liliTest.games.rules.w.film('dig','dog'));await wait(120);assert.equal(await p.evaluate(()=>liliTest.antics.antics.acting('dog')),'dig');await until(p,'!liliTest.antics.on()&&!liliTest.state.antics','the film does not end');
+      await put(p,.1,1.2,0);await wait(300);await p.tap('#play-open');await p.locator('#play-cards button',{hasText:'Гулять во дворе'}).tap();await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard')&&!liliTest.outing.busy());
+      assert(await p.evaluate(()=>!document.getElementById('hud').classList.contains('flat-play')&&!liliTest.games.rules),'a trace of the flat in the yard');await wait(300);assert.equal(await free(p,'play-open'),'');
+      await p.context().close();console.log(width+'x'+height+' OK')
     }
     if(part!=='alone'){
       const home=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
@@ -77,6 +81,7 @@ function parts({scene,world,lightDevice}){
       const from=await b.evaluate(()=>({...liliTest.state.p}));const goal=await b.evaluate(()=>{const L=liliTest,p=L.state.p;for(let r=1.2;r>.5;r-=.1)for(let i=0;i<24;i++){const x=p.x+Math.sin(i*.262)*r,z=p.z+Math.cos(i*.262)*r,v=L.world.project(x,.02,z);if(L.nav.valid(x,z,.3)&&v.front&&document.elementFromPoint(v.x,v.y)===document.getElementById('world'))return [v.x,v.y]}});await b.touchscreen.tap(...goal);await wait(500);const to=await b.evaluate(()=>({...liliTest.state.p}));assert(Math.hypot(to.x-from.x,to.z-from.z)>.15,'the floor is dead in a round');
       await a.tap('#pause');await Promise.all(both.map(p=>until(p,'liliTest.games.rules.rounds.now()&&liliTest.games.rules.rounds.now().key==="end"','no end')));await a.tap('#resume');await wait(500);await shot(b,'two-awards');assert(await b.isVisible('#play-awards'));
       step='after it';await Promise.all(both.map(p=>until(p,'!liliTest.games.rules.rounds.now()&&toy.ended===1','the round stays')));await wait(300);for(const p of both){assert(await p.isVisible('#play-open'));assert(!await p.isVisible('#play-round'))}
+      step='the old toys';await b.tap('#play-open');await b.locator('#play-cards button',{hasText:'Шалости'}).tap();await wait(200);assert(await b.isVisible('#trick-list')&&!await b.isVisible('#yard-act'));await b.tap('#trick-close');await wait(200);assert(await b.isVisible('#play-open'));
       step='another hero in the middle';await put(a,-.7,-2.2);await wait(900);await a.tap('#yard-act');await until(b,'!!toy.up.girl','the girl is not up there');const i=await a.evaluate(()=>['yard-swap','yard-cat','yard-red'].findIndex(id=>/Винтера/.test(document.getElementById(id).getAttribute('aria-label'))));await a.tap(['#yard-swap','#yard-cat','#yard-red'][i]);
       await until(a,'liliTest.party.house()&&liliTest.party.house().hero==="cat"&&!!liliTest.games.rules','no other hero');await until(b,'!toy.up.girl','she is left up there');await wait(400);assert(!await a.evaluate(()=>liliTest.games.busy()));
       console.log('two OK')

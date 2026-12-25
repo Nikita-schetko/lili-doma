@@ -37,7 +37,7 @@ const swing=({w,emit,tell,taken,heroOf,keep})=>{
     view:()=>on()?{x:0,y:1.6,z:-1,tx:at.x,ty:.6,tz:at.z,fov:50}:null,
     speed:()=>g.slow?.5:1,lumps:()=>g.ball?[{x:g.ball.x,z:g.ball.z,r:.3}]:[],
     menu:()=>[{id:'swing',title:'Качели',icon:'heart',at,then(){g.log.push('there')}}],
-    release(){const h=w.me();if(g.rider[h]){leave(h);tell(2,heroes.indexOf(h))}},
+    release(){const h=w.me();if(g.rider[h]){leave(h);tell(2,heroes.indexOf(h))}},gone(h){g.gone=h;leave(h)},
     hear(h,n,i){if(n===1)g.rider[heroes[i]]={t:0,y:.4};else delete g.rider[heroes[i]]},greet(){for(const h in g.rider)if(!w.away(w.body(h)))tell(1,heroes.indexOf(h))}}
 };
 const run=({w,rounds,heroOf})=>{
@@ -139,7 +139,8 @@ const press=p=>{const o=p.games.action();assert(o,'no button');return p.games.us
   put(b,-.2,-2.2);put(a,.3,-1.2);put(c,-1.9,-1.2);put(e,1,-4.4);f.run(.5);assert.equal(press(b),'swing-on');f.run(3);
   for(const p of f.players){assert(p.toy.rider.dog,p.hero+' does not know');assert(abs(p.house.body('dog').y-.4)<.05,p.hero+' sees her on the floor');assert.equal(!!p.games.has(p.house.body('dog')),true)}
   // Her player goes in the middle: she is on the floor again, for everybody.
-  f.leave(b);f.run(3);for(const p of f.players)if(p.house.here('dog'))assert(p.house.body('dog').y<.1,p.hero+' '+p.house.body('dog').y);
+  // Not a word of it: his page was shut.
+  b.house.tell=()=>{};f.leave(b);f.run(3);assert(a.toy.gone==='dog'&&!a.toy.rider.dog&&!c.toy.rider.dog,'she is left up there');for(const p of f.players)if(p.house.here('dog'))assert(p.house.body('dog').y<.1,p.hero+' '+p.house.body('dog').y);
   // Three and the led one; the boss goes away; one is late.
   put(a,-.5,-1.2);put(c,-1.5,-1.5);put(e,.5,-1.5);f.run(1);
   assert(a.rounds.start('run'));f.run(1);for(const p of [c,e]){const o=p.games.action();assert.equal(o.id,'round-join',p.hero);o.tap()}f.run(6);

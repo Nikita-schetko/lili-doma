@@ -41,6 +41,8 @@ export function makeHomeVisit({s,nav,world,sound,fun,face,noise,antics,say,run,s
   }
   function close(){
     if(!house)return;
+    // The games let go of me while I am still on the line, and as the one I have been until now.
+    if(s.games)s.games.reset();
     met=house.crew.view().filter(q=>q.here&&q.name).map(q=>q.name);parted=performance.now();
     const h=house;house=s.house=null;h.close();
     hud.classList.remove('visit','kid','nolili','nocat');face.quit()
