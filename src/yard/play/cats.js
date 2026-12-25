@@ -41,13 +41,13 @@ export function felled(q){
 }
 // ---- What a face and four paws do, in the words of `plain` in antics.js. The numbers go over the network.
 export const films=['','boo','wash','fright','puzzled','tug','gulp','burp','nyah','share','pant','thief','bonk','guard','proud','spin','bored'];
-export const lasts={boo:1.25,wash:2.9,fright:1.1,puzzled:2.2,tug:.7,gulp:.5,burp:2.5,nyah:1.8,share:3,pant:1.15,thief:2.5,bonk:1.5,guard:.9,proud:1.5,spin:.55,bored:2.2};
+export const lasts={boo:1.25,wash:2.5,fright:1.1,puzzled:2.2,tug:.7,gulp:.5,burp:2.5,nyah:1.8,share:3,pant:1.15,thief:2.5,bonk:1.5,guard:.9,proud:1.5,spin:.55,bored:2.2};
 export function pose(name,f,t,h){
   const pet=h!=='girl';
   switch(name){
     case 'boo':{const u=hold(t,0,1.15,.1);if(pet){f.rear=.95*u;f.hands=u;f.hh=.52+.03*sin(t*30);f.hd=.24}f.mouth=.95*u;f.wide=u;f.puff=.5*u;f.wag=.6*u;break}
     // It was not me. I am only washing myself here.
-    case 'wash':f.sit=hold(t,0,2.9,.2);f.groom=hold(t,.2,2.7,.25);f.groomAt=max(.01,t-.2);f.shut=.7*f.groom;f.hy=.8*hold(t,2.35,2.85,.12);break;
+    case 'wash':f.sit=hold(t,0,2.5,.2);f.groom=hold(t,.2,2.3,.25);f.groomAt=max(.01,t-.2);f.shut=.7*f.groom;f.hy=.8*hold(t,1.95,2.45,.12);break;
     case 'fright':{const u=hold(t,0,1.1,.09);f.wide=u;f.mouth=.9*hold(t,0,.7,.08);f.puff=.7*u;f.hx=-.24*u;f.squash=.5*bump(t,0,.3);if(pet)f.droop=u;else{f.right=f.left=u;f.rx=-.2;f.lx=.2;f.ry=f.ly=1.28;f.rz=f.lz=.16}break}
     case 'puzzled':{const u=hold(t,0,2.2,.2),s=t<1.1?1:-1;f.hz=.42*s*u*smooth(abs(t-1.1)/.2);f.wide=.6*u;f.hy=.25*s*u;f.mouth=.15*u;f.droop=.2*u;break}
     // Her tail between his teeth, and off.
@@ -293,7 +293,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
           const dt=yield;G.t+=dt;k.rest(dog,dt);k.face(dog,c,dt,11);dog.sit=(dog.sit||0)+(.8-(dog.sit||0))*ease(dt,9);
           if(G.t>.3&&c.pace>.4&&gap(c,dog)<5.2&&lurking()){
             // «Гав!» — Who, me? I am only washing myself.
-            G.mode='seen';spotted++;show('dog','guard');emit('woof',{x:dog.x,z:dog.z});emit('spotted',{x:c.x,z:c.z,n:spotted});keep('cat',1.9);show('cat','wash');
+            G.mode='seen';spotted++;show('dog','guard');emit('woof',{x:dog.x,z:dog.z});emit('spotted',{x:c.x,z:c.z,n:spotted});keep('cat',lasts.wash);show('cat','wash');
             yield* k.wait(2,(u,dt)=>{k.rest(dog,dt);k.face(dog,c,dt,9)});break
           }
         }
@@ -324,7 +324,9 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
       vanish(h,.95);yield* k.wait(.8,(u,dt)=>k.rest(a,dt));const p=behind(b,.72)||q;put(a,p,floorY,atan2(b.x-p.x,b.z-p.z));if(h===me()||who===me())look_(b,a,3.6);
       yield* k.wait(.18,(u,dt)=>k.rest(a,dt));show(h,'boo');emit('boo',{x:a.x,z:a.z,who:h});tell(1,ids.indexOf(h),ids.indexOf(who));startle(who);
       yield* k.wait(1.15,(u,dt)=>{k.rest(a,dt);if(mine(who)&&u>.4)k.face(b,a,dt,9)});
-      show(h,'wash');if(firm(who))show(who,'puzzled');yield* k.wait(1.5,(u,dt)=>k.rest(a,dt))
+      show(h,'wash');if(firm(who))show(who,'puzzled');
+      // As long as he washes himself the scene goes on, or he would sit there and slide along; a push on the stick ends both.
+      k.lock(false,who==='dog'&&mine(dog),6,true,true);yield* k.wait(lasts.wash,(u,dt)=>k.rest(a,dt))
     }else{
       for(let t=0;t<3&&gap(a,b)>.8;){const dt=yield;t+=dt;const p=behind(b,.7)||q;k.go(a,p,3,dt,.12)}a.goal=null;if(gap(a,b)>1.2)return;
       yield* k.look(a,b,.08);show(h,'tug');emit('tug',{x:a.x,z:a.z,who:h});tell(1,ids.indexOf(h),ids.indexOf(who));yield* k.wait(.3,(u,dt)=>k.rest(a,dt));startle(who);start(h,0,h!==me())
