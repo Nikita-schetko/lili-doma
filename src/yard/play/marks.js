@@ -246,14 +246,14 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
     if(playing()){
       if(now.key!=='run'||own().act)return none;const out=[],w=basin(a),p=reach(a),c=own();
       // Once he may try it with an empty bottle, that is the joke. Then he is shown the way.
-      if(p>=0&&(c.water>0||w<0&&time-my.dry>8)){[go.label,go.icon]=verb[me()];go.at=posts[p];go.range=3;go.bias=-3;out.push(go)}
+      if(p>=0&&(c.water>0||w<0&&time-my.dry>8)){[go.label,go.icon]=verb[me()];go.id=go.icon;go.at=posts[p];go.range=3;go.bias=-3;out.push(go)}
       if(w>=0&&(c.water<most||p<0)){drink.label=me()==='girl'?'Бантики!':'Пей!';drink.icon=me()==='girl'?'marks-basket':'marks-drink';drink.at=wells[w];out.push(drink)}
       if(!out.length&&c.water<=0){thirst.label=me()==='girl'?'К корзинке!':'К миске!';thirst.icon=me()==='girl'?'marks-basket':'marks-drink';thirst.at=a;out.push(thirst)}
       return out
     }
     if(now.on||rounds.now()||own().act||a.air||a.y>floorY+.15||walk.over)return none;
     const out=[],p=reach(a);if(time-my.ask<9&&!rounds.why('marks')){more.at=a;out.push(more)}
-    if(p>=0){[go.label,go.icon]=verb[me()];go.at=posts[p];go.range=posts[p].r+.9;go.bias=time-my.ask<9?-1.2:1.15;out.push(go)}
+    if(p>=0){[go.label,go.icon]=verb[me()];go.id=go.icon;go.at=posts[p];go.range=posts[p].r+.9;go.bias=time-my.ask<9?-1.2:1.15;out.push(go)}
     return out
   }
   const seek={id:'marks',icon:'marks-go',at,rank:0,say:''};
@@ -277,8 +277,8 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
     voice(){if(!playing()||now.key!=='run')return false;boo(own());if(me()==='girl'){say('kuku',own());return true}return false},
     gauge(){if(!playing()||now.key!=='run')return null;const c=own();scale.value=c.water/most;scale.icon=c.i?'marks-bottle':'marks-bow';scale.hot=c.water<=1?[0,.26]:null;return scale},
     view(aspect=1.33){
-      if(playing()&&now.key!=='run'){const tall=aspect<=1;lens.id='marks-'+now.key;lens.far=(tall?6.2:now.key==='best'?3.7:4.3)-.1*now.r.t;return lens}
-      const c=own();if(now.on||c.act!=='mark'||!c.body||c.t<.2)return null;const l=walk.lens;close.x=c.body.x;close.z=c.body.z;if(c.t-.2<.05&&l)close.yaw=atan2(l.x-c.body.x,l.z-c.body.z);return close
+      if(playing()&&now.key!=='run'){const tall=aspect<=1;lens.id='marks-'+now.key;const n=kids.filter(c=>c.on).length;lens.far=(tall?3.1+.8*n:now.key==='best'?3.7:4.3)-.1*now.r.t;lens.high=tall?1.6:1.35;return lens}
+      const c=own();if(now.on||c.act!=='mark'||!c.body||c.t<.2)return null;const l=walk.lens;close.x=c.body.x;close.z=c.body.z;if(c.t-.2<.05&&l)close.yaw=-atan2(l.x-c.body.x,l.z-c.body.z);return close
     },
     jump:()=>!!own().act||playing()&&now.key!=='run',tap:()=>playing()&&now.key!=='run',
     tick,hear,greet(){greeted=true;told=max(told,time+.8)},

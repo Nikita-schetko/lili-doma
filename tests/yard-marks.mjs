@@ -27,14 +27,14 @@ const child=(p,speed=.9)=>{
   const g=G(p),c=K(p),n=g.now,w=p.walk,b=w.lead();if(!n.on||n.key!=='run'||c.act)return null;const a=w.action(),m=p.mind||(p.mind={});
   let to=null;if(c.water<=0||m.fill&&c.water<4){m.fill=c.water<4;to=wells.slice().sort((q,r)=>gap(q,b)-gap(r,b))[0];if(a&&a.id==='marks-drink'){if(!m.on){m.on=true;w.grab(true)}return null}}
   if(m.on){m.on=false;w.grab(false)}
-  if(!to){m.fill=false;if(a&&a.id==='marks-go'){a.tap();return null}const q=g.wish();to=q&&q.at}
+  if(!to){m.fill=false;if(a&&/^marks-(go|bow)$/.test(a.id)){a.tap();return null}const q=g.wish();to=q&&q.at}
   if(!to)return null;if(!(m.t>w.time)||!m.way||!m.way.length){m.way=nav.path(b,[to]);m.t=w.time+.6}while(m.way.length>1&&gap(m.way[0],b)<.2)m.way.shift();
   const q=m.way[0];if(!q)return null;const l=gap(q,b)||1;return {x:(q.x-b.x)/l*speed,z:(q.z-b.z)/l*speed}
 };
 // ---- On a walk: a mark, the friend answers, then the button asks for more
 for(const [who,season] of [['dog','summer'],['cat','winter'],['girl','summer']]){
   reseed(4);const y=post({season}),a=y.join(who,'A'),w=a.walk,g=G(a);y.run(1);const b=w.lead(),p=posts.findIndex(q=>q.x===.5&&q.z===-2.4);b.x=posts[p].x+.6;b.z=posts[p].z+.3;for(const o of [w.girl,w.dog])if(o!==b){o.x=b.x+(who==='cat'?3.4:1.2);o.z=b.z+1.6}y.run(who==='cat'?.1:.6);
-  const o=w.action();assert(o&&o.id==='marks-go',who+' gets no button: '+(o||{}).id);o.tap();y.run(.3);assert(g.busy());if(who!=='cat')assert(g.view(1.3));y.run(1.4);assert.equal(g.now.flags[p].i,heroes.indexOf(who));assert(!g.busy());
+  const o=w.action();assert(o&&/^marks-(go|bow)$/.test(o.id),who+' gets no button: '+(o||{}).id);o.tap();y.run(.3);assert(g.busy());if(who!=='cat')assert(g.view(1.3));y.run(1.4);assert.equal(g.now.flags[p].i,heroes.indexOf(who));assert(!g.busy());
   assert(['marks-start'].includes((w.action()||{}).id),who+': no «Кто больше?» but '+(w.action()||{}).id);
   let back=0;for(let i=0;i<40&&!back;i++){y.run(.3);if(g.now.flags[p].i!==heroes.indexOf(who))back=i*.3}assert(back||who==='cat','nobody answers '+who);y.run(12);clean(a,'walk '+who)
 }
@@ -50,7 +50,7 @@ for(const [who,season] of [['girl','summer'],['dog','winter'],['cat','summer'],[
 // ---- A bark in the middle of it, an empty bottle, a fresh mark, one gulp too many
 {
   reseed(6);const y=post(),a=y.join('dog','A'),b=y.join('girl','B');y.run(1);R(a).start('marks');y.run(1);R(b).join();until(y,'run',25);const ga=G(a),gb=G(b),p=6,q=posts[p];
-  const at=(P,x,z)=>{const l=P.walk.lead();l.x=x;l.z=z;l.way=[];l.goal=null};at(b,q.x+.7,q.z);at(a,q.x+1.6,q.z+.6);y.run(.5);assert.equal(b.walk.action().id,'marks-go');b.walk.action().tap();y.run(.25);assert(ga.boo(),'she does not hear it');y.run(.5);
+  const at=(P,x,z)=>{const l=P.walk.lead();l.x=x;l.z=z;l.way=[];l.goal=null};at(b,q.x+.7,q.z);at(a,q.x+1.6,q.z+.6);y.run(.5);assert.equal(b.walk.action().id,'marks-bow');b.walk.action().tap();y.run(.25);assert(ga.boo(),'she does not hear it');y.run(.5);
   assert.equal(events(b,'fright').length,1);y.run(1.2);assert.equal(gb.now.flags[p].i,-1,'the mark is there all the same');assert.equal(K(a).boos,1);
   b.walk.action().tap();y.run(1.6);assert.equal(ga.now.flags[p].i,0);assert(ga.locked(p,1)&&!ga.locked(p,0));assert(!ga.press(),'a fresh one is painted over');y.run(3);at(a,q.x+.7,q.z+.2);y.run(.2);assert(ga.press());y.run(1.8);assert.equal(gb.now.flags[p].i,1);
   K(a).water=0;at(a,posts[9].x+.8,posts[9].z);y.run(.3);assert(ga.press());y.run(1.6);assert.equal(events(a,'empty').length,1);assert.notEqual(ga.now.flags[9].i,1);assert.equal(a.walk.action().id,'marks-thirst');

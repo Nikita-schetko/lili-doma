@@ -80,16 +80,18 @@ export function marksParts({season='summer',models={}}={}){
     drops.count=n;drops.visible=n>0;if(n){drops.instanceMatrix.needsUpdate=true;drops.instanceColor.needsUpdate=true}
   }
   // ---- The strip with the count
-  let strip=null,shown='',tools=null,lost=0;
-  function board(game){
+  let strip=null,shown='',tools=null,lost=0,look=0,low=0;
+  function board(game,dt){
     const now=game&&game.now,on=!!now&&now.on&&now.key!=='ready'&&!!game.mine();if(!strip){if(!on||typeof document==='undefined')return;const s=document.createElement('style');s.textContent=style;document.head.appendChild(s);strip=document.createElement('div');strip.id='marks-score';strip.setAttribute('aria-hidden','true');document.getElementById('hud').appendChild(strip)}
-    if(!on){if(shown){shown='';strip.hidden=true}return}
+    if(!on){if(shown){shown='';strip.hidden=true;low=0}return}
+    // Under the banner, wherever that is: on a phone held upright it hangs lower.
+    if((look-=dt)<0){look=.5;const q=document.getElementById('play-round'),r=q&&!q.hidden?q.getBoundingClientRect():null,y=r?Math.round(r.bottom)+7:0;if(y&&y!==low){low=y;strip.style.top=y+'px'}}
     const l=game.kids.filter(c=>c.on).map(c=>({i:c.i,n:game.score(c.i)})),key=l.map(q=>q.i+':'+q.n).join();if(key===shown)return;const old=shown;shown=key;strip.hidden=false;const best=max.apply(null,l.map(q=>q.n));
     strip.innerHTML=l.map(q=>{const id=['girl-icon','lili-icon','winter-icon','cat-ryzhik'][q.i],was=old.split(',').find(s=>s.indexOf(q.i+':')===0);return '<b class="'+(was&&+was.slice(2)<q.n?'up ':'')+(q.n===best&&best&&l.filter(p=>p.n===best).length===1?'first':'')+'" style="background:'+css(dyes[q.i])+'"><svg viewBox="0 0 64 64"><use href="#'+id+'" xlink:href="#'+id+'"/></svg>'+q.n+'</b>'}).join('')
   }
   function update(dt,t,game,walk,camera){
     if(!game){root.visible=false;return}
-    root.visible=true;const now=game.now,time=game.clock(),l=walk.lead(),run=now.on&&now.key==='run';board(game);lost-=dt;
+    root.visible=true;const now=game.now,time=game.clock(),l=walk.lead(),run=now.on&&now.key==='run';board(game,dt);lost-=dt;
     let any=now.on;if(!any)for(const f of now.flags)if(f.i>=0){any=true;break}
     nv=ni=0;
     if(any&&camera){
