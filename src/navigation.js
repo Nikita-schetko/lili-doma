@@ -18,7 +18,8 @@ export function navigation(blocks){
   // The nearest place where one can stand, round and round from here. Never on the other side of a wall far away.
   function free(p,x,z){
     p.x=x;p.z=z;
-    for(let i=0;i<420;i++){const l=i*.004,u=x+Math.sin(i*2.4)*l,v=z+Math.cos(i*2.4)*l;if(valid(u,v,radius+.001)){p.x=u;p.z=v;return}}
+    // First of all where a way leads on, not into the gap behind a cupboard.
+    for(const R of [.305,radius+.001])for(let i=0;i<420;i++){const l=i*.004,u=x+Math.sin(i*2.4)*l,v=z+Math.cos(i*2.4)*l;if(valid(u,v,R)){p.x=u;p.z=v;return}}
   }
   function move(p,dx,dz){
     const ox=p.x,oz=p.z;

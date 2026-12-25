@@ -78,7 +78,8 @@ function clean(y){
 }
 function walks(y){
   const L=y.players,from=L.map(p=>({x:own(p).x,z:own(p).z,far:0}));
-  for(let i=0;i<8;i++)y.run(.9,p=>{const f=from[L.indexOf(p)];f.far=Math.max(f.far,gap(own(p),f));return f.far>.7?null:{x:sin(i*PI/4*3),z:cos(i*PI/4*3)}});
+  // Behind the desk in the nursery one gets out only as one has got in, with a leap.
+  for(let i=0;i<16;i++){if(i>7)L.forEach((p,k)=>{if(from[k].far<=.5)prepareJump(p.s,/cat|red/.test(p.hero))});y.run(.9,p=>{const f=from[L.indexOf(p)];f.far=Math.max(f.far,gap(own(p),f));return f.far>.7?null:{x:sin(i*PI/4*3),z:cos(i*PI/4*3)}})}
   return L.filter((p,k)=>from[k].far<=.5).map(p=>p.hero+' cannot walk at '+own(p).x.toFixed(1)+' '+own(p).z.toFixed(1)+' '+p.games.all.filter(q=>q.busy&&q.busy()).map(q=>q.name))
 }
 let storms=0,played=0;
