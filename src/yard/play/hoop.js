@@ -356,7 +356,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
         // The hand waits up there for the ball and pushes it down again.
         const u=bt-floor(bt),push=.07*bump(u,.45,.9)-.015,spin=calm,effort=min(1,T/1.2);
         f.right=1;f.rx=mix(mix(-.23,-.24,spin),-.135,L);f.ry=mix(mix(.86-push,1.10+.015*sin(core.t*3),spin),mix(.80,.92,effort),L);f.rz=mix(mix(.36,.27,spin),.235,L);
-        f.offer=spin*(1-L);f.left=L;f.lx=.135;f.ly=mix(.80,.92,effort);f.lz=.235;
+        f.offer=spin*(1-L);f.flat=1-spin*(1-L);f.left=L;f.lx=.135;f.ly=mix(.80,.92,effort);f.lz=.235;
         f.lean=mix(.16*(1-spin),-.06,L);f.hx=mix(mix(.06,-.18,spin),-.24,L);f.hy=mix(-.12,0,L);f.hz=.10*spin;f.laugh=.35*spin;f.squash=L*(.30+.12*sin(T*5));f.puff=.45*L;f.tongue=0;f.wide=.3*L
       }else if(dogy){
         // On the run before her nose. When she stands still it sits up there, and she squints at it.
@@ -368,7 +368,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     }else if(out>=0){
       // Up on the toes, the arms after the ball.
       on=1;const e=1-go(out,.38,.62),j=bump(out,0,.5);
-      if(h==='girl'){f.right=f.left=e;f.rx=-.13;f.lx=.13;f.ry=f.ly=back?1.19:1.20;f.rz=f.lz=back?-.02:.20;f.squash=-.7*j;f.hx=back?-.75*e:-.30*e;f.lean=back?-.55*e:.05*e;f.wide=.6*e;f.mouth=.3*e;sink=-.24*j}
+      if(h==='girl'){f.right=f.left=f.flat=e;f.rx=-.13;f.lx=.13;f.ry=f.ly=back?1.19:1.20;f.rz=f.lz=back?-.02:.20;f.squash=-.7*j;f.hx=back?-.75*e:-.30*e;f.lean=back?-.55*e:.05*e;f.wide=.6*e;f.mouth=.3*e;sink=-.24*j}
       else if(dogy){f.hx=mix(-.70,-.25,out/.62);f.rear=.55*j;f.squash=-.5*j;f.neck=.35*e;f.wide=.8;f.wag=1;sink=-.20*j}
       else{swat=bump(out,-.12,.42);f.wide=.8;sink=-.12*j}
     }else if(core.where==='air'&&core.kind==='pass'&&core.to===h){on=1;if(h==='girl'){f.right=f.left=1;f.rx=-.14;f.lx=.14;f.ry=f.ly=.95;f.rz=f.lz=.28;f.wide=.5;f.laugh=.3}else{f.hx=-.35;f.wide=.8;f.wag=1}}
