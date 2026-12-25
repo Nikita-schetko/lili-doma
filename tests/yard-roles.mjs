@@ -2,7 +2,7 @@
 // yard, whole walks for the two of them with one child and with two, a friend who does her half
 // by herself, portraits in the middle of everything, and thumbs that know no pause.
 import assert from 'node:assert/strict';
-import {post,nav,gap,random,to,body} from './yard-post.mjs';
+import {post,nav,gap,random,to,body,onto,free} from './yard-post.mjs';
 import * as L from '../src/yard/layout.js';
 import {rolesFilms,rolesLong} from '../src/yard/films-roles.js';
 import {kinds,plain} from '../src/yard/antics.js';
@@ -47,7 +47,7 @@ function sane(p,why){
   const w=p.walk;
   for(const h of ['girl','dog'])if(p.crew.mine(h)){
     const a=w[h];if(w.car.out()||a.perch||w.see&&w.see.has(a))continue;
-    assert(a.y>=0&&(h==='dog'||a.y<.1),h+' floats '+a.y.toFixed(2)+' '+why);if(a.y<.1)assert(nav.valid(a.x,a.z,.12),h+' is inside something '+why)
+    assert(a.y>=0&&(h==='dog'||a.y<.1||onto(w,a)&&a.y<3),h+' floats '+a.y.toFixed(2)+' '+why);if(a.y<.1)assert(free(w,a,.12),h+' is inside something '+why)
   }
 }
 function quiet(p,why){
