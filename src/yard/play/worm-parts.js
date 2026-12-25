@@ -147,16 +147,16 @@ export function wormParts({season='summer',lightDevice=false,models={}}={}){
       lie(SHADE,b.x,b.z,.60,.72,h,dark,.5);
       if(dizzy)for(let i=0;i<4;i++){const a=t*5+i*tau/4;stand(SPARK,b.x+sin(a)*.27,floorY+.80+.04*sin(t*8+i),b.z+cos(a)*.27,0,0,.13,sunny,1)}
     }
-    if(game.now.on){
+    if(game.now.on&&!game.now.after){
       lie(RING,b.x,b.z,own?.96:.80,own?.96:.80,0,c,(own?.95:.6)*safe,.016);
       // Which way I am going: two arrows that run ahead of me.
       if(own&&b.pace>.2&&!w.stun)for(let i=0;i<2;i++){const u=(t*1.5+i*.5)%1,d=.62+.55*u;lie(ARROW,b.x+sin(h)*d,b.z+cos(h)*d,.30,.28,h,c,sin(PI*u),.018)}
     }
     // How many there are: a round tag over the head in his colour. It jumps with every new one.
     if(o.num!==w.len){o.bump=w.len>o.num?1:.6;o.num=w.len}o.bump=max(0,o.bump-dt*3.2);
-    const y=floorY+max(0,b.y-floorY)+tall[w.i]+(w.i===0&&b.fun&&b.fun.kneel?-.32*b.fun.kneel:0),shown=game.now.on||game.now.after&&game.now.after.t<6?1:0;o.shown+=(shown-o.shown)*(1-exp(-dt*8));
+    const y=floorY+max(0,b.y-floorY)+tall[w.i]+(w.i===0&&b.fun&&b.fun.kneel?-.32*b.fun.kneel:0),a=game.now.after,shown=a?a.film&&a.top===w?1:0:1;o.shown+=(shown-o.shown)*(1-exp(-dt*8));
     if(o.shown>.03){
-      const k=(own?.40:.34)*(1+.45*o.bump*sin(PI*o.bump))*o.shown,named=w.hero&&game.named(w.hero)?.42:0,at=.14+k*.5+named;
+      const k=(a?.30:own?.40:.34)*(1+.45*o.bump*sin(PI*o.bump))*o.shown,named=w.hero&&game.named(w.hero)?.42:0,at=.14+k*.5+named;
       stand(BADGE,b.x,y,b.z,0,at,k*1.2,white,1);stand(BADGE,b.x,y,b.z,0,at,k*1.02,c,1,.01);
       const s=String(w.len),l=s.length;for(let i=0;i<l;i++)stand(DIGIT+ +s[i],b.x,y,b.z,(i-(l-1)/2)*k*.40,at,k*(l>1?.68:.8),inky,1,.02);
       // The longest one has a crown, on the tag so that no ear goes through it.

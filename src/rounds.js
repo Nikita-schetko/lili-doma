@@ -4,7 +4,8 @@
 //
 // A game that wants to be such a round has a field `round`:
 //   {title,icon,words,           what stands on the card, `words`: one short line on how it goes
-//    phases:[['hide',30],['seek',120]],   after the call and before the end, in seconds
+//    phases:[['hide',30],['seek',120]],   after the call and before the end, in seconds. ['cheer',3,true]: a film,
+//                                no «3, 2, 1» at its end and no clock
 //    min:2,max:4,                players at least and at most, friends led by the game count
 //    bots:true,                  such friends may play too: the owner of the body moves it, r.mine(h)
 //    season:'winter',            only then
@@ -52,7 +53,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{}}){
   }
   function make(c,id,host,seed,first,late,at,t){
     const all=steps(c);
-    r={name:c.name,card:c,id,host,seed,first,late,at,key:all[at][0],len:all[at][1],t,data:{},extra:0,quiet:0,
+    r={name:c.name,card:c,id,host,seed,first,late,at,key:all[at][0],len:all[at][1],calm:!!all[at][2],t,data:{},extra:0,quiet:0,
       get left(){return max(0,this.len-this.t)},
       players:()=>r2.first.concat(r2.late),in:h=>r2.first.indexOf(h)>=0||r2.late.indexOf(h)>=0,
       live:h=>w.live(h),mine:h=>w.mine(h),boss:()=>r2.host===w.me(),dice:n=>hash(seed,n),
@@ -97,7 +98,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{}}){
   // ---- From phase to phase
   function step(at,late){
     const all=steps(r.card),old=r.at;if(at>=all.length){stop('done');return}
-    r.at=at;r.key=all[at][0];r.len=all[at][1];r.t=0;beats=-1;
+    r.at=at;r.key=all[at][0];r.len=all[at][1];r.calm=!!all[at][2];r.t=0;beats=-1;
     if(old===0||late){sorted();if(r.card.begin&&!r.begun){r.begun=true;r.card.begin(r)}}
     if(r.key==='end'){
       const list=(r.card.awards&&r.card.awards(r)||[]).filter(q=>q&&r.in(q.hero));r.list=list;tidy();emit('end',{name:r.name,list,mine:r.in(w.me())});return
@@ -134,7 +135,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{}}){
     }else if(r.key==='end'&&r.t>r.len+.3){stop('done');return}
     else if(r.quiet>silent){stop('lost');return}
     const n=Math.ceil(r.left);
-    if(n!==beats){beats=n;if(n>0&&n<4&&r.key!=='end'&&r.in(w.me()))emit('beat',{n,key:r.key})}
+    if(n!==beats){beats=n;if(n>0&&n<4&&r.key!=='end'&&!r.calm&&r.in(w.me()))emit('beat',{n,key:r.key})}
     if(r.at>0&&r.key!=='end'&&r.card.tick)r.card.tick(r,dt)
   }
 
@@ -188,7 +189,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{}}){
     view(){
       if(!r)return null;
       const me=r.in(w.me()),{title,icon,words,label}=r.card;
-      return {id:r.id,title,icon,words,key:r.key,left:r.left,len:r.len,in:me,call:open(),players:r.players(),live:r.players().filter(h=>w.live(h)),host:r.host,
+      return {id:r.id,title,icon,words,key:r.key,left:r.left,len:r.calm?999:r.len,in:me,call:open(),players:r.players(),live:r.players().filter(h=>w.live(h)),host:r.host,
         text:label&&r.at>0&&r.key!=='end'?label(r):'',list:r.key==='end'?r.list||[]:null}
     }}
 }
