@@ -9,6 +9,7 @@ import {shelfParts,shelfIcons,shelfGaps,shelfRecipes} from './shelf-parts.js';
 import {cinemaParts,cinemaIcons,cinemaGaps,cinemaRecipes} from './cinema-parts.js';
 import {tagParts,tagIcons,tagGaps,tagRecipes} from './tag-parts.js';
 import {hideParts,hideIcons,hideGaps,hideRecipes} from './hide-parts.js';
+import {stringsParts,stringsIcons,stringsGaps,stringsRecipes} from './strings-parts.js';
 export const shows=[
   ['bunk',bunkParts],
   ['lessons',lessonsParts],
@@ -19,8 +20,9 @@ export const shows=[
   ['shelf',shelfParts],
   ['cinema',cinemaParts],
   ['tag',tagParts],
-  ['hide',hideParts]
+  ['hide',hideParts],
+  ['strings',stringsParts]
 ];
-export const icons=[bunkIcons,lessonsIcons,hallIcons,blocksIcons,tunesIcons,speakerIcons,shelfIcons,cinemaIcons,tagIcons,hideIcons].join('');
-export const gaps=Object.assign({},bunkGaps,lessonsGaps,hallGaps,blocksGaps,tunesGaps,speakerGaps,shelfGaps,cinemaGaps,tagGaps,hideGaps);
-export const recipes=kitchen=>Object.assign({},bunkRecipes(kitchen),lessonsRecipes(kitchen),hallRecipes(kitchen),blocksRecipes(kitchen),tunesRecipes(kitchen),speakerRecipes(kitchen),shelfRecipes(kitchen),cinemaRecipes(kitchen),tagRecipes(kitchen),hideRecipes(kitchen));
+export const icons=[bunkIcons,lessonsIcons,hallIcons,blocksIcons,tunesIcons,speakerIcons,shelfIcons,cinemaIcons,tagIcons,hideIcons,stringsIcons].join('');
+export const gaps=Object.assign({},bunkGaps,lessonsGaps,hallGaps,blocksGaps,tunesGaps,speakerGaps,shelfGaps,cinemaGaps,tagGaps,hideGaps,stringsGaps);
+export const recipes=kitchen=>Object.assign({},bunkRecipes(kitchen),lessonsRecipes(kitchen),hallRecipes(kitchen),blocksRecipes(kitchen),tunesRecipes(kitchen),speakerRecipes(kitchen),shelfRecipes(kitchen),cinemaRecipes(kitchen),tagRecipes(kitchen),hideRecipes(kitchen),stringsRecipes(kitchen));

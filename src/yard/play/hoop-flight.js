@@ -4,7 +4,7 @@ import {court,hoops,floorY} from '../layout.js';
 // is only a list of places in time. Whoever hears of a throw (where, at which hoop, what comes of it,
 // a number for the dice) works out the very same way: nobody has to send where the ball is.
 // No polygons, no page, no sounds: `cues` say what one would hear and when.
-const {PI,sin,cos,abs,min,max,hypot,sqrt,atan2,pow}=Math,tau=PI*2;
+const {PI,sin,cos,abs,min,max,hypot,sqrt,atan2,pow,floor}=Math,tau=PI*2;
 const mix=(a,b,k)=>a+(b-a)*k,smooth=x=>{x=max(0,min(1,x));return x*x*(3-2*x)};
 // A ball for children. RIM and HOOP are those of basket() in furniture.js.
 export const R=.15,RIM=2.35,HOOP=.205,G=8.4,STEP=1/60,low=floorY+R;
@@ -19,7 +19,7 @@ export const goes=out=>out<3||out===9;
 
 const dice=seed=>{let s=(seed*7919+101)%2147483647||1;return ()=>(s=s*48271%2147483647)/2147483647};
 function pencil(x,y,z){
-  const xs=[x],ys=[y],zs=[z],cues=[],w={x,y,z,vx:0,vy:0,vz:0,cues,xs,ys,zs,main:-1,goal:-1,free:0,ring:[0,0],
+  const xs=[x],ys=[y],zs=[z],cues=[],w={x,y,z,vx:0,vy:0,vz:0,cues,xs,ys,zs,main:-1,goal:-1,free:0,tip:-1,ring:[0,0],
     get t(){return (xs.length-1)*STEP},
     dot(x,y,z){w.x=x;w.y=y;w.z=z;xs.push(x);ys.push(y);zs.push(z)},
     cue(what,k=1){cues.push({t:w.t,what,k,x:w.x,y:w.y,z:w.z})},
@@ -68,7 +68,7 @@ function pencil(x,y,z){
 }
 const done=w=>{
   const n=w.xs.length-1,last=w.cues.length?w.cues:[];
-  return {n,T:n*STEP,main:w.main,goal:w.goal,free:w.free,ring:w.ring,cues:last,end:{x:w.xs[n],z:w.zs[n]},
+  return {n,T:n*STEP,main:w.main,goal:w.goal,free:w.free,tip:w.tip,ring:w.ring,cues:last,end:{x:w.xs[n],z:w.zs[n]},
     // Where it is at that moment.
     at(t,o){
       const k=max(0,min(n,t/STEP)),i=min(n-1,Math.floor(k)),u=n?k-i:0,j=max(0,i);
@@ -93,9 +93,12 @@ export function shoot({x,y,z,hoop,out,seed,crown=1.33}){
     const a1=a0+PI+.5*s;w.bow(o.x+sin(a1)*HOOP,y0,o.z+cos(a1)*HOOP,y0+.34);w.cue('rim',.6);
     const a2=a1+PI*.8*s;w.bow(o.x+sin(a2)*HOOP,y0-.02,o.z+cos(a2)*HOOP,y0+.13);w.cue('rim',.35);w.cue('spin');
     // If it falls outside, then to the front and never behind the board.
-    const inn=what==='dance',last=o.dir*PI/2+(rnd()-.5)*1.5,rest=(s*(last-a2)%tau+tau)%tau,turns=rest+(rest>2.2?tau:2*tau),n=Math.round((1.15+.35*rnd())/STEP);
+    const inn=what==='dance',last=o.dir*PI/2+(rnd()-.5)*1.5,rest=(s*(last-a2)%tau+tau)%tau,turns=rest+(rest>2.2?2*tau:3*tau),n=Math.round((2+.5*rnd())/STEP);
+    // Up to `tip` both ways are the very same one: who blows at it in time makes a goal of it, see puff() in hoop.js.
+    w.tip=w.t+.7*n*STEP;
     for(let i=1;i<=n;i++){
       // Slower and slower, and at the very end it makes up its mind.
+      if(i===floor(n*.45))w.cue('spin',.7);
       const u=i/n,a=a2+s*turns*(1-pow(1-u,1.7)),e=smooth((u-.72)/.28),r=inn?HOOP*(1-.9*e):HOOP*(1+.95*e);
       w.dot(o.x+sin(a)*r,y0-.02+.012*sin(u*31)*(1-e)+(inn?-R*.7*e:.02*sin(e*PI)-.05*e),o.z+cos(a)*r)
     }
@@ -131,4 +134,4 @@ export function toss({x,y,z,tx,ty,tz}){
   const w=pencil(x,y,z),d=hypot(tx-x,tz-z);w.bow(tx,ty,tz,max(y,ty)+.28+.075*d);w.main=w.goal=-1;w.free=w.arrive=w.t;w.ring=[w.t,w.t];w.fall(w.vx*.6,w.vy,w.vz*.6);const p=done(w);p.arrive=w.arrive;return p
 }
 // It drops, or it is pushed.
-export function drop({x,y,z,vx=0,vz=0}){const w=pencil(x,max(low,y),z);w.free=.25;w.fall(vx,0,vz);return done(w)}
+export function drop({x,y,z,vx=0,vy=0,vz=0}){const w=pencil(x,max(low,y),z);w.free=.25;w.fall(vx,vy,vz);return done(w)}

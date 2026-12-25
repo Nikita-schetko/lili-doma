@@ -54,8 +54,8 @@ const css=`
 #play-cards button.off{opacity:.45}
 #play-cards button>svg{display:block;width:76px;height:76px;margin:0 auto 5px}
 #play-cards button i{position:absolute;right:-7px;top:-7px;width:38px;height:38px;border-radius:50%;background:#fffdf2;border:2px solid #a4603d}#play-cards button i svg{width:80%;height:80%;margin:10%}
-#play-cards button em{position:absolute;left:-7px;top:-7px;width:36px;height:36px}#play-cards button em svg{width:100%;height:100%}#play-cards button em.ticket{top:auto;bottom:-6px}#play-cards button.pro{border-color:#b0791b;box-shadow:0 4px 0 #b0791b;background:#fff3c4}
-#play-tickets{position:absolute;left:14px;top:12px;min-height:40px;display:flex;align-items:center;font-size:20px;font-weight:bold;color:#7a3a28}#play-tickets svg{width:38px;height:38px;margin-right:4px}
+#play-cards button em{position:absolute;left:-7px;top:-7px;width:36px;height:36px}#play-cards button em svg{width:100%;height:100%}#play-cards button em.ticket{top:-10px}#play-cards button em+em.ticket{left:26px}#play-cards button.pro{border-color:#b0791b;box-shadow:0 4px 0 #b0791b;background:#fff3c4}
+#play-tickets{position:absolute;left:12px;top:12px;height:44px;padding:0 5px 0 6px;border-radius:22px;border:3px solid #a4603d;background:#fffdf2;display:flex;align-items:center;font-size:20px;font-weight:bold;color:#7a3a28}#play-tickets svg{width:34px;height:34px;margin-right:4px}#play-tickets i{font-style:normal;width:28px;height:28px;line-height:26px;margin-left:7px;border-radius:50%;background:#8fd763;color:#24491f;font-size:22px;text-align:center}
 #play-ask{text-align:center;padding:4px 4px 12px}#play-ask>svg{width:112px;height:112px;display:block;margin:0 auto 6px}#play-ask p{font-size:21px;line-height:1.2;margin:4px 0 14px;color:#5f3a30}#play-ask button{display:inline-block;min-height:56px;min-width:150px;margin:5px;padding:0 22px;border-radius:28px;border:3px solid #a4603d;background:#fffdf2;color:#7a3a28;font-size:20px;font-weight:bold}#play-ask button.yes{background:linear-gradient(#c9f29b,#8fd763);border-color:#3b7a35;color:#24491f}
 #play-medals{display:flex;flex-wrap:wrap;justify-content:center;margin:-4px}
 #play-medals button{width:104px;margin:4px;padding:8px 2px 4px;background:none;border:0;box-shadow:none;color:#5f3a30;font-size:13px;line-height:1.1;white-space:normal;display:block}
@@ -68,6 +68,7 @@ const css=`
 @media(max-width:540px) and (orientation:portrait){
  #play-round{top:calc(var(--y) + 1.24 * var(--b));left:var(--x);right:calc(var(--x) + 1.16 * var(--b));transform:none;max-width:none;padding-right:8px}#play-round span{white-space:normal;font-size:13px;line-height:1.1}#play-round b{font-size:16px}#play-round>svg{width:38px;height:38px;min-width:38px;min-height:38px;margin-right:5px}#play-round em{margin-left:5px;font-size:24px}#play-round i{margin-left:4px}#play-round i svg{min-width:20px;min-height:20px;width:20px;height:20px;margin-left:-5px}#play-quit{margin:0 -4px 0 4px}
  #play-gauge{bottom:calc(6% + 3.72 * var(--b));width:56%;margin-left:-28%}
+ #play-sheet.paid h2{margin:50px 6px 8px}
  #play-awards,#play-medal{top:25%}
  #play-cards button{width:104px;min-height:112px;font-size:14px}#play-cards button>svg{width:60px;height:60px}#play-sheet{padding:14px 8px}#play-sheet h2{font-size:23px}
  #play-medals button{width:86px}#play-awards div{width:104px;font-size:14px}
@@ -119,8 +120,9 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
       for(const e of pairs(g.warm))parts.push(['warm',e[0],e[1]]);for(const e of pairs(g.hot))parts.push(['hot',e[0],e[1]]);
       if(g.to>g.from)parts.push(['good',g.from,g.to]);
       set('zone',parts.map(e=>e[0]+e[1].toFixed(3)+' '+e[2].toFixed(3)).join(),()=>{
-        const p=gauge.querySelector('p');for(const u of Array.from(p.querySelectorAll('u')))p.removeChild(u);
-        for(const e of parts){const u=document.createElement('u');u.className=e[0];u.style.left=e[1]*100+'%';u.style.width=Math.max(0,e[2]-e[1])*100+'%';p.appendChild(u)}
+        // A green part that swims changes all the time: the same strips are only moved.
+        const p=gauge.querySelector('p'),old=p.querySelectorAll('u');for(let i=parts.length;i<old.length;i++)p.removeChild(old[i]);
+        parts.forEach((e,i)=>{const u=old[i]||p.appendChild(document.createElement('u'));u.className=e[0];u.style.left=e[1]*100+'%';u.style.width=Math.max(0,e[2]-e[1])*100+'%'})
       });
       const good=v>=g.from&&v<=g.to,hot=!good&&inside(g.hot);
       set('hot',hot,on=>gauge.classList.toggle('hot',on));set('warm',!good&&!hot&&inside(g.warm),on=>gauge.classList.toggle('warm',on));
@@ -163,12 +165,12 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
         sheet.innerHTML='<button id="play-close" aria-label="Закрыть">×</button><h2></h2><div id="play-tabs"><button class="'+(tab?'':'on')+'">Игры</button><button class="'+(tab?'on':'')+'">Медальки</button></div><div id="'+(tab?'play-medals':'play-cards')+'"></div>';
         sheet.scrollTop=0;sheet.querySelector('h2').textContent=tab?'Мои медальки':'Во что поиграем?';$('play-close').onclick=()=>{tap();hide()};
         const [a,b]=Array.from($('play-tabs').children);a.onclick=()=>{tap();page(0)};b.onclick=()=>{tap();page(1)};
-        const box=sheet.lastChild,paid=!!(tickets&&tickets.ready);
-        if(paid){const n=document.createElement('div');n.id='play-tickets';n.innerHTML=use('ticket-icon')+'<span></span>';n.lastChild.textContent=tickets.count();n.setAttribute('aria-label','Билетов: '+tickets.count());sheet.appendChild(n)}
+        const box=sheet.lastChild,paid=!!(tickets&&tickets.ready&&tickets.rules().on);sheet.className=paid?'paid':'';
+        if(paid){const n=document.createElement('button');n.id='play-tickets';n.onclick=()=>{tap();hide();if(tickets.more)tickets.more()};n.innerHTML=use('ticket-icon')+'<span></span>';n.lastChild.textContent=tickets.count();n.insertAdjacentHTML('beforeend','<i>+</i>');n.setAttribute('aria-label','Билетов: '+tickets.count()+'. Заработать ещё');sheet.appendChild(n)}
         if(tab)medals().forEach(m=>{const q=document.createElement('button');q.innerHTML='<span class="coin'+(m.count?'':' no')+'">'+use(known(m.icon))+(m.count>1?'<em>'+m.count+'</em>':'')+'</span><span></span>';q.lastChild.textContent=m.name;q.setAttribute('aria-label',m.name+'. '+m.hint);q.onclick=()=>{tap();told(m)};box.appendChild(q)});
         else list.forEach(g=>{
           const q=document.createElement('button');q.className=(g.all?'all':'')+(g.pro?' pro':'')+(g.off?' off':'');
-          q.innerHTML=use(known(g.icon))+(g.who?'<i>'+use(faces[g.who])+'</i>':'')+(g.pro?'<em>'+use('pro-icon')+'</em>':'')+(paid&&g.ticket&&tickets.asks(g.ticket)?'<em class="ticket">'+use('ticket-icon')+'</em>':'')+'<span></span>';q.lastChild.textContent=g.title;q.setAttribute('aria-label',g.title);
+          q.innerHTML=use(known(g.icon))+(g.who?'<i>'+use(faces[g.who])+'</i>':'')+(g.pro?'<em>'+use('pro-icon')+'</em>':'')+(paid&&g.ticket&&tickets.asks(g.ticket)&&!tickets.trials(g.ticket)&&!tickets.left(g.ticket)?'<em class="ticket">'+use('ticket-icon')+'</em>':'')+'<span></span>';q.lastChild.textContent=g.title;q.setAttribute('aria-label',g.title);
           q.onclick=()=>{tap();const top=sheet.firstChild;if(pick(g.id)!==false&&sheet.firstChild===top)hide()};box.appendChild(q)
         })
       };
@@ -176,7 +178,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
     },
     // A question with one picture: yes or no. No tickets left: «Решим пять примеров?»
     ask({title,text,icon,yes='Давай!',no='Потом',then=()=>{}}){
-      const sheet=$('play-sheet');sheet.innerHTML='<div id="play-ask"><h2></h2>'+use(known(icon))+'<p></p><button class="no"></button><button class="yes"></button></div>';
+      const sheet=$('play-sheet');sheet.className='';sheet.innerHTML='<div id="play-ask"><h2></h2>'+use(known(icon))+'<p></p><button class="no"></button><button class="yes"></button></div>';
       sheet.querySelector('h2').textContent=title;sheet.querySelector('p').textContent=text;
       const a=sheet.querySelector('.no'),b=sheet.querySelector('.yes');a.textContent=no;b.textContent=yes;
       a.onclick=()=>{tap();hide()};b.onclick=()=>{tap();hide();then()};window_.hidden=false;b.focus({preventScroll:true})

@@ -39,6 +39,7 @@
 //                  runs there, `then()` when one has arrived; or `go()` at once. `off`: a short word why not now.
 //                  A round has its card without this.
 //                  `pro:true` puts a star on the card, `ticket:'bike'` a ticket
+//   pink()         the pink button while busy: {id,to:'',label,icon,tap}, `icon` without «antic-», or null
 //   gauge()        the scale for the right moment, or null: {value 0…1, from, to, icon?, fill?, warm?, hot?}. `warm` orange,
 //                  `hot` red: [a,b] or a list of such pairs. makeSkill in ../skill.js throws the dice for the green part
 // `make` gets as well:
@@ -177,7 +178,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     tap:(...v)=>all.some(g=>g.tap&&(!g.busy||g.busy())&&g.tap(...v)),
     things(){let out=none;for(const g of all)if(g.things){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
     // A round has my hero: its name, else ''. `mute`: and nobody plays pranks meanwhile.
-    rounds,only,mute:rounds.mute,drafted:a=>rounds.drafted(heroOf(a)),gauge:()=>first('gauge'),
+    rounds,only,mute:rounds.mute,drafted:a=>rounds.drafted(heroOf(a)),gauge:()=>first('gauge'),pink:()=>first('pink'),
     // Everything one could play now, the rounds first.
     menu(){
       const out=rounds.cards.map(c=>{const why=rounds.why(c.name);return {id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.ticket,off:why,go:()=>rounds.start(c.name)}}).filter(c=>c.off!=='summer'&&c.off!=='winter');
