@@ -2,7 +2,7 @@ import {topics,topicOf,make,codeOf} from './study-topics.js';
 import {defaults as law} from './tickets.js';
 // The pupil: which topics are open, what comes next, what has been solved and where the mistakes are.
 // Kept in this browser. No page: Node plays it, see tests/study.mjs. The page for the grown up uses
-// `defaults`, `games`, `states`, `clean()` from here and `apply()`, `history()` of study.js.
+// `defaults`, `games`, `states`, `clean()`, `apply()`, `history()`.
 //
 // The settings, one plain object that may go to the server as it is:
 //   grade    1…4, which topics are on when `topics` says nothing about one, see usual()
@@ -89,3 +89,5 @@ export function makePupil({book=box('lili.3d.lessons'),sheet=box('lili.3d.lesson
 }
 // One child sits at this browser: the exercise book, the desk and the round in the yard share him.
 let one=null;export const pupil=()=>one||(one=makePupil());
+// For parent.html, without anything of the game. In the game itself use those of study.js: the prices follow at once.
+export const apply=v=>pupil().apply(v),history=()=>pupil().history();

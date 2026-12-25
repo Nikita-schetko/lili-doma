@@ -13,7 +13,7 @@ const css=`
 #sums-board[hidden]{display:none}#sums-board i{font-style:normal;display:inline-block;min-width:1.1em;padding:0 .12em;border:3px dashed #ffe58a;border-radius:12px;color:#ffe58a;text-align:center;line-height:1.05}#sums-board i.set{border-style:solid;background:#ffe58a;color:#2f6b57}
 #sums-board svg{width:calc(var(--b)*1.9);height:calc(var(--b)*1.9);margin:0 0 0 12px}#sums-board.long{font-size:calc(var(--b)*.56)}
 #hud.summing #tasks,#hud.summing #yard-wish{display:none!important}
-@media(max-width:540px) and (orientation:portrait){#sums-board{top:calc(var(--y) + 2.62 * var(--b));max-width:92vw;padding:4px 12px 5px;font-size:calc(var(--b)*.72)}}
+@media(max-width:540px) and (orientation:portrait){#hud.summing #tip{top:auto;bottom:31%}#sums-board{top:calc(var(--y) + 2.62 * var(--b));max-width:92vw;padding:4px 12px 5px;font-size:calc(var(--b)*.72)}}
 @media(max-height:480px){#sums-board{padding:2px 14px 3px;border-width:5px;font-size:calc(var(--b)*.62)}#sums-board svg{width:calc(var(--b)*1.4);height:calc(var(--b)*1.4)}}`;
 const symbol=(id,b)=>`<symbol id="${id}-icon" viewBox="0 0 64 64"><g stroke="#5f3a30" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${b}</g></symbol>`;
 export const sumsIcons=symbol('sums','<ellipse cx="17" cy="47" rx="14" ry="9" fill="#ff8f82"/><ellipse cx="47" cy="47" rx="14" ry="9" fill="#93d468"/><path d="M11 47H23M17 42V52" fill="none" stroke="#fff" stroke-width="4"/><path d="M41 44H53M41 50H53" fill="none" stroke="#fff" stroke-width="4"/><path d="M28 30C27 14 30 8 38 9 45 10 47 17 44 24L40 34Z" fill="#ffcf4d"/><circle cx="37" cy="17" r="2.500" fill="#5f3a30" stroke="none"/><path d="M30 30 22 26M41 30 50 24" fill="none" stroke-width="4"/>');

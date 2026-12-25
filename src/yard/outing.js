@@ -94,7 +94,7 @@ export function makeOuting({world,sound,s,ui}){
   const pro=makePro({show:q=>play.medal({name:q.title?q.title+': профи!':'Профи!',icon:q.icon||'pro',text:'Открылось! Ищи звёздочку'})});
   // A topic learned opens one «Профи», the child chooses which.
   study.pros=()=>study.games.filter(g=>g.pro&&!pro.open(g.id));study.grant=g=>pro.grant(g.id,g.title,g.icon);
-  tickets.ready=!!study.ready;tickets.ask=(id,then)=>play.ask({title:'Билетики кончились',text:'Решим '+(tickets.rules().sums===5?'пять примеров':'примеры')+'? За них дают билеты!',icon:'ticket',yes:'Решим!',then:()=>study.open({why:id,done:ok=>{if(ok)then()}})});
+  tickets.ready=!!study.ready;tickets.ask=(id,then)=>play.ask({title:'Билетики кончились',text:'Решим '+(tickets.rules().sums===5?'пять примеров':'примеры')+'? За них дают билеты!',icon:'study-lili',yes:'Решим!',then:()=>study.open({why:id,done:ok=>{if(ok)then()}})});
   const card=makeSeasonCard({hud:$('hud'),reduced,pick(s){sound.unlock();if(vote&&!busy)vote.choose(s)}});
 
   // In small steps: the curtain keeps moving between them.
@@ -211,7 +211,7 @@ export function makeOuting({world,sound,s,ui}){
   let plainHud=[];
   function sweep(){
     if(yard)yard.parts.clear();
-    play.clear();face.calls(false);
+    play.clear();study.close(true);face.calls(false);
     const hud=$('hud').classList;for(const c of $('hud').className.split(' '))if(c&&c!=='yard'&&plainHud.indexOf(c)<0)hud.remove(c)
   }
   // Whoever goes, or does not even arrive, gives his hero back.

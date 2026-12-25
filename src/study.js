@@ -187,8 +187,9 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     if(list&&at<list.length){frame();show(list[at])}else begin();
     const f=document.activeElement;if(f&&f.blur)f.blur();return true
   }
-  function close(){
-    if(root.hidden)return;calm();root.hidden=true;root.innerHTML='';if(hud)hud.classList.remove('studying');if(finished)list=null;task=null;const {done}=opt,ok=earned>0;tell('close',{ok});opt={};if(done)done(ok)
+  // `quiet`: the walk itself is over, nothing begins after it.
+  function close(quiet){
+    if(root.hidden)return;calm();root.hidden=true;root.innerHTML='';if(hud)hud.classList.remove('studying');if(finished)list=null;task=null;const {done}=opt,ok=earned>0;tell('close',{ok});opt={};if(done&&quiet!==true)done(ok)
   }
   root.addEventListener('click',e=>{if(lines&&!(e.target.closest&&e.target.closest('button')))lines()});
   // While the book is open the keys belong to it: 1…4 are the answers.

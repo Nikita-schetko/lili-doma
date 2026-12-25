@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {topics,make,plusSteps,minusSteps,many,codeOf,decode,dice} from '../src/study-topics.js';
 import {makePupil,defaults,clean,usual,learn} from '../src/study-rules.js';
-import {defaults as law} from '../src/tickets.js';
+import {defaults as law,makeTickets} from '../src/tickets.js';
 const count=e=>Function('return ('+e+')')(),clockOf=([h,m])=>h+':'+(m<10?'0':'')+m;
 const seeded=n=>dice(n);
 
@@ -73,4 +73,11 @@ p=child(6);assert(p.open('times2'),'the settings are forgotten');
 for(const bad of [null,5,'x',[],{topics:5,games:'no',grade:99,sums:-4,perfect:0},{topics:{plus:'later'}}]){const c=clean(bad);assert(c.sums>=1&&c.grade>=1&&c.grade<=4&&c.perfect>=c.reward&&c.topics.plus==='on'||c.grade===4,JSON.stringify(c))}
 p.apply({grade:1});assert.deepEqual(p.opened(),['tiny','teens','ten']);p.apply({grade:3});assert(p.open('hundreds')&&p.open('over2')&&!p.open('times9')&&!p.open('ten'));p.apply({topics:topics.reduce((o,t)=>(o[t.id]='off',o),{})});assert.equal(p.deal(5).length,5,'nothing is open: something still comes');
 assert.equal(learn.right,8);
+// ---- The tickets: who has never played is not told of them; the book shows its own, a word for the rest
+{
+  let clock=5000,kept=null;const seen=[],t=makeTickets({now:()=>clock,read:()=>kept,write:v=>{kept=JSON.parse(JSON.stringify(v))}});t.show=d=>seen.push(d.why+(d.quiet?'!':''));
+  t.earn(2);assert.equal(t.count(),0,'earned without any sums');t.ready=true;assert(!t.known());for(let i=0;i<3;i++)assert(t.take('bike')&&(clock+=1000));assert(t.known()&&!t.trials('bike'));
+  assert.equal(t.count(),0);t.earn(2,true);assert(t.take('bike'));assert.equal(t.count(),1);clock+=3600;assert.equal(t.drip(),1);assert.deepEqual(seen,['free','free','free','earned!','spent','gift']);
+  t.rules({on:false});t.earn(3);assert.equal(t.count(),2,'tickets are switched off');assert(t.can('worm'))
+}
 console.log('study: ok, '+made+' tasks');
