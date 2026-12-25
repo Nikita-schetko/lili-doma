@@ -247,7 +247,8 @@ export function makeCrew({send=()=>{},emit=()=>{},hear=()=>{},now=()=>performanc
       if(roof)roof.hear(h,4)
     }
     const {to}=f,u=min(1,(t-f.t)/f.time),x=f.x+(to.x-f.x)*u,z=f.z+(to.z-f.z)*u,y=f.y+(to.y-f.y)*u*u;
-    if(o.late<.2){
+    // Whoever sits still says little: once on his way back he does not come down again between two of his words.
+    if(o.late<(f.back?up:.2)){
       f.back=f.back||t;const k=(t-f.back)/.3;
       if(k>=1||hypot(a.x-x,a.z-z)>3){delete falls[h];return}
       a.x=x+(a.x-x)*k;a.y=y+(a.y-y)*k;a.z=z+(a.z-z)*k;return

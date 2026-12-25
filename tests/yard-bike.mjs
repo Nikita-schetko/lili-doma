@@ -30,7 +30,10 @@ function grounded(p,why){
   const w=p.walk;for(const h of heroes){
     const b=p.crew.body(h);if(!b||(h==='cat'||h==='red')&&!(h===(w.skin||'cat')?w.tom:w.mate).out)continue;if(b.perch||w.tom.on&&b===w.cat||w.tom.den&&b===w.cat)continue;
     assert(!b.fun||!b.fun.bike,why+': '+h+' still sits');assert(!b.tilt&&!b.bank&&!b.tumble&&!b.sink,why+': '+h+' is askew');
-    if(w.away(b)||w.act)continue;assert(abs(b.y-.018)<.03||b.air,why+': '+h+' hangs at '+b.y);assert(nav.valid(b.x,b.z,.15),why+': '+h+' stands in something '+b.x.toFixed(1)+' '+b.z.toFixed(1))
+    if(w.away(b)||w.act)continue;
+    // A thumb on the arrow may have put a pet up on a bench: there it stands on something, it does not hang.
+    if(h!=='girl'&&b.y>.1&&!b.air&&abs(nav.move({x:b.x,y:b.y+.02,z:b.z},0,0,b.radius)-b.y)<.03)continue;
+    assert(abs(b.y-.018)<.03||b.air,why+': '+h+' hangs at '+b.y);assert(nav.valid(b.x,b.z,.15),why+': '+h+' stands in something '+b.x.toFixed(1)+' '+b.z.toFixed(1))
   }
 }
 

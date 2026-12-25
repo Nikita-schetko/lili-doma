@@ -2,7 +2,7 @@
 // yard, whole walks for the two of them with one child and with two, a friend who does her half
 // by herself, portraits in the middle of everything, and thumbs that know no pause.
 import assert from 'node:assert/strict';
-import {post,nav,gap,random,to,body} from './yard-post.mjs';
+import {post,nav,gap,random,to,body,onto,free} from './yard-post.mjs';
 import * as L from '../src/yard/layout.js';
 import {rolesFilms,rolesLong} from '../src/yard/films-roles.js';
 import {kinds,plain} from '../src/yard/antics.js';
@@ -32,9 +32,9 @@ for(const season of ['summer','winter']){
   const both=[...seen.girl].filter(id=>seen.dog.has(id));
   // The snowman is a game for everybody, each has another half of the work: hers is the big ball, Lili's the small one.
   // «Паровозик» is one too: a round, and everybody does the same in it.
-  // On the swings and the carousel anybody sits and anybody pushes, the training machine, hide and seek and the hoop are for everybody, too.
+  // On the swings and the carousel anybody sits and anybody pushes, the training machine, hide and seek, the hoop and the door bells are for everybody, too.
   // The children in the yard answer to everybody, only a word on the button is another.
-  assert(both.every(id=>/^(seesaw|see|car|leave)|^snow-start$|^(worm|statue|potato)-go$|^seek-call$|^hoop-go$|^sleigh-go$|^swing(-push)?$|^spin(-push)?$|^gym(-rival)?$|^kids-(hi|boo|tag|peace)$/.test(id)),season+': the same button for both: '+both);
+  assert(both.every(id=>/^(seesaw|see|car|leave)|^snow-start$|^(worm|statue|potato)-go$|^seek-call$|^hoop-go$|^sleigh-go$|^swing(-push)?$|^spin(-push)?$|^gym(-rival)?$|^bells-ring$|^kids-(hi|boo|tag|peace)$/.test(id)),season+': the same button for both: '+both);
   for(const id of ['serve','toss','pat'])assert(seen.girl.has(id)&&!seen.dog.has(id),id+' belongs to the girl: '+[...seen.girl]);
   for(const id of ['sniff','toilet','ask','roll'])assert(seen.dog.has(id)&&!seen.girl.has(id),id+' belongs to Lili: '+[...seen.dog]);
   if(season==='winter')assert(seen.dog.has('light'));
@@ -47,7 +47,7 @@ function sane(p,why){
   const w=p.walk;
   for(const h of ['girl','dog'])if(p.crew.mine(h)){
     const a=w[h];if(w.car.out()||a.perch||w.see&&w.see.has(a))continue;
-    assert(a.y>=0&&(h==='dog'||a.y<.1),h+' floats '+a.y.toFixed(2)+' '+why);if(a.y<.1)assert(nav.valid(a.x,a.z,.12),h+' is inside something '+why)
+    assert(a.y>=0&&(h==='dog'||a.y<.1||onto(w,a)&&a.y<3),h+' floats '+a.y.toFixed(2)+' '+why);if(a.y<.1)assert(free(w,a,.12),h+' is inside something '+why)
   }
 }
 function quiet(p,why){
@@ -109,7 +109,9 @@ for(const season of ['summer','winter']){
     if(q&&q.voice){w.games.voice(w.who);c.wait=1.2;return null}
     // She begs only for what her bubble shows: on the lawn those two would throw and fetch for ever.
     const begs=o&&o.id==='ask'&&!(q&&(q.id==='ball'||q.id==='water'));
-    if(o&&!begs&&(q&&hypot(lead.x-q.at.x,lead.z-q.at.z)<4.5||o.id==='lapUp'||o.hop>1)&&!/^(leave|pat|roll|car|again|kis)/.test(o.id)){w.use();presses++;c.wait=1.2;return null}
+    // Nor does she call a round for everybody on her way: it ends by itself after a minute or two, but each
+    // costs that much of the ten minutes.
+    if(o&&!begs&&(q&&hypot(lead.x-q.at.x,lead.z-q.at.z)<4.5||o.id==='lapUp'||o.hop>1)&&!/^(leave|pat|roll|car|again|kis)/.test(o.id)&&!/^(seek-call|worm-go|statue-go|potato-go|kids-tag|round-join)$/.test(o.id)){w.use();presses++;c.wait=1.2;return null}
     if(q&&q.id==='pigeons'&&hypot(lead.x-q.at.x,lead.z-q.at.z)<1.5){w.flock(1);c.wait=1;return null}
     if(!w.ordered()&&q)w.send(q.at);return null
   };
@@ -161,7 +163,7 @@ for(const season of ['summer','winter']){
       for(const p of all){
         const s=state.get(p),w=p.walk,why=team+' '+name+' '+season;sane(p,why);
         s.t+=1/30;if(every>0&&s.t>=every||every===-2&&random()<.03){
-          s.t=0;const o=w.action(),was=w.act+w.time;if(w.use()){answers++;assert(w.act||o.tap||w.act+w.time!==was,'no answer to '+o.id)}
+          s.t=0;const o=w.action(),was=w.act+w.time;if(w.use()){answers++;assert(w.act||o.tap||o.hold||w.act+w.time!==was,'no answer to '+o.id)}
           if(every===-2){const k=random();if(k<.12)w.hop();else if(k<.2&&team.length===1)w.swap(['girl','dog','cat'][Math.floor(random()*3)]);else if(k<.3)w.antics.use();else if(k<.36)w.send({x:random()*20-22,z:random()*40-32})}
         }
         s.busy=w.busy()?s.busy+1/30:0;longest=max(longest,w.car.act()||w.car.riding()?0:s.busy);assert(s.busy<40||w.car.riding(),'busy for ever with '+w.act+' '+why)

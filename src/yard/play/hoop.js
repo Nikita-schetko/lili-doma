@@ -89,7 +89,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     core.cue=0;if(age>.5)while(core.cue<path.cues.length&&path.cues[core.cue].t<age-.05)core.cue++;
     who[by].load=0;place()
   }
-  function place(){if(core.path){core.path.at(core.t,core);if(core.t>=core.path.T){core.where='lie';core.x=core.path.end.x;core.z=core.path.end.z;core.y=low;core.path=null;core.t=0}}}
+  function place(){if(core.path){core.path.at(core.t,core);if(core.t>=core.path.T){core.where='lie';core.x=core.path.end.x;core.z=core.path.end.z;core.y=low;core.path=null;core.kind='';core.t=0}}}
   // Where it leaves him.
   function from(h,back){const b=body(h),[f,y]=leaves[h],s=back&&h==='girl'?-.02:f;return {x:r2(b.x+sin(b.heading)*s),y:r2(y+max(0,b.y-floorY)),z:r2(b.z+cos(b.heading)*s)}}
   const code=s=>heroes.indexOf(s.by)+4*s.hoop+(s.back?8:0)+(s.ride?16:0)+(s.hot?32:0);
@@ -553,7 +553,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   }
   const scale={value:0,from:0,to:1,icon:'hoop-ball'};
   function gauge(){const c=my.charge;if(!c)return null;const k=v=>round(v*250)/250;scale.value=c.v;scale.from=k(c.from);scale.to=k(c.to);scale.warm=warm(c);scale.warm=[k(scale.warm[0]),k(scale.warm[1])];return scale}
-  const dream={id:'hoop',icon:'hoop',at:home,rank:2,say:''},words={girl:'Поиграем в баскетбол?',dog:'Лили хочет мячик в кольцо!',cat:'Винтер хочет в баскетбол!',red:'Рыжик хочет в баскетбол!'};
+  const dream={endless:true,id:'hoop',icon:'hoop',at:home,rank:2,say:''},words={girl:'Поиграем в баскетбол?',dog:'Лили хочет мячик в кольцо!',cat:'Винтер хочет в баскетбол!',red:'Рыжик хочет в баскетбол!'};
   function wish(){
     if(walk.over)return null;const a=lead();
     if(playing()&&here(a,.5)&&my.played){dream.rank=0;dream.quiet=holder()===me()||!!my.charge||!!my.film;dream.icon=holder()===me()?'hoop-shoot':'hoop-ball';dream.at=holder()===me()?rings[pick(a).hoop]:holder()?body(holder()):core;dream.say=holder()===me()?'Держи кнопку и отпусти на зелёном!':'Беги за мячом!';return dream}
