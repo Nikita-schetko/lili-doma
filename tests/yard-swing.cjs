@@ -16,8 +16,8 @@ const heroes=['girl','dog','cat','red'],home=Array.from({length:32},()=>'0123456
   const inYard=(p,both)=>p.waitForFunction(both=>document.getElementById('hud').classList.contains('yard')&&!document.getElementById('yard-fade').classList.contains('on')&&!liliTest.outing.busy()&&(!both||liliTest.outing.party()),both);
   const swing=p=>p.evaluate(()=>{const w=liliTest.outing.debug().walk,g=w.games.find('swing');return {on:g.my.on,seat:g.my.seat,claps:g.now.claps,seats:g.seats.map(s=>({h:s.h,stage:s.stage,a:s.a,A:s.A})),flags:Object.keys(g.flags),bodies:['girl','dog','cat','red'].map(h=>{const b=g.body(h);return b?[b.x,b.y,b.z]:null})}});
   const put=(p,x,z)=>p.evaluate(([x,z])=>{const w=liliTest.outing.debug().walk,a=w.lead();a.x=x;a.z=z},[x,z]);
-  // A thumb of its own inside the page: it presses the real yellow button when the seat is at the back.
-  const thumb=(p,A)=>p.evaluate(A=>{clearInterval(window.thumb);if(A)window.thumb=setInterval(()=>{const g=liliTest.outing.debug().walk.games.find('swing'),s=g.seats[g.my.seat],q=g.gauge();if(g.my.on==='ride'&&s.stage==='on'&&q&&q.value>.88&&s.v>-.1&&s.A<A)document.getElementById('yard-act').click()},50)},A);
+  // A thumb of its own inside the page: it presses the real yellow button in the green part of the scale.
+  const thumb=(p,A)=>p.evaluate(A=>{clearInterval(window.thumb);if(A)window.thumb=setInterval(()=>{const g=liliTest.outing.debug().walk.games.find('swing'),s=g.seats[g.my.seat],q=g.gauge();if(g.my.on==='ride'&&s.stage==='on'&&q&&q.value>q.from+.02&&q.value<q.to&&s.A<A&&g.now.time-(s.pumpAt||-9)>1.5)document.getElementById('yard-act').click()},16)},A);
   const until=async(f,what,ms=30000)=>{for(const t=Date.now();Date.now()-t<ms;){if(await f())return;await wait(120)}throw new Error('waited in vain: '+what)};
   try{
     step='alone';const one=await page('Соня',[1024,768],base+'?yard=1&season=summer');await inYard(one);await one.waitForTimeout(3400);

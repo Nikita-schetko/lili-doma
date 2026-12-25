@@ -17,7 +17,7 @@ export const plain={k:0,hx:0,hy:0,hz:0,neck:0,mouth:0,shut:0,wide:0,puff:0,squas
   sit:0,rear:0,hands:0,hh:0,hd:0,hw:0,bow:0,back:0,kick:0,paw:0,px:0,py:0,pz:0,lefty:0,twist:0,wag:0,droop:0,arch:0,held:0,cling:0,rub:0,
   kneel:0,lean:0,turnaway:0,right:0,rx:0,ry:0,rz:0,left:0,lx:0,ly:0,lz:0,flat:0,hug:0,over:0,gx:0,gy:0,gz:0,cuddle:0,shield:0,wipe:0,brush:0,laugh:0,offer:0,seat:0,low:0,skid:0,cheek:0,fist:0,wind:0,splat:0,
   // For games with things: a saddle, a rung, a bar, a harness. Ready-made sets are in poses.js.
-  hip:0,hipy:0,hipz:0,bend:0,feet:0,ux:0,uy:0,uz:0,vx:0,vy:0,vz:0,toe:0,dangle:0,grip:0,hike:0,groom:0,groomSide:0,groomAt:0,pull:0,yawn:0,whee:0};
+  hip:0,hipy:0,hipz:0,bend:0,feet:0,ux:0,uy:0,uz:0,vx:0,vy:0,vz:0,toe:0,dangle:0,grip:0,hike:0,groom:0,groomSide:0,groomAt:0,pull:0,yawn:0,whee:0,lash:0};
 // Whoever else wants to act with this body has a layer below the prank: a quiet pose of the walk
 // lies in `body.quiet` (some of these numbers, see mime() in walk.js), the film of a game over it
 // in `body.fun`. Where two meet the one melts into the other, nobody jerks from pose to pose.
