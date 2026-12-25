@@ -1,5 +1,5 @@
 import {floorY} from '../layout.js';
-import {posts,count,wells,row,stance} from './marks-posts.js';
+import {posts,count,wells,beside,row,stance} from './marks-posts.js';
 import {heroes,names,gap,smooth,hold,dicer,put,pace,mask,judge,verdict,clamp,turn,PI} from './party-kit.js';
 
 // Whose lamp post is it? Lili lifts a leg, a cat trembles with his tail up, the girl ties a bow: a flag with his face
@@ -59,12 +59,12 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
     c.body=bodyOf(c.hero);if(!c.body)return;c.act=what;c.t=0;c.post=p;c.did=false;c.to=null;const b=c.body;
     if(!heard){
       const at=what==='mark'||what==='empty'?posts[p]:what==='drink'?wells[p]:null;c.from.x=b.x;c.from.z=b.z;c.from.h=b.heading;
-      if(at){const l=walk.lens,to=c===own()&&l?atan2(l.x-b.x,l.z-b.z):b.heading;c.to=what==='drink'?bowl(at,b,c.hero):stance(nav,at,b,c.hero,to,about())}
+      if(at){const l=c===own()?walk.lens:null,eye=l&&what!=='drink'?atan2(l.x-at.x,l.z-at.z):null,to=eye===null?b.heading:eye;c.to=what==='drink'?bowl(at,b,c.hero):stance(nav,at,b,c.hero,to,about(),eye)}
       c.side=c.to&&c.to.s||1;b.way=[];b.goal=null;tell(ACT,c.i,acts.indexOf(what),p,c.side)
     }
     if(what==='empty'&&c===own())my.dry=time;say(what,c,{water:c.water})
   }
-  function bowl(q,b,hero){const a=atan2(b.x-q.x,b.z-q.z),d=hero==='girl'?.46:hero==='dog'?.47:.36;return {x:q.x+sin(a)*d,z:q.z+cos(a)*d,h:a+PI}}
+  function bowl(q,b,hero){const w=hero==='girl'?beside:0,a=atan2(b.x-q.x-w,b.z-q.z),d=hero==='girl'?.46:hero==='dog'?.47:.36;return {x:q.x+w+sin(a)*d,z:q.z+cos(a)*d,h:a+PI}}
   const free=c=>!c.act&&!!(c.body=bodyOf(c.hero))&&!c.body.air&&c.body.y<floorY+.2;
   function lift(c,p){if(!free(c)||p<0||locked(p,c.i)&&now.on||now.flags[p].i===c.i)return false;begin(c,c.on&&running()&&c.water<=0?'empty':'mark',p);return true}
   function sip(c,k){if(!free(c)&&c.act!=='drink')return false;begin(c,c.water>=most?'hic':'drink',k);return true}
@@ -81,7 +81,11 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
     const b=c.body=bodyOf(c.hero);if(!b){c.act='';return}
     const T=lasts[c.act];c.t+=dt;const t=c.t;
     if(mine(c)){
-      if(c.to){const u=smooth(t/.26);b.x=c.from.x+(c.to.x-c.from.x)*u;b.z=c.from.z+(c.to.z-c.from.z)*u;b.heading=c.from.h+turn(c.from.h,c.to.h)*u;b.pace=t<.26?min(2.4,hypot(c.to.x-c.from.x,c.to.z-c.from.z)/.26):0;b.speed=b.pace/2.42;b.way=[];b.goal=null}
+      if(c.to){
+        // Round the post, not through it.
+        const q=c.act==='drink'?wells[c.post]:posts[c.post],u=smooth(t/.32),a=atan2(c.from.x-q.x,c.from.z-q.z),e=a+turn(a,atan2(c.to.x-q.x,c.to.z-q.z))*u,d=gap(c.from,q),l=d+(gap(c.to,q)-d)*u;
+        b.x=q.x+sin(e)*l;b.z=q.z+cos(e)*l;b.heading=c.from.h+turn(c.from.h,c.to.h)*u;b.pace=t<.32?min(2.6,gap(c.from,c.to)/.32):0;b.speed=b.pace/2.42;b.way=[];b.goal=null
+      }
       else b.pace=b.speed=0;
       if(c.act==='fright')b.y=floorY+.38*max(0,sin(PI*clamp(t/.42,0,1)));else if(c.act==='hic')b.y=floorY+.10*max(0,sin(PI*clamp((t-.3)/.22,0,1)))
       if(c.act==='mark'&&!c.did&&t>=HIT)land(c);
@@ -142,7 +146,7 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
     const q=c.brain,b=c.body,ease=clamp(.5+(lively()-score(c.i))*.13,.25,1);c.hoarse=max(0,c.hoarse-dt);
     if(c.act)return;
     // Now and then he creeps up and barks. Not in the first half minute, and not again soon.
-    if(now.r.t>25&&c.hero!=='girl'&&c.hoarse<=0)for(const k of kids)if(k!==c&&k.on&&k.act==='mark'&&k.t<.3&&k.body&&gap(k.body,b)<2.5){if(dice.next()<.3){boo(c);emit('cry',{who:c.hero});c.hoarse=16}else c.hoarse=2}
+    if(now.r.t>25&&c.hero!=='girl'&&c.hoarse<=0)for(const k of kids)if(k!==c&&k.on&&k.act==='mark'&&k.t<.3&&k.body&&gap(k.body,b)<2.5){if(dice.next()<.5){boo(c);emit('cry',{who:c.hero});c.hoarse=16}else c.hoarse=1}
     if((q.wait-=dt)>0){kit.rest(b,dt);return}
     if(!q.goal){choose(c);if(!q.goal){q.wait=.8;return}q.t=0}
     const g=q.goal;if(g.post!==undefined&&(now.flags[g.post].i===c.i||locked(g.post,c.i)&&gap(b,g.at)<1)){q.goal=null;q.wait=.3;return}
@@ -268,7 +272,7 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
       begin:start,phase(r,name){now.key=name;if(name==='run'){told=time-.6;emit('go',{x:row.x,z:row.z,mine:r.in(me())})}else if(name==='best')praise(r)},join,part,end:finish,awards,label},
     offers,wish,prompt:()=>playing()&&(own().act==='drink'||own().act==='hic')?drink:null,busy:()=>!!own().act||playing()&&now.key!=='run',
     has:b=>kids.some(c=>c.body===b&&(!!c.act||now.on&&c.on&&(now.key!=='run'||c!==own())))||!!answer&&answer.go&&answer.c.body===b,
-    loose:()=>now.on||kids.some(c=>!!c.act),nameless:()=>now.on&&now.key!=='run',
+    still:playing,loose:()=>now.on||kids.some(c=>!!c.act),nameless:()=>now.on&&now.key!=='run',
     speech:()=>playing()&&now.key==='run'?me()==='girl'?{icon:'marks-boo',label:'Ку-ку!'}:null:null,
     voice(){if(!playing()||now.key!=='run')return false;boo(own());if(me()==='girl'){say('kuku',own());return true}return false},
     gauge(){if(!playing()||now.key!=='run')return null;const c=own();scale.value=c.water/most;scale.icon=c.i?'marks-bottle':'marks-bow';scale.hot=c.water<=1?[0,.26]:null;return scale},
