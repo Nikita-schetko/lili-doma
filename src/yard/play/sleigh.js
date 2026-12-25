@@ -169,7 +169,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     if(!run.on)return;for(const h of heroes)if(act(h)&&(mine(body(h))))leave(h);S.rest(team);run.go=false;where(0,2);over()
   }
   // Whoever still sits hops down, also when somebody else has said that it is over.
-  function over(){run.on=false;run.rolls=run.dive=false;run.lap.on=false;balls.clear();run.wreck=!!run.tip;run.gone=run.id;run.goneAt=time;run.tip=null;run.idle=0;team.v=0;for(const h of heroes)if(act(h)&&act(h).stage!=='down'){if(!mine(body(h)))delete run.acts[h];else leave(h,run.wreck||act(h).stage!=='on')}if(my.on)quit()}
+  function over(){run.on=false;run.rode=time;run.rolls=run.dive=false;run.lap.on=false;balls.clear();run.wreck=!!run.tip;run.gone=run.id;run.goneAt=time;run.tip=null;run.idle=0;team.v=0;for(const h of heroes)if(act(h)&&act(h).stage!=='down'){if(!mine(body(h)))delete run.acts[h];else leave(h,run.wreck||act(h).stage!=='on')}if(my.on)quit()}
 
   // ---- What I want with my thumb: Lili's player steers her
   function wants(dt){
@@ -443,6 +443,8 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   // Is there still anybody? Without a driver it stands, and after a moment it is over.
   function watch(dt){
     const v=speed(),any=heroes.some(h=>act(h)&&live(h));my.still=v<.22&&(my.stick<.12||!live('dog')&&my.back>.22)&&!run.tip&&!my.brake&&(!run.rolls||live('dog'))?my.still+dt:0;
+    // She pushes and pushes against something and does not get on: then one may get off as well.
+    my.stuck=v<.3&&my.stick>=.12&&live('dog')&&!run.tip&&!my.brake&&run.go?(my.stuck||0)+dt:0;if(my.stuck>2.5)my.still=max(my.still,1);
     my.gauge=max(0,my.gauge-dt);if(v>1.6)my.gauge=1.1;
     lost=any?0:lost+dt;
     if(speaker()&&lost>2.2&&v<.4||lost>7){end();return}
@@ -570,7 +572,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   function offers(){
     if(!ready())return none;at.x=team.x;at.z=team.z;const d=gap(lead(),team);
     if(!run.on){// Right beside it, and only if nothing else is going on: whoever builds a snowman goes on with that.
-      const other=walk.games&&walk.games.wish?walk.games.wish(1):null,near=other&&other.id!=='sleigh'?(other.rank===0?1.0:gap(other.at,team)<12?2.3:2.7):2.7;
+      const other=walk.games&&walk.games.wish?walk.games.wish(1):null,near=other&&other.id!=='sleigh'?(other.rank===0?1.0:gap(other.at,team)<12?2.3:2.7):time-(run.rode||-99)<90?1.5:2.7;
       if(d<near&&lili()&&!ridden()||d<near&&ridden()&&walk.who==='cat'&&!walk.crew)return Object.assign(go,{label:'Запрягай!',icon:'sleigh',range:2.7,bias:-.4,hop:0,soon:false}),[go];return none}
     if(act(me())||run.tip)return none;
     if(me()==='dog')return !act('dog')&&d<15&&!ridden()?(Object.assign(go,{label:'Запрягай!',icon:'sleigh',range:15,bias:-20,hop:3,soon:true}),[go]):none;
@@ -594,6 +596,8 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     if(boss&&!run.go)return say('sleigh-start','Поехали!','sleigh',start,1);
     if(my.still>.6&&boss&&run.done&&time-run.done<11&&run.lap.laps%2)return say('sleigh-again','Ещё круг!','sleigh-lap',start,1);
     if(my.still>.8)return boss?say('sleigh-off','Приехали!','sleigh-off',()=>{end();return true}):say('sleigh-off','Слезть','sleigh-off',()=>{leave(me());return true});
+    // Lili's player is home again: that is the moment to get off. Whoever runs on has the brake back at once.
+    if(me()==='dog'&&run.done&&time-run.done<6)return say('sleigh-off','Приехали!','sleigh-off',()=>{end();return true},1);
     if(me()==='dog')return say('sleigh-whoa','Тпру!','sleigh-whoa',null,abs(team.bal)>S.GREEN?3:0,stop1);
     if(my.tired)return say('sleigh-tired','Руки устали!','sleigh-tired',()=>true);
     return say('sleigh-lean','Держись!','sleigh-lean',null,abs(team.bal)>S.GREEN?3:0,hold)
@@ -612,7 +616,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   const dream={id:'sleigh',icon:'sleigh',at:team,rank:2,say:'',quiet:false};
   function wish(){
     dream.quiet=!!my.on;dream.rank=2;dream.say='Санки ждут! Лили, запрягайся!';
-    if(my.on){dream.rank=0;dream.at=run.lap.on&&run.rolls?W.marks[run.lap.n%W.marks.length]:team;return dream}
+    if(my.on){dream.rank=0;dream.at=run.lap.on&&run.rolls&&!(run.done&&time-run.done<8)?W.marks[run.lap.n%W.marks.length]:team;return dream}
     dream.at=team;
     if(run.on&&me()==='dog'&&!act('dog')&&ready()){dream.rank=0;dream.say='Лили зовут в упряжку!';return dream}
     return run.on?null:dream
