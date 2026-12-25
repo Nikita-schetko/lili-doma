@@ -10,6 +10,7 @@ import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseEnv} from 'node:util';
 import {parts} from './src/yard/far.js';
+import {check,STYLES} from './src/jukebox.js';
 
 const root=fileURLToPath(new URL('.',import.meta.url));
 // The houses with a number in src/yard: ours first, then the neighbours.
@@ -41,7 +42,22 @@ export function family(file=root+'.env.family'){
     all.far=JSON.parse(readFileSync(yonder,'utf8'));
     const lost=[...parts,'view'].filter(k=>!all.far[k]);if(lost.length)throw Error(yonder+' has no '+lost.join(', ')+', see src/yard/far.js and scripts/street-photo-plan.js')
   }
+  const tunes=join(dirname(file),'private/music/songs.json');
+  if(existsSync(tunes))all.songs=score(JSON.parse(readFileSync(tunes,'utf8')),tunes);
   return all
+}
+// The tunes of the family for the toy speaker: a list of songs as src/jukebox.js reads them, `st` the band that plays one.
+// Only the notes go into the game: no title, no remark, whatever else the file may say.
+const fields=['bpm','m','g','sw','c','r','b','d','p','f'];
+export function score(list,file='songs.json'){
+  if(!Array.isArray(list))throw Error(file+' has to be a list of songs');
+  return list.map((song,i)=>{
+    const out={};for(const k of fields)if(song[k]!==undefined)out[k]=song[k];
+    const {wrong}=check(out);if(wrong.length)throw Error(file+', song '+(i+1)+': '+wrong.join('; '));
+    if(song.st!==undefined&&!STYLES.includes(song.st))throw Error(file+', song '+(i+1)+': st has to be one of '+STYLES.join(', '));
+    if(song.st)out.st=song.st;
+    return out
+  })
 }
 // The windows of the flat show the same numbers, signs and houses, so every family has pictures of its own.
 export const pictures=['street-summer.jpg','street-winter.jpg','street-shapes.js'];

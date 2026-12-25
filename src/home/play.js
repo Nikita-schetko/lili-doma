@@ -60,7 +60,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   const loud=p=>max(0,min(1,1.15-hypot(p.x-s.p.x,p.z-s.p.z)/9)),light={k:0,to:0,time:.8,windows:false,lamps:false};
   let barks=0,meows=0;
   const tools={play(name,at,gain=1,more){const g=(at?loud(at):1)*gain;if(g>.03)pranks.play(name,g,more)},burst:(...v)=>antics.burst(...v),hearts:(x,y,z)=>antics.burst('hearts',x,y,z),
-    say,flash:pranks.flash,own:me,loud,medal:id=>medals.give(id),winter:false,
+    say,flash:pranks.flash,wire:()=>pranks.wire?pranks.wire():null,own:me,loud,medal:id=>medals.give(id),winter:false,
     woof(gain=1){sound.play('bark',barks++,gain);if(s.house)s.house.call('dog')},meow(h='cat',gain=1){sound.play('meow',meows++,gain);if(s.house)s.house.call(h)},
     // The whole flat goes dark, softly: k 0…1, `seconds`. `windows`, `lamps`: these stay bright. Whatever of a game
     // shall shine in the dark: a transparent material and renderOrder 62, see dim() in stage.js.

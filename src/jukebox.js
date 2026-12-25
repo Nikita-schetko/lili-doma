@@ -10,6 +10,7 @@ export const CHORDS={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],m7:[0,3,7,10],M7:[0,4,7
 // One letter of a drum line may strike two things: capitals bring the hat along, X is kick with clap.
 const STRIKES={k:'k',s:'s',h:'h',o:'o',c:'c',t:'t',K:'kh',S:'sh',C:'ch',T:'th',X:'kc'};
 export const STYLES=['box','chip','party','paws'];
+export const GAP=1.2;                                        // seconds of silence between two songs
 
 function repeats(text){
   for(let i=0;i<9&&/\([^()]*\)/.test(text);i++)text=text.replace(/\(([^()]*)\)(\d*)/g,(_,inner,n)=>inner.repeat(+n||1));

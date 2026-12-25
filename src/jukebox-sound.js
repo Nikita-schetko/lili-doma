@@ -7,10 +7,10 @@
 //   box.next(); box.stop(); box.volume(.4); box.style('paws'); box.place() -> {song,style,at,length} or null; box.onsong=(n)=>{}
 import woof from './woof.ulaw';
 import meow from './meow.ulaw';
-import {arrange,BAND} from './jukebox.js';
+import {arrange,BAND,GAP} from './jukebox.js';
+export {GAP};
 
 const RATE=24000,TAU=Math.PI*2,{sin,exp,min,max,pow,floor,abs}=Math;
-export const GAP=1.2;                                        // seconds of silence between two songs
 const TOP=.8;                                                // the loudest moment of a song stays below the ceiling
 const hz=p=>440*pow(2,(p-69)/12);
 export function ulaw(bytes){

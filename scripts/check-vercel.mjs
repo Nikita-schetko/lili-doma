@@ -45,10 +45,10 @@ const family=existsSync(join(root,'.env.family'));
 // The site of a family without its far.json would show made-up houses round the yard, and nobody would notice.
 assert(!family||existsSync(join(root,'private/street/far.json'))||process.env.MADE_UP_FAR,'private/street/far.json is missing: made-up houses would stand round the yard. MADE_UP_FAR=1 if that is meant.');
 const street=['street-summer.jpg','street-winter.jpg','street-shapes.js'];
-for (const path of ['build.mjs',...street.map(f=>'art/street/'+f),...(family?['.env.family',...[...street,'far.json'].map(f=>'private/street/'+f).filter(f=>existsSync(join(root,f)))]:[])]) {
+for (const path of ['build.mjs',...street.map(f=>'art/street/'+f),...(family?['.env.family',...[...street,'far.json'].map(f=>'private/street/'+f).concat('private/music/songs.json').filter(f=>existsSync(join(root,f)))]:[])]) {
   assert(up.has(path),path+' would not be uploaded');
 }
-for (const path of up) assert(!/(^|\/)\.env(?!\.family$)|^private\/(?!street(\/|$))|^(handoff|scripts|tests|previous|preview|\.vercel)\/|\.md$/.test(path),path+' would be uploaded');
+for (const path of up) assert(!/(^|\/)\.env(?!\.family$)|^private\/(?!street(\/|$)|music(\/songs\.json)?$)|^(handoff|scripts|tests|previous|preview|\.vercel)\/|\.md$/.test(path),path+' would be uploaded');
 const files=(dir,from=dir)=>readdirSync(dir,{withFileTypes:true}).flatMap(f=>
   f.isDirectory()?files(join(dir,f.name),from):[relative(from,join(dir,f.name))]);
 
@@ -58,7 +58,7 @@ function build(temp) {
   for (const dir of [home,scratch,config]) mkdirSync(dir,{recursive:true});
   // Never copy account files, .env, a linked project, previous builds or git history.
   // .env.family is the exception: the build needs it, and it is no secret of the server.
-  const inputs = ['build.mjs','art','private/street','.env.family','api','lib','middleware.js','node_modules','package.json','package-lock.json',
+  const inputs = ['build.mjs','art','private/street','private/music/songs.json','.env.family','api','lib','middleware.js','node_modules','package.json','package-lock.json',
     'public','server.mjs','vercel.json','.vercelignore'];
   if (!flag) inputs.push('src');
   for (const input of inputs) {
