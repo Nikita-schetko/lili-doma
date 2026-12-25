@@ -92,6 +92,22 @@ export function stage(canvas){
     lastBurst=t;burstX=p.x;burstZ=p.z;
   }
   let width,height,scale=lightDevice?.96:1.55;
+  // The whole flat goes dark, for the cinema of a game (home/play.js): one sheet over the picture, multiplied.
+  // Windows and lamps that stay bright are drawn after it, and so is every transparent thing of a game with a
+  // renderOrder of 62. While the lights are on it costs nothing.
+  let night=null;const lamps=[];
+  function dim(k,{windows=false,lamps:lit=false}={}){
+    if(!night){
+      if(!(k>0))return;
+      night=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,blending:T.MultiplyBlending,uniforms:{uTone:{value:new T.Color()}},
+        vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform vec3 uTone;void main(){gl_FragColor=vec4(uTone,1.);}'}));
+      night.frustumCulled=false;night.renderOrder=58;night.name='Night';scene.add(night);
+      for(const r of rooms)r.decor.traverse(m=>{if(m.userData.lamp)lamps.push(m)})
+    }
+    night.visible=k>.002;night.material.uniforms.uTone.value.setRGB(1-.87*k,1-.85*k,1-.74*k);
+    const on=night.visible;street.over(on&&windows);
+    for(const m of lamps){const bright=on&&lit;if(m.material.transparent!==bright){m.material.transparent=bright;m.material.needsUpdate=true}m.renderOrder=bright?61:0}
+  }
   function resize(){
     width=canvas.clientWidth;height=canvas.clientHeight;
     camera.aspect=width/Math.max(1,height);
@@ -161,6 +177,16 @@ export function stage(canvas){
     if(shades[h])return shades[h];
     const m=shades[h]=shade.clone();m.material=shade.material.clone();m.scale.setScalar(h==='girl'?.78:.8);scene.add(m);return m
   }
+  // A body on a slope, askew, head over heels or higher than it stands, in the words of slung() in
+  // yard-stage.js: `tilt` ahead and `bank` sideways in radians, `tumble` in turns about the middle of
+  // the body, `c` metres over its feet, `sink` metres down or, below zero, up. After lay().
+  const slant=a=>a&&(a.tilt||a.bank||a.tumble||a.sink)?a:null;
+  function slung(root,a,heading,c){
+    if(!slant(a))return false;
+    const r=(a.tumble||0)*Math.PI*2,n=c*Math.sin(r);
+    root.position.x-=Math.sin(heading)*n;root.position.z-=Math.cos(heading)*n;root.position.y+=c*(1-Math.cos(r))-(a.sink||0);
+    root.rotation.x+=r+(a.tilt||0);root.rotation.z+=a.bank||0;return true
+  }
   function family(s,house,dt){
     const washing=s.wash,mate=washing&&washing.winter?house.hero==='dog'?house.partner():house.hero==='girl'?house.crew.here('red')&&!house.crew.here('cat')?'red':'cat':house.hero:'';
     for(const h of ['girl','cat','red']){
@@ -173,7 +199,7 @@ export function stage(canvas){
       if(s.nooks&&!(washing&&h===mate)&&s.nooks.draw(h,m,dt,dark))continue;
       const a=house.body(h),c=h===house.hero?s:a,o=s.antics?touch.reach(h,s.antics.look(h),dt):calm;
       if(h==='girl'){
-        lay(m.root,a.x,a.y,a.z,a.heading,o);
+        lay(m.root,a.x,a.y,a.z,a.heading,o);slung(m.root,a,a.heading,.42);
         look.speed=Math.max(a.speed*(h===house.hero?1:1.1),o.pace);look.crouch=Math.max(a.crouch,o.crouch);look.throw=Math.max(a.throw,o.throw);look.wave=Math.max(Math.min(1,a.wave),o.wave);
         look.cheer=Math.max(a.cheer>.02?1:0,o.cheer);look.pet=Math.max(a.pet,o.pet);look.fun=funOf(o,a);m.update(dt,look)
       }else if(h===mate){
@@ -183,7 +209,7 @@ export function stage(canvas){
         dark.position.set(3.29,.635,3.647);dark.rotation.y=-1.99;dark.material.opacity=.6;continue
       }else{
         m.update(dt,Math.max(c.speed,o.pace),c.air,c.bark,acted(swipe(poseFor(c,true),o),funOf(o,a)));
-        lay(m.root,a.x,a.y,a.z,a.heading,o);if(girl)touch.carried(m.root,girl,o.carry)
+        lay(m.root,a.x,a.y,a.z,a.heading,o);slung(m.root,a,a.heading,.24);if(girl)touch.carried(m.root,girl,o.carry)
       }
       dark.position.set(o.on?m.root.position.x:a.x,a.floor+.008,o.on?m.root.position.z:a.z);dark.rotation.y=a.heading+o.yaw;
       dark.material.opacity=.6-Math.min(.34,Math.max(0,a.y+o.y+.8*o.carry-a.floor)*.45)
@@ -261,7 +287,7 @@ export function stage(canvas){
         const flick= washing.paw>=0?Math.sin(Math.PI*clamp(washing.rinse,0,1))**2:0;
         winter.update(dt,0,false,0,{swat:.52*flick,crouch:Math.sin(recoil*Math.PI)*.91})
       }else if(winter.root.visible&&!nook)winter.update(dt*(s.dash>0?1.28:1),inBox?0:Math.max(c.speed,oc.pace),!inBox&&c.air,c.bark,
-        !inBox?acted(swipe(poseFor(c,true),oc),oc.on?oc.fun:undefined):place.kind==='sofa'||place.kind==='bed'?{low:true}:undefined);
+        !inBox?acted(swipe(poseFor(c,true),oc),funOf(oc,c)):place.kind==='sofa'||place.kind==='bed'?{low:true}:undefined);
       if(washing?.winter){
         winter.root.scale.setScalar(.89);
         winter.root.position.set(3.296,.63,3.647);
@@ -290,7 +316,7 @@ export function stage(canvas){
     const lili=!house||house.here('dog');
     if(house){dog.root.visible=shade.visible=lili}
     const nook=lili&&!washing&&!menu&&s.nooks?s.nooks.draw('dog',dog,dt,shade):0;
-    const contact=nook?nook===2:dog.update(dt,menu?0:Math.max(d.speed,od.pace),!menu&&d.air,menu?0:d.bark,menu,!menu&&s.carry,menu?0:Math.max(s.dip,od.dip),menu?0:s.shake+od.shake,menu?undefined:acted(swipe(poseFor(d),od),od.on?od.fun:undefined));
+    const contact=nook?nook===2:dog.update(dt,menu?0:Math.max(d.speed,od.pace),!menu&&d.air,menu?0:d.bark,menu,!menu&&s.carry,menu?0:Math.max(s.dip,od.dip),menu?0:s.shake+od.shake,menu?undefined:acted(swipe(poseFor(d),od),washing?undefined:funOf(od,house?house.body('dog'):d)));
     let x=p.x,y=p.y,z=p.z,rot=watch?s.other.heading:s.heading;
     if(!washing?.focus){washIn=0;duet=0}
     if(washing?.focus){
@@ -414,10 +440,11 @@ export function stage(canvas){
       }
     }
     wasMenu=menu;
-    if(house&&s.antics&&!washing&&!s.activity){
+    const film=s.antics&&s.antics.view()||s.games&&s.games.pair();
+    if(house&&(s.antics||film)&&!washing&&!s.activity){
       // Nose to nose: from the side, so that one sees who licks whom.
       if(!lens)lens=makeLens(blocks);
-      const e=lens.pair(p,s.antics.view(),aspect,reduced?1:dt,camera.position);
+      const e=lens.pair(p,film,aspect,reduced?1:dt,camera.position);
       if(e.k>0){
         const k=e.k*e.k*(3-2*e.k);eyeQ.copy(camera.quaternion);camera.position.lerp(eyeP.set(e.x,e.y,e.z),k);
         eyeP.copy(camera.position);camera.position.set(e.x,e.y,e.z);camera.lookAt(e.tx,e.ty,e.tz);eyeQ.slerp(camera.quaternion,k);
@@ -428,7 +455,9 @@ export function stage(canvas){
     if(s.door&&!menu)s.door.lens(camera,aspect);
     // The nooks: what hops and bulges there, and the lens while my hero is in one.
     if(s.nooks&&!menu)s.nooks.frame(dt,t);
-    if(house&&!washing&&!s.activity)veil(house);
+    // The later games: their lens, their light and all that moves, see home/play.js.
+    if(s.games&&!menu)s.games.draw(dt,t);
+    if(house&&!washing&&!s.activity&&!(s.games&&s.games.close()))veil(house);
     updateDoor(p,camera.position,house?nearDoor(house):duo?s.other:ballPosition);
     camera.updateProjectionMatrix();
     if(asCat){x=d.x;y=d.y;z=d.z;rot=d.heading}
@@ -438,15 +467,17 @@ export function stage(canvas){
       if(!washScene)washScene=makeWashScene(scene,dog)
     }
     // A prank with a friend, see home-antics.js. Afterwards she stands as straight as before.
+    // Alone in the flat there is no household: a game leaves the slant of Lili in `s.slung`.
+    const askew=menu||washing?null:slant(house?house.body('dog'):duo?null:s.slung);
     if(nook){bent=true;x=dog.root.position.x;z=dog.root.position.z}
-    else if(od.on||bent){lay(dog.root,x,y+(menu||washing?0:s.hop||0),z,rot,od);bent=od.on;rot+=od.yaw;x+=od.dx;z+=od.dz}
+    else if(od.on||bent||askew){lay(dog.root,x,y+(menu||washing?0:s.hop||0),z,rot,od);bent=od.on||slung(dog.root,askew,rot,.3);rot+=od.yaw;x+=od.dx;z+=od.dz}
     else{dog.root.position.set(x,y+(menu||washing?0:s.hop||0),z);dog.root.rotation.y=rot}
     if(washScene)washScene(washing);
     if(!nook)shade.position.set(x,washing?.244:menu?.024:d.floor+.008,z);
     for (const f of feet){
       f.m.position.set(x+Math.cos(rot)*f.paw.x+Math.sin(rot)*f.paw.z,shade.position.y+.002,z-Math.sin(rot)*f.paw.x+Math.cos(rot)*f.paw.z);
       f.m.material.opacity=.79*Math.max(0,1-(f.paw.y-.03)*12);
-      f.m.visible=lili&&!nook&&(menu||(!d.air&&!s.hop&&od.y<.05))
+      f.m.visible=lili&&!nook&&(menu||(!d.air&&!s.hop&&od.y<.05&&!askew))
     }
     if(!nook){shade.rotation.y=rot;shade.material.opacity=washing?.45:.67-Math.min(.32,(y-shade.position.y)*.45)}
     for(const b of bones){
@@ -539,5 +570,5 @@ export function stage(canvas){
       if(Math.hypot((p.x+1)*width/2-x,(1-p.y)*height/2-y)<radius)return v;
     }
   }
-  return {street,dog,cat,ginger,kid,model,project,sees,lightDevice,adapt,sharpness,blocks,rugs,bones,render,pickBox,hitWinter,resize,burst,groundPoint,pick,camera,renderer,scene,grip:dog.grip};
+  return {dim,street,dog,cat,ginger,kid,model,project,sees,lightDevice,adapt,sharpness,blocks,rugs,bones,render,pickBox,hitWinter,resize,burst,groundPoint,pick,camera,renderer,scene,grip:dog.grip};
 }

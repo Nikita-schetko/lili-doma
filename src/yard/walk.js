@@ -126,7 +126,7 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
   // A pose for the face and the limbs, in the words of `plain` in antics.js. It comes and goes
   // softly; `mime(body,null)` lets it go. Only on this screen: what all shall see is a film.
   // It lies in `body.quiet`: `body.fun` belongs to the films of the games, see funOf() there.
-  const poses=new Map(),spots=/^([aprlg][xyz]|h[xyzhd])$/;
+  const poses=new Map(),spots=/^([aprlguv][xyz]|h[xyzhd]|hip[yz]|toe|groom(Side|At))$/;
   function mime(a,numbers){
     let q=poses.get(a);if(!q){if(!numbers)return;poses.set(a,q={want:null,k:0,now:{}})}
     q.want=numbers

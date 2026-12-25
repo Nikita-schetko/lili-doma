@@ -55,19 +55,24 @@ const halls=[['lounge',-2.6,2.6,-5.3,0],['kitchen',2.6,6.25,-4.9,0],['playroom',
 function roomOf(x,z){for(const [id,x0,x1,z0,z1] of halls)if(x>=x0&&x<=x1&&z>=z0&&z<=z1)return id;return ''}
 
 const body=hero=>({hero,x:0,y:ground,z:0,heading:Math.PI,speed:0,pace:0,floor:ground,air:false,v:0,windup:0,impact:0,swat:0,bark:0,out:false,
-  wave:0,cheer:0,crouch:0,throw:0,pet:0,look:0,reachUp:0,perch:0,nook:0});
+  wave:0,cheer:0,crouch:0,throw:0,pet:0,look:0,reachUp:0,perch:0,nook:0,fun:null,tilt:0,bank:0,tumble:0,sink:0});
 
 export function makeHousehold({s,nav,hero,seats,send,emit=()=>{},hear=()=>{},now,random=Math.random,light=false,held=()=>false,
   music=()=>null,bathing=()=>false,toys=null,quiet=()=>false,eyes=()=>null,occupied=()=>false}){
   const bodies={};for(const h of heroes)bodies[h]=body(h);
   // My own body is spread over the state of the game.
-  const own=bodies[hero]={hero,out:true,swat:0,wave:0,cheer:0,crouch:0,throw:0,pet:0,look:0,reachUp:0,perch:0,nook:0,
+  const own=bodies[hero]={hero,out:true,swat:0,wave:0,cheer:0,crouch:0,throw:0,pet:0,look:0,reachUp:0,perch:0,nook:0,tilt:0,bank:0,tumble:0,sink:0,
+    // The film of a game, the same place as for a player who is alone at home.
+    get fun(){return s.fun||null},set fun(v){s.fun=v},
     get x(){return s.p.x},set x(v){s.p.x=v},get y(){return s.p.y},set y(v){s.p.y=v},get z(){return s.p.z},set z(v){s.p.z=v},
     get heading(){return s.heading},set heading(v){s.heading=v},get speed(){return s.speed},set speed(v){s.speed=v},get pace(){return s.speed*paces[hero]},
     get air(){return s.air},get v(){return s.v},get windup(){return s.windup},get impact(){return s.impact},get floor(){return s.floor},get bark(){return s.bark}};
+  // A game may lead me as well, see home/games.js: then all of it can be written.
+  for(const k of ['air','v','windup','impact','floor','bark'])Object.defineProperty(own,k,{get:()=>s[k],set(v){s[k]=v}});
+  Object.defineProperty(own,'pace',{get:()=>s.speed*paces[hero],set(v){s.speed=v/paces[hero]}});
   const minds={},voices={};for(const h of heroes)voices[h]={n:0,age:9};
   let time=0,closed=false,pal='',led=null;
-  const walk={body:h=>bodies[h],
+  const walk={body:h=>bodies[h],get games(){return s.games||null},
     // It was his player's until now, or it is mine no more. He goes on from where he stands.
     handed(h,mine){
       const a=bodies[h];minds[h]=null;
@@ -142,7 +147,7 @@ export function makeHousehold({s,nav,hero,seats,send,emit=()=>{},hear=()=>{},now
   }
   function appear(h){
     const a=bodies[h],q=crew.seen(h),p=q&&nav.valid(q.x,q.z,.253)?q:mat(h);
-    Object.assign(a,{x:p.x,z:p.z,y:ground,floor:ground,heading:p===q?q.heading:Math.PI,speed:0,pace:0,out:true});resetJump(a);minds[h]=null
+    Object.assign(a,{x:p.x,z:p.z,y:ground,floor:ground,heading:p===q?q.heading:Math.PI,speed:0,pace:0,out:true,fun:null,tilt:0,bank:0,tumble:0,sink:0});resetJump(a);minds[h]=null
   }
   // One of them comes along with me: Lili, with her a cat, and if there is none, the girl.
   function follower(){
@@ -261,9 +266,10 @@ export function makeHousehold({s,nav,hero,seats,send,emit=()=>{},hear=()=>{},now
       if(stay!==a.out){if(stay){appear(h);emit('appear',a)}else{a.out=false;minds[h]=null;a.speed=a.pace=0;emit('vanish',a)}}
       if(!a.out||!(dt>0))continue;
       settleTimers(a,dt);a.wave=Math.max(0,a.wave-dt);a.cheer=Math.max(0,a.cheer-dt);
-      // Held for a prank he stands. 2: nooks.js leads him just now, with a speed of his own.
+      // Held for a prank he stands. 2: nooks.js or a game leads him just now, with a speed of his own. 3: a game
+      // has put him somewhere, perhaps up on a bunk or into a tent.
       const hold=held(a);
-      if(hold===2)minds[h]=null;
+      if(hold>1)minds[h]=null;
       else if(hold&&!a.air&&!a.windup)a.speed=0;
       else if(h===mate){
         if(!led||led.h!==h)led={h,go:makeCompanion(nav,h!=='dog',q=>wanted(h,q))};
@@ -281,7 +287,7 @@ export function makeHousehold({s,nav,hero,seats,send,emit=()=>{},hear=()=>{},now
       }else{lodge(h,dt);yieldTo(h,dt)}
       a.pace=a.speed*run
       // Beyond the front door is no floor to be rescued to: there the film of home-door.js has him.
-      if(a.floor<.05&&!nav.valid(a.x,a.z,.2)&&!(a.z>4.9&&held(a)))rescue(a)
+      if(hold!==3&&a.floor<.05&&!nav.valid(a.x,a.z,.2)&&!(a.z>4.9&&held(a)))rescue(a)
     }
   }
   // Two players on one spot part while they stand. With a toy each has a place of his own.
@@ -311,5 +317,5 @@ export function makeHousehold({s,nav,hero,seats,send,emit=()=>{},hear=()=>{},now
     present:()=>heroes.filter(here),
     call(h){voices[h].n++;voices[h].age=0},
     seats:list=>crew.sit(list),take:(h,m)=>crew.take(h,m),tell:crew.tell,
-    close(){closed=true;crew.close()}}
+    close(){closed=true;s.fun=null;crew.close()}}
 }

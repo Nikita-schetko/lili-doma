@@ -1,5 +1,6 @@
-// Looks for what must not get into the open repository: the values of .env.family and .env.work,
-// signed links, folders of this computer, addresses of people. .githooks/pre-push runs it.
+// Looks for what must not get into the open repository: the values of .env.family, .env.work and
+// private/street/far.json, signed links, folders of this computer, addresses of people, and remarks
+// that tell a stranger where a place is or whose it is. .githooks/pre-push runs it.
 //   node scripts/private-check.mjs           the tracked files and all commits that no remote has yet
 //   node scripts/private-check.mjs --files   only the tracked files, as they are now
 //   git config core.hooksPath .githooks      switches the hook on, once for each clone; npm ci does it, too
@@ -28,17 +29,41 @@ rule('a folder of somebody','/(?:Users|home)/[\\p{L}\\p{N}._-]+/');
 rule('an e-mail address','[\\p{L}\\p{N}._+-]+@[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+)*\\.\\p{L}{2,}',s=>/^(noreply|git)@|@users\.noreply\.github\.com$|@example\.|\.(test|example)$/i.test(s));
 rule('a password in an address','\\b[a-z]+://[^\\s\'"`$<{/@:]*:[^\\s\'"`$<{/@]+@[^\\s\'"`]+',s=>/@(127\.0\.0\.1|localhost)\b/.test(s));
 rule('a private key','-----BEGIN [A-Z ]*PRIVATE KEY');
+// What gives a place or a family away without any secret word. Words with a gap in them, so that this
+// file does not find itself. The licence line of a map may stay, a recipe how to turn it back may not.
+const maps='(?:Open\\s?StreetMap|\\bOSM\\b|Google\\s?Maps|Яндекс\\S{0,2}\\s?Карт)',measure='(?:\\d\\s?(?:°|%|degrees?\\b|per\\s?cent\\b|градус|процент)|\\bscaled?\\b|масштаб)',near='[\\s\\S]{0,300}?';
+rule('a map with its turn or scale',`${maps}${near}${measure}|${measure}${near}${maps}`,undefined,false);
+rule('a place on a map','(?<![\\d.-])(?:3[5-9]|[4-6]\\d|7[01])\\.\\d{4,7}\\s*[,;]\\s+-?\\d{1,3}\\.\\d{4,7}(?![\\d.])|\\b(?:lat|latitude|lon|lng|longitude)\\b["\']?\\s*[:=]\\s*-?\\d|open\\w{6}map\\.org/(?:way|node|relation|#map|\\?m)|(?:google|yandex)\\.[a-z.]+/maps|goo\\.gl/maps',undefined,false);
+rule('drawn from private pictures',"\\b(?:from|after|by)\\s+(?:(?:the|our|old|some|real|family|family's)\\s+)*(?:photos|photographs|panoramas)\\b|(?:photos?|photographs?|panoramas?)\\s+of\\s+(?:the|our)\\s+(?:family|house|yard|street)\\b|(?<!\\p{L})по\\s+(?:\\p{L}+\\s+)?(?:фото|фотографи\\p{L}+|панорам\\p{L}+|видео)(?!\\p{L})",undefined,false);
+rule('a thing as it is in life',"\\breally\\s+stands?\\s+(?:here|there|in|under|before)\\b|\\b(?:the\\s+)?real\\s+(?:ones\\s+(?:that|which)|yard|street|school|address|neighbou?rs?)\\b|\\bfamily['’]s\\s+(?:own\\s+)?(?:car|house|flat|yard|street|school|renault|kadjar)\\b|(?<!(?:никаких|без|нет)\\s)настоящ\\p{L}+\\s+(?:двор|улиц|школ|парковк|адрес)\\p{L}*",undefined,false);
+rule('the age of a child','(?:девоч|мальчи|реб[её]н|доч|сын)\\p{L}*[^\\p{L}\\d]{1,3}(?:\\p{L}{1,3}\\s)?\\d{1,2}\\s*(?:лет|год)|\\b(?:\\d{1,2}|four|five|six|seven|eight|nine|ten)[\\s-]years?[\\s-]old\\b|(?:пяти|шести|семи|восьми|девяти)летн',undefined,false);
+rule('the letters of a country','fillText\\(\\s*[\'"`][A-Z]{2,3}[\'"`]',undefined,false);
+rule('a letter that Russian does not have','['+[[0x402,0x40f],[0x452,0x45f],[0x490,0x4ff]].map(r=>r.map(n=>String.fromCharCode(n)).join('-')).join('')+']',undefined,false);
 const real=list(family&&family.HOUSES).map(p=>p.split(':')[1]).filter(Boolean).map(s=>s.trim()).join('|'),name=family&&(family.CHILD_NAME||'').trim();
 if(real){
   // «дом N», «houses N and M», 'house-N', id:'N', N alone in a tag or on a canvas, N with the letter of the booth.
   const and='(?:\\d+\\p{L}?\\s*(?:,|и|and|–|-)\\s*)*';
-  rule('the number of a house',`(?:(?<!\\p{L})дом(?:а|у|е|ом|ы|ов|ам|ами|ах)?|houses?|plate|№)[\\s№-]*${and}(?:${real})(?!\\d|\\s?%|[.,]\\d)`,undefined,false);
-  rule('the number of a house',`\\bid:\\s*['"](?:${real})['"]|(?:>|fillText\\(\\s*['"])\\s*(?:${real})\\s?[аa]?\\s*(?:<|['"])|(?<![\\p{L}\\p{N}.#-])(?:${real})\\s?а(?!${letter})`,undefined,false)
+  rule('the number of a house',`(?:(?<!\\p{L})дом(?:а|у|е|ом|ы|ов|ам|ами|ах)?|houses?|plate|№)[\\s№/*-]*${and}(?:${real})(?!\\d|\\s?%|[.,]\\d)`,undefined,false);
+  rule('the number of a house',`\\bid:\\s*['"](?:${real})['"]|(?:>|fillText\\(\\s*['"])\\s*(?:${real})\\s?[аa]?\\s*(?:<|['"])|(?<![\\p{L}\\p{N}.#-])(?:${real})\\s?а(?!${letter})`,undefined,false);
+  // 'cornerN', 'number N', playN(): a number that hides in a name.
+  rule('the number of a house',`(?:number|corner|court|play|build|yard|school|block|home)[\\s_]?(?:${real})(?!\\d|\\s?(?:%|px|m\\b|cm\\b)|[.,]\\d)`,undefined,false)
 }
 if(name)rule('the name of the child',`(?<!${letter})${safe(name.replace(/[аеёийоуыэюяь]$/i,''))}(?:|а|я|у|ю|е|и|ы|ь|ом|ем|ой|ей|ою|ею|ин\\p{L}{0,3})(?!${letter})`,undefined,false);
 if(work){
   for(const w of list(work.PRIVATE_WORDS))rule('a private word',word(w));
   for(const k of ['SITE','VERCEL_TEAM','VERCEL_PROJECT','MAIN_FOLDER'])if(work[k])rule(k+' of .env.work',word(work[k].replace(/^https?:\/\//,'').replace(/\/+$/,'').split('/').pop()))
+}
+// The words on the signs, as far as the made-up ones are others, and the outlines of the far houses.
+if(family){
+  for(const w of new Set([...(family.STREET_SIGN||'').split(/[|\s]+/),...(family.BUS_STOP||'').split(/\s+/)]))if(w.length>3&&!/^(улица|остановка)$/i.test(w))rule('a word of the street sign',word(w));
+  const plate=(family.PLATE_LETTERS||'').trim();if(plate)rule('the letters of the number plate',`['"\`]${safe(plate)}['"\`]`,s=>s.slice(1,-1)!==plate,false)
+}
+const yonder=join(root,'private/street/far.json');
+if(existsSync(yonder)){
+  const {neighbours=[],school,pitch}=JSON.parse(readFileSync(yonder,'utf8')),figure=n=>String(n).replace(/^(-?)0\./,'$10?.').replace(/\./g,'\\.').replace('0?\\.','0?\\.');
+  const row=list=>'(?<![\\d.])'+list.map(figure).join('\\s*,\\s*')+'(?![\\d.])';
+  for(const w of [].concat(...neighbours.map(b=>b.wings)))rule('a far house of far.json',row(w),undefined,false);
+  for(const b of [school,pitch])if(b)rule('a place of far.json',`x0:\\s*${figure(b.x0)}\\s*,\\s*x1:\\s*${figure(b.x1)}\\s*,\\s*z0:\\s*${figure(b.z0)}(?![\\d.])`,undefined,false)
 }
 // Files that stay at home, whatever is in them, and pictures that only look different in the eye.
 const home=/^(private|previous|preview|\.vercel)(\/|$)|(^|\/)\.env(\.|$)(?!.*\.example$)|\.zip$/,own=new Map();
@@ -48,10 +73,12 @@ const digest=b=>createHash('sha1').update(b).digest('hex');
 })('private');
 
 // ---- Looking
-const found=[],told=new Set();
+const found=[],told=new Set();let local=0;
 const tell=(place,what,text)=>{const s=place+'  '+what+(text?': '+text.trim().slice(0,80):'');if(!told.has(s)){told.add(s);found.push(s)}};
 function look(place,body){
-  const binary=body.includes(0),text=body.toString('utf8').replace(/\\u([0-9a-f]{4})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)));
+  const raw=body.toString('utf8'),text=raw.replace(/\\u([0-9a-f]{4})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)));
+  // Sound has no zero in it, but it is no text either.
+  const binary=body.includes(0)||raw.split('\ufffd').length>1+raw.length/50;
   for(const r of rules)if(r.binary||!binary)for(const m of text.matchAll(r.rx))if(!r.fine(m[0]))tell(binary?place:place+':'+(text.slice(0,m.index).split('\n').length),r.what,m[0])
 }
 function named(place,path){
@@ -77,7 +104,7 @@ function commits(range){
   while(at<out.length){
     const end=out.indexOf(10,at),[sha,type,size]=out.toString('utf8',at,end).split(' '),body=out.subarray(end+1,end+1+Number(size));at=end+2+Number(size);
     const before=found.length,path=paths.get(sha);
-    if(type==='commit'||type==='tag'){if(type==='commit')n++;look(type+' '+sha.slice(0,8),body)}
+    if(type==='commit'||type==='tag'){if(type==='commit'){n++;if(/^(?:author|committer) .* [+-](?!0000$)\d{4}$/m.test(body.toString('utf8').split('\n\n')[0]))local++}look(type+' '+sha.slice(0,8),body)}
     else if(type==='blob'){if(own.has(digest(body)))tell(path,'the same as '+own.get(digest(body)));look(path,body);named(path,path)}
     else for(let i=0;i<body.length;){const z=body.indexOf(0,i),entry=body.toString('utf8',body.indexOf(32,i)+1,z),full=(path?path+'/':'')+entry;named(full,full);i=z+21}
     if(type==='blob'&&found.length>before){const w=where(sha,path);for(let i=before;i<found.length;i++)found[i]=w+found[i].slice(path.length)}
@@ -100,6 +127,8 @@ if(push){
   if(!process.argv.includes('--files'))seen+=', '+commits(['HEAD','--not','--remotes'])+' commits that no remote has'
 }
 if(!family||!work)console.log('Only the general patterns: there is no '+[!family&&'.env.family',!work&&'.env.work'].filter(Boolean).join(' and no ')+' here');
+// No reason to stop, the older commits have it as well.
+if(local)console.log('By the way: '+local+' commits tell the time zone of this computer. TZ=UTC git commit … does not, see HANDOFF.md, 2');
 if(found.length){
   console.log(found.slice(0,60).join('\n')+(found.length>60?'\n… and '+(found.length-60)+' more':''));
   console.log('STOP · '+found.length+' private things in '+seen+'. Nothing of this may go to the open repository.');process.exit(1)

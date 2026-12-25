@@ -6,6 +6,7 @@
 import * as T from 'three';
 import {texture,seed} from '../kit.js';
 import {shadowMap} from '../surfaces.js';
+import {badge} from '../own.js';
 
 const {PI,sin,cos,abs,min,max,hypot,sqrt,sign,floor,round,pow,exp}=Math,tau=PI*2;
 const clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=(v,a=0,b=1)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
@@ -253,10 +254,12 @@ function sheetArt(c,W){
   const h=cell.hood;c.save();c.beginPath();c.rect(h[0]-EDGE,h[1]-EDGE,h[2]+2*EDGE,h[3]+2*EDGE);c.clip();c.translate(h[0],h[1]-.8*H);c.scale(H,H);c.save();c.scale(-1,1);drawHood(c);c.restore();drawHood(c);c.restore();
   drawGlass(c);
   c.fillStyle='#fff';c.fillRect(...cell.blank);
-  // The number plate, with her name on it
+  // The number plate, with her name on it. At its edge a paw, or what own.js brings instead
   let [x,y,w,q]=cell.plate;c.fillStyle='#15171b';c.fillRect(x-2,y-2,w+4,q+4);c.fillStyle='#fbfcfb';c.fillRect(x+6,y+6,w-12,q-12);
-  c.fillStyle='#cf3b35';c.fillRect(x+16,y+20,44,18);c.fillStyle='#3f9a4c';c.fillRect(x+16,y+38,44,10);c.fillStyle='#1b1d22';c.textAlign='center';c.textBaseline='middle';
-  c.font='700 28px Arial,sans-serif';c.fillText('BY',x+38,y+70);c.font='700 82px "Arial Narrow",Arial,sans-serif';c.fillText('ЛИЛИ 17',x+268,y+56,372);
+  if(badge){let v=y+20;for(const [color,h] of badge.stripes){c.fillStyle='#'+color;c.fillRect(x+16,v,44,h);v+=h}}
+  else{c.fillStyle='#f0705c';for(const [u,v,a,b] of [[0,11,14,11],[-15,-2,5.4,7],[-5.4,-11,5.4,7.4],[5.4,-11,5.4,7.4],[15,-2,5.4,7]]){c.beginPath();c.ellipse(x+38+u,y+52+v,a,b,0,0,7);c.fill()}}
+  c.fillStyle='#1b1d22';c.textAlign='center';c.textBaseline='middle';
+  if(badge){c.font='700 28px Arial,sans-serif';c.fillText(badge.letters,x+38,y+70)}c.font='700 82px "Arial Narrow",Arial,sans-serif';c.fillText('ЛИЛИ 17',x+268,y+56,372);
   [x,y,w,q]=cell.name;c.font='700 74px Arial,sans-serif';
   [...'KADJAR'].forEach((l,i)=>{const X=x+44+i*78;c.save();c.translate(X,y+42);c.scale(1.22,.8);c.lineJoin='round';c.lineWidth=7;c.strokeStyle='#59616b';c.strokeText(l,0,0);const g=c.createLinearGradient(0,-30,0,30);g.addColorStop(0,'#f2f5f8');g.addColorStop(.5,'#8d96a1');g.addColorStop(1,'#dfe4ea');c.fillStyle=g;c.fillText(l,0,0);c.restore()});
   // Lamps that shine, on black: they are added to the picture

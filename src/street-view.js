@@ -239,5 +239,7 @@ export function makeStreetView({scene,panes,lightDevice=false,reduced=false,seas
   }
   turn(season);
   // `follow`: whom to ask for the season, see outing.js.
-  return {mesh,update,ahead,life,follow(f){ask=f},ready:()=>there&&u.uPale.value.y>=1,season:()=>now}
+  return {mesh,update,ahead,life,follow(f){ask=f},
+    // In the dark flat the street stays bright: it is drawn after the darkness then, see dim() in stage.js.
+    over(on){mesh.renderOrder=on?60:-20},ready:()=>there&&u.uPale.value.y>=1,season:()=>now}
 }

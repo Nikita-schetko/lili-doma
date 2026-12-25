@@ -48,6 +48,16 @@ for(const season of ['summer','winter'])for(const who of ['girl','dog','cat']){
   for(let i=0;i<160;i++){const o=w.antics.offer();if(o){met.add(o.id);w.antics.use()}run(.3+random()*2.4,...(random()<.5?[0,0]:[random()*2-1,random()*2-1]));if(random()<.05)w.swap(['girl','dog','cat'][Math.floor(random()*3)])}
   assert(met.size>=5,who+' alone: '+[...met]);assert(log.some(l=>l.startsWith('antic ')),'no film')
 }
+// ---- Whoever walks against a round thing of a game is led round it, forward and never back, from every side
+{
+  const y=post({games:[['lump',()=>({lumps:()=>[{x:0,z:0,r:.5}]})]]}),g=y.join('dog','A').walk.games;
+  for(let i=0;i<16;i++)for(const off of [-.3,-.04,.04,.3]){
+    const h=i*Math.PI/8,fx=Math.sin(h),fz=Math.cos(h),p={x:-fx*1.2+fz*off,z:-fz*1.2-fx*off,heading:h};let t=0;
+    for(;t<4&&p.x*fx+p.z*fz<.7;t+=.017){p.x+=fx*.017;p.z+=fz*.017;const from=p.x*fx+p.z*fz,x=p.x,z=p.z,l=Math.hypot(x,z);g.clear(p,.1);
+      const out=l<.6?(x*fx+z*fz)/l*Math.min(.6-l,.09):0;assert(p.x*fx+p.z*fz>=from+out-1e-9,'pulled back at '+h+' '+off)}
+    assert(t<4,'stuck at '+h+' '+off)
+  }
+}
 for(const k of kinds)if(k&&!length[k])assert.fail('no length for '+k);
 assert.equal(new Set(kinds).size,kinds.length);assert.equal(new Set(list.map(g=>g[0])).size,list.length);
 console.log('PASS · the socket for new games, what stays in the yard, pranks for one')

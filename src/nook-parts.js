@@ -41,7 +41,7 @@ export function makeLoose(){
 
 export function makeNookStage({world,rules,body,noise=()=>{},reduced=false}){
   const {scene,camera}=world,props=[],inside=[];
-  const decor=id=>rooms.filter(q=>q.id===id)[0].decor,loose=makeLoose();
+  const decor=id=>rooms.filter(q=>q.id===id)[0].decor,loose=world.loose||(world.loose=makeLoose());
   const kit={T,scene,light:world.lightDevice,reduced,decor,loose,noise,body,quilt:{at:quilt,tint:quiltTint[0],y:lowBed,x:bedCentre.x,z:bedCentre.z},find:(id,name)=>decor(id).getObjectByName(name)};
   rules.list.forEach((n,i)=>{if(n.early&&decor(n.room))props[i]=n.prop(kit)});
   const tails={},look={fun:null};

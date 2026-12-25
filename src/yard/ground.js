@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {texture,seed} from '../kit.js';
 import {house,paving,rubber,court,meadow,blocks,props,trees,thujas,spruce,bushes,sniffs,toilets,pigeons,outside,courtyard as site,home,front,hillside,wildwood,opening} from './layout.js';
+import {backdrop} from './far.js';
 import {bank,run,crest,tracks,fan,swell,post,rim as edgeOf,xs as bankX,zs as bankZ,heightAt} from './terrain.js';
 
 // The ground is cut into pieces that never overlap, so nothing can flicker.
@@ -18,7 +19,7 @@ const height={x:15.6,z:1,w:19,d:47},seam=15.6;
 const {pitch,hill}=outside,{arch,party,lime}=front;
 
 const area=(k,x0,x1,z0,z1,more)=>({k,x0,x1,z0,z1,along:x1-x0>z1-z0,...more});
-const lawn=area('lawn',-reach,reach,-reach,reach);
+const lawn=area('lawn',-reach,reach,-reach,reach),north=backdrop.road.lanes;
 const mats={green:0x587363,sand:0xd9c3a0,wine:0x856263};
 const road=(x0,x1,z0,z1,more)=>area('road',x0,x1,z0,z1,{color:0x878d98,...more});
 const slab=(x0,x1,z0,z1)=>area('slab',x0,x1,z0,z1,{color:0xd2cfc8});
@@ -36,9 +37,9 @@ const pavement=p=>{
 };
 const grounds=[
   lawn,
-  // The boulevard past the meadow and the way from it to the car park.
-  road(-reach,reach,-47.4,-44),road(-reach,reach,-42,-38.6),
-  area('path',-6.4,-4.4,-44,-42),area('path',-6.4,-4.4,-38.6,-32),
+  // The road past the meadow, its lanes stand in far.js, and the way from it to the car park.
+  ...north.map(([a,b])=>road(-reach,reach,a,b)),
+  ...north.slice(1).map((q,i)=>area('path',-6.4,-4.4,north[i][1],q[0])),area('path',-6.4,-4.4,-38.6,-32),
   area('path',-66,-36.4,-23.3,-21.2),
   road(-26.4,-23,-38.6,-21.2),road(-36.4,-26.4,-23.3,-21.2),road(-36.4,-27.4,-21.2,-20),
   // The street side: concrete for the cars, asphalt behind the fence.
@@ -63,8 +64,8 @@ const groundAt=(x,z)=>{
   return lawn
 };
 
-// Cut the plan along every edge, round the corners of lawns and paths as the
-// real kerbs do, then join equal cells back into long strips.
+// Cut the plan along every edge, round the corners of lawns and paths as
+// kerbs do, then join equal cells back into long strips.
 function survey(){
   const line=k=>[...new Set([].concat(...grounds.map(g=>[g[k+0],g[k+1]])))].sort((a,b)=>a-b);
   const soft={lawn:1,path:1,rubber:1,road:1,slab:1},e=.01,corners=[];
@@ -873,8 +874,8 @@ function markings(grain,plate){
   bar(-32,-27.62,-7.62,-7.52,plate);bar(-32,-27.62,-6.68,-6.58,plate);stripes(-32,-27.55,-7.34,.36);stripes(-32,-27.55,-6.86,.36);
   for(const z of [38.6,21,2.8,-13.4])arrow(-34.3,z,0,-1,2.4,plate);
   arrow(-34.4,58,0,-1,2.4,plate);arrow(-1.6,62.9,0,-1,2.2,plate);arrow(7,54.2,1,0,2.4,plate);arrow(14.6,54.2,1,0,2.4,plate);
-  for(const z of [-47.4,-42])for(let i=0;i<4;i++)bar(-7,-3.8,z+.25+i*.8,z+.7+i*.8);
-  for(const z of [-45.7,-40.3])for(let x=-60;x<18;x+=4)if(x<-9||x>-3)bar(x,x+1.7,z-.05,z+.05);
+  for(const [a,b] of north)for(let i=0;i<floor((b-a)/.8);i++)bar(-7,-3.8,a+.25+i*.8,a+.7+i*.8);
+  for(const [a,b] of north)for(let x=-60;x<18;x+=4)if(x<-9||x>-3)bar(x,x+1.7,(a+b)/2-.05,(a+b)/2+.05);
   // The street: a crossing on the way to school, a line to stop at, dashes.
   for(let i=0;i<10;i++)bar(-3.8,-.2,69.2+i*.79,69.66+i*.79);
   bar(-5.4,-5,73.2,76.8);bar(1,1.4,69.2,72.8);

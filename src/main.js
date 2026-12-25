@@ -8,6 +8,7 @@ import {makeSocial} from './social.js';
 import {askTwins} from './yard-link.js';
 import {makeHomeAntics} from './home-antics.js';
 import {makeHomeNooks} from './home-nooks.js';
+import {makeHomePlay} from './home/play.js';
 import {makeHomeVisit} from './home-visit.js';
 import {paces} from './home-crew.js';
 import {prepareJump,resetJump,settle,leapStep,driveScale,settleTimers} from './leap.js';
@@ -28,7 +29,7 @@ import {makeHomeMud} from './home-mud.js';
 const $=id=>document.getElementById(id);
 const sound=window.LiliAudio;
 let time=0,modal='',tipUntil=0,showTrailUntil=0,route=[],trail=[],trailExpiry=0,refresh=0;
-const state={mode:'menu',projecting:false,p:{x:0,y:.018,z:-2.06},floor:.018,v:0,air:false,yaw:0,heading:0,speed:0,tilt:0,bark:0,carry:false,dip:0,shake:0,hop:0,room:'lounge',count:0,mud:makeMud()};
+const state={mode:'menu',projecting:false,p:{x:0,y:.018,z:-2.06},floor:.018,v:0,air:false,yaw:0,heading:0,speed:0,tilt:0,bark:0,carry:false,dip:0,shake:0,hop:0,fun:null,slung:null,room:'lounge',count:0,mud:makeMud()};
 const key='lili.3d.save.1';
 let muted=false,save=null;
 try{muted=localStorage.getItem('lili.3d.muted')==='1';save=JSON.parse(localStorage.getItem(key))}catch(e){}
@@ -83,7 +84,9 @@ function startGame(){
      if(id==='go-out')s.door.leave(()=>social.out());else if(id==='yard-prank'){if(nooks.press()||antics.press())sound.play('tap')}else if(i>=0)party.portrait(i);else{if(s.mode==='chase'&&!chase.visiting())menu();social.open()}
    },
    leave:work=>s.door.leave(work),
-   enter(){if(chase.visiting())chase.close();roaming=s.mode==='free';remember();stopMoving();hide();announce('');toys.reset(false);s.basket=false;ball.reset();fun.reset();nooks.reset();
+   // The button «Во что поиграем?» and the yellow one belong to the games of the flat in here.
+   playroom:()=>games.window(),flat:id=>games.click(id),
+   enter(){if(chase.visiting())chase.close();roaming=s.mode==='free';remember();stopMoving();hide();announce('');toys.reset(false);s.basket=false;ball.reset();fun.reset();nooks.reset();games.reset();s.fun=s.slung=null;
      uncover()},
    home(along){
      const hunt=!!save&&!roaming;
@@ -108,20 +111,23 @@ function startGame(){
  }}});
  const antics=makeHomeAntics({s,world,nav,show:(o,call)=>nooks.button(o,call),play:outing.pranks.play,flash:outing.pranks.flash,glass:outing.pranks.glass,
    model:world.model,go:navigate,stop:()=>{route=[];walkingTo='';s.speed=0},say:announce,
-   busy:()=>!!modal||!!s.activity||fun.busy()||!!s.wash||s.air||toys.busy()||!!s.carry||nooks.busy()||nooks.coming()});
+   busy:()=>!!modal||!!s.activity||fun.busy()||!!s.wash||s.air||toys.busy()||!!s.carry||nooks.busy()||nooks.coming()||games.busy()||games.mute()});
  // Hiding places, just for fun: alone, on the walk for two and with everybody, see nooks.js.
  const nooks=s.nooks=makeHomeNooks({s,world,nav,antics,show:outing.pranks.show,play:outing.pranks.play,sound,go:navigate,stop:()=>{route=[];walkingTo='';s.speed=0},
    paused:()=>!!modal,practice:()=>chase.training(),
    // The balloon, the guitar, the tub: the other half of the pair is waited for there.
-   called:b=>b===s.other&&(!party.girl()||fun.wash.waiting())&&!!fun.companionMusic(b),busy:()=>!!modal||!!s.activity||fun.busy()||!!(s.wash&&s.wash.focus)||toys.busy()||!!s.carry||s.projecting||s.door.busy()});
+   called:b=>b===s.other&&(!party.girl()||fun.wash.waiting())&&!!fun.companionMusic(b),busy:()=>!!modal||!!s.activity||fun.busy()||!!(s.wash&&s.wash.focus)||toys.busy()||!!s.carry||s.projecting||s.door.busy()||games.busy()||!!games.only()});
  // The friends in the flat of the common yard, up to four.
  const party=makeHomeVisit({s,nav,world,sound,fun,face:outing.face,noise:outing.pranks.play,antics:()=>antics,say:announce,sit:social.sit,occupied:toys.occupied,
    run(a,text){pursue(a,text)},map:{roomOf:a=>roomAt(a.x,a.z),project:world.project,sees:world.sees}});
  // The front door from indoors, the other half of yard/door.js.
- s.door=makeHomeDoor({s,world,nav,season:outing.season,play:outing.pranks.play,busy:()=>!!modal||outing.busy(),hush:()=>announce('')});
+ s.door=makeHomeDoor({s,world,nav,season:outing.season,play:outing.pranks.play,busy:()=>!!modal||outing.busy()||games.busy()||!!games.only(),hush:()=>announce('')});
  s.door.out=()=>outing.click('go-out');
  // The prints of dirty paws and the way to the bath, see home-mud.js.
  const muddy=makeHomeMud({s,world,nav,fun,sound,noise:outing.pranks.play,season:outing.season,busy:()=>!!modal||fun.busy()});
+ // The later games of the flat, a file for each, see home/games.js and home/play.js.
+ const games=s.games=makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say:announce,go:navigate,locate:location,shelf:()=>fun.shelf(true),
+   halt(all){if(all)stopMoving();else{route=[];walkingTo='';s.speed=0}},paused:()=>!!modal||outing.showing()||!$('trick-list').hidden,quiet:()=>outing.busy()});
  let pursuitUntil=0,pursuitRefresh=0,quarry=null;
  function seekWinter(){
    if(s.mode!=='chase'||s.role!=='dog'||!chase.moving())return;
@@ -131,7 +137,7 @@ function startGame(){
  }
  let kitchenHint=false,firstHint=false,hintAt=0,caught=0,barkIndex=-1,barkAge=1;
  const chase=makeChase(s,nav,world,sound,{
-   resetFun(){fun.reset();nooks.reset()},packFun:fun.pack,receiveFun:fun.receive,companionMusic:fun.companionMusic,
+   resetFun(){fun.reset();nooks.reset();games.reset()},packFun:fun.pack,receiveFun:fun.receive,companionMusic:fun.companionMusic,
    menu,look:on=>social.look(on),play:()=>play(false),stop:stopMoving,modal:()=>modal,location,announce,hide,reveal,navigate,
    burst:p=>world.burst(p,time),
    track(seconds){trailExpiry=time+seconds;refresh=0}
@@ -232,7 +238,7 @@ function startGame(){
  }
  function menu(){
    spectatorInvite.close();spectator.close();outing.close();social.left();outing.atMenu();
-   remember();stopMoving();hide();chase.close();fun.reset();nooks.reset();s.mode='menu';s.mud.reset();ball.reset();toys.reset(false);$('cover').hidden=false;$('hud').hidden=true;
+   remember();stopMoving();hide();chase.close();fun.reset();nooks.reset();games.reset();s.fun=s.slung=null;s.mode='menu';s.mud.reset();ball.reset();toys.reset(false);$('cover').hidden=false;$('hud').hidden=true;
    document.body.classList.remove('in-game');
  }
  function guestDoor(){
@@ -260,7 +266,7 @@ function startGame(){
    if(modal==='invite')modal='';
    stopMoving();hide();
    const data=restore&&save;
-   fun.reset();nooks.reset();placeBones(next?(round+1)%3:data&&[1,2].includes(data.round)?data.round:0);
+   fun.reset();nooks.reset();games.reset();placeBones(next?(round+1)%3:data&&[1,2].includes(data.round)?data.round:0);
    barkAge=1;s.bark=0;s.mode='play';s.p={x:0,y:.018,z:-2.15};s.yaw=Math.PI/2;
    if(data){s.p.x=data.p.x;s.p.z=data.p.z;s.yaw=data.yaw}
    s.heading=Math.PI-s.yaw;s.tilt=0;resetJump(s);s.floor=.018;
@@ -282,7 +288,7 @@ function startGame(){
    navigate(target,r.name);sound.play('hint');
  }
  function navigate(p,name=''){
-   nooks.free();fun.cancel();pursuitUntil=0;toys.cancel();
+   nooks.free();games.free();fun.cancel();pursuitUntil=0;toys.cancel();
    const way=(s.mode==='chase'?chase.nav():nav).path(s.p,[p]);
    if(!way.length)return;
    if(p.stance)way.push(p);
@@ -290,6 +296,7 @@ function startGame(){
    if(name)announce('Бегу! '+name,1.25);
  }
  function woof(){
+   if(!modal&&games.voice())return;
    if(!modal&&s.mode==='chase'){
      chase.speak();
      if(s.basket){if(s.carry)toys.react();else if(!toys.light.chase()&&ball.position())navigate(ball.position(),'Мячик')}
@@ -306,7 +313,7 @@ function startGame(){
    else{world.burst(s.p,time);announce('Гав-гав!',1.05)}
  }
  function jump(){
-   if(!modal&&nooks.knock())return;
+   if(!modal&&(nooks.knock()||games.jump()))return;
    if(modal||s.mode==='menu'||s.mode==='chase'&&!chase.moving()||s.air||toys.busy()||fun.busy()||s.room==='playroom'&&s.floor>.6)return;
    if(party.girl()){party.hop();return}
    if(prepareJump(s,s.role==='cat')){
@@ -339,7 +346,7 @@ function startGame(){
    const p=s.p,ox=p.x,oz=p.z;
    const cat=s.mode==='chase'&&s.role==='cat';
    if(leapStep(s,p,dt,cat))sound.play('leap',+cat);
-   const stride=dt*driveScale(s,cat)*(dash?3.76:party.girl()?paces.girl:cat?2.18:2.42);
+   const stride=dt*driveScale(s,cat)*(dash?3.76:party.girl()?paces.girl:cat?2.18:2.42)*games.speed();
    s.floor=(s.mode==='chase'?chase.nav():nav).move(p,x*stride,z*stride);
    // Keep Lili below the slats when jumping onto the lower bunk.
    if(s.room==='playroom'&&s.floor>.6&&p.y>.65){p.y=.65;s.v=Math.min(0,s.v)}
@@ -375,7 +382,12 @@ function startGame(){
    if(yaw){toys.unpan();follow.orbit(yaw*dt*2.4)}
    // In a nook the stick wriggles, and only a long push leads out.
    if(nooks.steer(a,f,dt)){if(a||f||nooks.stays())pursuitUntil=0;tick(dt,0,0);return}
-   if(a||f){antics.call();nooks.call();pursuitUntil=0;fun.cancel();toys.cancel();route=[];walkingTo='';if(s.mode==='chase')chase.manual()}
+   // A game has my hero, or it wants the raw stick. The lens follows where he is led.
+   if(games.steer(a,f,dt)){
+     pursuitUntil=0;route=[];walkingTo='';const on=s.speed>.2;
+     follow.update(dt,on?Math.sin(s.heading):0,on?Math.cos(s.heading):0,drag||yaw||s.games.close(),on);return
+   }
+   if(a||f){antics.call();nooks.call();games.call();pursuitUntil=0;fun.cancel();toys.cancel();route=[];walkingTo='';if(s.mode==='chase')chase.manual()}
    if(pursuitUntil&&time>=pursuitUntil){pursuitUntil=0;route=[]}
    const prey=s.house&&quarry||s.other;
    if(s.stroll&&pursuitUntil&&Math.hypot(s.p.x-prey.x,s.p.z-prey.z)<.82){
@@ -429,8 +441,9 @@ function startGame(){
    }
    if(s.mode==='chase')chase.frame(dt,Math.min(.3,elapsed));
    leisure();
-   if(antics.on()&&!chase.visiting()&&!nooks.films())antics.close();
+   if(antics.on()&&!chase.visiting()&&!nooks.films()&&!games.films())antics.close();
    antics.frame(modal?0:dt,!!modal);nooks.tick(modal?0:dt);
+   games.frame(dt,down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+joy.x,down('ArrowUp','KeyW')-down('ArrowDown','KeyS')-joy.y);
    const viewing=s.mode==='watch';
    const live=viewing&&spectator.frame(dt,!!drag);
    const active=!modal&&!document.hidden&&(s.mode==='play'||s.mode==='free'||s.mode==='chase'&&chase.active());
@@ -527,7 +540,9 @@ function startGame(){
      return
    }
    if(modal||s.mode==='menu'||outing.showing())return;
-   if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyC','KeyZ','ShiftLeft','ShiftRight','KeyV','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyB','KeyM','KeyX','KeyF','KeyT','KeyR','KeyG'].indexOf(key)<0||e.metaKey||e.ctrlKey||e.altKey)return;
+   if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyC','KeyZ','ShiftLeft','ShiftRight','KeyV','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyB','KeyM','KeyX','KeyF','KeyT','KeyR','KeyG','Enter'].indexOf(key)<0||e.metaKey||e.ctrlKey||e.altKey)return;
+   // Enter on a button that has the focus is a press on that very button.
+   if(key==='Enter'&&document.activeElement&&document.activeElement.tagName==='BUTTON'&&document.activeElement.offsetWidth)return;
    e.preventDefault();pressed.add(key);if(e.repeat)return;
    if(s.mode==='yard'){outing.key(key);return}
    if(s.mode==='chase'){
@@ -535,6 +550,7 @@ function startGame(){
      if(key==='KeyV')chase.watch()
    }
    if(key==='KeyZ')outing.click('yard-prank');
+   if(games.key(key))return;
    if(key==='KeyX'&&!party.girl()){
      if(!$('trick-hit').hidden)fun.hit();
      else if(!$('play-object').hidden)fun.use()
@@ -543,7 +559,11 @@ function startGame(){
    if(key==='KeyT')toys.seek();if(key==='KeyR'&&s.carry)toys.toss();
    if(key==='KeyF')throwBall();if(key==='Space')jump();if(key==='KeyB')woof();if(key==='KeyM'&&(s.mode!=='chase'||s.stroll))reveal('map-view')
  });
- window.addEventListener('keyup',e=>{pressed.delete(e.code);if(s.mode==='yard')outing.keyup(e.code)});
+ window.addEventListener('keyup',e=>{pressed.delete(e.code);if(s.mode==='yard')outing.keyup(e.code);else games.keyup(e.code)});
+ function stroll(x,y){
+   const p=world.groundPoint(x,y);
+   if(p&&roomAt(p.x,p.z)&&Math.hypot(s.p.x-p.x,s.p.z-p.z)<7.1)navigate(p)
+ }
  function input(type,id,x,y,target){
    if(fun.wash.busy()&&s.mode!=='watch'){
      if(type!==0||target===$('world'))fun.wash.pointer(type,id,x,y);
@@ -575,6 +595,7 @@ function startGame(){
        if(drag.travel<8&&!modal&&s.mode!=='watch'){
          if(s.mode==='yard'){drag=null;outing.tap(x,y);return}
          if(s.mode==='chase'&&!chase.moving()){drag=null;return}
+         const own=games.tap(x,y);if(own){drag=null;if(own!==true)stroll(x,y);return}
          if(nooks.tap(x,y,true)){drag=null;return}
          if(!party.girl()&&fun.tap(x,y)){drag=null;return}
          if(s.house&&party.tap(x,y)){drag=null;return}
@@ -586,8 +607,7 @@ function startGame(){
          if(item){drag=null;navigate(item);return}
          if(nooks.tap(x,y)){drag=null;return}
          if(outing.tapDoor(x,y)){drag=null;return}
-         const p=world.groundPoint(x,y);
-         if(p&&roomAt(p.x,p.z)&&Math.hypot(s.p.x-p.x,s.p.z-p.z)<7.1)navigate(p);
+         stroll(x,y)
        }
        drag=null;
      }
@@ -608,7 +628,7 @@ function startGame(){
    });
    ['mousedown','mousemove','mouseup'].forEach((name,i)=>window.addEventListener(name,e=>input(i,-1,e.clientX,e.clientY,e.target)))
  }
- function reset(){stopMoving();if(s.mode==='yard')outing.keyup();remember();previous=0}
+ function reset(){stopMoving();if(s.mode==='yard')outing.keyup();else games.keyup();remember();previous=0}
  window.addEventListener('blur',reset);window.addEventListener('pagehide',reset);
  window.addEventListener('resize',world.resize);
  document.addEventListener('visibilitychange',()=>{
@@ -645,7 +665,7 @@ function startGame(){
    window.addEventListener('keydown',unlock,{once:true});
  }
  if(!viewer&&query.has('yard'))outing.open();
- if(DEBUG) window.liliTest={muddy,outing,social,chase,party,antics,nooks,fun,drive,toys,placeBones,ball,tick,position:()=>({...s.p}),path,status:()=>({room:s.room,count:s.count,mode:s.mode}),nav,state:s,world,gotoRoom,location};
+ if(DEBUG) window.liliTest={games,muddy,outing,social,chase,party,antics,nooks,fun,drive,toys,placeBones,ball,tick,position:()=>({...s.p}),path,status:()=>({room:s.room,count:s.count,mode:s.mode}),nav,state:s,world,gotoRoom,location};
  world.render(s,.016,0,nav,[]);
  $('tools').hidden=false;$('loading').hidden=true;
  if(!document.hidden)frame=requestAnimationFrame(animate);
