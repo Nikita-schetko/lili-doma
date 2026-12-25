@@ -179,7 +179,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     clear(p,r=0){
       for(const q of lumps()){
         const x=p.x-q.x,z=p.z-q.z,l=hypot(x,z)||1e-3,d=min(q.r+r-l,.09);if(d<=0)continue;
-        const s=x*cos(p.heading)-z*sin(p.heading)>=0?.35:-.35;p.x+=(x/l+z/l*s)*d;p.z+=(z/l-x/l*s)*d
+        const s=x*cos(p.heading)-z*sin(p.heading)>=0?-.35:.35;p.x+=(x/l+z/l*s)*d;p.z+=(z/l-x/l*s)*d
       }
     },
     tick(dt,push,input){clock+=dt;for(let i=0;i<all.length;i++)if(all[i].busy&&all[i].busy())played[i]=clock;each('tick',dt,push,input)},release:()=>each('release'),greet:h=>each('greet',h),

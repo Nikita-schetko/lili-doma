@@ -3,6 +3,7 @@
 // Positions come from front.js; what stands outside the site is chosen here.
 import * as T from 'three';
 import {group,box,texture,seed} from '../kit.js';
+import {stopName} from '../own.js';
 import {front} from './layout.js';
 import {add,shell,brick,pipe,slab,stack,blob,foot,cap,mound,tuft,crest,icicle,ring,arc,CAP,bench,bin,lamp,bags,glowMesh} from './furniture.js';
 
@@ -188,7 +189,7 @@ function drawings(winter){
   cell('dogsign',300,300,dogArt);
   cell('name',320,52,(k,w,h)=>{
     k.fillStyle='#2f6fc0';k.fillRect(-9,-9,w+18,h+18);k.fillStyle='#fff';k.font='800 33px Nunito,"Arial Rounded MT Bold",Arial,sans-serif';
-    k.textAlign='center';k.textBaseline='middle';k.fillText('Вуліца Вясёлых Лапак',w/2,h*.54,w-20)
+    k.textAlign='center';k.textBaseline='middle';k.fillText(stopName,w/2,h*.54,w-20)
   });
   cell('busstop',96,96,(k,w)=>{
     k.fillStyle='#2f6fc0';k.fillRect(-9,-9,w+18,w+18);k.fillStyle='#fff';k.fillRect(14,12,68,72);k.fillStyle='#22262e';
@@ -309,7 +310,7 @@ function weld(root,material,axles=false){
 }
 
 // ---- Cars -----------------------------------------------------------------
-// The real ones that stand under these windows, squeezed to one bay of 4.2 m.
+// Ten kinds one meets in every street, squeezed to one bay of 4.2 m.
 // Nose towards +z, origin on the ground. All numbers are taken from side views:
 // `deck` is the line of the bonnet, the window sills and the boot, `a` and `d`
 // the feet and the tops of the front and the rear window. `prow` and `stern`
@@ -876,9 +877,8 @@ void main(){
   return {mesh,place(i,x,y,z,on){for(let k=i*4;k<i*4+4;k++){pos[k*3]=x;pos[k*3+1]=y;pos[k*3+2]=z;power[k]=on}},flush(){P.needsUpdate=W.needsUpdate=true}}
 }
 
-// Out of reach, so only simple shapes. The far row stands as the balcony of house
-// 17 sees it, noses to the house: from the left a silver estate, a black S-Max, a
-// white RAV4, a free place, a graphite Kuga and a silver Astra.
+// Out of reach, so only simple shapes. The far row stands with the noses to the house,
+// with a free place in it.
 const beyond=[
   ...[['logan',-16,0x8d2f36],['passat',-13.3,0x3c4a63],['golf',12.4,0x55705c],['astra',18.4,0xc3c8cd],['kuga',21,0x474c54],['rav4',26.2,0xf1f2f1],['smax',28.8,0x2f3339],['estate',31.4,0xbfc4c9]]
     .map(([type,z,color])=>({type,x:-38.6,z,ry:PI/2,color})),

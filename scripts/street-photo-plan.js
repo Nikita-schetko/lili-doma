@@ -10,15 +10,27 @@
 //          rooms, 3 from the nursery, 4 from the kitchen and the balcony, 5 all but these two
 //   grow   no picture: the far trees that stand here, each a card with one of the pictures of
 //          `leaves`, just as the yard itself draws them
+import {backdrop} from '../src/yard/far.js';
+
+// The houses across stand in src/yard/far.js, and here is how to look at them. box: [x0,x1,z0,z1],
+// quads: [axis, where, from, to] of every wall one sees. behind: trees past this x or this z stand
+// behind the house across. A family's far.json brings its own `view`.
+const view=backdrop.view||{
+  10:{box:[-65.4,-53.6,-86,-50.3],look:[-.66,-.75],quads:[['z',-50.8,-64,-55],['x',-55,-84,-50.8]]},
+  12:{box:[-28,13.5,-87.5,-54.8],quads:[['z',-77.6,-27,-16.2]]},
+  behind:[-71.2,9.4],
+  back:{box:[-75.4,-70.2,-36.4,.7],quads:[['x',-71.3,-36.1,.5]]},side:{box:[-71.7,-42.7,-2.9,9.4],quads:[['z',.57,-71.7,-42.75]]},end:{box:[-42.9,-42.3,.3,9.4],quads:[['x',-42.75,.57,9.05]]}
+};
 const big=180,E=[-16,9.45,-10],L=[-16.2,9.45,-5.8],R=[-16.4,9.45,-12.8],B=[-18.3,9.6,-9.7],N=[-18.2,9.8,-14.8];
 const west=[-1,0,0],south=[0,0,1],north=[0,0,-1],lawn=[-1,.1],still=/Glow|Lamplight|Cards/,near=/Glow|Lamplight|Walls|Things|Cards/;
 const car=(id,z,see,eye,f=560,net=[9,8])=>({id,boxes:[[-32,-27,.03,2.6,z-1.12,z+1.12]],eye,look:[-29.5-eye[0],0,z-eye[2]],mid:[0,-.75],f,net,see});
 const flat=(id,plane,[x0,x1,z0,z1],f)=>({id,plane,boxes:[[x0,x1,.1,9,z0,z1]],eye:[-16.8,9.45,-10],look:west,f,mid:[0,-.25],no:still});
 const card=(id,x,z,r,top,eye,f,see)=>({id,see,boxes:[[x-r,x+r,.1,top,z-r,z+r]],eye,look:[x-eye[0],0,z-eye[2]],mid:[0,-1.1],f,card:[x,z]});
+const tall=([x0,x1,z0,z1])=>[x0,x1,.05,40,z0,z1];
 const upright=(axis,at,a,b,y0,y1)=>axis==='x'?[[at,y0,a],[at,y0,b],[at,y1,b],[at,y1,a]]:[[a,y0,at],[b,y0,at],[b,y1,at],[a,y1,at]];
 // A house in two parts, cut at a joint of its panels: the lower storeys and those at the height
 // of the lens are what one looks at, the upper ones may be softer.
-const cut=17.7,house=(id,boxes,eye,look,f,high,quads,top=29)=>[[0,cut,f,'low'],[cut,top,high,'high']].map(([a,b,g,name])=>({id:id+'-'+name,only:['houses'],no:still,boxes,eye,look,f:g,mid:[0,a?.25:-.05],quads:quads.map(q=>q(a,b))}));
+const cut=17.7,house=(id,{box,quads},eye,look,f,high,top=29)=>[[0,cut,f,'low'],[cut,top,high,'high']].map(([a,b,g,name])=>({id:id+'-'+name,only:['houses'],no:still,boxes:[tall(box)],eye,look,f:g,mid:[0,a?.25:-.05],quads:quads.map(q=>upright(...q,a,b))}));
 
 // Nothing east of x = -17 is ever seen: our own wall stands in the way.
 export const pieces=[
@@ -32,13 +44,13 @@ export const pieces=[
   {id:'ground',boxes:[[-big,-20.6,...lawn,-big,big]],no:still,eye:E,look:west,f:555,mid:[0,-.4],rect:[-.86,.86,-.76,-.095],ground:1,strips:5},
   // The strip right below, with its low bushes, as one sees it from the balcony.
   {id:'ground-below',boxes:[[-36,-18.6,...lawn,-60,60],[-22.3,-20.4,.1,1.3,-60,60]],no:near,eye:[-23,9.45,-9.5],look:[0,-1,0],f:275,mid:[0,.35],rect:[-.92,1.02,-.29,.77],ground:1,strips:1},
-  ...house('house-10',[[-78,-37,.05,40,-88,-49]],E,[-.72,0,-.69],430,200,[(a,b)=>upright('z',-49.5,-76.7,-67.5,a,b),(a,b)=>upright('x',-67.5,-78.5,-49.5,a,b),(a,b)=>upright('z',-78.5,-67.5,-38.4,a,b),(a,b)=>upright('x',-38.4,-85.3,-78.5,a,b)]),
-  {id:'house-12',only:['houses'],no:still,boxes:[[-20.4,19,.05,40,-94,-57]],eye:[-18,9.45,-11.5],look:north,f:250,quads:[upright('z',-57.3,-19.9,-16.2,0,29)]},
-  {id:'grove-far',grow:(x,z)=>x<-17&&z<66&&(x<-70||z>8)},
+  ...house('house-10',view[10],E,[view[10].look[0],0,view[10].look[1]],430,200),
+  {id:'house-12',only:['houses'],no:still,boxes:[tall(view[12].box)],eye:[-18,9.45,-11.5],look:north,f:250,quads:view[12].quads.map(q=>upright(...q,0,29))},
+  {id:'grove-far',grow:(x,z)=>x<-17&&z<66&&(x<view.behind[0]||z>view.behind[1])},
   {id:'glade',boxes:[[-41.3,-20.6,.1,9,47.4,66]],eye:[-17.6,9.45,-8],look:south,f:290,net:[10,4],no:still},
-  ...house('house-3-back',[[-74,-69,.05,40,-30,-.8]],E,west,780,300,[(a,b)=>upright('x',-70.1,-29.7,-1,a,b)],27.6),
-  ...house('house-3-side',[[-70.5,-39.4,.05,40,-4.4,8]],[-16,9.45,-15],west,400,200,[(a,b)=>upright('z',-.93,-70.5,-39.45,a,b)],27.6),
-  ...house('house-3-end',[[-39.6,-39,.05,40,-1.2,8]],E,west,280,100,[(a,b)=>upright('x',-39.45,-.93,7.65,a,b)],25.4),
+  ...house('house-3-back',view.back,E,west,780,300,27.6),
+  ...house('house-3-side',view.side,[-16,9.45,-15],west,400,200,27.6),
+  ...house('house-3-end',view.end,E,west,280,100,25.4),
   // Thin posts and flat roofs: planes. A net over them would bend every lamp.
   {id:'grove-64',grow:(x,z)=>x<-64&&z>-27.5},
   flat('play-back',-64,[-69,-61.4,-21.4,-3.2],820),{id:'grove-58',grow:(x,z)=>x<-57.6&&z>-27.5},
