@@ -358,6 +358,8 @@ export function makePigeons(scene,spots,season='summer'){
     if(!f)return;f.host=h;
     if(h)f.tight=.72;else{f.guard=-1;for(const b of f.birds)b.away=0}
   }
+  // It is quiet again down there: they do not stay up as long as they wanted to.
+  function hurry(f){if(f&&f.state==='air')f.stay=min(f.stay,f.time+1.5)}
   // On another screen they are somewhere else: over there they come down at once.
   function summon(f,x,z){
     if(f.alone){const p=branches.slice().sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z))[0];if(f.state==='ground'&&f.place===p)return;f.place.owner=null;f.place=p;p.owner=f;f.y=p.y;x=p.x;z=p.z}
@@ -601,5 +603,5 @@ export function makePigeons(scene,spots,season='summer'){
     return best
   }
   update(0,0);
-  return Object.assign(api,{update,reset,shout,flocks,nearest,places,birds,scatter,alert,shed,every,host,herd,feed,summon,perform,meshes:[body,head,wing,shade,flakes]})
+  return Object.assign(api,{update,reset,shout,flocks,nearest,places,birds,scatter,alert,shed,every,host,herd,feed,summon,hurry,perform,meshes:[body,head,wing,shade,flakes]})
 }

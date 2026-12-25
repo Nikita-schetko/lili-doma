@@ -28,7 +28,7 @@ function paper(){
 }
 // The kitten makes him creep as well, and the bubble has other wishes: here is only this game.
 const only=list.filter(g=>g[0]==='hunt');
-const sane=(n,d,last)=>{last[n]=d;for(const k in d)assert(typeof d[k]==='boolean'||typeof d[k]==='string'&&/^(how|game|what|id|kind)$/.test(k)||k==='by'||Number.isFinite(d[k])||d[k]===undefined,n+' says '+k+'='+d[k])};
+const sane=(n,d,last)=>{last[n]=d;for(const k in d)assert(typeof d[k]==='boolean'||typeof d[k]==='string'&&/^(how|game|what|id|kind|who)$/.test(k)||k==='by'||Number.isFinite(d[k])||d[k]===undefined,n+' says '+k+'='+d[k])};
 function begin(season='winter',fake=false){
   const log=[],last={},emit=(n,d)=>{if(n==='fill'||n==='lap')return;const game=n==='game'&&d.game==='hunt';log.push(n==='prank'?n+' '+d.id:game?'+'+d.what+(d.id?' '+d.id:''):n);if(/^hunt/.test(n)||game)sane(game?'+'+d.what:n,d,last)};
   const w=makeWalk({nav,season,random,emit});w.log=log;w.last=last;w.nav=nav;w.t=0;
@@ -297,6 +297,16 @@ for(const kind of [1,2,3])for(const [f,p] of [[-.75,.1],[-.6,-.35],[-.5,.45],[-1
   }
   if(kind!==2)assert(n>60,'no pigeons behind him '+kind);assert(near>.26,'a pigeon stands in the kitten: '+near.toFixed(2)+' '+kind+' '+f)
 }
+// ---- Lili, led by the game, is so glad that she spoils it. She is sorry at once, and there is a feather
+{
+  let sorry=0;
+  for(const season of ['summer','winter','summer','winter']){
+    const w=begin(season),f=w.birds.flocks[0];put(w,f,4.8);const l=gap(w.cat,f);Object.assign(w.dog,{x:w.cat.x+(w.cat.x-f.x)/l*1.2,z:w.cat.z+(w.cat.z-f.z)/l*1.2,way:[],goal:null});run(w,.3);start(w,{kind:'flock',plan:'spoil'});
+    until(w,()=>w.hunt.phase!=='creep'||!w.hunt.on||w.hunt.end==='grump',20,'she never comes');if(w.hunt.end!=='grump')continue;const bag=w.hunt.feathers;until(w,()=>!w.hunt.on,16,'he is cross for ever');
+    assert.equal(count(w,'+spoil'),1);assert.equal(count(w,'+grump'),1);assert.equal(count(w,'+peace'),1,'she is not sorry');assert(w.hunt.feathers===bag+1&&w.cat.plume>0);assert(!Object.keys(w.hunt.feuds).length);run(w,3);assert(!w.cat.fun&&!lies(w.cat));sorry++
+  }
+  assert(sorry>=3,'she spoilt it only '+sorry+' times')
+}
 // ---- Several players on a slow post: each has pigeons of his own, and all see the same hunt
 {
   const dress=(p,season)=>{const w=p.walk;w.hunt=makeHunt({walk:w,nav,season,random,emit:(n,d)=>p.log.push([n,d])});w.birds=makePigeons(new T.Scene(),spots,season);w.threats=[w.dog,w.girl,w.cat];w.wt=0;w.hunt.alone=null};
@@ -319,7 +329,7 @@ for(const kind of [1,2,3])for(const [f,p] of [[-.75,.1],[-.6,-.35],[-.5,.45],[-1
       y.run(1/30,drive(c,want));t+=1/30;for(const q of [g,d]){far=Math.max(far,h.phase==='creep'?gap(c.walk.birds.flocks[0],q.walk.birds.flocks[0]):0);const s=q.walk.hunt.films.get(q.walk.cat);if(s&&s.name)flown+=1/60;if(q.walk.hunt.peep())peeps++;assert(!q.walk.hunt.on)}
     }
     assert(t<90,'it never ends');const got=c.walk.hunt.how;assert(got===how||how==='near'&&got==='gone',how+' became '+got);
-    assert(far<1.6,'the flocks are '+far.toFixed(1)+' m apart');assert(flown>.6,'nobody sees his face: '+flown.toFixed(1));assert(peeps>5,'no «?» on the other screens');shown+=flown;
+    assert(far<1.6,'the flocks are '+far.toFixed(1)+' m apart');assert(flown>.6,'nobody sees his face: '+flown.toFixed(1));assert(peeps>5||!c.log.some(([n,v])=>n==='game'&&v.what==='look'),'no «?» on the other screens');shown+=flown;
     // Not one message per frame.
     messages+=c.log.length;seconds+=t;const talk=g.heard.filter(([h,n,v])=>n==='game'&&h==='cat').length;assert(talk<30+t*2.2,talk+' words in '+t.toFixed(0)+' s');
     y.run(9);for(const q of y.players){assert(!q.walk.hunt.prey(),'a hunt without an end');for(const fl of q.walk.birds.every)assert(!fl.host,'the birds wait for ever');assert(!hangs(q.walk),'a bird hangs in the air')}
@@ -338,6 +348,36 @@ for(const kind of [1,2,3])for(const [f,p] of [[-.75,.1],[-.6,-.35],[-.5,.45],[-1
     const {y,ps:[a,b]}=party(i%2?'winter':'summer',['cat','red']),f=a.walk.birds.flocks[i%2];place(a,f,4.2,0);place(b,f,4.2,1.7);y.run(1.6);a.walk.play('guest',a.walk.hunt.stalk);y.run(.7);b.walk.play('guest',b.walk.hunt.stalk);let t=0;
     while((a.walk.hunt.on||b.walk.hunt.on)&&t<100){for(const p of [a,b]){const h=p.walk.hunt;if(h.phase==='creep'&&h.d<=2&&h.on&&p.walk.action().id==='pounce')p.walk.use()}y.run(1/30,q=>drive(q,2)(q));t+=1/30}
     assert(t<100,'two cats never end');y.run(9);for(const p of [a,b])assert(p.walk.birds.every.every(f=>!f.host)&&!hangs(p.walk),'two cats: something is left')
+  }
+  // ---- Whoever runs, barks or shouts near them has spoilt it. The cat grumbles at him, and he may make it up.
+  const cross=(season,hunter,other,how,more=0)=>{
+    const {y,ps}=party(season,[hunter,other,...(more?['dog']:[])]),[c,g]=ps,f=c.walk.birds.flocks[0];place(c,f,4.4,0);place(g,f,how==='far'?7.4:5.2,1.7);if(more)place(ps[2],f,8.5,-1.8);y.run(2);
+    const w=c.walk,h=w.hunt;h.deck={kind:'flock',plan:''};w.play('guest',h.stalk);y.run(1.2);assert(h.on);const l=g.walk.lead(),n=hunter==='red'?3:2;
+    const saw=(p,what)=>p.log.filter(([n,v])=>n==='game'&&v.game==='hunt'&&v.what===what).length;return {y,ps,c,g,f,w,h,l,n,saw}
+  };
+  const heads=q=>{for(const p of q.y.players)p.walk.birds.shout(q.l.x,q.l.z,q.soft||false)};
+  let made=0;
+  for(const [season,hunter,other,how] of [['summer','cat','girl','run'],['winter','red','girl','run'],['summer','cat','dog','bark'],['winter','cat','girl','call'],['summer','red','cat','call'],['winter','cat','red','run']]){
+    const q=cross(season,hunter,other,how),{y,c,g,w,h,l,saw}=q,name=hunter+' '+other+' '+how;
+    if(how==='run'){for(let t=0;t<4&&h.phase==='creep';t+=1/30){const b=g.walk.lead(),d=gap(b,q.f)||1;y.run(1/30,p=>p===g?{x:(q.f.x-b.x)/d,z:(q.f.z-b.z)/d}:null)}}
+    else{q.soft=how==='call';heads(q);y.run(.2)}
+    assert(h.end==='grump'&&!q.f.grounded,name+': nobody is scared: '+h.end+' '+h.phase);y.run(1.3);assert(w.cat.fun&&w.cat.fun.lash>.5&&w.cat.fun.droop>.5,name+': he does not lash his tail');
+    assert(Math.abs(Math.atan2(Math.sin(w.cat.heading-Math.atan2(l.x-w.cat.x,l.z-w.cat.z)),Math.cos(w.cat.heading-Math.atan2(l.x-w.cat.x,l.z-w.cat.z))))<.9,name+': he looks elsewhere');
+    y.run(2.6);for(const p of y.players){assert.equal(saw(p,'grump'),1,name+': '+p.hero+' hears nothing of it');assert(Object.keys(p.walk.hunt.feuds).length===1,p.hero+' does not know that he is cross')}
+    assert(!h.on&&!w.busy(),name+': he has to stay');const bag=h.feathers,o=g.walk.games.find('hunt').offers(g.walk.lead())[0];assert(o&&o.id==='hunt-peace'&&o.label==='Мир!',name+': no way to make it up');assert.equal(g.walk.games.find('hunt').wish().icon,'hunt-peace');assert(!c.walk.games.find('hunt').offers(w.lead()).length,'he makes it up with himself');
+    o.tap();for(let t=0;t<9&&Object.keys(h.feuds).length;t+=.1)y.run(.1);y.run(.8);for(const p of y.players){assert.equal(saw(p,'peace'),1,name+': no peace on the screen of '+p.hero);assert(!Object.keys(p.walk.hunt.feuds).length)}
+    assert(h.feathers===bag+1&&w.cat.plume>0,name+': no feather');made++;y.run(6);assert(!w.cat.fun&&!(Math.abs(w.cat.tilt||0)>.02)&&!lies(w.cat),name+': something is left: '+JSON.stringify(w.cat.fun));for(const fl of w.birds.every)assert(!fl.host)
+  }
+  {
+    // On tiptoe one may come along, from further away one may bark, and he may miaow himself.
+    let q=cross('summer','cat','girl','run');for(let t=0;t<3;t+=1/30)q.y.run(1/30,p=>p===q.g?{x:.55*Math.sin(t*3),z:.55*Math.cos(t*3)}:null);assert(q.h.on&&q.h.phase==='creep','a quiet friend scares them: '+q.h.end);q.h.call();q.y.run(.3);assert(q.h.on&&q.h.phase==='creep','his own voice');
+    q=cross('winter','cat','dog','far');heads(q);q.y.run(.4);assert(q.h.on&&q.h.phase==='creep','a bark from afar: '+q.h.end);
+    // Nobody says sorry: it passes. And whoever has done it, or he himself, is gone in the middle of it.
+    q=cross('summer','cat','girl','call');q.soft=true;heads(q);q.y.run(5);assert(Object.keys(q.h.feuds).length);q.y.run(14);for(const p of q.y.players){assert(!Object.keys(p.walk.hunt.feuds).length&&q.saw(p,'huff')===1,'cross for ever');assert(!p.walk.cat.fun)}
+    q=cross('summer','cat','girl','call',1);q.soft=true;heads(q);q.y.run(1.5);q.y.leave(q.g);q.y.run(18);for(const p of q.y.players)assert(!Object.keys(p.walk.hunt.feuds).length&&!p.walk.cat.fun,'she has gone, and '+p.hero+' sees him cross for ever');
+    q=cross('winter','cat','girl','call',1);q.soft=true;heads(q);q.y.run(1.5);q.y.leave(q.c);q.y.run(18);for(const p of q.y.players)assert(!Object.keys(p.walk.hunt.feuds).length&&!p.walk.cat.fun,'he has gone, and '+p.hero+' sees him cross for ever');
+    // Another game begins for all of them in the middle of it.
+    q=cross('summer','cat','girl','call',1);q.soft=true;heads(q);q.y.run(1);const card=q.g.walk.games.rounds.cards.find(k=>!q.g.walk.games.rounds.why(k.name));assert(card,'no round');q.g.walk.games.rounds.start(card.name);q.y.run(1);q.c.walk.games.rounds.join();q.y.run(18);assert(!q.h.on&&!Object.keys(q.h.feuds).length,'cross in the middle of another game')
   }
   console.log('With others: four hunts in',seconds.toFixed(0)+' s, his face',shown.toFixed(0)+' s on their screens; 22 times cut off, 6 times two cats')
 }

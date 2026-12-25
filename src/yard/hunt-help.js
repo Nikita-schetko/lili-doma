@@ -58,8 +58,16 @@ export function makeHuntHelp({walk,nav,random=Math.random,emit=()=>{},tell=()=>{
     k.lock(false,true,9,false);cool=1.6;yield* k.look(dog,w.f,.16);
     let said=false;yield* k.wait(.7,u=>{dog.dip=.7*Math.sin(Math.PI*min(1,u*1.2));if(u>.3&&!said){said=true;wuff(dog.x,dog.z)}});dog.dip=0
   };
+  const beside=(l,c)=>{const d=gap(l,c)||1;for(const s of [1,1.4,.8,1.9]){const q={x:c.x+(l.x-c.x)/d*s,z:c.z+(l.z-c.z)/d*s};if(nav.valid(q.x,q.z,.25))return q}return {x:c.x,z:c.z}};
+  // He is cross with me: up to him, and the film that fits the two of us. See peace() in hunt.js.
   function offers(lead){
-    if(cool>0||walk.over||walk.treasure)return none;
+    if(walk.over||walk.treasure)return none;
+    const h=hunt(),q=h&&h.cross&&h.cross(),l=walk.lead();
+    if(q&&walk.prank&&mine(l)&&!l.perch&&!l.air&&!taken(l)&&!taken(q.cat)&&!q.cat.perch&&q.cat.y<.3&&gap(l,q.cat)<14&&!walk.busy())
+      return [{id:'hunt-peace',label:'Мир!',icon:'hunt-peace',at:q.cat,range:14.2,bias:-18,hop:2,soon:true,tap(){const up=()=>walk.prank({to:q.id,body:q.cat,reach:.66,time:.4,go(){const c=h.cross();if(!c||c.n!==q.n)return false;h.peace(q.n,['girl','dog','cat','red'].indexOf(walk.me?walk.me():walk.who==='cat'?walk.skin||'cat':walk.who))}});
+        // A long way: first there.
+        const d=gap(l,q.cat);if(d<4.4)up();else walk.send(beside(l,q.cat),()=>{const c=h.cross();if(c&&c.n===q.n)up()});return true}}];
+    if(cool>0)return none;
     if(walk.who==='girl'){
       if(!mine(girl)||girl.perch||taken(girl)||walk.bag||walk.fetched)return none;
       const w=flockFor(girl,6.6);if(!w||gap(girl,w.f)<1)return none;
@@ -113,6 +121,7 @@ export function makeHuntHelp({walk,nav,random=Math.random,emit=()=>{},tell=()=>{
     gauge:()=>hunt()&&hunt().gauge?hunt().gauge():null,
     // Another player hunts near me: the bubble shows what I can do for him.
     wish(){
+      const q=hunt()&&hunt().cross&&hunt().cross();if(q&&gap(walk.lead(),q.cat)<16)return {id:'hunt-peace',icon:'hunt-peace',at:q.cat,rank:0,say:(q.id==='red'?'Рыжик':'Винтер')+' обиделся! Помиримся?'};
       if(walk.who==='cat'||!hunt()||!hunt().prey)return null;const p=hunt().prey(),l=walk.lead();
       return p&&!p.f.alone&&gap(l,p.f)<15&&mine(l)?{id:'hunt-help',icon:walk.who==='girl'?'hunt-crumbs':'hunt-drive',at:p.f,rank:1,say:walk.who==='girl'?'Кинь голубям крошек!':'Подгони голубей к коту!'}:null
     },

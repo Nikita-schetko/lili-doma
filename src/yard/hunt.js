@@ -8,7 +8,11 @@ import {clamp,turn} from '../navigation.js';
 // gets away, and a feather stays on his nose. Nobody is hurt and nobody loses: whoever misses gets the
 // funnier end. No polygons in here, a test plays it in Node. The view reads the body of the cat, the
 // films below and a few fields. What friends can do for him is in hunt-help.js.
-const {PI,sin,cos,abs,min,max,hypot,atan2,sign}=Math;
+//
+// Whoever runs, barks or shouts near the flock while he creeps scares it away. Then he turns round to him:
+// «Мрр-р!», his ears flat, his tail like a whip, and he stays cross for a while. The other one may make it
+// up: stroke him, lick him, rub cheeks with him. Then there is a feather and the pigeons come back.
+const {PI,sin,cos,abs,min,max,hypot,atan2,sqrt}=Math;
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 const ease=(dt,k)=>1-Math.exp(-dt*k);
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
@@ -18,6 +22,12 @@ export const sight=9;
 // Metres to the middle of the flock. Between `near` and `far` he gets one, from `leap` on he may jump
 // at all, at `face` they do not wait any longer.
 export const ring={near:1.5,far:2.35,leap:3.5,face:1.12};
+// Metres to the flock: nearer than this nobody may run, bark or shout.
+export const loud=6;
+// Where the two cats differ. `notice`: how quickly pigeons get suspicious of him (1 as usual, .6 slower),
+// `sees`: the same for one look at a cat who moves. `drag`: how fast and far a pigeon drags him along,
+// `grip`: how long his paws hold. `cross`: seconds he is offended if nobody makes it up.
+export const manners={cat:{notice:1,sees:1,drag:1,grip:1,cross:14},red:{notice:1,sees:1,drag:1,grip:1,cross:14}};
 // How long the feather sails down and how long he wears it.
 export const sail=2.1,wear=9;
 // What a bag full of feathers brings: the white pigeon walks behind him, then she
@@ -38,11 +48,11 @@ export const huntMedals=[
 ];
 // The ends, by number: they go over the network. `far` lies there and they look at him, `near` has them
 // all round his head, `gone`: they have flown before he could leap.
-export const ends={far:['stare','poke','laugh','slide'],near:['swirl','flip','moult'],gone:['duck','wash','after'],right:['round','bounce','screw','sledge','white']};
+export const ends={far:['stare','poke','laugh','slide'],near:['swirl','flip','moult'],gone:['duck','wash','after','grump'],right:['round','bounce','screw','sledge','white']};
 const hows=['right','far','near','gone'];
 // What his face and paws do, in the words of `plain` in antics.js. Every screen plays it by itself.
-export const films=['','fly','proud','dizzy','stare','poke','laugh','slide','swirl','flip','moult','duck','wash','after','hat'];
-const lasts={proud:1.7,dizzy:2.1,stare:3.1,poke:2.6,laugh:2.7,slide:2.6,swirl:2.4,flip:2,moult:2.4,duck:1.8,wash:2.4,after:1.5};
+export const films=['','fly','proud','dizzy','stare','poke','laugh','slide','swirl','flip','moult','duck','wash','after','hat','grump','sulk'];
+const lasts={proud:1.7,dizzy:2.1,stare:3.1,poke:2.6,laugh:2.7,slide:2.6,swirl:2.4,flip:2,moult:2.4,duck:1.8,wash:2.4,after:1.5,grump:2.7,sulk:99};
 const none=[];
 
 export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=()=>{}}){
@@ -54,7 +64,9 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
   // Who looks up, and since when. `slave`: another cat hunts the same flock, and his screen says so.
   const W={mode:'peck',t:0,len:2,b:null,seen:false,to:0,feint:false,slave:0},glance={b:null,age:0,life:0,seen:false,shy:0,fill:0,quiet:false};
   let line={tell(){},emit(){}},time=0,rest=0,live=false,bot=null,aim=null,lean=0,filmed=false,pressed=false,wag=0,readyAt=-9,owed=null,tease=null,tails=[],held=0,flight=null,flushed='',luck=0,skill=0,hunts=0,plan='',plans=0;
-  const dealt={},shows=new Map(),rivals={};
+  const dealt={},shows=new Map(),rivals={},feuds={},ways=()=>manners[walk.skin==='red'?'red':'cat'];
+  // Who has spoilt it, and which friend of the game comes along to make it up.
+  let culprit=null,penitent=null,shushed=-9;
   const ask=(what,...v)=>{const b=walk.birds;return b&&b[what]?b[what](...v):undefined};
   const every=()=>walk.birds?walk.birds.every||walk.birds.flocks:none,byId=i=>every().find(f=>f.id===i)||null;
   const mine=a=>!walk.away(a),number=()=>walk.skin==='red'?3:2,bodyOf=n=>n===number()?cat:walk.mate;
@@ -127,6 +139,8 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
       if(aid.step===1&&aid.t>.45){aid.step=2;const d=hunt.d||1,far=min(1.7,max(0,d-2.2));say('crumbs',{x:f.x+(cat.x-f.x)/d*far,z:f.z+(cat.z-f.z)/d*far,by:girl,own:true})}
       if(aid.t>.75){girl.throw=0;aid.step=9}return true
     }
+    // She has seen them as well, and she is so glad!
+    if(plan==='spoil'){dog.dip=0;if(k.go(dog,f,3.4,dt,1.4)||gap(dog,f)<2.2||aid.t>3){aid.step=9;say('spoil',{x:dog.x,z:dog.z});spook(dog)}return true}
     if(plan==='jingle'){k.rest(dog,dt);dog.shake=.3*sin(aid.t*44)*bump(aid.t,0,.6);if(aid.step===1){aid.step=2;say('jingle',{x:dog.x,z:dog.z});startle(.0)}if(aid.t>.6){dog.shake=0;aid.step=9}return true}
     if(aid.step<=aid.way.length){if(k.go(dog,aid.way[aid.step-1],1.7,dt,.25)||aid.t>7){aid.step++;aid.t=0;dog.goal=null}dog.dip=.25;return true}
     k.rest(dog,dt);k.face(dog,f,dt,9);dog.dip=.6*hold(aid.t,0,1,.2);
@@ -135,7 +149,7 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
   }
   function crowd(k,dt,posts,watch=1){
     const busy=watch>.3&&helps(k,dt,posts)?plan==='crumbs'?girl:dog:null;
-    const led=a=>mine(a)&&a!==busy&&!(bot&&a===walk.lead());
+    const led=a=>mine(a)&&a!==busy&&a!==penitent&&!(bot&&a===walk.lead());
     if(led(girl)&&!bot){if(k.go(girl,posts.girl,2.2,dt,.14))k.face(girl,cat,dt,5);girl.crouch+=(.42*watch-girl.crouch)*ease(dt,6)}
     if(led(dog)&&!bot){if(k.go(dog,posts.dog,2.2,dt,.14))k.face(dog,cat,dt,5);dog.sit=(dog.sit||0)+(.7*watch-(dog.sit||0))*ease(dt,6)}
   }
@@ -191,11 +205,14 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
     const m=walk.mate,busy=plan==='drive'&&aid.step>0&&aid.step<9;
     for(const a of [girl,dog,m&&m.out&&!m.on?m:null]){
       if(!a||a===cat||a.y>.3)continue;const d=gap(a,f),own=!walk.away(a)&&walk.lead()!==a;
-      if(d<(a===dog?1.35:1)){hunt.alarm=1.2;flushed='friend';return}
-      if(!own&&a.pace>2&&d<3.6){hunt.alarm+=.55*dt;if(!W.seen&&W.mode==='peck')startle(.06,a)}
+      if(d<(a===dog?1.35:1)){spook(a);return}
+      // First all the heads go up, and whoever stops then has spoilt nothing yet.
+      if(!own&&a.pace>2&&d<loud){hunt.alarm+=(1.1+1.4*(1-d/loud))*dt;if(!W.seen&&W.mode==='peck')startle(.06,a);if(hunt.alarm>=1){spook(a);return}}
       if(a===dog&&!busy&&!own&&d<3.1&&!f.goal&&(pushed-=dt)<=0){pushed=.6;shove(f,dog,.7)}
     }
   }
+  // It is his fault, not that of the cat.
+  function spook(a){if(!live||hunt.phase!=='creep'||flushed)return;culprit=a;hunt.alarm=1.2;flushed='friend'}
   // Away from p, if there is room.
   function shove(f,p,by,v=.8){
     if(!f||f.alone)return false;const d=gap(p,f)||1;
@@ -226,7 +243,7 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
       hunt.kind=f.alone?'lone':!foreign(f)&&f.birds&&f.birds.length>3&&(hunt.deck&&hunt.deck.kind?hunt.deck.kind==='guard':hunts>1&&dealt.kind!=='guard'&&random()<(skill>1?.55:.4))?'guard':'flock';dealt.kind=hunt.kind;
       // Kind at first, and kinder after a miss.
       const give=clamp(.22-.07*skill,-.06,.22);hunt.near=(f.alone?1.3:ring.near)-give*.5;hunt.far=(f.alone?2.25:ring.far)+give;
-      pressed=false;wag=0;held=0;goal.creep=1;readyAt=-9;flushed='';plan=bot||f.alone?'':['crumbs','drive','','jingle','crumbs',''][plans++%6];Object.assign(aid,{at:5+3*random(),step:0,t:0});
+      pressed=false;wag=0;held=0;goal.creep=1;readyAt=-9;flushed='';culprit=penitent=null;forget(number());plan=bot||f.alone?'':hunt.deck&&hunt.deck.plan!==undefined?hunt.deck.plan:['crumbs','drive','','jingle','crumbs','spoil','','drive'][plans++%8];Object.assign(aid,{at:5+3*random(),step:0,t:0});
       k.lock(true,true,0,false,true);
       if(!bot)for(const t of tails)if(t.a===cat)t.left=0;
       const d0=gap(cat,f)||1,u={x:(f.x-cat.x)/d0,z:(f.z-cat.z)/d0};
@@ -264,14 +281,14 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
         if(back>(eased&&d>ring.leap+.1?.55:2.2)||d>sight+2.4){emit('hunt-off',{x:cat.x,z:cat.z});rest=.8;return}
 
         // ---- How much they have noticed
-        let up=0;
+        let up=0;const way=ways();
         if(look&&W.t>.24&&sneak>.12){
           // One look is forgiven, at the second one they go.
-          up=(.45+.75*min(1,sneak/.6))*(skill<1?.75:1);
+          up=(.45+.75*min(1,sneak/.6))*(skill<1?.75:1)*way.sees;
           if(!W.seen){W.seen=true;hunt.noticed++;emit('hunt-seen',{x:W.b.x,z:W.b.z});say('seen',{x:W.b.x,z:W.b.z})}
         }
-        if(rush&&d<5.4){up+=.34*rush*min(1,sneak);if(rush>.3&&time-told>.42){told=time;say('noise',{x:cat.x,z:cat.z});if(!watched()&&W.mode==='peck')W.t+=.35}}
-        if(d<hunt.near-.06)up+=.22+.9*clamp((hunt.near-d)/.4,0,1);
+        if(rush&&d<5.4){up+=.34*rush*min(1,sneak)*way.notice;if(rush>.3&&time-told>.42){told=time;say('noise',{x:cat.x,z:cat.z});if(!watched()&&W.mode==='peck')W.t+=.35}}
+        if(d<hunt.near-.06)up+=(.22+.9*clamp((hunt.near-d)/.4,0,1))*way.notice;
         hunt.alarm=clamp(hunt.alarm+(up||(sneak>.12?-.05:-.14))*dt,0,1.2);
         if(d<ring.face&&!f.alone||d<.8)hunt.alarm=1.2;
         if(hunt.alarm>=1){flushed=flushed||(d<hunt.near?'near':'self');break}
@@ -310,8 +327,9 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
       // Too far, and they only look on: they are his until he has landed.
       if(how!=='far'&&!foreign(f))ask('host',f,null);
       const prey=how==='right'?pick(f):null;
-      const end=hunt.end=how==='right'?prey&&prey.i===white&&!(hunt.deck&&hunt.deck.right)?'white':deal('right',ends.right.slice(0,4)):how==='far'?deal('far',f.alone?['stare','laugh']:winter?ends.far:ends.far.slice(0,3)):how==='near'?deal('near',ends.near):flushed==='self'?deal('gone',ends.gone.slice(0,2)):'after';
+      const end=hunt.end=how==='right'?prey&&prey.i===white&&!(hunt.deck&&hunt.deck.right)?'white':deal('right',ends.right.slice(0,4)):how==='far'?deal('far',f.alone?['stare','laugh']:winter?ends.far:ends.far.slice(0,3)):how==='near'?deal('near',ends.near):flushed==='self'?deal('gone',ends.gone.slice(0,2)):flushed==='friend'&&culprit?'grump':'after';
       const word=(to,h)=>tell(4,hows.indexOf(how),ends[how].indexOf(end),to.x,to.z,how==='right'?prey.i:f.id,h);
+      if(end==='grump'){yield* grumble(k,f,word,posts);rest=1;return}
       if(how==='gone'&&end!=='after'){
         // It was his own fault. Up they go, over his head, and he?.. He has only been washing himself.
         word(cat,cat.heading);ask('scatter',f,cat,null);
@@ -369,6 +387,48 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
       if(live)calm();else{Object.assign(hunt,{phase:'',glance:null,alarm:0});goal.creep=goal.flop=goal.wiggle=goal.perk=0;hush(cat)}
     }
   }
+  // Somebody else has scared them. He looks after them, turns round, and tells him what he thinks of it.
+  function* grumble(k,f,word,posts){
+    const a=culprit,h=indexOf(a),n=number();goal.creep=0;word(a,atan2(a.x-cat.x,a.z-cat.z)||cat.heading);ask('scatter',f,a,null);
+    k.lock(true,true,0,true,true);yield* k.wait(.38,(q,dt)=>{k.rest(cat,dt);k.face(cat,a,dt,13);crowd(k,dt,posts,0)});
+    filmed=false;frame(0);shot.id='hunt'+hunts;filmed=true;show(cat,'grump');tell(11,h,f.id,a.x,a.z);offend(n,h,f);
+    yield* k.wait(lasts.grump-.35,(q,dt)=>{k.rest(cat,dt);if(q<.7)k.face(cat,a,dt,6);if(a!==walk.lead())penitent=mine(a)?a:null;if(penitent&&q<.55){k.rest(a,dt);k.face(a,cat,dt,6)}crowd(k,dt,posts,0)});
+    // A friend whom nobody plays knows what is to be done.
+    if(!penitent||!feuds[n])return;
+    for(let t=0;t<5&&gap(a,cat)>.76;){const dt=yield;t+=dt;const l=gap(a,cat)||1;k.rest(cat,dt);k.go(a,{x:cat.x+(a.x-cat.x)/l*.62,z:cat.z+(a.z-cat.z)/l*.62},2.7,dt,.1);crowd(k,dt,posts,0)}
+    a.goal=null;if(gap(a,cat)>1.4)return;
+    yield* k.wait(.25,(q,dt)=>{k.rest(cat,dt);k.rest(a,dt);k.face(a,cat,dt,14);k.face(cat,a,dt,14)});
+    yield* k.wait(peace(n,h),(q,dt)=>{k.rest(cat,dt);k.rest(a,dt);crowd(k,dt,posts,0)})
+  }
+  // ---- Who is cross with whom: every screen knows it. By the number of the cat: {h, f, left, t}.
+  const indexOf=a=>a===girl?0:a===dog?1:a===cat?number():5-number(),named=i=>i===0?girl:i===1?dog:bodyOf(i),ids=['girl','dog','cat','red'];
+  function offend(n,h,f){
+    const a=bodyOf(n);if(!a)return;feuds[n]={n,h,f,left:manners[ids[n]].cross,t:0};say('grump',{x:a.x,z:a.z,n,h,who:ids[h]})
+  }
+  function forget(n){const q=feuds[n];if(!q)return;delete feuds[n];const s=shows.get(bodyOf(n));if(s&&(s.name==='sulk'||s.name==='grump'))s.name=''}
+  // They are friends again: a feather for him, and the pigeons are not afraid any more. Seconds of the film.
+  // Whoever says it tells the others; the film itself goes its own way, see antics.js.
+  function peace(n,h,heard=false){
+    const q=feuds[n],a=bodyOf(n);if(!q||!a)return .1;forget(n);hush(a);
+    if(!heard)tell12(n,h);ask('hurry',q.f);say('peace',{x:a.x,z:a.z,n,h,who:ids[h]});
+    a.plume=max(a.plume||0,sail*.62+wear);
+    if(a===cat&&mine(cat)&&walk.who==='cat'){const bag=hunt.feathers;hunt.feathers++;owed=owed||gifts.find(g=>bag<g.at&&hunt.feathers>=g.at)||null;emit('hunt-count',{x:cat.x,z:cat.z,stars:1,all:hunt.feathers,gift:owed?owed.kind:0});if(!live&&owed){const g=owed;owed=null;follow(cat,g.kind,g.seconds);emit('hunt-gift',{kind:g.kind,seconds:g.seconds,at:g.at})}}
+    if(heard)return 0;const kind=h===0?dealt.kiss==='carry'?'belly':'carry':h===1?'lick':'rub';if(!h)dealt.kiss=kind;
+    return walk.antics&&walk.antics.film&&walk.antics.film(kind,ids[h],ids[n],0)?{carry:4.6,belly:4.4,lick:3.2,rub:3.4}[kind]:.6
+  }
+  const tell12=(n,h)=>line.tell(12,n,h);
+  function moods(dt){
+    for(const n in feuds){
+      const q=feuds[n],a=bodyOf(+n),j=a===cat?tom():a,s=shows.get(a);q.t+=dt;
+      if(!a||!j||!j.out||j.den){delete feuds[n];if(a)hush(a);continue}
+      // Nobody has said sorry. He forgets it by himself, cats do.
+      if((q.left-=dt)<0){forget(+n);say('huff',{x:a.x,z:a.z,n:+n});continue}
+      if(q.t>lasts.grump&&!(live&&a===cat)&&(!s||!s.name))show(a,'sulk')
+    }
+    // Whoever runs about near a hunter is told in time.
+    const p=api.prey(),l=walk.lead();
+    if(p&&p.cat!==l&&!p.f.alone&&l.pace>1.7&&time-shushed>7&&gap(l,p.f)<loud+2.5){shushed=time;say('hush',{x:p.cat.x,z:p.cat.z})}
+  }
   const stalk=Object.assign(k=>chase(k,null),{tom:true});
   // From the ring, the one that is nearest to his nose. Is the white one among them, then her.
   function pick(f){
@@ -419,7 +479,7 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
     const v=ends.right.indexOf(end),t0=caughtBy(cat);if(t0){t0.up=true;t0.v=v}
     hunt.phase='fly';goal.flop=v===3?1:0;show(cat,'fly',v);tell(5,v,prey.i);say('fly',{x:cat.x,z:cat.z,v});
     // Round a middle that the stick can pull along. On which side is there more room?
-    const R=[1,.85,.42,1.25,.95][v],speed=[2.5,2.2,2.7,2.9,1.7][v],h=cat.heading,room=s=>{let n=0;for(let i=0;i<8;i++)n+=+nav.valid(cat.x+cos(h)*R*s+sin(i*PI/4)*R,cat.z-sin(h)*R*s+cos(i*PI/4)*R,.22);return n};
+    const R=[1,.85,.42,1.25,.95][v]*sqrt(ways().drag),speed=[2.5,2.2,2.7,2.9,1.7][v]*ways().drag,h=cat.heading,room=s=>{let n=0;for(let i=0;i<8;i++)n+=+nav.valid(cat.x+cos(h)*R*s+sin(i*PI/4)*R,cat.z-sin(h)*R*s+cos(i*PI/4)*R,.22);return n};
     const s=room(1)>=room(-1)?1:-1,c={x:cat.x+cos(h)*R*s,z:cat.z-sin(h)*R*s};let a=atan2(cat.x-c.x,cat.z-c.z),t=0,grip=1,beat=0,still=0;
     const F=flight={grip,t:0,v,c};
     // Free hands for the lens: it stays where it is and he flies round before it.
@@ -427,7 +487,7 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
     while(grip>0&&t<longest){
       const dt=yield;t+=dt;F.t=t;crowd(k,dt,posts,0);cheers(dt,.7);
       // Every press is a firmer grip. Without any it lasts long enough to laugh.
-      grip-=dt*(.35+.07*t);if(pressed){pressed=false;grip=min(1,grip+.17);say('hold',{x:cat.x,z:cat.z})}if(bot&&random()<dt*bot.grip)grip=min(1,grip+.2);
+      grip-=dt*(.35+.07*t)/ways().grip;if(pressed){pressed=false;grip=min(1,grip+.17);say('hold',{x:cat.x,z:cat.z})}if(bot&&random()<dt*bot.grip)grip=min(1,grip+.2);
       F.grip=max(0,grip);const go=smooth(t/.35),vx=stick.x,vz=stick.z;
       if(!bot&&hypot(vx,vz)>.15){c.x+=vx*1.3*dt;c.z+=vz*1.3*dt}
       a+=s*speed*go/R*dt*(v===2?.7+.2*t:1);
@@ -538,6 +598,10 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
           case 'wash':{const l=hold(t,.35,1.75,.15);f.sit=smooth(t/.2);f.paw=l;f.px=-.045;f.py=.40+.03*sin(t*9);f.pz=.205;f.tongue=.9*l*(.6+.4*sin(t*9));f.lap=l*sin(t*9);f.shut=.7*l;f.wide=hold(t,0,.35,.08);
             // And one eye looks whether anybody has seen it.
             f.hy=.75*hold(t,1.75,2.35,.12);f.hx=-.12*l;break}
+          // «Мрр-р!» A paw stamps, and then he looks the other way with his nose up: hmpf.
+          case 'grump':{const off=smooth((t-1.75)/.25);f.lash=hold(t,0,2.9,.15);f.droop=hold(t,0,2.9,.12);f.puff=.75*hold(t,0,2.2,.15);f.shut=.42*(1-off)+.9*off;f.mouth=.75*hold(t,.12,.95,.08)+.35*bump(t,1.15,1.5);
+            f.hx=.16*hold(t,.1,1.6,.15)-.34*off;f.hz=.09*sin(t*31)*hold(t,.12,.95,.1);f.hy=.95*off*hold(t,1.7,2.9,.15);f.neck=.45*off;f.paw=bump(t,.95,1.2)+bump(t,1.28,1.53);f.px=.05;f.py=.17;f.pz=.27;f.squash=.35*(bump(t,1.1,1.3)+bump(t,1.43,1.63));break}
+          case 'sulk':f.lash=.9;f.droop=1;f.shut=.4;f.hx=.10;f.puff=.25;f.mouth=.35*bump(t%4.2,2.6,3.2);break;
           case 'after':f.wide=1;f.hx=-.45*hold(t,.2,1.4,.15);f.neck=.3;f.mouth=.4;f.droop=.3;break
         }
       }
@@ -662,7 +726,7 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
     if(hunt.phase==='creep'&&hunt.on&&gap(cat,hunt.flock)>.8){const f=spot(hunt.flock),h=atan2(f.x-cat.x,f.z-cat.z);aim=aim===null?h:aim+turn(aim,h)*ease(dt,3)}
     held=max(0,held-dt);
     for(const n in rivals)elsewhere(+n,rivals[n],dt);
-    if(filmed)glide(dt);act(dt);escort(dt)
+    moods(dt);if(filmed)glide(dt);act(dt);escort(dt)
   }
   // While he creeps there is always something to press.
   const press={id:'stalk',label:'',icon:'hunt',face:'antic-hunt',at:cat,hop:0,now:true,tap(){pressed=true}};
@@ -696,6 +760,9 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
   function noise(x,z,soft){
     if(!live||hunt.phase!=='creep')return;
     const f=hunt.flock;if(soft&&hypot(x-cat.x,z-cat.z)<.1){call();return}
+    // Who was it? One of us, and too near: that was that.
+    const who=[girl,dog,walk.mate].filter(a=>a&&a!==cat&&hypot(a.x-x,a.z-z)<1.6).sort((a,b)=>gap(a,{x,z})-gap(b,{x,z}))[0];
+    if(who&&hypot(f.x-x,f.z-z)<loud){spook(who);return}
     startle(soft?.12:.5,{x,z});
     if(!soft)shove(f,{x,z},1.1,1.3)
   }
@@ -705,14 +772,18 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
   // ---- The hunt of a cat on another screen. His body comes by itself; here are his birds and his face.
   // 1 it begins: flock x z guard, 2 somebody looks up (1) or the guard looks on (2): bird seconds where to,
   // 3 they walk to x z, 4 the leap: how end x z bird or flock heading, 5 he hangs on a bird: end bird,
-  // 6 on the ground: film, 7 the same as 1 once more, 8 it is over.
+  // 6 on the ground: film, 7 the same as 1 once more, 8 it is over. 11 he is cross: with whom, which flock,
+  // where that one stands; 12 peace: with whom.
   function word(op,n,...v){
+    // 12: somebody has made it up with him. This one comes from the friend, so it may be my own cat.
+    if(op===12){if(feuds[n]&&Number.isFinite(v[0]))peace(n,v[0],true);return}
     const a=bodyOf(n);if(n===number()&&mine(cat)||!a||v.some(q=>!Number.isFinite(q)))return;
     if(op===8){over(n);return}
     // Never into a wall, whatever has come along the wire.
     const w=op===1||op===7?[v[1],v[2]]:op===3?v:null;if(w&&!nav.valid(w[0],w[1],.45)&&!(byId(v[0])||{}).alone)return;
+    if(op===11){if(ids[v[0]]&&v[0]!==n)offend(n,v[0],byId(v[1]));return}
     let r=rivals[n];
-    if(op===1||op===7){
+    if(op===1||op===7){if(op===1)forget(n);
       const f=byId(v[0]);if(!f)return;
       if(r&&r.f!==f){over(n);r=null}
       if(!r){r=rivals[n]={f,left:9,glance:null};if(op===1)say('start',{x:v[1],z:v[2],far:true})}
@@ -752,7 +823,7 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
     if((r.left-=dt)<0||!a||!j||!j.out||mine(a)&&n===number()){over(n);return}
     const g=r.glance;if(g&&(g.age+=dt)>g.life)r.glance=null
   }
-  return Object.assign(hunt,{offers,prompt,gauge,beam,good,spot,tick,
+  const api=Object.assign(hunt,{offers,prompt,gauge,beam,good,spot,tick,
     // A free cat goes on, whatever I have just broken off: his scene ends by itself, see aide in walk.js.
     release(){if(!bot)calm()},follow,stalk,near,ready,word,films:shows,W,cone,call,shove,
     // What the game hunt-help.js gives him: words to the other screens and to the page.
@@ -793,6 +864,10 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
       if(v[0]===1)a.flip={t:-.17,time:v[4]||.75,on:v[3]||0};
       else if(v[0]===2)a.plume=sail+(v[1]||wear);
       else if(v[0]===4)follow(a,v[1],v[2])
-    }
-  })
+    },
+    // Who is cross with me, or with a friend whom I lead: {n, h, cat}. And that is over now.
+    cross(){for(const n in feuds){const q=feuds[n],a=bodyOf(+n),b=named(q.h);if(a&&b&&a!==walk.lead()&&(b===walk.lead()||mine(b))&&q.t>1)return {n:+n,h:q.h,cat:a,id:ids[n]}}return null},
+    peace,feuds
+  });
+  return api
 }
