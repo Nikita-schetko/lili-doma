@@ -65,7 +65,8 @@ export function projector(world,s,{sound,announce,burst,go,stop,ball}){
     go(spots[0]);return true;
   }
   function pick(x,y){
-    if(s.room!=='kitchen')return false;
+    // It has been carried into the nursery, see home/cinema.js.
+    if(s.room!=='kitchen'||world.cinema)return false;
     const canvas=world.renderer.domElement;
     function tap(v,r){
       cursor.copy(v).project(world.camera);

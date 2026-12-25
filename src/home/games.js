@@ -29,6 +29,7 @@
 //   whisper()      the yellow button although my hero sits in a nook: an offer with `hold`, or null
 //   nooks()        true: in the middle of this round the hiding places of nooks.js are open. They are `w.nooks`,
 //                  null in a test without them. The pink button only leads out of them then
+//   full()         my hero has something of mine in his mouth or his hands: no toy of the flat besides
 //   keeps(h)       a friend whom the game leads stays in his nook until the game calls nooks.leave(h)
 //   secret(b)      nobody may read on the screen where he is: not on the map, and nobody is led to him
 // An offer counts only in the room where I am, unless it is `far:true` or less than .9 m away.
@@ -274,7 +275,7 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     jump:()=>any('jump')||drives(),voice:()=>any('voice',me()),
     tap:(p,px)=>all.some(g=>g.tap&&(!g.busy||g.busy()||g.name===only())&&g.tap(p,px)),
     things(){let out=none;const name=only();for(const g of all)if(g.things&&sole(g,name)){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
-    whisper:()=>first('whisper'),view:()=>first('view'),gauge:()=>first('gauge'),nameless:b=>any('nameless',b),secret:b=>any('secret',b),nooks:()=>any('nooks'),keeps:h=>any('keeps',h),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
+    whisper:()=>first('whisper'),view:()=>first('view'),gauge:()=>first('gauge'),nameless:b=>any('nameless',b),secret:b=>any('secret',b),full:()=>any('full'),nooks:()=>any('nooks'),keeps:h=>any('keeps',h),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
     menu(){
       const out=rounds.cards.map(c=>({id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.ticket,off:rounds.why(c.name),go:()=>rounds.start(c.name)})).filter(c=>c.off!=='summer'&&c.off!=='winter');
       for(const g of all)if(g.menu)for(const c of g.menu()||none)out.push(c);return out
