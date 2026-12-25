@@ -126,6 +126,9 @@ const free=(p,why)=>{const b=p.games.w.lead();assert(!p.games.busy(),why+': she 
   // Nobody else is at home: the robot creeps up to the tower. A bark, and it spins away; or it walks into it.
   start();for(let i=0;i<5;i++)block(p,run);g.thief.next=0;p.go(.1);assert(g.thief.near&&g.runs[1].on===4);assert.equal(p.games.action().id,'blocks-shoo');p.go(1);p.games.use();p.go(4);assert.equal(g.tw.n,5);assert.equal(g.tw.mode,0,'it has not been chased away');assert.equal(p.count('shoo'),1);
   p.go(12);assert(!g.runs[1].on);g.thief.next=0;p.go(7);assert.equal(g.tw.mode,B.STRUCK,'the robot does not get there');p.games.stop();p.go(20);
+  // Past a standing tower on either side of it, and out of the corner behind it.
+  g.setAll(5,B.pack(B.pack(B.pack(B.pack(B.pack(0,0,0),1,0),2,0),3,0),4,0),0);g.thief.next=1e9;for(const [x,z,X] of [[7.66,-4.72,1],[8.7,-4.72,-1],[7.66,-4.3,1]]){put(p,x,z);p.stick={x:X,z:0};p.go(2);p.stick=null;assert(X>0?b.x>8.5:b.x<7.95,'she is stuck at the tower '+b.x+' '+b.z)}
+  assert(!g.full());p.games.send(B.spots[0]);assert(g.full(),'on the way she picks up whatever lies there');p.go(3);p.games.stop();g.setAll(0,0,0);
   // Whatever the marble does: it never leaves the room, and it stops.
   for(let i=0;i<200;i++){const r={i:i%2,on:i%2?1+i%3:1,x:7.4+random()*1.8,z:-4.8+random()*2.6,a:random()*7,p:i%2?6:1+random()*2.4},t=g.trace(r);assert(t.length<400);for(const q of t)assert(q[0]>6.2&&q[0]<10.1&&q[1]<-1.4&&q[1]>-5.4)}
 }

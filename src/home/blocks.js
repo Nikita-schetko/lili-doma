@@ -77,7 +77,8 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     if(abs(s)>tip){own(n,code,FELL,h,s>0?PI:0);return}
     own(n,code,STANDS,h);if(n>=most)emit('medal',{id:'blocks-tower'});zone()
   }
-  const toBuild=function*(k){const b=w.lead(),i=free(),s=spots[i];if(!(yield* k.bring(b,s,2.2,.10,9))&&gap(b,s)>.5)return;yield* k.look(b,tower,.16);into=i};
+  let coming=false;
+  const toBuild=function*(k){const b=w.lead(),i=free(),s=spots[i];coming=true;try{if(!(yield* k.bring(b,s,2.2,.10,9))&&gap(b,s)>.5)return;yield* k.look(b,tower,.16);into=i}finally{coming=false}};
   // One great leap through it.
   const charge=function*(k){
     const b=w.lead(),h=me();leave();let a=atan2(b.x-tower.x,b.z-tower.z),at={x:tower.x+sin(a)*1.0,z:tower.z+cos(a)*1.0};if(!nav.valid(at.x,at.z,.25)){at=spots[0];a=0}
@@ -160,7 +161,7 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       start(r,hit?1:v<wind.from?2:3,homes[i].x,homes[i].z,-.35+random()*.7,hit?11:v<wind.from?1.6:3.4);begin(h,hit?'laugh':v<wind.from?'shrug':'oi',true);if(hit)follow(r)
     }else{
       const v=swing(wind.t/.9),c=(wind.from+wind.to)/2,e=(v-c)/((wind.to-wind.from)/2);aims.done(abs(e)<=1);
-      const a=stands()?atan2(tower.x-homes[0].x,tower.z-homes[0].z)+clamp(e,-3,3)*.13:.25+1.1*v;start(r,1,homes[0].x,homes[0].z,a,2.9);begin(h,'flick',true,.12);follow(r)
+      const a=stands()?atan2(tower.x-homes[0].x,tower.z-homes[0].z)+clamp(e,-3,3)*.13:.25+1.1*v;start(r,1,homes[0].x,homes[0].z,a,2.9);r.by=h;begin(h,'flick',true,.12);follow(r)
     }}});
   const winders=[winder(0),winder(1)];
 
@@ -225,7 +226,9 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       return wind.i===MARBLE?{value:swing(wind.t/.9),from:wind.from,to:wind.to,icon:'blocks-marble'}:null
     },
     view(){
-      if(!build.on&&!(wind.i===MARBLE&&stands()))return null;const h=.22+.06*tw.n;
+      // Whoever has built or struck it sees it come down, too.
+      const b=body(me()),falls=(tw.mode===FELL||tw.mode===STRUCK)&&tw.t<2.4&&!!b&&inside(b)&&(tw.by===me()||time-build.left<9||gap(b,tower)<1.6),leaps=!!b&&w.busy()&&doing[me()]&&doing[me()].kind==='charge';
+      if(!build.on&&!falls&&!leaps&&!(stands()&&(wind.i===MARBLE||runs[0].on&&runs[0].t<1&&runs[0].by===me())))return null;const h=.22+.06*tw.n;
       return wide()?Object.assign(shot,{x:9.75,y:1.12,z:-3.05,tx:8.05,ty:.10+h,tz:-4.20,fov:52}):Object.assign(shot,{x:9.42,y:1.40,z:-2.10,tx:8.30,ty:-.02+h,tz:-4.10,fov:66})
     },
     things(){
@@ -240,7 +243,8 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       {id:'blocks-robot',title:'Заводной робот',icon:'blocks-robot',at:{x:homes[1].sx,z:homes[1].sz}}],
     jump(){if(!build.on)return false;leave();return true},
     voice(){shoo();return false},
-    full:()=>!!toss.held(me()),
+    // On the way to a game nobody picks up the hare that lies on the rug.
+    full:()=>!!toss.held(me())||build.on||!!w.ordered()||w.busy()&&coming,
     speed:()=>doing[me()]&&(doing[me()].kind==='slip'||doing[me()].kind==='bonk')?.25:1,
     lumps:()=>stands()?[{x:tower.x,z:tower.z,r:tower.r}]:none,
     release(){leave();wind.i=-1;into=-1},

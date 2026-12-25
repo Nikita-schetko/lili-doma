@@ -197,7 +197,7 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
         // On the floor beside the bed, the head on her arms, the arms on the edge.
         f.hip=1;f.hipy=.17;f.bend=.62+.03*s;f.feet=1;f.ux=-.16;f.vx=.16;f.uy=f.vy=.03;f.uz=.26;f.vz=.20;f.toe=-.2;hands(f,.12,.30,.40);f.flat=1;f.shut=1;f.hx=.42+.03*s;f.hz=.24;f.mouth=.12+.08*s
       }else if(dog){f.splat=1;f.shut=1;f.hx=.30;f.neck=-.35;f.squash=.08*s;f.mouth=.10+.10*max(0,s);f.wag=0;f.hz=.16;if(!wide&&c%9>6){f.splat=0;f.back=1;f.kick=.35;f.hx=0;f.neck=0;f.mouth=.3}}
-      else{f.sit=1;f.shut=1;f.hx=.55+.04*s;f.squash=-.38+.07*s;f.hz=.22;f.neck=-.3;f.droop=.35;f.mouth=.06}
+      else if(!wide&&c%11>8){f.back=1;f.shut=1;f.kick=.25;f.mouth=.15}else{f.sit=1;f.shut=1;f.hx=.55+.04*s;f.squash=-.38+.07*s;f.hz=.22;f.neck=-.3;f.droop=.35;f.mouth=.06}
       return n>0
     }
     if(umb.h===h&&umb.phase){
@@ -272,7 +272,7 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     },
     view(){
       const h=me(),b=body(h),wide=g.now.aspect>=1;if(!b)return null;
-      if(sleepers[h]&&sleepers[h].phase!==OUT)return wide?lens(-.34,1.12,4.16,.80,.40,2.86,50):lens(-.30,1.45,4.55,.72,.42,2.86,62);
+      if(sleepers[h]&&sleepers[h].phase!==OUT)return wide?lens(-.36,1.16,4.22,.80,.54,2.86,50):lens(-.30,1.45,4.55,.62,.62,2.86,62);
       if(umb.own)return wide?lens(.22,1.30,max(.5,b.z-2.75),b.x*.7,.95+b.y*.35,b.z,58):lens(.22,1.35,max(.4,b.z-3.2),b.x*.8,1.0+b.y*.4,b.z,70);
       return null
     },
