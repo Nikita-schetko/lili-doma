@@ -510,7 +510,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     if(n>=W.marks.length){l.n=n;home1();return}l.n=n;if(n>was)passed(n-1);if(n<W.CREST+1)run.crest=0
   }
   // Whoever comes sees it where it stands, and the ride in the middle of it.
-  function greet(){if(run.on){said=-9;if(speaker())sayLap()}else if(gap(team,S.home)>.05)late=.6}
+  function greet(){if(run.on){for(const h of heroes)if(on(h)&&mine(body(h)))who(h,2);said=-9;if(speaker())sayLap()}else if(gap(team,S.home)>.05)late=.6}
 
   // ---- The walk was stopped. Whoever only plays another one of us now rides on: resume() sees that in the next step.
   function release(){
