@@ -189,6 +189,8 @@ part('lost',()=>{
     const on=()=>{t.walk.stop();y.run(.5);Object.assign(t.walk.girl,{x:g.b.x+1.1,z:g.b.z});y.run(.3);assert(g.mount(),'she cannot get on');until(y,()=>g.run.ride&&g.run.ride.stage==='go',4)};
     on();g.launch();const from=y.players.map(p=>p.log.length);y.run(lag[1]*2+.3);for(const p of y.players)assert(G(p).ring.pro,'no race for '+p.hero);const ride=rider(q);y.run(14,p=>p===t?ride():null);
     for(const [k,p] of y.players.entries())assert(did(p,'star',from[k]).length>4,p.hero+' sees no stars go');
+    // To the end of it: the same paws on every screen, and afterwards the stars are back for all of them.
+    assert(until(y,()=>g.ring.goal>0,90,p=>p===t?ride():null)>0,'no end');const paws=g.ring.paws;y.run(lag[1]+.3);for(const [k,p] of y.players.entries()){assert.equal(G(p).ring.paws,paws,p.hero+' sees other paws');assert.equal(did(p,'goal',from[k]).length,1);assert.equal(won(p,'bike-pro',from[k]),p===t&&paws===3)}y.run(8);for(const p of y.players)assert(!G(p).ring.pro&&G(p).ring.n<4,'the stars are not back');
     // She falls into a puddle: everybody sees it, and she sits at the same place.
     const u=P.puddles[0];until(y,()=>g.run.ride.stage==='go'&&!g.run.ride.air,4);put(t,u.x,u.z-1.6,0,4.6);g.run.ride.sp=1;until(y,()=>g.run.ride.stage==='slide',2,p=>p===t?{x:0,z:1}:null);assert.equal(g.run.ride.stage,'slide');y.run(1.1+lag[1]);for(const p of y.players)assert(did(p,'film',from[p.i]||0).some(l=>l.kind==='wet'),p.hero+' has seen no puddle');y.run(3);for(const p of y.players)assert(gap(G(p).b,g.b)<2.5,'somewhere else');
     // Another game calls her in the middle of it: she gets off for it, nobody is stuck.
