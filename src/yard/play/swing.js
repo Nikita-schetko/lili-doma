@@ -596,7 +596,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   const smoothly=(x,a,b)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k)},mix2=(a,b,k)=>a+(b-a)*k;
 
   // ---- What the button says
-  const go={id:'swing',label:'Качели!',icon:'swing-ride',at:{x:0,z:0},range:1.75,bias:-1.7,hop:1,tap:()=>{my.again=false;return sit(go.seat)},seat:0},aid={id:'swing-push',label:'Толкай!',icon:'swing-push',at:{x:0,z:0},range:1.9,bias:-2.6,hop:1,tap:()=>help(aid.seat),seat:0},mid={id:'',label:'',icon:'',at:lead(),hop:0,tap:press};
+  const go={id:'swing',ride:true,label:'Качели!',icon:'swing-ride',at:{x:0,z:0},range:1.75,bias:-1.7,hop:1,tap:()=>{my.again=false;return sit(go.seat)},seat:0},aid={id:'swing-push',ride:true,label:'Толкай!',icon:'swing-push',at:{x:0,z:0},range:1.9,bias:-2.6,hop:1,tap:()=>help(aid.seat),seat:0},mid={id:'',label:'',icon:'',at:lead(),hop:0,tap:press};
   function offers(a){
     if(!ready())return none;const out=[],back=a.z<rig.z-.4;
     // Behind a swing one pushes: him who sits there, or a friend who would like to.

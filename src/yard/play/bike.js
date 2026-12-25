@@ -585,7 +585,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   // ---- What the button says
   // Whoever begins it pays for it: a quarter of an hour. Nobody is stopped on the way.
   const pay=f=>tickets.fee('bike',f);
-  const start={id:'bike-go',label:'Поехали!',icon:'bike',at:b,range:near,bias:-1.7,hop:1,tap:()=>pay(mount)},please={id:'bike-ask',label:'Наперегонки!',icon:'bike',at:b,range:2.3,bias:-1.1,tap:()=>pay(ask)};
+  const start={id:'bike-go',ride:true,label:'Поехали!',icon:'bike',at:b,range:near,bias:-1.7,hop:1,tap:()=>pay(mount)},please={id:'bike-ask',label:'Наперегонки!',icon:'bike',at:b,range:2.3,bias:-1.1,tap:()=>pay(ask)};
   const up=()=>{const r=run.ride;if(r&&r.stage==='go'&&!r.air){r.fast=false;r.wheel.on=true;act(WHEEL,1);emit('pull',{x:b.x,z:b.z})}},low=()=>{const r=run.ride;if(r&&r.wheel.on){r.wheel.on=false;act(WHEEL,0)}};
   const wheelie={id:'bike-wheel',label:'На дыбы!',icon:'bike-wheel',at:girl,hold:{down:up,up:low}};
   // Held: a sprint. Twice in a row at a walk: up with the front wheel.
