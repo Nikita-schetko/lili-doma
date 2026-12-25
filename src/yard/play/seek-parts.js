@@ -336,7 +336,7 @@ export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
     if(hunting&&now.aim&&now.time-now.aim.t<.12){const a=now.aim,w=(1.5+.16*sin(t*8))*(a.w||1);quad('soft',a.x,deep(a.x,a.z)+.01,a.z,w,w,0,0xff8420,.75)}
   }
   const stuff=k=>k==='box'?'puffs':winter?'snow':'leaves';
-  const leafy=k=>({bush:'rustle',boughs:'rustle',heap:winter?'crunch':'rustle',drift:'crunch',snowman:'crunch',fir:'rustle',gnome:'thump',box:'thump',sand:'thump'})[k]||'fluff';
+  const leafy=k=>({bush:'rustle',boughs:'rustle',heap:winter?'crunch':'rustle',drift:'crunch',snowman:'crunch',fir:'rustle',gnome:'thump',box:'thump',sand:'thump',castle:'creak',table:'creak',bench:'creak',trunk:'rub',wall:'rub'})[k]||'fluff';
   return {root,update,
     event(what,d,k){
       const now=seen&&seen.now,mine=seen&&seen.bodyOf(k.own()),black=page&&page.black>.4;

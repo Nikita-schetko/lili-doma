@@ -364,7 +364,7 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
     }
     now.left=hiders().filter(hidden).length;now.of=hiders().length;
     // What they look like, on this very screen. Nobody in it: nothing of the game stays on him.
-    for(const h of heroes){const b=bodyOf(h);if(!b)continue;if(R&&R.in(h))dress(b,h,st(h),{seeker:h===now.seeker,phase:now.phase,time,act:st(h).act,actT:st(h).actT,creep:hidden(h)&&st(h).mode==='run'&&steps.pace(h)>.35&&steps.pace(h)<1.65,place:st(h).mode==='place'?places[st(h).i]:null,since:time-st(h).foundAt,acting:!!walk.antics&&!!walk.antics.acting(h)},dt);else undress(b)}
+    for(const h of heroes){const b=bodyOf(h);if(!b)continue;if(R&&R.in(h))dress(b,h,st(h),{seeker:h===now.seeker,phase:now.phase,time,held:now.held&&h===me(),act:st(h).act,actT:st(h).actT,creep:hidden(h)&&st(h).mode==='run'&&steps.pace(h)>.35&&steps.pace(h)<1.65,place:st(h).mode==='place'?places[st(h).i]:null,since:time-st(h).foundAt,acting:!!walk.antics&&!!walk.antics.acting(h)},dt);else undress(b)}
   }
 
   // ---- The yellow button
@@ -450,13 +450,16 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
     // In the little house nothing but the round window shows him: from there, all the time, and no wall pushes the lens.
     if(p&&p.kind==='castle'){shot.id='seek-castle';shot.x=b.x;shot.z=b.z;shot.far=girl?3.1:2.7;shot.y=.95;shot.high=1.5;thrill.on=false;return before(p.a-.25)}
     // First a look at his face among the leaves.
-    if(s.t<2.3&&(p||b.pace<.1)){
+    const face=(more=0)=>{
       const a=p&&p.kind==='trunk'?b.heading+PI*.62:b.heading+(p&&p.kind==='wall'?.85:.4);
-      shot.id='seek'+s.mode+s.i;shot.x=b.x;shot.z=b.z;shot.yaw=-a;shot.far=girl?2.5:2.1;shot.y=girl?.8:.45;shot.high=girl?1.25:.95;shot.soft=true;thrill.on=false;return shot
-    }
+      shot.id='seek'+s.mode+s.i;shot.x=b.x;shot.z=b.z;shot.yaw=-a;shot.far=girl?2.5:2.1;shot.y=girl?.8:.45;shot.high=girl?1.25:.95;shot.far+=more;shot.high+=more*.3;shot.soft=true;thrill.on=false;return shot
+    };
+    if(s.t<2.3&&(p||b.pace<.1))return face();
     // The seeker is quite near: both in one picture, from the side, his held breath and her nose.
-    const d=q&&now.phase==='seek'?gap(q,b):99,near=p&&s.t>2.3&&d>.7&&d<(thrill.on?6.4:4.4);
-    if(!near){thrill.on=false;return null}
+    const d=q&&now.phase==='seek'?gap(q,b):99,near=p&&s.t>2.3&&d>.7&&d<(thrill.on?6.4:4.4)&&(p.kind!=='wall'||sin(p.a)*(q.x-b.x)+cos(p.a)*(q.z-b.z)>-.2);
+    // Flat against a wall the usual lens could stand behind it: so one goes on looking at him from the
+    // front, also as long as the seeker is somewhere behind that wall.
+    if(!near){thrill.on=false;return p&&p.kind==='wall'?face(1.1):null}
     const x=(b.x+q.x)/2,z=(b.z+q.z)/2,line=atan2(q.x-b.x,q.z-b.z),far=max(2.6,1.7+d*.78),clear=k=>{let n=0;for(let i=1;i<6;i++)if(nav.valid(x+sin(line+k*PI/2)*far*i/5,z+cos(line+k*PI/2)*far*i/5,.12))n++;return n};
     // With a wall at his back only the side before it is any good.
     const wall=p.kind==='wall';

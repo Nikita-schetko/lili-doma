@@ -66,7 +66,7 @@ function sneak(h,t){
   else if(h==='dog'){a.hx=.22;a.droop=.6}else a.creep=.8;
   return a
 }
-export function dress(b,h,s,{seeker,phase,time,place,since,acting,act:doing='',actT=0,creep=false},dt){
+export function dress(b,h,s,{seeker,phase,time,place,since,acting,act:doing='',actT=0,creep=false,held=false},dt){
   const masked=s.mode==='mask',blinded=seeker&&phase==='hide'&&(b.pace||0)<.6,flip=since<.62&&!!s.by,q=suit(b);
   const kind=place?place.kind:'';
   if(!masked&&!kind&&!blinded&&!flip&&!doing&&!creep){if(q.on&&!(q.k>.02&&!acting)){undress(b);return}if(!q.on)return}
@@ -78,6 +78,8 @@ export function dress(b,h,s,{seeker,phase,time,place,since,acting,act:doing='',a
   f.k=q.k;f.shut=max(f.shut,0);if(!b.fun||b.fun===f)b.fun=q.k>0?f:null;
   // Flat on the ground as on the hunt: that comes with his body, see hunt.js.
   const c=a&&a.creep&&!acting?a.creep:0;if(c||q.creep){q.creep+=(c-q.creep)*e;if(q.creep<.02&&!c)q.creep=0;b.creep=q.creep}
+  // The breath held, cheeks like balloons, and it shakes him all the same.
+  if(held&&a){f.puff=1;f.shut=1;f.mouth=0;f.laugh=0;f.squash=.35+.12*sin(time*23);f.hz=.05*sin(time*31)}
   // Trembling with laughter: the whole of him.
   if(s.shiver>0&&a){f.laugh=1;f.hz=.12*sin(time*17)*min(1,s.shiver)}
   q.sink+=((a?a.sink:0)-q.sink)*e;q.tilt+=((a?a.tilt:0)-q.tilt)*e;b.sink=abs(q.sink)<.002?0:q.sink;b.tilt=abs(q.tilt)<.002?0:q.tilt;
