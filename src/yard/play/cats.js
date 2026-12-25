@@ -81,11 +81,11 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
   const loose=h=>{const j=small(h)?seat(h):null,a=body(h);return there(h)&&!(j&&(j.on||j.den||j.arc))&&!a.perch&&(staged||!taken(a))};
   const firm=h=>loose(h)&&!body(h).air&&!(body(h).y>.3);
   const played=h=>h===me()||!!walk.crew&&!!walk.crew.here&&walk.crew.here(h),free=(x,z,r=.24)=>nav.valid(x,z,r);
-  const quietly=()=>!walk.busy()&&!walk.over&&!(rounds&&rounds.only());
+  const quietly=()=>!walk.busy()&&!walk.over&&!(rounds&&(rounds.only()||rounds.now()));
   const T={left:most,run:null,guard:null,hit:null,snack:null,flop:null,kick:null,mood:0,time:0,
     // For the page: how much of him is left, by hero. One is a cat, zero is only his shadow.
     ghost:{cat:0,red:0},mrr:null};
-  let refill=0,cooled=0,flopped=0,kicks=0,hush=0,straight=0,lastH=0,idea=22,skill=0,shot=null,shotLeft=0,shots=0,spotted=0,walled=0,bored=0,jumpy=0,sneaks=0,booed=0;
+  let refill=0,cooled=0,flopped=0,kicks=0,hush=0,straight=0,lastH=0,idea=22,skill=0,shot=null,shotLeft=0,shots=0,spotted=0,walled=0,jumpy=0,sneaks=0,booed=0;
 
   // ---- Films, by hero. `say` false: the others know it already.
   function show(h,name,say=true){
@@ -132,8 +132,11 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     const a=there(h)&&body(h);if(!a)return;const g=gaits[h]||(gaits[h]={});
     const go=loose(h)&&!a.air&&a.pace>.25&&!(h==='red'&&T.flop);g.w=(g.w||0)+((go?1:0)-(g.w||0))*ease(dt,6);g.way=(g.way||0)+a.pace*dt;
     if(a.quiet&&a.quiet!==g.f)return;
+    // Ryzhik cannot stand still for long, and every screen sees that by itself. No film: anybody may play with him.
+    const rests=h==='red'&&loose(h)&&!a.air&&a.pace<.05&&!(a.fun&&a.fun.k>0)&&!walk.over;g.idle=rests?(g.idle||0)+dt:0;
+    if(rests&&g.idle%14>6&&g.idle%14<6+lasts.bored){const f=g.f||(g.f={}),t=g.idle%14-6;Object.assign(f,plain);f.k=hold(t,-.01,lasts.bored+.01,.2);pose('bored',f,t,h);a.quiet=f;return}
     if(g.w<.03){if(a.quiet===g.f)a.quiet=null;return}
-    const f=g.f||(g.f=Object.assign({},plain));f.k=g.w;
+    const f=Object.assign(g.f||(g.f={}),plain);f.k=g.w;
     if(h==='cat'){f.hx=.13;f.neck=-.5;f.shut=.26;f.droop=.22}else{f.wag=.75;f.hz=.13*sin(g.way*5.2);f.hx=-.10;f.mouth=.16;f.neck=.3}
     a.quiet=f
   }
@@ -156,8 +159,10 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     for(const c of nav.rounds){if(!(c.h===undefined||c.h>1.1))continue;const l=hypot(p.x-c.x,p.z-c.z),e=l-c.r;if(l>1e-3&&e<d){d=max(.01,e);best={x:(p.x-c.x)/l,z:(p.z-c.z)/l,d:e}}}
     return best
   }
+  // With the kitten on his back he stays on the ground.
+  const rider=()=>{const g=walk.games&&walk.games.find('kitten'),k=g&&g.k;return !!k&&k.on>0&&!!k.seat&&k.seat.h==='cat'};
   function kick(){
-    const a=body('cat'),w=brick(a,.8);if(!w||kicks>=2)return false;
+    const a=body('cat'),w=brick(a,.8);if(!w||kicks>=2||rider())return false;
     kicks++;a.v=5-.3*kicks;a.air=true;a.windup=0;T.kick={t:0,x:w.x,z:w.z};a.heading=atan2(w.x,w.z);show('cat','spin');emit('kick',{x:a.x,y:a.y,z:a.z,n:kicks});tell(9,2,kicks);return true
   }
   // ---- On his belly. The faster he was, the further he slides.
@@ -202,7 +207,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
   }
   // Up on the very top with one leap. It stands as if nobody were there.
   function perch(){
-    const a=body('cat'),j=seat('cat');if(!standing()||!firm('cat')||gap(a,wall)>1.7||!j.leap)return false;
+    const a=body('cat'),j=seat('cat');if(!standing()||!firm('cat')||gap(a,wall)>1.7||!j.leap||rider())return false;
     j.leap({x:wall.x,y:crown,z:wall.z},.4,.45,()=>{emit('top',{x:wall.x,y:crown,z:wall.z});show('cat','proud')});return true
   }
   const top=()=>{const a=there('cat')&&body('cat');return !!a&&a.y>.6&&gap(a,wall)<.3};
@@ -423,8 +428,6 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
       if(chased){r.dogs=true;if(walk.aide.busy())walk.aide.stop();walk.aide.start(hound,'dog',{far:20,loose:true,name:'cats'})}
       else if(!T.guard&&lurking()&&!walk.busy()&&T.time>cooled&&gap(body('cat'),table)<5.4&&gap(dog,table)<11&&!(rounds&&rounds.only())&&(!walk.aide.busy()||walk.aide.name!=='cats')){if(walk.aide.busy())walk.aide.stop();walk.aide.start(watch,'dog',{far:20,loose:true,name:'cats'})}
     }
-    // Ryzhik cannot stand still for long.
-    if(me()==='red'&&there('red')&&firm('red')&&quietly()&&!T.run&&body('red').pace<.05){if((bored+=dt)>6){bored=-8;show('red','bored')}}else if(bored>0)bored=0;
     ideas(dt);act(dt);haunt(dt);for(const h of ['cat','red'])gait(h,dt);feared();
     if(shotLeft>0&&(shotLeft-=dt)<=0)shot=null
   }
@@ -434,8 +437,11 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     for(const h in shows)hush_(h);for(const h in still)still[h].gone=still[h].t=0;
     const a=there('cat')&&body('cat');if(a&&mine('cat')&&a.y>.6&&gap(a,wall)<.4&&!seat('cat').arc){const q=[0,1.5,-1.5,3].map(w=>({x:wall.x+sin(w)*.8,z:wall.z+cos(w)*.8})).find(q=>free(q.x,q.z));if(q)put(a,q)}
   }
-  return {T,offers,jump,wish,menu,tick,release,called,flop,topple,top,start,hurry(){idea=0;cooled=0},
-    has:a=>held.has(a)||!!T.flop&&body(T.flop.h)===a,
+  // Something has gone wrong up there, and he sits on the ground with stars before his eyes.
+  const thud=h=>{const a=body(h);if(!a)return;keep(h,1.3);show(h,'bonk');emit('bonk',{x:a.x,z:a.z})};
+  return {T,thud,offers,jump,wish,menu,tick,release,called,flop,topple,top,start,hurry(){idea=0;cooled=0},
+    // While a scene of mine leads a friend she is not mine twice.
+    has:a=>held.has(a)&&!(walk.aide&&walk.aide.name==='cats'&&walk.aide.busy(a===girl?'girl':a===dog?'dog':'cat'))||!!T.flop&&body(T.flop.h)===a,
     view:()=>shot,nameless:a=>a===body('cat')&&T.ghost.cat>.5,
     lumps:()=>standing()&&!T.run?lumps:lumps.slice(0,1),
     keepsOff:a=>!!T.snack&&!!T.snack.by&&(a===body(T.snack.h)||a===body(T.snack.by)),
