@@ -112,7 +112,7 @@ export function tunesParts({scene,models,lightDevice,reduced,decor,tools}){
   }
   function cards(g){
     const d=g.board(),e=d.echo,t=d.task;
-    if(state.tab!==d.mode){state.tab=d.mode;document.getElementById('tunes-tabs').innerHTML=[['loop','tunes-loop','Оркестр'],['echo','tunes-ear','Повтори за Лили'],['tune','tunes-drop','Песенка']].map(([m,i,n])=>button('mode',m,use(i),d.mode===m?'on':'',n)).join('')}
+    if(state.tab!==d.mode){state.tab=d.mode;document.getElementById('tunes-tabs').innerHTML=[['loop','tunes-loop','Оркестр'],['echo','lili','Повтори за Лили'],['tune','tunes-drop','Песенка']].map(([m,i,n])=>button('mode',m,use(i),d.mode===m?'on':'',n)).join('')}
     let html='';
     if(d.mode==='loop')html='<span class="word">'+(g.loop.hits.length?'Всё повторяется!':'Стучи! Всё повторится')+'</span>'+(g.loop.hits.some(q=>q.h===d.h)?button('clear','',use('tunes-clear'),'','Начать сначала'):'');
     else if(e){const hear=e.phase==='show'||e.phase==='wait';html=`<span class="word">${hear?'Слушай!':e.phase==='good'?'Ура!':e.phase==='oops'?'Послушай ещё!':'Теперь ты!'}</span><div class="dots">`+e.list.map((c,i)=>`<i class="${!hear&&i<e.i?'y':!hear&&i===e.i&&e.phase==='play'?'now':hear&&i===e.k?'now':''}"></i>`).join('')+'</div>'+button('again','',use('strings-again'),'','Ещё раз')+(g.pro()?button('blind','',use('tunes-blind'),d.blind?'on':'','На слух: без огоньков'):'')}
