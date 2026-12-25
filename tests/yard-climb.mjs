@@ -101,7 +101,8 @@ for(const n of [2,3,4]){
   const g=own(a);place(g,b.walk.dog.x+.8,b.walk.dog.z);y.run(.6);const take=a.walk.games.offers(g).find(o=>o.id==='climb-take');assert(take,'no button to take it back');take.tap();y.run(1);assert(P.every(p=>!C(p).shoe.by),'the shoe is back only on some');
   // Up again, and she is gone.
   near(a);y.run(1);C(a).come();until(y,()=>P.every(p=>is(p,'girl','hang')),14,q=>q===a?{x:0,z:-1}:null);y.leave(a);P.shift();y.run(5);for(const p of P)if(is(p,'girl','hang'))assert(P.some(q=>!q.walk.away(q.walk.girl)),'nobody moves her');
-  y.run(45);for(const p of P)p.walk.stop();y.run(4);for(const p of P)grounded(p,n+' players')
+  // The cat's player has stopped, but his last call may still be on its way: whoever climbs for him comes down by herself.
+  y.run(45);for(const p of P)p.walk.stop();y.run(1);for(const p of P)p.walk.stop();const still=()=>P.every(p=>!Object.keys(C(p).on).length&&!Object.keys(C(p).air).length&&!C(p).shoe.by);assert(until(y,still,70)>=0,n+': somebody stays up there '+P.map(p=>Object.keys(C(p).on)+':'+C(p).shoe.by));y.run(2);for(const p of P)grounded(p,n+' players')
 }
 say('two to four players on a bad line, the girl vanishes');
 // ---- One who comes in the middle, and another game begins
