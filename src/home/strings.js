@@ -86,7 +86,7 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
   function pose(q,b,dt){
     const f=q.f,h=q.h,p=spots[q.spot],e=smooth(q.k),kid=!paws(h),beat=now.beat||0,ring=exp(-q.hit*5),leader=lead(),plays=q.role!==EAR||q.teach>0;
     for(const n in plain)f[n]=0;
-    f.k=e;const swing=sin(time*2.3+q.sway),stir=min(1,(now.warm||0));
+    f.k=e;const huh=smooth((now.huh||0)*3),yay=smooth((now.yay||0)*3);const swing=sin(time*2.3+q.sway),stir=min(1,(now.warm||0));
     if(kid){
       sit(f,{seat:p.rug?.13:seat+.018,loose:p.rug?0:1,lean:.04+.03*swing*stir});
       f.hz=.09*swing*stir;f.hx=plays?.20:.02;f.mouth=.25*stir;
@@ -96,13 +96,16 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
         f.right=1;f.rx=-.075;f.ry=.845-.008*s-.05*ring;f.rz=.265+.02*sin(min(1,q.hit*6)*PI);f.hy=.24*(1-ring)
       }else if(plays){f.right=1;f.rx=(p.z>spots[0].z?.24:-.24);f.ry=.80-.05*ring;f.rz=.28;f.hy=p.z>spots[0].z?.45:-.45;f.left=1;f.lx=.10;f.ly=.72;f.lz=.22}
       else{f.right=f.left=1;const c=abs(sin(time*4.6));f.rx=-.03-.05*c;f.lx=.03+.05*c;f.ry=f.ly=.86;f.rz=f.lz=.26;f.hy=p.z>spots[0].z?.4:-.4}
-      f.toe=.2
+      f.toe=.2;f.hz+=.14*huh;f.laugh=.8*yay;f.mouth=max(f.mouth,.5*yay);f.puff=.35*huh
     }else{
       const dog=h==='dog';f.sit=1;f.wag=dog?1:.3*stir;f.hz=.10*swing*stir;f.squash=-.05*abs(swing)*stir;
       if(plays){
         // A paw comes down on the string.
         const s=q.c>>2,up=min(1,q.hit*5);f.paw=1;f.lefty=0;f.px=(dog?-.07:-.05)+.012*(s-2.5);f.py=(dog?.27:.21)+(dog?.13:.10)*up*(1-.35*smooth((q.hit-1.2)*2));f.pz=dog?.40:.31;f.hx=.28*(1-.6*smooth((q.hit-1.4)));f.wide=.5*ring;f.tongue=dog?.4*smooth(q.hit-1.6):0
       }else{f.hx=-.06;f.hy=q.spot===3?0:p.z>spots[0].z?.35:-.35;if(!dog)f.shut=.8*stir;if(dog)f.tongue=.4*stir}
+      // A wrong note: heads on one side. The end of a tune: everybody is beside himself.
+      f.hz+=.34*huh*(q.spot===1?-1:1);if(!plays){f.wide=max(f.wide,.6*huh);f.shut*=1-huh}
+      f.whee=.75*yay;f.wag=max(f.wag,yay);f.paw*=1-yay;if(yay>0)f.shut=0;
       // Ryzhik sings along, and never the right note. Winter hears it.
       const sing=smooth(howl*6)*smooth((1.15-howl)*5);
       if(sing>0&&h==='red'){f.hx=-.5*sing;f.neck=.7*sing;f.mouth=.9*sing;f.shut=sing;f.paw*=1-sing;f.squash=.12*sing}
@@ -112,7 +115,7 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
     if(w.away(b))return;
     const x=p.rug?p.x:sits(h),y=p.rug||kid?ground:seat+.01,face=p.rug?atan2(1.5-p.x,spots[0].z-p.z):-PI/2+(q.role===EAR?p.z>spots[0].z?-.3:.3:0);
     const a=q.from,hop=kid||p.rug?0:.30*sin(PI*e);let turn=face-a.heading;turn-=2*PI*round(turn/(2*PI));
-    b.x=mix(a.x,x,e);b.z=mix(a.z,p.z,e);b.y=mix(a.y,y,e)+hop;b.heading=a.heading+turn*e;b.floor=p.rug?ground:max(b.y,seat);
+    b.x=mix(a.x,x,e);b.z=mix(a.z,p.z,e);b.y=mix(a.y,y,e)+hop+(kid?0:.07*yay*abs(sin(time*9+q.sway)));b.heading=a.heading+turn*e;b.floor=p.rug?ground:max(b.y,seat);
     b.tilt=b.bank=b.tumble=0;b.air=false;b.v=0;b.windup=b.impact=0;b.speed=b.pace=0
   }
 
@@ -169,7 +172,7 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
   }
   function echoTouch(c){
     const e=desk.echo;if(e.phase!=='play')return;
-    if(c!==e.list[e.i]){e.wrong++;e.phase='oops';e.t=0;desk.oops=1;emit('oops',{});return}
+    if(c!==e.list[e.i]){e.wrong++;e.phase='oops';e.t=0;desk.oops=1;now.huh=1.1;emit('oops',{});return}
     e.i++;desk.good=1;
     if(e.i>=e.list.length){e.phase='good';e.t=0;emit('star',{x:1.4,z:spots[0].z,n:e.n});pro.record('strings-echo',e.n);tell(4,idx(me()),1);if(e.n===5)emit('medal',{id:'strings-ear'})}
   }
@@ -220,7 +223,7 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
   }
   function finish(t){
     t.phase='done';t.t=0;const part=t.ok/t.steps.length;t.stars=part>=.85?3:part>=share?2:1;
-    emit('bravo',{x:1.4,z:spots[0].z,stars:t.stars});tell(4,idx(me()),2);
+    now.yay=2.2;emit('bravo',{x:1.4,z:spots[0].z,stars:t.stars});tell(4,idx(me()),2);
     if(/^own/.test(t.id))return;
     if(t.kind===1&&part>=share){
       emit('medal',{id:'strings-tune'});
@@ -263,7 +266,7 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
   // A picture of a chord: the hand lies down, and once over all strings from the thick one to the thin.
   function strum(i){
     if(!desk||!my())return;desk.chord=i;if(i<0||!chords[i])return;let n=0;
-    for(let s=5;s>=0;s--){const f=chords[i].frets[s];if(f<0)continue;const at=time+.034*n++;later(at,me(),code(s,f),'');if(desk.rec&&desk.rec.on)desk.rec.list.push([round((desk.rec.t+.034*(n-1))*100),code(s,f)])}
+    for(let s=5;s>=0;s--){const f=chords[i].frets[s];if(f<0)continue;const at=time+.034*n++;later(at,me(),code(s,f),'',.82);if(desk.rec&&desk.rec.on)desk.rec.list.push([round((desk.rec.t+.034*(n-1))*100),code(s,f)])}
   }
   // What shines on the neck now: {c, next, ring 0…1 how soon, finger, help}.
   function light(){
@@ -280,7 +283,7 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
 
   // ---- Every step
   function tick(dt){
-    time+=dt;howl+=dt;now.warm=max(0,(now.warm||0)-dt*.16);now.foot=(now.foot===undefined?9:now.foot)+dt;
+    time+=dt;howl+=dt;now.warm=max(0,(now.warm||0)-dt*.16);now.foot=(now.foot===undefined?9:now.foot)+dt;now.huh=max(0,(now.huh||0)-dt);now.yay=max(0,(now.yay||0)-dt);
     if(desk&&(!my()||desk.h!==me())){desk=null;out=[]}
     for(let i=0;i<queue.length;)if(queue[i].at<=time){const n=queue.splice(i,1)[0];if(on[n.h])ring(n.h,n.c,n.how,n.gain,n.told)}else i++;
     const L=lead();
@@ -370,7 +373,7 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
         if(shift+at<time-.1||shift+at>time+1.6)shift=time+.12-at;
         clocks[h]=shift;for(const m of list)if(Number.isInteger(m)&&m>=0&&(m&31)<24)later(shift+at+(m>>5)/100,h,m&31,'far',.9,false)
       }else if(n===3){const q=on[h];if(q&&!mine(h)){[q.mode,q.tune,q.bar]=v;q.heard=time}}
-      else if(n===4&&!mine(h))emit(v[0]===2?'bravo':'star',{x:1.4,z:spots[0].z,far:true,stars:0})
+      else if(n===4&&!mine(h)){if(v[0]===2)now.yay=2.2;emit(v[0]===2?'bravo':'star',{x:1.4,z:spots[0].z,far:true,stars:0})}
     },
     // The players in the upper half, the neck covers the lower one.
     view(){
