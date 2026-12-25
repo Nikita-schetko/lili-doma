@@ -18,7 +18,8 @@ export const men={
 const arms=(f,k,out,up,ahead)=>{f.right=f.left=k;f.rx=-out;f.lx=out;f.ry=f.ly=up;f.rz=f.lz=ahead};
 
 // `a` is what he does, see slip.js: {stage,t,o} and `o` in there the numbers of slip-run.js. `c` a clock.
-export function shape(a,h,p,c){
+// `stands`: «Профи», on two feet.
+export function shape(a,h,p,c,stands=false){
   const q=a.o,f=F.fresh(p).f,girl=h==='girl',dog=h==='dog',cat=isCat(h),i=girl?0:dog?1.3:h==='cat'?2.6:3.9;
   p.s=q.s;p.u=q.u;f.k=1;
   if(a.stage==='run')return null;
@@ -51,8 +52,9 @@ export function shape(a,h,p,c){
         f.hh=.50+.10*sin(c*9)*near+.16*push;f.hd=.32;p.tilt=-.24-.06*fast;f.tongue=1;f.mouth=max(.55,f.mouth);f.lap=.5*sin(c*15);f.wag=1;if(push){f.squash=.25*push;p.tilt+=.22*push}
       }else{
         // Like a curling stone. What hangs on him flies outwards.
-        p.h=q.spin;p.bank=-.34*b;f.droop=.6*fast;f.puff=max(near,.3*fast);f.hy=.3;f.shut=near>.6?0:.7*max(0,sin(c*.9+i));if(push)f.squash=.35*push
+        p.h=stands?0:q.spin;p.bank=(stands?-.62:-.34)*b;f.droop=.6*fast;f.puff=max(near,.3*fast);f.hy=.3;f.shut=near>.6?0:.7*max(0,sin(c*.9+i));if(push)f.squash=.35*push
       }
+      if(stands)upright(h,p,f,b,near,push,c);
       return p
     }
     const T=lasts[q.mode],t=q.mt,back=1-go(t,T-.28,T),k=go(t,0,.24)*back,sd=q.side||1;
@@ -67,7 +69,7 @@ export function shape(a,h,p,c){
       // Flat on the back, all legs up, and once round like a beetle.
       sitting(h,p,f,1);p.h=(cat?q.spin:0)+sd*tau*go(t,.12,T-.12);
       if(girl){p.tilt=-1.18*k;p.sink=-.12*k;arms(f,1,mix(.40,.44,k),mix(.70,.62,k),.05+.10*sin(c*12)*k);f.flat=1;f.laugh=.8*k;f.mouth=.5}
-      else{p.bank=PI*k*sd;p.sink=-(dog?.66:.38)*k;f.sit*=1-k;f.hands*=1-k;f.kick=k;p.tilt*=1-k;f.tongue=dog?1:0;if(cat){p.flop=1-k;f.puff=.6}f.squash=.10*sin(c*18)}
+      else{p.bank=PI*k*sd;p.sink=-(dog?.74:.38)*k;f.sit*=1-k;f.hands*=1-k;f.kick=k;p.tilt*=1-k;f.tongue=dog?1:0;if(cat){p.flop=1-k;f.puff=.6}f.squash=.10*sin(c*18)}
     }else{
       // Head over heels, twice, white all over.
       const w=line(t,0,T-.10);sitting(h,p,f,1-hold(t,0,T-.05,.12)*.5);p.tumble=2*w;p.h=cat?q.spin*(1-k):0;p.y=.16*abs(sin(w*tau*1.5))*k;f.shut=k;f.wide=1-k;f.mouth=.5;
@@ -78,7 +80,7 @@ export function shape(a,h,p,c){
   if(a.stage==='man'){
     // The head on top of it. He does not know yet what has happened to him.
     const t=a.t,m=men[h],j=a.hop||0,air=j>0?sin(PI*line(j,.14,1)):0,low=bump(j,0,.2)+.8*(a.jolt||0);
-    p.h=a.h;p.y=.30*air*(cat?.75:1);p.sink=m.sink;f.squash=.22*low-.2*air;
+    p.h=a.h;p.y=.30*air*(cat?.75:1);p.sink=m.sink-(girl?.11*air:0);f.squash=.22*low-.2*air;
     if(dog){f.rear=1;f.neck=.4;f.hands=1;f.hh=.40;f.hd=.12}else if(cat){f.sit=1;f.neck=.8}
     const look=hold(t,.25,.95,.1);f.hy=.75*sin((t-.25)*7)*look+.18*sin(c*2.1+i)*(1-look);f.hx=-.06-.1*air;f.wide=max(1-go(t,.9,1.2),air);f.mouth=max(.7*hold(t,.1,.8,.1),.45*air);
     // Shortly before the bang the cheeks are full.
@@ -92,6 +94,12 @@ export function shape(a,h,p,c){
   if(girl){const up=1-go(t,.42,.60);arms(f,max(up,.001),.26,.98,.06);f.flat=up;if(up<.01)f.right=f.left=0;f.brush=u>0?line(u,.05,.95):0;f.laugh=go(t,.45,.6)}
   else{if(u>0){f.twist=line(u,0,.82);p.spray=line(u,0,.82)}f.puff=go(u,.7,.8);f.wag=go(t,1.3,1.4);if(dog&&t>1.4){f.tongue=.6;f.mouth=.5}}
   return p
+}
+// «Профи»: knees bent, arms out, and Lili and the cats on their hind legs like people.
+function upright(h,p,f,b,near,push,c){
+  f.squash=.32+.10*sin(c*5)+.3*push;p.tilt=.02;
+  if(h==='girl'){f.seat=0;p.h=.42;f.hy=-.40;arms(f,1,.46,.92+.26*b,.04);f.ly=.92-.26*b+.06*sin(c*15)*near;f.flat=1;f.lean=.16+.2*push}
+  else{f.sit=0;p.flop=0;f.rear=1;f.hands=1;f.hh=(h==='dog'?.62:.40)+.08*sin(c*12)*near;f.hd=.20+.12*push;f.neck=.3;f.shut=0}
 }
 // On the bottom or on the belly, `k` 0…1 how far down already.
 function sitting(h,p,f,k){

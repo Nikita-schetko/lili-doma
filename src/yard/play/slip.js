@@ -25,7 +25,7 @@ export const slipMedals=[
 
 export function makeSlip({walk,nav,season='winter',random=dice,rounds,emit=()=>{},tell=()=>{},taken=()=>false,tickets,pro}){
   if(season!=='winter')return {};
-  const {girl,dog,cat}=walk,kit=walk.kit,run={acts:{},best:null,race:null,seed:0,hard:false},my={on:'',t:0,push:{x:0,z:0},stick:0,tug:0,free:true};
+  const {girl,dog,cat}=walk,kit=walk.kit,run={acts:{},best:null,race:null,seed:0,hard:false},my={on:'',t:0,push:{x:0,z:0},stick:0,tug:0,free:true,prizes:[],clean:false,hopped:false};
   const now={aspect:1.33},spare=pose(),work=pose(),spot={x:0,z:0};let time=0,lens=null,serial=0;
   const mine=a=>!!a&&!walk.away(a),me=()=>walk.who==='cat'?walk.skin||'cat':walk.who;
   const body=h=>h==='girl'?girl:h==='dog'?dog:h===(walk.skin||'cat')?cat:walk.mate,lead=()=>walk.who==='cat'?cat:walk.who==='dog'?dog:girl;
@@ -76,14 +76,16 @@ export function makeSlip({walk,nav,season='winter',random=dice,rounds,emit=()=>{
     }
     if(a.stage==='sit'){const k=1-exp(-dt*9);o.s+=(R.starts[h][0]-o.s)*k;o.u+=(R.starts[h][1]-o.u)*k;if(a.hurry&&a.t>P.HOP)set(h,'ready');return}
     if(a.stage==='ready'){
-      if(a.t>=P.READY){const s=o.s,u=o.u;a.o=Object.assign(R.fresh(h,seedOf(h),run.hard?1.5:1),{s,u,v:1.7});set(h,'slide');emit('push',{who:h,x:b.x,z:b.z})}return
+      if(a.t>=P.READY){const s=o.s,u=o.u;a.o=Object.assign(R.fresh(h,seedOf(h),run.hard?R.HARD:1),{s,u,v:1.7});set(h,'slide');emit('push',{who:h,x:b.x,z:b.z})}return
     }
     if(a.stage==='slide'){
       let k;
       if(mineNow)k=clamp((my.push.x*cos(R.down)-my.push.z*sin(R.down))*1.25,-1,1);else{k=R.guide(o,dt,h==='red'?.42:.55+.25*seedOf(h));if(o.eye.push&&o.v<4.6)R.paddle(o,0)}
       const was=o.mode,word=R.slide(o,dt,k);
       // Askew he drifts a little to that side, and comes back into his lane.
-      const lane=R.laneAt(h,o.s);o.u+=(clamp(lane+.34*o.bal,R.laneAt(h,o.s)-.36,lane+.36)-o.u)*(1-exp(-dt*5));o.spin+=dt*(1.6+1.1*o.v)*(heroes.indexOf(h)%2?-1:1)*(o.v>.3?1:0);
+      const lane=R.laneAt(h,o.s);o.u+=(R.inside(lane+(mineNow?.85:.5)*o.bal,o.s)-o.u)*(1-exp(-dt*4));
+      for(const q of heroes){const c=q!==h&&act(q);if(c&&c.stage==='slide'&&R.knock(o,c.o.s-o.s,c.o.u-o.u))emit('knock',{who:h,x:b.x,z:b.z})}
+      o.spin+=dt*(1.6+1.1*o.v)*(heroes.indexOf(h)%2?-1:1)*(o.v>.3?1:0);
       if(word==='flip'){say(h);emit('flip',{who:h,mode:o.mode,x:b.x,z:b.z,mine:mineNow})}
       else if(word==='up'){say(h);emit('upright',{who:h,was,x:b.x,z:b.z})}
       else if(word==='stop')land(h,a);
@@ -95,13 +97,13 @@ export function makeSlip({walk,nav,season='winter',random=dice,rounds,emit=()=>{
   // ---- Below: how far was it?
   function land(h,a){
     const o=a.o;tell(LAND,heroes.indexOf(h),o.s,o.u,o.flips);arrive(h,o.s,o.u);
-    if(h===me()&&!run.hard&&!o.flips){emit('medal',{id:'slip-clean'});if(pro)pro.grant('slip','С горки','slip-pro')}
-    if(h===me()&&o.s>=R.GOLD)emit('medal',{id:'slip-gold'});
+    // What one has earned comes when the faces are free again, see finish().
+    if(h===me()){my.prizes=[];if(!o.flips)my.prizes.push('slip-clean');if(o.s>=R.GOLD)my.prizes.push('slip-gold');if(run.hard&&pro)pro.record('slip',o.s);my.clean=!o.flips}
     if(h===me())my.hopped=false;a.left=h===me()?3.9:3.0+1.6*seedOf(h);a.h=(h==='cat'||h==='red')?turn(0,o.spin):0;set(h,'man');emit('man',{who:h,x:body(h).x,z:body(h).z})
   }
   function arrive(h,s,u){
     if(run.race){run.race.list[h]=s;run.race.n++}
-    if(s>R.FOOT-1&&(!run.best||s>run.best.s+.04)){run.best={who:h,s,u:u+.55,t:time};emit('flag',{who:h,x:R.at(s,u+.55).x,z:R.at(s,u+.55).z,mine:h===me()})}
+    if(s>R.FOOT-1&&(!run.best||s>run.best.s+.04)){run.best={who:h,s,u:R.flagU,t:time};const q=R.at(s,R.flagU);emit('flag',{who:h,x:q.x,z:q.z,mine:h===me()})}
   }
   // The race is over when nobody slides any more. Every screen looks for itself.
   function judge(){
@@ -112,20 +114,20 @@ export function makeSlip({walk,nav,season='winter',random=dice,rounds,emit=()=>{
   const free=(x,z)=>nav.valid(x,z,.24)&&rim(x,z)>1.16&&R.sOf(x,z)>-9;
   function hopping(h,a,dt){
     const o=a.o,own=h===me(),cycle=P.HOPS+.07,k=a.t-.95,j=k<0?-1:(k%cycle)/P.HOPS,n=k<0?-1:floor(k/cycle);a.left-=dt;
-    if(own&&my.stick>.3){a.want=turn(R.down,atan2(my.push.x,my.push.z));if(a.t<8.5)a.left=max(a.left,1.1);if(j>.2)my.hopped=true}
+    if(own&&my.stick>.3){a.want=turn(R.down,atan2(my.push.x,my.push.z));if(a.t<8.5)a.left=max(a.left,1.1);if(j>.2)my.hopped=true}else if(own&&eye.on==='meet')a.want=atan2(eye.P[1]-o.u,eye.P[0]-o.s);
     if(n!==a.n){
-      a.n=n;a.go=n>=0&&(own?a.want!==undefined&&my.stick>.3||a.want===undefined&&n<3:true);if(n>=0)emit('hop',{who:h,x:body(h).x,z:body(h).z});
+      a.n=n;a.go=n>=0&&(!own||my.stick>.3||n<3);if(n>=0)emit('hop',{who:h,x:body(h).x,z:body(h).z});
       if(!own){const q=heroes.filter(q=>q!==h&&act(q)&&act(q).stage==='man'&&act(q).t>.8).sort((p,q)=>gap(body(p),body(h))-gap(body(q),body(h)))[0];if(q)a.want=atan2(R.uOf(body(q).x,body(q).z)-o.u,R.sOf(body(q).x,body(q).z)-o.s);else if(a.want===undefined)a.want=.9*(seedOf(h)-.5)}
     }
     if(a.want!==undefined)a.h+=turn(a.h,a.want)*(1-exp(-dt*9));
     if(a.go&&j>.14&&j<=1){const d=P.STEP*(h==='girl'?1.1:h==='dog'?1:.85)*dt/(P.HOPS*.86),s=o.s+cos(a.h)*d,u=o.u+sin(a.h)*d,p=R.place(s,u,spot);if(free(p.x,p.z)){o.s=s;o.u=u}}
     if(a.t>.9)for(const q of heroes){const c=act(q);if(q===h||!c||c.stage!=='man'||c.t<.7)continue;if(gap(body(q),body(h))<(P.men[q].r+P.men[h].r)*1.02){
-      if((own||q===me()&&mine(body(q)))&&my.hopped)emit('medal',{id:'slip-boom'});emit('bump',{who:h,x:body(h).x,z:body(h).z});if(c.own&&mine(body(q)))bang(q);bang(h);return}}
+      if((own||q===me()&&mine(body(q)))&&my.hopped&&my.prizes.indexOf('slip-boom')<0)my.prizes.push('slip-boom');emit('bump',{who:h,x:body(h).x,z:body(h).z});if(c.own&&mine(body(q)))bang(q);bang(h);return}}
     if(a.left<=0)bang(h)
   }
   function bang(h){const b=body(h);set(h,'boom');emit('bang',{who:h,x:b.x,z:b.z})}
   function finish(h){
-    const own=h===me();remove(h);tell(OFF,heroes.indexOf(h));if(own){my.on='after';my.t=0}
+    const own=h===me();remove(h);tell(OFF,heroes.indexOf(h));if(!own)return;my.on='after';my.t=0;for(const id of my.prizes)emit('medal',{id});my.prizes=[];if(my.clean&&pro)pro.grant('slip','С горки','slip-pro');my.clean=false
   }
   function drop(h,tellIt=true){if(!act(h))return;const a=act(h);if(a.stage!=='run')remove(h);else delete run.acts[h];if(tellIt&&mine(body(h)))tell(OFF,heroes.indexOf(h));if(h===me()&&my.on==='go')my.on=''}
   // Back on his own feet, in a free place near where he is.
@@ -147,7 +149,7 @@ export function makeSlip({walk,nav,season='winter',random=dice,rounds,emit=()=>{
     R.place(o.s,o.u,spot);b.x=spot.x;b.z=spot.z;b.y=max(0,o.y)+floorY;b.heading=R.down+o.h;b.floor=o.y>.012&&!o.air?max(b.y,floorY+.045):floorY;
     b.pace=b.speed=0;b.air=false;b.v=o.air?o.v||.01:0;b.windup=0;b.impact=0;b.goal=null;if(b.way&&b.way.length)b.way=[]
   }
-  const draw=(h,o)=>{const a=act(h);if(!a)return null;if(a.stage==='man'){const k=a.t-.95,c=P.HOPS+.07;a.hop=k<0?0:min(1,k%c/P.HOPS);a.jolt=a.t<.4?1-a.t/.4:0}return P.shape(a,h,o,time)};
+  const draw=(h,o)=>{const a=act(h);if(!a)return null;if(a.stage==='man'){const k=a.t-.95,c=P.HOPS+.07;a.hop=k<0?0:min(1,k%c/P.HOPS);a.jolt=a.t<.4?1-a.t/.4:0}return P.shape(a,h,o,time,run.hard)};
 
   // ---- Somebody else's hero, as his player tells it
   function follow(h,a,dt){
@@ -212,16 +214,24 @@ export function makeSlip({walk,nav,season='winter',random=dice,rounds,emit=()=>{
   function greet(){if(run.best)tell(BEST,heroes.indexOf(run.best.who),run.best.s,run.best.u);for(const h of heroes)if(act(h)&&act(h).own)say(h)}
 
   // ---- The lens: their faces while they wiggle, low behind them on the way, and in front of the snowman
-  const eye={on:'',P:[0,0,0],T:[0,0,0],yaw:0};
+  const eye={on:'',P:[0,0,0],T:[0,0,0],angle:0,next:0,look:0};
   function framed(){
     const a=act(me());if(my.on!=='go'||!a||a.stage==='run')return null;const o=a.o,tall=now.aspect<=1;
-    if(a.stage==='sit'||a.stage==='ready'){const n=heroes.filter(h=>act(h)&&act(h).stage!=='run').length;return [o.s+(n>1?3.3:2.7),(n>1?2.0:o.u)-1.0,1.02,o.s-.2,n>1?2.03:o.u,.52,'front']}
+    if(a.stage==='sit'||a.stage==='ready'){const n=heroes.filter(h=>act(h)&&act(h).stage!=='run').length;return n>1?[-20.1,1.72,1.12,-23.8,2.06,.48,'front']:[o.s+2.7,o.u-1.0,1.02,o.s-.2,o.u,.52,'front']}
     if(a.stage==='slide')return [o.s-3.1,o.u*.96+.10,1.55,o.s+1.2,o.u,.42,'low'];
-    return [o.s+3.0,o.u-1.15,1.22,o.s,o.u,tall?.62:.58,'meet']
+    // In front of the snowman, from the side where nobody and nothing stands between.
+    if(eye.on!=='meet'||(eye.look-=1/60)<0){eye.look=.6;let best=1e9;angles.forEach((c,i)=>{const k=hides(o,c)-(eye.on==='meet'&&i===eye.angle?1.5:0)+i*.1;if(k<best-1e-6){best=k;eye.next=i}});eye.angle=eye.next}
+    const c=angles[eye.angle];return [o.s+c[0],o.u+c[1],1.25,o.s,o.u,tall?.62:.58,'meet']
+  }
+  const angles=[[3.0,-1.15],[1.3,-3.0],[2.7,1.7],[-.4,-3.3],[.9,3.1]];
+  function hides(o,c){
+    let n=0;for(let k=.25;k<=1.3;k+=.15){const p=R.place(o.s+c[0]*k,o.u+c[1]*k,spot);if(!nav.valid(p.x,p.z,.18)||rim(p.x,p.z)<.8)n+=2}
+    const l=hypot(c[0],c[1]);for(const h of heroes){const b=h!==me()&&body(h);if(!b||!there(h))continue;const s=R.sOf(b.x,b.z)-o.s,u=R.uOf(b.x,b.z)-o.u,f=(s*c[0]+u*c[1])/l,w=abs(s*c[1]-u*c[0])/l;if(f>.25&&f<l+.6&&w<.62)n+=3}
+    return n
   }
   function shoot(dt){
     const w=framed();if(!w){lens=null;eye.on='';return}
-    if(eye.on!==w[6]){eye.on=w[6];for(let i=0;i<3;i++){eye.P[i]=w[i];eye.T[i]=w[i+3]}eye.yaw=null;lens={id:'slip'+(++serial),x:0,z:0,yaw:0,far:3,y:1,high:1,free:false,own:true,melt:true}}
+    if(eye.on!==w[6]){eye.on=w[6];for(let i=0;i<3;i++){eye.P[i]=w[i];eye.T[i]=w[i+3]}lens={id:'slip'+(++serial),x:0,z:0,yaw:0,far:3,y:1,high:1,free:false,own:true,melt:true}}
     const low=w[6]==='low',k=1-exp(-dt*(low?7:4));for(let i=0;i<3;i++){eye.P[i]+=(w[i]-eye.P[i])*k;eye.T[i]+=(w[i+3]-eye.T[i])*k}
     if(low){eye.P[0]=w[0];eye.T[0]=w[3]}
     const a=R.place(eye.P[0],eye.P[1],spot),ax=a.x,az=a.z,v=low?act(me()).o.v/9.5:0,c=R.place(eye.T[0]+v,eye.T[1],spot),tx=c.x,tz=c.z,b=R.at(eye.T[0],eye.T[1]),dx=ax-b.x,dz=az-b.z,l=hypot(dx,dz)||1,tall=now.aspect<=1;

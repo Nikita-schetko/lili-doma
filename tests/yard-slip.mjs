@@ -39,6 +39,7 @@ for(const h of heroes){
   for(let s=R.starts[h][0];s<=R.LAST;s+=.1)for(const e of [-.2,.2]){const q=R.at(s,R.laneAt(h,s)+e);assert(nav.valid(q.x,q.z,.2),`the lane of ${h} is blocked at ${s.toFixed(1)} ${(R.laneAt(h,s)+e).toFixed(1)}`);assert(S.rim(q.x,q.z)>1.12,`the lane of ${h} goes through the heap`)}
   assert(R.starts[h][1]-.3>S.rest.big[1]+.95,`${h} sits on the ring`)
 }
+for(let s=-23.3;s<R.LAST;s+=.1)for(const u of [R.inside(-9,s),R.inside(9,s)]){const q=R.at(s,u);assert(nav.valid(q.x,q.z,.18)&&S.rim(q.x,q.z)>1.12,`whoever leans drifts into something at ${s.toFixed(1)} ${u.toFixed(2)}`)}
 for(let i=W.top+1;i<=W.foot;i++){const s=R.sOf(W.way[i].x,W.way[i].z);if(s>-24.5&&s<4)assert(R.uOf(W.way[i].x,W.way[i].z)<-1.5,'the sledge comes through the lanes')}
 say('four lanes, clear of the ring, the heap and the way of the sledge');
 
@@ -49,6 +50,8 @@ say('four lanes, clear of the ring, the heap and the way of the sledge');
   const none=many({late:0,none:true}),child=many({late:.35}),calm=many({late:.25}),brave=many({late:.2,push:true});
   assert(none.f>.8&&none.f<2.5,'hands off: '+none.f);assert(child.f<none.f&&child.clean>8,'a child falls as often as nobody at all');assert(calm.clean>35,'a calm hand: '+calm.clean);assert(calm.s>none.s+.8,'the balance is worth nothing');
   assert(!calm.gold&&brave.gold>12,`gold is only for whoever pushes: ${calm.gold}, ${brave.gold}`);assert(brave.s>calm.s+.7);assert(none.least>R.FOOT&&none.slow<11,'somebody gets stuck on the hill');
+  // Two side by side who lean towards each other push each other off.
+  const q=R.fresh('girl',.3);q.t=3;assert(R.knock(q,.1,.3)&&q.w<0&&!R.knock(q,.1,.3),'no bump');assert(!R.knock(R.fresh('dog',.3),2,.3));
   say(`the balance: hands off ${none.f.toFixed(1)} tumbles and ${none.s.toFixed(1)} m, a child ${child.f.toFixed(1)} and ${child.s.toFixed(1)}, a calm hand ${calm.s.toFixed(1)}, with pushes ${brave.s.toFixed(1)}, gold ${brave.gold} of 50`)
 }
 
@@ -127,6 +130,12 @@ say('beside the ring, and when another game calls');
   const y=yard('girl'),[p]=y.players;gather(y);press(p,'slip-go');until(y,()=>G(p).run.acts.girl.stage==='sit',5);until(y,()=>!G(p).run.acts.girl,3,()=>({x:1,z:0}));assert(!G(p).run.acts.girl,'she cannot get up');y.run(12,()=>({x:1,z:0}));grounded(p,'called off');
   const c=p.walk.games.menu().find(c=>c.id==='slip');assert(c&&!c.off&&nav.valid(c.at.x,c.at.z,.3));assert(p.walk.games.menu().find(c=>c.id==='slip-pro').off,'«Профи» is open at once');
   const s=post({season:'summer'});s.join('girl','a');s.run(1);assert(!s.players[0].walk.games.menu().some(c=>/^slip/.test(c.id)));
-  assert(max(...p.sizes)<700);say('called off with the stick, the card, nothing in summer')
+  assert(max(...p.sizes)<700);
+  // «Профи»: open after a clean go, on two feet, and livelier.
+  let open=false;const o=post({season:'winter',given:{pro:{open:()=>open,grant(id){assert.equal(id,'slip');open=true;return true},best:()=>null,record:()=>true,list:()=>[]}}});o.join('girl','g');o.run(1);const [g]=o.players;
+  for(let i=0;i<4&&!open;i++){reseed(40+i);gather(o);if(g.walk.action().id==='slip-more')g.walk.action().tap();else press(g,'slip-go');until(o,()=>G(g).my.on==='after',60,steady(o,g));o.run(6)}
+  assert(open&&events(g,'medal').some(q=>q.id==='slip-clean'),'a steady hand never gets down clean');const star=g.walk.games.menu().find(c=>c.id==='slip-pro');assert(!star.off&&star.pro&&star.ticket==='pro');gather(o);star.go();
+  assert(until(o,()=>G(g).run.acts.girl&&G(g).run.acts.girl.stage==='slide',25)>=0&&G(g).run.hard&&G(g).run.acts.girl.o.hard===R.HARD,'«Профи» does not begin');assert(until(o,()=>!Object.keys(G(g).run.acts).length,40)>=0);o.run(.4);grounded(g,'«Профи»');
+  say('called off with the stick, the card, «Профи», nothing in summer')
 }
 console.log('yard-slip: everything is fine')

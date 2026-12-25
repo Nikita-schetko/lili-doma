@@ -9,14 +9,18 @@ import {heightAt} from '../terrain.js';
 const {sin,abs,min,max,exp,sign}=Math;
 export {at,place,sOf,uOf,down};
 export const ease=(x,a=0,b=1)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
-// Everybody has a place of his own up there and a lane of his own below: nobody runs over anybody.
-export const starts={girl:[-23.3,1.55],cat:[-24.35,1.6],dog:[-23.3,2.5],red:[-24.35,2.55]};
+// Everybody has a place of his own up there, the cats look through the gaps, and a lane of his own below.
+export const starts={girl:[-23.35,1.4],cat:[-24.3,1.9],dog:[-23.35,2.38],red:[-24.3,2.68]};
 export const lanes={girl:2.5,cat:3.25,dog:4.0,red:4.75};
 export const laneAt=(h,s)=>starts[h][1]+(lanes[h]-starts[h][1])*ease(s,-20,-11.5);
+// How far over he may drift when he leans: never into the ring, the heap or the bushes.
+export const inside=(u,s)=>clamp(u,1.42+.76*ease(s,-20,-11.5),2.6+2.38*ease(s,-19,-11.5));
 // Here one comes up and asks for it. Below: where the deep snow begins, the stripes one can reach, the end.
 export const home=at(-23.8,2.05),FOOT=-3.4,stripes=[-2,-.2,1.5,2.9],GOLD=2.9,LAST=4.35;
 // A picture on a stick shows where, beside the first metre of it.
-export const post=[-22.5,3.15];
+export const post=[-22.1,3.5];
+// The flag of the best one stands beside the stripes. HARD: how much livelier it is for whoever stands.
+export const flagU=5.75,HARD=1.45;
 export const GREEN=.30,RED=.66,FULL=5.4;
 const slope=[];for(let s=-26;s<=6;s+=.25){const a=at(s-.4,2.9),b=at(s+.4,2.9);slope.push((heightAt(a.x,a.z)-heightAt(b.x,b.z))/.8)}
 export const grade=s=>{const k=clamp((s+26)*4,0,slope.length-1.001),i=Math.floor(k);return slope[i]+(slope[i+1]-slope[i])*(k-i)};
@@ -49,6 +53,11 @@ export function paddle(o,side){
   if(o.mode!=='sit'){if(o.cool>0)return false;o.cool=.22;o.mt+=.24;return true}
   if(o.cool>0||o.v<.4&&o.s>-8)return false;
   o.cool=.42;o.pad=0;o.v+=.62*max(0,1-o.v/7.2);o.w+=(side||(o.bal>=0?1:-1))*(.85+.45*o.hard);return true
+}
+// Two side by side who lean towards each other: bump, and both have something to do. `du`: he is to my left.
+export function knock(o,ds,du){
+  if(o.mode!=='sit'||(o.bumped||0)>o.t-1||abs(ds)>.62||abs(du)>.46)return false;
+  o.bumped=o.t;o.w-=sign(du||1)*1.5;return true
 }
 // How a friend does it when nobody plays him. `skill` 0…1: how late he sees it.
 export function guide(o,dt,skill=.6){

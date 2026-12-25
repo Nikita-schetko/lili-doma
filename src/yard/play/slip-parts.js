@@ -15,14 +15,14 @@ const lineDyes=[0x7fb8ef,0x5cc26a,0xff9a3c,0xffc21a];
 // ---- The ground: ice, stripes, little poles beside them, the board
 function strip1(){
   const pos=[],nor=[],col=[],idx=[],c=new T.Color(),p={x:0,z:0},v=(s,u,up,k,a)=>{place(s,u,p);pos.push(p.x,heightAt(p.x,p.z)+floorY+up,p.z);nor.push(0,1,0);col.push(k.r,k.g,k.b,a);return pos.length/3-1};
-  const quad=(a,b,d,e)=>idx.push(a,b,d,b,e,d),west=s=>mix(1.12,1.98,smooth((s+20)/8.5)),east=s=>mix(2.98,5.32,smooth((s+20)/8.5));
+  const quad=(a,b,d,e)=>idx.push(a,b,d,b,e,d),west=s=>mix(1.12,2.16,smooth((s+20)/8.5)),east=s=>mix(2.98,5.32,smooth((s+20)/8.5));
   const cols=9,rows=56,s0=-24.95,s1=FOOT+1.0,ice=rgb(0x9fcdf3),pale=rgb(0xe9f6ff);
   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
     const s=mix(s0,s1,j/rows),k=i/cols,edge=min(1,min(k,1-k)*7)*min(1,min(j,rows-j)/3.5),w=.5+.5*sin(i*2.4+sin(s*.5)*1.3);c.copy(ice).lerp(pale,.75*w*w);
     const n=v(s,mix(west(s),east(s),k),.030,c,.80*edge);if(i&&j)quad(n-cols-2,n-1,n-cols-1,n)
   }
   // The stripes one can reach: blue, green, orange, gold.
-  stripes.forEach((s,k)=>{const w=k===3?.26:.13;c.set(lineDyes[k]);let o=-1;for(let i=0;i<=16;i++){const u=mix(1.98,5.32,i/16),e=i===0||i===16?0:.9,a=v(s-w,u,.022,c,e),b=v(s+w,u,.022,c,e);if(i)quad(o,o+1,a,b);o=a}});
+  stripes.forEach((s,k)=>{const w=k===3?.26:.13;c.set(lineDyes[k]);let o=-1;for(let i=0;i<=16;i++){const u=mix(2.16,5.32,i/16),e=i===0||i===16?0:.9,a=v(s-w,u,.022,c,e),b=v(s+w,u,.022,c,e);if(i)quad(o,o+1,a,b);o=a}});
   const flatMesh={pos,nor,col,idx};
   const add=(g,x,y,z)=>{const o=flatMesh.pos.length/3,a=g.attributes;for(let i=0;i<a.position.count;i++){flatMesh.pos.push(a.position.getX(i)+x,a.position.getY(i)+y,a.position.getZ(i)+z);flatMesh.nor.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));flatMesh.col.push(a.color.getX(i),a.color.getY(i),a.color.getZ(i),1)}for(let i=0;i<g.index.count;i++)flatMesh.idx.push(g.index.getX(i)+o);g.dispose()};
   stripes.forEach((s,k)=>{for(const u of [5.46]){const m=sculpt(),q=at(s,u),h=.42+.10*k;m.add(new T.CylinderGeometry(.022,.026,h,6,5,true).translate(0,h/2,0),0xffffff,(p,n,c)=>{if(sin(p.y*42)>0)c.set(lineDyes[k])},.12);m.add(k===3?starry(.13):new T.SphereGeometry(.055,8,6).translate(0,h+.03,0),lineDyes[k],null,.16);
@@ -47,7 +47,7 @@ function board(){
 export function slipParts({season='winter',lightDevice=false,models={}}){
   if(season!=='winter')return {};
   const root=new T.Group();root.name='Slip';
-  const geo=strip1(),mat=new T.MeshLambertMaterial({vertexColors:true,transparent:true}),ground=new T.Mesh(geo,mat);ground.name='SlipIce';ground.receiveShadow=false;ground.renderOrder=1;root.add(ground);
+  const geo=strip1(),mat=new T.MeshLambertMaterial({vertexColors:true,transparent:true,alphaTest:.03}),ground=new T.Mesh(geo,mat);ground.name='SlipIce';ground.receiveShadow=false;ground.renderOrder=1;root.add(ground);
   const batch=makeBatch('SlipThings',7000,9500,3),ball=globe(lightDevice?12:16,lightDevice?8:11),crumb=globe(5,4,0),nose=carrot(),arm=stick(),eye=coal(),cloth=flag();root.add(batch.mesh);
   const white=rgb(0xffffff),wind=rgb(0xffffff),M=new T.Matrix4(),S=new T.Vector3(),tones={};for(const h in dyes)tones[h]=rgb(dyes[h]);
   // Snow that flies: crumbs and soft puffs.
@@ -61,7 +61,7 @@ export function slipParts({season='winter',lightDevice=false,models={}}){
   function snowman(a,h,b,t,noseAt){
     const q=men[h],age=a.t,up=heightAt(b.x,b.z)+b.y-floorY,c=cos(b.heading),n=sin(b.heading),j=a.hop||0,air=j>.14?sin(PI*(j-.14)/.86):0;
     // It is there with a plop, wobbles, and before the bang it swells.
-    const full=a.left===undefined?0:smooth((.7-a.left)/.6),k=max(.2,spring(age*2.4+.12)),squash=1-.16*sin(PI*min(1,j/.2))*(j<.2?1:0)+.10*air,wide=(1/Math.sqrt(squash))*(1+.16*full+.03*sin(t*40)*full);
+    const full=a.left===undefined?0:smooth((.7-a.left)/.6),k=max(.2,spring(age*2.4+.12)),squash=1-.16*sin(PI*min(1,j/.2))*(j<.2?1:0)+.04*air,wide=(1/Math.sqrt(squash))*(1+.16*full+.03*sin(t*40)*full);
     const put=(shape,x,y,z,ry,rx,rz,sx,sy,sz,tone=white)=>batch.stamp(shape,batch.place(b.x+c*x+n*z,up+y,b.z-n*x+c*z,b.heading+ry,rx,rz,sx,sy,sz),tone);
     const r=q.r*k*wide,r2=q.r2*k*wide,y1=q.y*squash*k,y2=q.y2*squash*k,lean=.04*sin(t*3+q.r*9);
     put(ball,0,y1,0,.7,0,0,r,r*.94*squash,r);put(ball,lean*.5,y2,0,2.1,0,0,r2,r2*.96*squash,r2);
@@ -116,6 +116,7 @@ export function slipParts({season='winter',lightDevice=false,models={}}){
       case 'paddle':k.play('slip-paddle',d,.9,{n:note++&3});crown(8,x,.06,z,1.1,1.1,.028);break;
       case 'kick':k.play('slide-scrape',d,.5);crown(5,x,.15,z,1,1.2,.025);break;
       case 'flip':k.play('gasp',d,.6);k.play(d.mode==='roll'?'slide-roll':d.mode==='lie'?'sled-spin':'sled-skid',d,.8);crown(16,x,.1,z,1.7,1.9,.035);cloud(6,x,.1,z,1.3,.2);if(own)k.say({back:'Ой, задом наперёд!',lie:'Ой, вверх ногами!',roll:'Кувырок!'}[d.mode],1.6);break;
+      case 'knock':k.play('boing',d,.7);k.burst('stars',x,y+.4,z,.6);if(own)k.say('Бумс!',1);break;
       case 'upright':k.play('giggle',d,.5,{voice:v});break;
       case 'man':k.play('sled-pop',d,1,{n:v});k.play('slip-man',d,.8);crown(20,x,.3,z,1.6,2.2,.04);cloud(10,x,.35,z,1.5,.26);if(own)k.say('Ты снеговик! Прыгай!',2.4);break;
       case 'hop':k.play('slip-hop',d,.7,{n:v});crown(5,x,.04,z,.8,.7,.022);break;
