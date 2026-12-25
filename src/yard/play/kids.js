@@ -377,6 +377,8 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     else if(unseen(k)&&gap(a,k)<1.95)o=oBoo;
     else if(core.time-k.fond<16&&rounds&&!rounds.why('kids'))o=oTag;
     else{o=oHi;o.label=hello[h];o.icon=h==='girl'?'kids-five':h==='dog'?'kids-lick':'kids-rub'}
+    // A cat sees pigeons everywhere: whoever stands right beside him comes first.
+    if(o.base===undefined)o.base=o.bias;o.bias=o.base-(cat(h)&&gap(a,k)<1.7?1.4:0);
     o.at=k;offers_.push(o);return offers_
   }
   // A close look from the side, only for whoever did it.

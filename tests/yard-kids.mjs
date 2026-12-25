@@ -61,6 +61,14 @@ for(const who of ['girl','dog','cat']){
 }
 say('«Бу!» of girl, dog and cat, a medal for all three');
 
+// ---- A kind word from each of them, in his own way: the child answers, and then one plays
+for(const [who,code] of [['girl',K.FIVE],['dog',K.LICK],['cat',K.PET]]){
+  reseed(8);const y=post(),p=y.join(who,'A'),g=G(p),a=own(p),k=g.kids[1],away=()=>{g.kids[2].pal='';g.kids[2].x=k.x+3.4;g.kids[2].z=k.z};y.run(.4);away();put(a,k.x+sin(k.heading)*1.1,k.z+cos(k.heading)*1.1,k.heading+PI);y.run(.3);
+  let o=g.offers(a)[0];assert.equal(o&&o.id,'kids-hi',who);o.tap();y.run(.6);assert.equal(k.code,code);assert(a.fun,who+' does nothing');sound(p,who+' greets');y.run(4);assert.equal(k.code,K.LIFE);assert(!a.fun);away();put(a,k.x+sin(k.heading)*1.1,k.z+cos(k.heading)*1.1,k.heading+PI);y.run(.1);
+  o=g.offers(a)[0];assert.equal(o&&o.id,'kids-tag',who);const t=g.things();assert(t.length>=1&&t.every(q=>Number.isFinite(q.x+q.z)),'a finger finds nobody')
+}
+say('a palm, a tongue, a cheek, and then «Салки!»');
+
 // ---- Tag, alone, by each of them: three are caught, then they come after me, then all is as before
 for(const [who,season] of [['girl','summer'],['dog','winter'],['cat','summer']]){
   reseed(31);const y=post({season}),p=y.join(who,'A'),w=p.walk,g=G(p),a=own(p);y.run(1);
