@@ -104,7 +104,7 @@ export function kidsParts({season,lightDevice}){
       case 'puff':speak(d.i,PHEW,1.2);play('kids-puff',d,.8,v);break;
       case 'crash':burst('snow',d.x,.4,d.z,1.6);play('crunch',d,.9);break;
       case 'done':speak(1,HOORAY,1.6);play('kids-hooray',d,.6,v);burst('stars',d.x,.5,d.z,.7);break;
-      case 'caught':burst('stars',d.x,y,d.z,1);play('kids-shriek',d,.6,v);play('kids-got',d,1,{n:d.n});if(d.n===3)say('Поймали всех! Ура!',2);break;
+      case 'caught':speak(d.i,HAHA,1.6);burst('stars',d.x,y,d.z,1);play('kids-shriek',d,.6,v);play('kids-got',d,1,{n:d.n});if(d.n===3)say('Поймали всех! Ура!',2);break;
       case 'tickle':speak(d.i,HAHA,1.2);play('kids-laugh',d,.9,v);if(d.mine)say('Ой, щекотно! Беги!',1.5);break;
       case 'phase':if(d.key==='catch')say('Лови ребят!',1.8);else if(d.key==='swap')say('Теперь водят они! Разбегайся!',2.6);else if(d.key==='bow')play('kids-hooray',d,.8,{voice:0});break;
       case 'grab':play('swoop',d,.6);break;

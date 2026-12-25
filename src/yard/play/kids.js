@@ -118,7 +118,14 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
   // Nobody walks through a child: he makes room.
   function aside(k,dt){
     for(const h of heroes)if(out(h)){const a=body(h),d=gap(a,k),r=cat(h)?.34:.46;if(d<r&&a.y<.6){const x=d>.02?(k.x-a.x)/d:cos(a.heading),z=d>.02?(k.z-a.z)/d:-sin(a.heading);nav.move(k,x*min(r-d,1.8*dt),z*min(r-d,1.8*dt),.18)}}
+    if(!(k===lera&&k.code===LIFE&&k.there))unveil(k,dt);
     for(const q of kids)if(q!==k){const d=gap(q,k);if(d<.46){const x=d>.02?(k.x-q.x)/d:1,z=d>.02?(k.z-q.z)/d:0;nav.move(k,x*min(.46-d,.8*dt),z*min(.46-d,.8*dt),.18)}}
+  }
+  // Nor does he stand right before the lens: a step to the side, and one sees the hero again.
+  function unveil(k,dt){
+    const c=walk.lens,a=lead();if(!c||!isFinite(c.x+c.z))return;const x=a.x-c.x,z=a.z-c.z,l=hypot(x,z);if(l<1||l>7)return;
+    const f=((k.x-c.x)*x+(k.z-c.z)*z)/l,o=((k.x-c.x)*z-(k.z-c.z)*x)/l,r=.16+.44*clamp(f/l,0,1)+.12;if(f<-.3||f>l-.35||abs(o)>r)return;
+    const s=(o>=0?1:-1)*min(r-abs(o),1.9*dt);nav.move(k,z/l*s,-x/l*s,.18)
   }
   // A small hop of his own, it ends where it began.
   function hops(k,dt,on,gapFor=.12){if(k.hop<0){if(on)k.hop=0}else{k.hop+=dt;if(k.hop>.36+gapFor)k.hop=on?0:-1}k.y=floorY+(k.hop>=0&&k.hop<.36?.13*sin(PI*k.hop/.36):0)}
@@ -147,9 +154,17 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
       if(k.pal&&(!out(k.pal)||gap(body(k.pal),k)>9||!live(k.pal)))k.pal='';
       const near_=nearestHero(k,k.pal?gap(body(k.pal),k)-1.5:6.5,live);if(near_)k.pal=near_;
       const a=k.pal?body(k.pal):lera;let x,z;
-      if(k.pal){const l=gap(a,k)||1,r=1.45;x=a.x+(k.x-a.x)/l*r;z=a.z+(k.z-a.z)/l*r;if(l<2.3&&a.pace<.5||l<r){halt(k,dt);face(k,a.x,a.z,dt,5);return}}
+      if(k.pal){
+        // Beside him and a little ahead, on the side where he is already: there one sees him.
+        const l=gap(a,k),s=sin(a.heading)*(k.z-a.z)-cos(a.heading)*(k.x-a.x)>0?-1:1,w=a.heading+s*.95;x=a.x+sin(w)*1.5;z=a.z+cos(w)*1.5;
+        if(!nav.valid(x,z,.25)){x=a.x+(k.x-a.x)/(l||1)*1.45;z=a.z+(k.z-a.z)/(l||1)*1.45}
+        const d=hypot(x-k.x,z-k.z);
+        // He looks up at him, and after a while there is something in the grass: now one could creep up.
+        if(a.pace<.5&&(l<2.3&&l>.8&&d<1.5||d<.4)){halt(k,dt);k.idle=(k.idle||0)+dt;if(k.idle%11<6)face(k,a.x,a.z,dt,5);else face(k,2*k.x-a.x,2*k.z-a.z,dt,4);return}
+        if(a.pace>.5)k.idle=0
+      }
       else{x=lera.x+cos(lera.heading)*.95;z=lera.z-sin(lera.heading)*.95+.2;if(hypot(x-k.x,z-k.z)<.5||k.there&&hypot(x-k.x,z-k.z)<1.4){k.there=true;halt(k,dt);face(k,lera.x+sin(lera.heading)*.5,lera.z+cos(lera.heading)*.5,dt,5);return}k.there=false}
-      go(k,x,z,k.pal?min(2.3,.9+a.pace*.7):1.15,dt,.3)
+      go(k,x,z,k.pal?min(2.75,1+a.pace*.8):1.15,dt,.3)
     }
   }
   // Behind which bush: on the side away from the noise, not past it.
@@ -192,7 +207,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
       k.seen=ahead&&d<4.2?1:max(0,k.seen-dt*1.2);
       if(d>5||!quiet(k)||tag.on||!out(h)){k.noise=max(0,k.noise-dt*.6);continue}
       if(a.pace>1.55&&!a.air)k.noise=min(1.4,k.noise+dt*(d<2.4?1.3:.72)*(k===lera&&k.there?.85:1)*(k===step&&k.speed>1?0:1));else k.noise=max(0,k.noise-dt*.4);
-      if(k.noise>=noisy&&!ahead&&d<2.6&&d>.9&&core.time-k.ahaAt>16&&(k!==tiny||k.pal!==h)){k.ahaAt=core.time;act(k,AHA,h)}
+      if(k.noise>=noisy&&!ahead&&d<2.6&&d>.9&&core.time-k.ahaAt>16&&(k!==tiny||k.pal!==h||k.idle%11>6)){k.ahaAt=core.time;act(k,AHA,h)}
     }
   }
   const unseen=k=>quiet(k)&&!k.seen&&k.noise<noisy&&k.glee<=0&&core.time-k.ahaAt>4;
@@ -267,7 +282,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
       const fast=d<4;k.wind=clamp(k.wind-dt*(fast?.21:-.2),0,1);if(k.wind<=0){k.puff=1.15;k.wind=.7;cue(k,'puff')}
       go(k,k.to.x,k.to.z,(fast?burst[k.i]:pace[k.i])*(1+.05*tag.level)*min(1.24,swift),dt,.25)
     }else if(tag.key===FLEE){
-      if(k.puff>0||k.win>0){halt(k,dt);hops(k,dt,k.win>0);return}
+      if(k.puff>0||k.win>0){if(k.win>.9&&d<1.5)go(k,2*k.x-a.x,2*k.z-a.z,1.9,dt);else{halt(k,dt);face(k,a.x,a.z,dt)}hops(k,dt,k.win>0&&k.win<.9);return}
       if(k.quick<=0&&d<4&&k.wind>=1){k.quick=1.25;k.wind=0;cue(k,'eek')}k.wind=min(1,k.wind+dt*.27);
       // They do not all come from the same side.
       const side=(k.i-1)*.9*clamp((d-1.2)/3,0,1),l=d||1;
@@ -342,9 +357,9 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     if(!booed[k.i]){booed[k.i]=true;const n=booed.filter(Boolean).length;emit('booed',{n,x:k.x,z:k.z});if(n===3)emit('medal',{id:'kids-boo'})}
   }
   const hello={girl:'Дай пять!',dog:'Лизнуть!',cat:'Потереться',red:'Потереться'};
-  const offers_=[],mk=(id,label,icon,tap)=>({id,label,icon,at:null,range:1.9,bias:-.7,tap:()=>tap(kids[pick.i])}),pick={i:0};
+  const offers_=[],mk=(id,label,icon,tap)=>({id,label,icon,at:null,range:1.9,bias:-1.5,tap:()=>tap(kids[pick.i])}),pick={i:0};
   const oBoo=mk('kids-boo','Бу!','kids-boo',boo),oHi=mk('kids-hi','','kids-five',k=>{greet(k);watch(k,2)}),oPeace=mk('kids-peace','Мириться!','kids-heart',k=>{act(k,PEACE,me());watch(k,2.4)}),oTag=mk('kids-tag','Салки!','kids-tag',()=>rounds&&rounds.start('kids'));
-  oBoo.bias=-1.7;oBoo.range=1.95;oBoo.hop=2;oBoo.soon=true;oPeace.range=2.4;oPeace.bias=-2;oPeace.hop=1;oTag.range=2.6;oTag.hop=2;oTag.bias=-1.2;
+  oBoo.bias=-2.3;oBoo.range=1.95;oBoo.hop=2;oBoo.soon=true;oPeace.range=2.4;oPeace.bias=-2;oPeace.hop=1;oTag.range=2.6;oTag.hop=2;oTag.bias=-1.4;
   const oGrab={id:'kids-grab',label:'Хватай!',icon:'kids-grab',at:null,range:3,bias:-50,hop:3,soon:true,tap(){tag.grab=.34;tag.rest=1.3;const a=lead();core.films[me()]={code:TICKLE+91,t:0,k:kids[pick.i]};emit('grab',{x:a.x,z:a.z})}};
   const oScare={id:'kids-scare',label:'Бу!',icon:'kids-boo',at:null,range:3,bias:-50,hop:1,soon:true,tap(){const k=kids[pick.i];tag.rest=4.5;tell(SCARE,k.i);scare(k,me())}};
   function scare(k,h){k.puff=1.7;k.quick=0;k.t=0;core.films[h]={code:BOO,t:0,k};cue(k,'shriek');k.scared=core.time}
