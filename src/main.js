@@ -28,7 +28,7 @@ import {makeHomeMud} from './home-mud.js';
 const $=id=>document.getElementById(id);
 const sound=window.LiliAudio;
 let time=0,modal='',tipUntil=0,showTrailUntil=0,route=[],trail=[],trailExpiry=0,refresh=0;
-const state={mode:'menu',projecting:false,p:{x:0,y:.018,z:-2.06},floor:.018,v:0,air:false,yaw:0,heading:0,speed:0,tilt:0,bark:0,carry:false,dip:0,shake:0,hop:0,room:'lounge',count:0,mud:makeMud()};
+const state={mode:'menu',projecting:false,p:{x:0,y:.018,z:-2.06},floor:.018,v:0,air:false,yaw:0,heading:0,speed:0,tilt:0,bark:0,carry:false,dip:0,shake:0,hop:0,fun:null,slung:null,room:'lounge',count:0,mud:makeMud()};
 const key='lili.3d.save.1';
 let muted=false,save=null;
 try{muted=localStorage.getItem('lili.3d.muted')==='1';save=JSON.parse(localStorage.getItem(key))}catch(e){}
@@ -83,7 +83,7 @@ function startGame(){
      if(id==='go-out')s.door.leave(()=>social.out());else if(id==='yard-prank'){if(nooks.press()||antics.press())sound.play('tap')}else if(i>=0)party.portrait(i);else{if(s.mode==='chase'&&!chase.visiting())menu();social.open()}
    },
    leave:work=>s.door.leave(work),
-   enter(){if(chase.visiting())chase.close();roaming=s.mode==='free';remember();stopMoving();hide();announce('');toys.reset(false);s.basket=false;ball.reset();fun.reset();nooks.reset();
+   enter(){if(chase.visiting())chase.close();roaming=s.mode==='free';remember();stopMoving();hide();announce('');toys.reset(false);s.basket=false;ball.reset();fun.reset();nooks.reset();s.fun=s.slung=null;
      uncover()},
    home(along){
      const hunt=!!save&&!roaming;
@@ -232,7 +232,7 @@ function startGame(){
  }
  function menu(){
    spectatorInvite.close();spectator.close();outing.close();social.left();outing.atMenu();
-   remember();stopMoving();hide();chase.close();fun.reset();nooks.reset();s.mode='menu';s.mud.reset();ball.reset();toys.reset(false);$('cover').hidden=false;$('hud').hidden=true;
+   remember();stopMoving();hide();chase.close();fun.reset();nooks.reset();s.fun=s.slung=null;s.mode='menu';s.mud.reset();ball.reset();toys.reset(false);$('cover').hidden=false;$('hud').hidden=true;
    document.body.classList.remove('in-game');
  }
  function guestDoor(){
