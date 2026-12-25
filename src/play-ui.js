@@ -68,6 +68,7 @@ const css=`
 @media(max-width:540px) and (orientation:portrait){
  #play-round{top:calc(var(--y) + 1.24 * var(--b));left:var(--x);right:calc(var(--x) + 1.16 * var(--b));transform:none;max-width:none;padding-right:8px}#play-round span{white-space:normal;font-size:13px;line-height:1.1}#play-round b{font-size:16px}#play-round>svg{width:38px;height:38px;min-width:38px;min-height:38px;margin-right:5px}#play-round em{margin-left:5px;font-size:24px}#play-round i{margin-left:4px}#play-round i svg{min-width:20px;min-height:20px;width:20px;height:20px;margin-left:-5px}#play-quit{margin:0 -4px 0 4px}
  #play-gauge{bottom:calc(6% + 3.72 * var(--b));width:56%;margin-left:-28%}
+ #play-sheet.paid h2{margin:50px 6px 8px}
  #play-awards,#play-medal{top:25%}
  #play-cards button{width:104px;min-height:112px;font-size:14px}#play-cards button>svg{width:60px;height:60px}#play-sheet{padding:14px 8px}#play-sheet h2{font-size:23px}
  #play-medals button{width:86px}#play-awards div{width:104px;font-size:14px}
@@ -163,7 +164,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
         sheet.innerHTML='<button id="play-close" aria-label="Закрыть">×</button><h2></h2><div id="play-tabs"><button class="'+(tab?'':'on')+'">Игры</button><button class="'+(tab?'on':'')+'">Медальки</button></div><div id="'+(tab?'play-medals':'play-cards')+'"></div>';
         sheet.scrollTop=0;sheet.querySelector('h2').textContent=tab?'Мои медальки':'Во что поиграем?';$('play-close').onclick=()=>{tap();hide()};
         const [a,b]=Array.from($('play-tabs').children);a.onclick=()=>{tap();page(0)};b.onclick=()=>{tap();page(1)};
-        const box=sheet.lastChild,paid=!!(tickets&&tickets.ready);
+        const box=sheet.lastChild,paid=!!(tickets&&tickets.ready);sheet.className=paid?'paid':'';
         if(paid){const n=document.createElement('button');n.id='play-tickets';n.onclick=()=>{tap();hide();if(tickets.more)tickets.more()};n.innerHTML=use('ticket-icon')+'<span></span>';n.lastChild.textContent=tickets.count();n.insertAdjacentHTML('beforeend','<i>+</i>');n.setAttribute('aria-label','Билетов: '+tickets.count()+'. Заработать ещё');sheet.appendChild(n)}
         if(tab)medals().forEach(m=>{const q=document.createElement('button');q.innerHTML='<span class="coin'+(m.count?'':' no')+'">'+use(known(m.icon))+(m.count>1?'<em>'+m.count+'</em>':'')+'</span><span></span>';q.lastChild.textContent=m.name;q.setAttribute('aria-label',m.name+'. '+m.hint);q.onclick=()=>{tap();told(m)};box.appendChild(q)});
         else list.forEach(g=>{
@@ -176,7 +177,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
     },
     // A question with one picture: yes or no. No tickets left: «Решим пять примеров?»
     ask({title,text,icon,yes='Давай!',no='Потом',then=()=>{}}){
-      const sheet=$('play-sheet');sheet.innerHTML='<div id="play-ask"><h2></h2>'+use(known(icon))+'<p></p><button class="no"></button><button class="yes"></button></div>';
+      const sheet=$('play-sheet');sheet.className='';sheet.innerHTML='<div id="play-ask"><h2></h2>'+use(known(icon))+'<p></p><button class="no"></button><button class="yes"></button></div>';
       sheet.querySelector('h2').textContent=title;sheet.querySelector('p').textContent=text;
       const a=sheet.querySelector('.no'),b=sheet.querySelector('.yes');a.textContent=no;b.textContent=yes;
       a.onclick=()=>{tap();hide()};b.onclick=()=>{tap();hide();then()};window_.hidden=false;b.focus({preventScroll:true})

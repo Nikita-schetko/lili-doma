@@ -16,14 +16,14 @@ const child=(clever=true,wait=1)=>p=>{
 };
 const until=(y,f,limit,input,why)=>{for(let i=0;i<limit*5&&!f();i++)y.run(.2,input);assert(f(),why||'it does not come to that')};
 const over=(y,p)=>()=>!R(p).now();
-const clean=(p,why)=>{const g=G(p),w=p.walk;assert(!g.now.on&&!g.view(1.3),why);for(const b of [w.girl,w.dog,w.cat,w.mate])if(b){assert(!b.fun||!b.fun.k,why+': a pose is left');if(!w.away(b)&&!b.air)assert(b.y<floorY+.6,why+': in the air '+b.y)}assert(!w.games.has(w.lead()),why+': the hero is held')};
+const clean=(p,why)=>{const g=G(p),w=p.walk;assert(!g.now.on&&!g.view(1.3),why);for(const b of [w.girl,w.dog,w.cat,w.mate])if(b){assert(!b.fun||!b.fun.sums,why+': a pose is left');if(!w.away(b)&&!b.air)assert(b.y<floorY+.6,why+': in the air '+b.y)}assert(!w.games.has(w.lead()),why+': the hero is held')};
 // ---- Alone, as each of them
 for(const [who,season,clever] of [['girl','summer',true],['girl','winter',false],['dog','summer',true],['cat','winter',true]]){
   reseed(5);const y=post({season}),a=y.join(who,'A'),seen=new Set();y.run(1);
   const card=a.walk.games.menu().find(c=>c.id==='round:sums');assert(card&&!card.off,JSON.stringify(card));assert(a.walk.games.menu().some(c=>c.id==='sums-book'));card.go();
   until(y,()=>G(a).now.key==='ask1',18);const t0=y.t;assert(G(a).view(1.33)&&G(a).view(.5)&&G(a).steady());assert(body(a).x>field.x0&&body(a).x<field.x1&&body(a).z>field.z0-.1&&body(a).z<field.z1+.1,'far from the court');
   y.each=()=>{const n=G(a).now;if(n.task&&n.key.startsWith('ask')){seen.add(n.code);assert(topicOf(n.task.topic).run&&!topicOf(n.task.topic).times,'multiplication on the court');assert.equal(n.task.options[n.right],n.task.answer)}};
-  y.run(6,()=>null);assert.equal(a.walk.action()&&a.walk.action().id,'sums-help','no help on the button '+(a.walk.action()||{}).id);a.walk.action().tap();assert(G(a).now.hint);
+  y.run(6,()=>null);assert.equal(a.walk.action()&&a.walk.action().id,'sums-help','no help on the button '+(a.walk.action()||{}).id);a.walk.action().tap();assert(G(a).now.hint&&G(a).now.hint.length===G(a).now.task.options.length-2&&!G(a).now.hint.includes(G(a).now.right));
   until(y,()=>R(a).now()&&R(a).now().key==='end',150,child(clever),'it never ends');const list=R(a).view().list,mine=list.find(q=>q.hero===who);
   assert.equal(seen.size,SUMS,'the same sum twice: '+[...seen]);assert.equal(G(a).count(who),clever?SUMS:0,who+' '+G(a).count(who));assert.equal(mine.medal,clever?'sums-all':undefined);assert(list.length>=2&&list.every(q=>q.title));
   const first=y.t-t0;assert(first<SUMS*(THINK+SHOW)+3&&first>20,first);log.push(who+' '+season+' '+first.toFixed(0)+' s');

@@ -24,8 +24,9 @@ function boxes(total,cell,{cols=5,y=0}={}){
   return {out,w:min(n,cols)*W,h:ceil(n/cols)*H}
 }
 const svg=(w,h,body,cls='')=>`<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${body}</svg>`;
-export function cookies({from=0,add=0,take=0}){
-  const total=from+add,step=min(.12,1.1/max(1,add||take)),n=ceil(total/10),cols=n>5?5:n===4?2:n;
+// `slim`: a narrow page.
+export function cookies({from=0,add=0,take=0},slim=false){
+  const total=from+add,step=min(.12,1.1/max(1,add||take)),n=ceil(total/10),cols=slim?n<3?n:n<5?2:3:n>5?5:n===4?2:n;
   const b=boxes(total,(i,x,y)=>i>=from?use('study-pink',x,y,11,'come',`animation-delay:${((i-from)*step).toFixed(2)}s`):i>=from-take?use('study-cookie',x,y,11,'gone',`animation-delay:${(.35+(from-1-i)*step).toFixed(2)}s`):use('study-cookie',x,y,11),{cols:max(1,cols)});
   return svg(b.w,b.h,b.out,'cookies')
 }

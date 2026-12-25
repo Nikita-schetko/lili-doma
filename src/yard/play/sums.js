@@ -13,7 +13,7 @@ export const sumsMedals=[{id:'sums-all',name:'Быстрый счёт',hint:'П�
 const {PI,sin,cos,abs,min,max,hypot,atan2,exp,floor}=Math,heroes=['girl','dog','cat','red'],none=[];
 export const mid={x:(court.x0+court.x1)/2,z:(court.z0+court.z1)/2},SUMS=5,THINK=17,SHOW=4.4,reach=1.32;
 // From left to right; held upright the phone looks along the court, then it is from below upwards.
-export const pads=[[-4.35,.85],[-1.45,-1.05],[1.45,.85],[4.35,-1.05]].map(([x,z])=>({x:mid.x+x,z:mid.z+z}));
+export const pads=[[-4.35,.45],[-1.45,-1.45],[1.45,.45],[4.35,-1.45]].map(([x,z])=>({x:mid.x+x,z:mid.z+z}));
 const starts=[[-.75,2.25],[.75,2.25],[-2.2,2.4],[2.2,2.4]].map(([x,z])=>({x:mid.x+x,z:mid.z+z}));
 export const field={x0:court.x0+1,x1:court.x1-1,z0:court.z0+.7,z1:court.z1-.6};
 const names=[];for(let i=1;i<=SUMS;i++)names.push(['ask'+i,THINK],['show'+i,SHOW,true]);
@@ -21,7 +21,7 @@ const turn=(a,b)=>atan2(sin(b-a),cos(b-a)),clamp=(x,a,b)=>x<a?a:x>b?b:x,soft=x=>
 // Which circle has this place, −1: none.
 export const padAt=(b,count=4)=>{for(let i=0;i<count;i++)if(hypot(b.x-pads[i].x,b.z-pads[i].z)<reach)return i;return -1};
 export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{},bodyOf,heroOf,tickets}){
-  const {kit}=walk,now={on:false,key:'',n:0,t:0,code:0,task:null,right:-1,at:{},got:{},film:{},hint:false,yaw:0,gifted:0};
+  const {kit}=walk,now={on:false,key:'',n:0,t:0,code:0,task:null,right:-1,at:{},got:{},film:{},hint:null,yaw:0};
   let r=null,time=0,brains={},calm=0,said=0,pay=0;
   const me=()=>walk.me?walk.me():walk.who,body=h=>bodyOf(h),mine=h=>{const b=body(h);return !!b&&!walk.away(b)};
   const inside=()=>now.on&&!!r&&r.in(me()),asking=()=>now.key.slice(0,3)==='ask',showing=()=>now.key.slice(0,4)==='show';
@@ -32,10 +32,10 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
   // ---- The sum of the moment, out of the number of the boss
   function read(){
     if(!r||r.extra===now.code)return;const t=decode(r.extra);if(!t)return;
-    now.code=r.extra;now.task=t;now.right=t.options.indexOf(t.answer);now.hint=false;brains={};emit('task',{n:now.n,mine:inside()})
+    now.code=r.extra;now.task=t;now.right=t.options.indexOf(t.answer);now.hint=null;brains={};emit('task',{n:now.n,mine:inside()})
   }
   function fresh(){
-    if(!r||!r.boss())return;let code=0;for(let i=0;i<9;i++){code=pupil().code();const t=decode(code);if(code!==now.code&&t.options.every(o=>o.length<12)&&(!now.task||t.text!==now.task.text||t.topic!==now.task.topic))break}
+    if(!r||!r.boss())return;let code=0;for(let i=0;i<9;i++){code=pupil().code(random);const t=decode(code);if(code!==now.code&&t.options.every(o=>o.length<12)&&(!now.task||t.text!==now.task.text||t.topic!==now.task.topic))break}
     r.share(code);read()
   }
   function put(b,q,heading=PI){
@@ -59,7 +59,7 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
     const t=now.t;
     for(const h of r.players()){
       const b=body(h),f=now.film[h];if(!b||!f)continue;
-      const good=now.at[h]===now.right,none_=now.at[h]===undefined||now.at[h]<0,wait=.35+.1*heroes.indexOf(h),u=t-wait;for(const n in f)f[n]=0;if(u<0)continue;
+      const good=now.at[h]===now.right,none_=now.at[h]===undefined||now.at[h]<0,wait=.35+.1*heroes.indexOf(h),u=t-wait;for(const n in f)f[n]=0;f.sums=1;if(u<0)continue;
       let y=0;f.k=soft(u/.2)*soft((SHOW-.25-t)/.4);
       if(good){
         // Hop, hop, and round once.
@@ -91,7 +91,10 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
   }
   function step(dt,push){
     now.t+=dt;read();
-    if(showing()){films(dt);if(now.t>1.5&&said!==now.n){said=now.n;for(const h of r.players())if(mine(h))say(h)}return}
+    if(showing()){films(dt);
+      // Said twice, and after the last sum seven times: a word may be lost, and the praise shall be the same everywhere.
+      const k=now.n*10+(now.n===SUMS?clamp(floor((now.t-.9)/.45),0,6):now.t>1.5?1:0);if(k%10&&k>said){said=k;for(const h of r.players())if(mine(h))say(h)}return
+    }
     if(!asking()||!now.task)return;
     for(const h of r.players()){
       const b=body(h);if(!b||!mine(h))continue;
@@ -110,11 +113,13 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
     else if(showing())judge(late)
   }
   const lens={id:'sums',x:0,z:0,yaw:0,far:5,y:.3,high:7,free:false,own:true,sky:true};let pushed=0;
-  const help={id:'sums-help',label:'Подскажи!',icon:'study-cookie',at:null,range:9,bias:-40,soon:true,tap(){now.hint=true;emit('hint',{mine:true})}};
+  const help={id:'sums-help',label:'Подскажи!',icon:'study-cookie',at:null,range:9,bias:-40,soon:true,tap(){
+    // Lili blows wrong circles away until two are left. Only on this screen: whoever needs it.
+    const away=now.task.options.map((o,i)=>i).filter(i=>i!==now.right),keep=away.splice(floor(random()*away.length),1);now.hint=away;emit('hint',{away,keep:keep[0]})}};
   return {now,pads,count,
     round:{title:'Бегом к ответу!',icon:'sums',words:'Реши и беги в нужный круг!',phases:names,min:1,max:4,bots:true,late:true,pranks:false,
       call(){if(walk.tom&&!walk.tom.out&&walk.tom.come&&walk.alone&&!walk.away(walk.cat)&&walk.who!=='cat')walk.tom.come()},
-      begin(q){r=q;Object.assign(now,{on:true,key:'',n:0,t:0,code:0,task:null,right:-1,at:{},got:{},film:{},hint:false});brains={};pay=said=0;
+      begin(q){r=q;Object.assign(now,{on:true,key:'',n:0,t:0,code:0,task:null,right:-1,at:{},got:{},film:{},hint:null});brains={};pay=said=0;
         if(walk.see&&walk.see.riding&&walk.see.riding())walk.stop();if(walk.tom&&walk.tom.on&&!walk.away(walk.cat))walk.tom.alight();
         q.order.concat(q.late).forEach((h,k)=>gather(h,k));emit('begin',{mine:q.in(me()),x:mid.x,z:mid.z})},
       phase,tick(q,dt){if(r&&now.on)step(dt,pushed)},extra(){read()},
@@ -124,7 +129,8 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
       awards(q){
         // A ticket for whoever has been with it for most of the time, however it went.
         if(tickets&&q.in(me())&&pay>=3)tickets.earn(1);
-        return q.players().map(h=>{const n=count(h);return {hero:h,title:n>=SUMS?'Профессор!':n===4?'Почти профессор':n===3?'Умная голова':n===2?'Быстрые ножки':'Лучший прыгун',icon:'sums',medal:n>=SUMS&&q.live(h)?'sums-all':undefined}})
+        const used={},titles=[['Лучший прыгун','Король батута','Летает выше всех','Бо-ойнг!'],['Весёлый бегун','Хитрый нос','Быстрые лапки','Мастер прыжка'],['Умная голова','Считает на бегу','Быстрый ум','Острый глаз'],['Почти профессор','Считает как ракета','Мастер счёта','Чемпион примеров'],['Профессор!','Академик!','Гений!','Звезда счёта!']];
+        return q.players().map(h=>{const n=count(h),k=max(0,n-1),i=used[k]=(used[k]||0)+1;return {hero:h,title:titles[k][i-1],icon:'sums',medal:n>=SUMS&&q.live(h)?'sums-all':undefined}})
       }},
     tick(dt,push){pushed=push||0;time+=dt},
     offers(a){if(!inside()||!asking()||!now.task||now.hint||now.t<5)return none;help.at=a;return [help]},
@@ -133,7 +139,7 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
     view(aspect=1.33){
       if(!inside()||!now.key)return null;const b=body(me());now.aspect=aspect;
       if(aspect<=1){lens.yaw=PI/2;lens.far=5.6;lens.high=10.6;lens.x=mid.x-.9;lens.z=mid.z}
-      else{const low=clamp((aspect-1.45)/.6,0,1);lens.yaw=0;lens.far=5.0-.7*low;lens.high=7.4-1.3*low;lens.x=mid.x+clamp((b.x-mid.x)*.12,-.4,.4);lens.z=mid.z+.35}
+      else{const low=clamp((aspect-1.45)/.6,0,1);lens.yaw=0;lens.far=5.0-.7*low;lens.high=7.4-1.3*low;lens.x=mid.x+clamp((b.x-mid.x)*.12,-.4,.4);lens.z=mid.z+.15}
       now.yaw=lens.yaw;return lens
     },
     steady:inside,loose:()=>now.on,still:inside,

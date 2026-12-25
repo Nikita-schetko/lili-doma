@@ -47,20 +47,20 @@ export function makePupil({book=box('lili.3d.lessons'),sheet=box('lili.3d.lesson
     return (l.reduce((n,x)=>n+x[0],0)+guess*2)/(l.length+2)
   }
   const level=id=>{const k=skill(id);return k<.52?1:k<.86?2:3},recent=id=>have.misses.some(m=>m.id===id&&!m.done);
-  const roll=(list,weight)=>{let all=0;const w=list.map(x=>{const n=max(.001,weight(x));all+=n;return n});let k=random()*all;for(let i=0;i<list.length;i++)if((k-=w[i])<0)return list[i];return list[list.length-1]};
+  const roll=(list,weight,random)=>{let all=0;const w=list.map(x=>{const n=max(.001,weight(x));all+=n;return n});let k=random()*all;for(let i=0;i<list.length;i++)if((k-=w[i])<0)return list[i];return list[list.length-1]};
   const p={
     get rules(){return rules},day,skill,level,open,opened,learned,
     apply(v){rules=clean(v);sheet.write(rules);return rules},
     // One lesson: one easy, three that nearly work, one hard. The hard one is not the last.
-    deal(n=rules.sums,{run=false}={}){
+    deal(n=rules.sums,{run=false,dice=random}={}){
       let ids=opened().filter(id=>!run||topicOf(id).run);if(!ids.length)ids=['plus'];
       const out=[],texts=[],used={},left=id=>1/(1+3*(used[id]||0)),old=id=>learned(id)&&!recent(id)?.35:1;
       const by=ids.slice().sort((a,b)=>skill(b)-skill(a)),easy=by.slice(0,max(1,Math.ceil(by.length/3))),hard=by.slice(-max(1,Math.ceil(by.length/3)));
       for(let i=0;i<n;i++){
         const what=i%5===0?'easy':i%5===3?'hard':'mid';
-        const id=what==='easy'?roll(easy,left):what==='hard'?roll(hard,x=>left(x)*(recent(x)?2.5:1)):roll(ids,x=>left(x)*old(x)*(recent(x)?2:1)*(1.15-abs(skill(x)-.62)));
+        const id=what==='easy'?roll(easy,left,dice):what==='hard'?roll(hard,x=>left(x)*(recent(x)?2.5:1),dice):roll(ids,x=>left(x)*old(x)*(recent(x)?2:1)*(1.15-abs(skill(x)-.62)),dice);
         used[id]=(used[id]||0)+1;const l=what==='easy'?1:max(1,min(3,level(id)+(what==='hard'&&skill(id)>.5?1:0)));
-        let t=null;for(let k=0;k<12;k++){t=make(id,l,random);if(texts.indexOf(t.text+(t.words||'')+t.answer)<0)break}
+        let t=null;for(let k=0;k<12;k++){t=make(id,l,dice);if(texts.indexOf(t.text+(t.words||'')+t.answer)<0)break}
         texts.push(t.text+(t.words||'')+t.answer);out.push(t)
       }
       return out
@@ -68,7 +68,7 @@ export function makePupil({book=box('lili.3d.lessons'),sheet=box('lili.3d.lesson
     // Another one of the same sort after a mistake, not harder.
     again(t){let q=null;for(let i=0;i<20;i++){q=make(t.topic,max(1,t.level-(i>9?1:0)),random);if(q.answer!==t.answer||q.kind==='compare')break}return q},
     // The number of a task for the round in the yard, the same on every screen.
-    code(){const t=p.deal(4,{run:true}),q=t[floor(random()*t.length)];return codeOf(q.topic,min(q.level,2),floor(random()*10000))},
+    code(dice=random){const t=p.deal(4,{run:true,dice}),q=t[floor(dice()*t.length)];return codeOf(q.topic,min(q.level,2),floor(dice()*10000))},
     // What was answered. Gives {learned,opened}: is this topic learned just now, and what has it opened.
     note(t,ok,said=''){
       const q=note(t.topic),before=opened();q[ok?'right':'wrong']++;q.last.push([ok?1:0,day()]);if(q.last.length>learn.of)q.last.shift();

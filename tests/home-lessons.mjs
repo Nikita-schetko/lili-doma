@@ -57,14 +57,14 @@ const clean=(p,why)=>{assert(!p.games.busy()&&!p.games.view(),why+': busy');for(
   const p=alone();p.run(.5);p.games.send(at);p.run(3);assert.equal(p.tap(),'lessons-go');p.run(1.5);assert.equal(p.desk.now.who,'dog');p.run(SIGH);assert.equal(p.count('open'),1);assert(p.solo.y>.45&&gap(p.solo,seat)<.1&&p.solo.fun.k===1);assert(p.games.view().tx);
   for(const m of ['ask','right','wrong','end']){p.desk.feel(m);p.run(.6)}assert.equal(p.count('mood'),3);p.stick={x:1,z:0};p.run(1);assert(gap(p.solo,seat)<.1,'the stick pulls her off the chair');p.stick=null;p.desk.leave();p.run(.5);assert.equal(p.count('shut'),1);clean(p,'Lili');
   // From the card in the window, and the arrow gets her down.
-  const c=p.games.menu().find(c=>c.id==='lessons');p.games.send(c.at,c.then);p.run(6);assert.equal(p.desk.now.who,'dog');assert(p.games.jump());p.run(.3);clean(p,'the arrow');
+  const c=p.games.menu().find(c=>c.id==='lessons');c.go();p.run(6);assert.equal(p.desk.now.who,'dog');assert(p.games.jump());p.run(.3);clean(p,'the arrow');
   for(let i=0;i<14;i++){p.games.send(at);p.run(1.6);p.tap();p.run(.2+i*.35);if(i%2)p.games.stop();else p.games.close();p.run(.4);clean(p,'stopped '+i)}
 }
 for(const lose of [0,.2]){ // ---- The girl, Lili led by the game sits beside her; then a cat and somebody who whispers
   const f=flats({lose}),a=f.join('girl','A');f.run(1.5);a.games.send(at);f.run(3);a.tap();f.run(8);assert.equal(a.desk.now.who,'girl');assert(a.count('open'));const d=a.house.body('dog');assert(gap(d,beside)<.5&&d.fun&&d.fun.sit===1,'Lili does not sit beside her '+gap(d,beside).toFixed(2));
   a.desk.feel('right');f.run(1);const c=f.join('cat','C',{x:8.6,z:-3.3});f.run(2);if(!lose)assert.equal(c.desk.now.who,'girl','the late one does not see who sits there');else c.desk.hear('girl',1,0,3);
   c.games.send(beside);f.run(3);assert.equal(c.games.action()&&c.games.action().id,'lessons-visit',JSON.stringify(c.games.action()));c.tap();f.run(2.5);assert.equal(c.desk.lie.who,'cat');assert(c.s.p.y>.7,'he does not lie on the desk '+c.s.p.y);if(!lose)assert.equal(a.count('lie'),1);
-  f.run(LIE);assert(!c.desk.lie.who&&!c.games.busy()&&(!c.house.body('cat').fun||!c.house.body('cat').fun.k)&&nav.valid(c.s.p.x,c.s.p.z,.2)&&c.s.p.y<.1,'the cat stays on the desk');assert.equal(c.games.menu().find(q=>q.id==='lessons').at,undefined,'the chair is taken');
+  f.run(LIE);assert(!c.desk.lie.who&&!c.games.busy()&&(!c.house.body('cat').fun||!c.house.body('cat').fun.k)&&nav.valid(c.s.p.x,c.s.p.z,.2)&&c.s.p.y<.1,'the cat stays on the desk');c.games.menu().find(q=>q.id==='lessons').go();f.run(.5);assert.equal(c.count('book'),1,'the chair is taken: the book opens where he is');
   a.desk.leave();f.run(1.5);if(!lose)assert(!c.desk.now.who);clean(a,'the girl');
 }
 { // ---- Whoever does sums goes without a word; two sit down at the same moment

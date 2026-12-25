@@ -28,11 +28,11 @@ export function lessonsParts({scene,models,tools}){
     book=new T.Group();const leaf=new T.Mesh(new T.PlaneGeometry(.42,.27).rotateX(-PI/2),new T.MeshLambertMaterial({map:sheet}));leaf.position.y=.012;leaf.userData.keep=true;
     const hard=group(book);box(hard,0x3f86c4,0,.004,0,.45,.012,.30,.003);rod(hard,0xffc62e,[.10,.022,.06],[.24,.022,.11],.006);rod(hard,0xe6535a,[.24,.022,.11],[.262,.022,.118],.0065);bake(hard);book.add(leaf);
     // Upright for whoever sits there and looks towards the wall.
-    book.position.set(page.x+.09,.776,page.z);book.rotation.y=PI/2+.06;book.visible=false;scene.add(book);
+    book.position.set(page.x+.09,.806,page.z);book.rotation.y=PI/2+.06;book.visible=false;scene.add(book);
     glasses=new T.Group();const f=group(glasses);for(const s of [-1,1]){torus(f,0x3a2b52,s*.052,0,0,.041,.0075);rod(f,0x3a2b52,[s*.093,.006,0],[s*.118,.012,-.10],.005)}rod(f,0x3a2b52,[-.012,.010,.004],[.012,.010,.004],.0055);bake(f).castShadow=false;glasses.visible=false
   }
   // On the nose of an animal. The girl does without.
-  const fits={dog:[0,.036,.128,-.10,1.12],cat:[0,.016,.092,-.08,.78],red:[0,.016,.092,-.08,.78]};
+  const fits={dog:[0,.010,.108,.02,1.02],cat:[0,.016,.092,-.08,.78],red:[0,.016,.092,-.08,.78]};
   function wear(h){
     if(h===worn)return;worn=h;glasses.removeFromParent();glasses.visible=false;const m=h&&fits[h]&&models[h],p=m&&m.points,at=p&&p.crown&&p.crown.parent;if(!at)return;
     const q=fits[h];at.add(glasses);glasses.position.set(q[0],q[1],q[2]);glasses.rotation.set(q[3],0,0);glasses.scale.setScalar(q[4]);glasses.visible=true

@@ -95,7 +95,7 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
       if(!now.who)return [start];
       if(now.who===me()||time<quiet)return none;pro.label=puss(me())?'Лечь на тетрадку!':'Подсказать!';pro.icon=puss(me())?'lessons-lie':'lessons-tip';return [pro]
     },
-    prompt:()=>mine()?{id:'lessons-up',label:'Встать',icon:'study',at:seat,tap:leave}:null,
+    prompt:()=>mine()&&!now.open?{id:'lessons-up',label:'Встать',icon:'study',at:seat,tap:leave}:null,
     busy:()=>mine()||!!lie.who&&lie.who===me(),has(b){const h=heroOf(b);return !!h&&(h===now.who||h===lie.who)},
     tick,jump(){if(lie.who&&lie.who===me()){rise();return true}if(!mine())return false;leave();return true},
     release(){if(mine())leave();if(lie.who&&own(lie.who))rise()},
@@ -108,7 +108,8 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
     nameless:b=>mine()&&b===w.body(now.who),
     view(){
       if(!mine())return null;const u=min(1,now.t/1.2),tall=now.who==='girl';
-      return {x:6.45,y:(tall?1.30:1.12)-.10*u,z:-3.12,tx:7.12,ty:tall?.62:.44,tz:-4.10,fov:56,time:.7,follow:4}
+      return {x:6.43,y:(tall?1.52:1.62)-.08*u,z:-3.04,tx:7.10,ty:tall?.80:.92,tz:-3.98,fov:tall?62:66,time:.7,follow:4}
     },
-    menu:()=>[now.who&&now.who!==me()?{id:'lessons',title:'Уроки',icon:'study',go:()=>emit('book')}:{id:'lessons',title:'Уроки',icon:'study',at,then:()=>{if(!now.who)w.play(go,{soft:true,name:'lessons-go'});else emit('book')}}]}
+    menu:()=>[now.who&&now.who!==me()?{id:'lessons',title:'Уроки',icon:'study',go:()=>emit('book')}:// As a scene and not with `at`: on her way she would pick up a toy and forget the lessons.
+      {id:'lessons',title:'Уроки',icon:'study',go:()=>{if(!w.play(go,{soft:true,name:'lessons-go'}))emit('book')}}]}
 }

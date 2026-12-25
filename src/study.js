@@ -12,7 +12,7 @@ import {drawTickets} from './study-tickets.js';
 const css=`
 #study{position:fixed;left:0;top:0;width:100%;height:100%;z-index:4;display:flex;align-items:center;justify-content:center;background:#36223466;padding:10px;box-sizing:border-box;color:#5f3a30;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #study[hidden]{display:none}
-#study.seat{align-items:flex-end;background:none}
+#study.seat{align-items:flex-end;background:none}#hud.studying>*:not(#play-medal){visibility:hidden}
 #study button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #study-book{position:relative;box-sizing:border-box;width:740px;max-width:100%;max-height:100%;margin-top:64px;padding:16px 22px 20px 50px;border-radius:14px 26px 26px 14px;border:3px solid #944b30;background-color:#fffdf4;background-image:linear-gradient(#a9d4ee55 1px,transparent 1px),linear-gradient(90deg,#a9d4ee55 1px,transparent 1px);background-size:24px 24px;box-shadow:0 7px #b66639,0 12px 37px #42211e66;text-align:center}
 #study-book:before{content:"";position:absolute;left:36px;top:0;bottom:0;width:2px;background:#f2a0a0}
@@ -141,7 +141,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     calm();const pic=$('study-pic'),box=$('study-answers'),rows=$('study-lines');let i=-1;box.className='';box.innerHTML='';$('study-ask').className='';$('study-ask').textContent=t.words?'':t.ask;$('study-sum').innerHTML=written(t.text);
     const next=()=>{
       clearTimeout(next.t);i++;const s=t.steps[i];if(!s)return;
-      pic.innerHTML=s.clock?clock(s.clock,s.hand):s.two?two(s.two):s.ruler?ruler(s.ruler):s.from!==undefined?cookies(s):pic.innerHTML;
+      pic.innerHTML=s.clock?clock(s.clock,s.hand):s.two?two(s.two):s.ruler?ruler(s.ruler):s.from!==undefined?cookies(s,innerWidth<600):pic.innerHTML;
       for(const q of Array.from(rows.children))q.className='';
       while(rows.children.length>(innerHeight<700?1:3))rows.removeChild(rows.firstChild);
       const q=document.createElement('p');q.textContent=s.text;q.className='last';rows.appendChild(q);
@@ -182,13 +182,13 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     frame();list=child.deal();at=slips=0;finished=false;learned=null;catAt=list.length>3?2+serial%2:-1;show(list[0])
   }
   function open(o={}){
-    if(!root.hidden)return false;opt=o;earned=0;root.className=o.seat?'seat':'';root.hidden=false;
+    if(!root.hidden)return false;opt=o;earned=0;root.className=o.seat?'seat':'';root.hidden=false;if(hud)hud.classList.toggle('studying',!!o.seat);
     // Whoever has closed it in the middle goes on where he was.
     if(list&&at<list.length){frame();show(list[at])}else begin();
     const f=document.activeElement;if(f&&f.blur)f.blur();return true
   }
   function close(){
-    if(root.hidden)return;calm();root.hidden=true;root.innerHTML='';if(finished)list=null;task=null;const {done}=opt,ok=earned>0;tell('close',{ok});opt={};if(done)done(ok)
+    if(root.hidden)return;calm();root.hidden=true;root.innerHTML='';if(hud)hud.classList.remove('studying');if(finished)list=null;task=null;const {done}=opt,ok=earned>0;tell('close',{ok});opt={};if(done)done(ok)
   }
   root.addEventListener('click',e=>{if(lines&&!(e.target.closest&&e.target.closest('button')))lines()});
   // While the book is open the keys belong to it: 1…4 are the answers.
