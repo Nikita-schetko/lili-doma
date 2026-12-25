@@ -15,4 +15,6 @@ import {nookIconsB} from '../icons-nook-b.js';
 import {nookIconsA} from '../icons-nook-a.js';
 import {mudIcons} from './icons-mud.js';
 import {calmIcons} from './icons-calm.js';
-export const gameIcons=[rolesIcons,slideIcons,kittenIcons,snowmanIcons,liliIcons,girlIcons,doorIcons,grandIcons,mudIcons,calmIcons,nookIcons,nookIconsA,nookIconsB,sledIcons].join('');
+import {icons} from './play/shows.js';
+import {icons as flat} from '../home/shows.js';
+export const gameIcons=[rolesIcons,slideIcons,kittenIcons,snowmanIcons,liliIcons,girlIcons,doorIcons,grandIcons,mudIcons,calmIcons,nookIcons,nookIconsA,nookIconsB,sledIcons,icons,flat].join('');

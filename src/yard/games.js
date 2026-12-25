@@ -29,6 +29,15 @@
 //   release()      the walk was stopped: everybody back on the ground, no trace left
 //   hear(hero,...numbers)  the same game on another screen has said something with tell()
 //   greet(hero)    somebody has come into the yard
+//   round          a game for everybody at once, with a call, phases and an end, see ../rounds.js
+//   menu()         cards for the window «Во что поиграем?»: [{id,title,icon,at?,then?,go?,off?,who?}]. `at`: one
+//                  runs there, `then()` when one has arrived; or `go()` at once. `off`: a short word why not now.
+//                  A round has its card without this.
+//   gauge()        the scale for the right moment, or null: {value 0…1, from, to, icon?, fill?}
+// An offer and prompt() may have `hold:{down(),up(seconds)}` instead of `tap`: the finger stays on the
+// yellow button (or on X) and lets go at the right moment. `walk.hold` is {on,t} meanwhile.
+// emit('medal',{id}) hands a medal to whoever sits at this screen: only for his own deed. The medals of
+// a game stand in its list `NAMEMedals`, see ../medals.js.
 // `emit(name,d)` goes to the game's part in game-parts.js, `tell(...numbers)` to the other
 // players (at most 8 numbers, 2 decimals). Whoever owns a body moves it, see crew.js: ask
 // walk.away(body) before you touch one, and for a friend whom nobody plays taken(body) and
@@ -43,7 +52,9 @@ import {makeDoor} from './door.js';
 import {grandPlay} from './grand.js';
 import {makeMudWalk} from './mud.js';
 import {makeSled} from './sled.js';
-// The place in this list goes over the network: new games go to the end.
+import {makeRounds,heroes} from '../rounds.js';
+import {rules} from './play/rules.js';
+// The place in this list goes over the network: new games go to the end of play/rules.js.
 export const list=[
   ['slide',makeSlide],
   ['kitten',makeKitten],
@@ -54,19 +65,37 @@ export const list=[
   ['door',makeDoor],
   ['grand',grandPlay],
   ['mud',makeMudWalk],
-  ['sled',makeSled]
-];
+  ['sled',makeSled],
+  // The round that goes on just now, see rounds.js. It has the call and the end of all of them.
+  ['rounds',()=>({})]
+].concat(rules);
 const none=[],{min,max,hypot,sin,cos}=Math;
 export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},tell=()=>{},games=list}){
   // Two games may each want to know of the other whether it has her: whoever is asking is not asked back.
   const asking=games.map(()=>false);
   function taken(i,a){
     if(walk.given&&walk.given(a))return true;
+    // In a round he belongs to that game alone.
+    const r=rounds.now();if(r&&all[i].name!==r.name&&rounds.drafted(heroOf(a)))return true;
     const was=asking[i];asking[i]=true;
     try{return all.some((g,k)=>!asking[k]&&g.has&&g.has(a))}finally{asking[i]=was}
   }
-  const all=games.map(([name,make],i)=>Object.assign({name},make({walk,nav,season,random,keep,taken:a=>taken(i,a),
+  // ---- The rounds: who is out here and who plays whom, in the words of rounds.js.
+  const skin=()=>walk.skin||'cat',myself=()=>walk.me?walk.me():walk.who,bodyOf=h=>h==='girl'?walk.girl:h==='dog'?walk.dog:h===skin()?walk.cat:walk.mate;
+  const heroOf=a=>heroes.find(h=>bodyOf(h)===a)||'',seat=games.findIndex(g=>g[0]==='rounds');
+  const rounds=makeRounds({emit:(what,d)=>emit('game',Object.assign({},d,{game:'rounds',what})),tell:(...v)=>{if(seat>=0)tell(seat,...v)},w:{
+    me:myself,live:h=>h===myself()||!!walk.crew&&walk.crew.here(h),mine:h=>!walk.away||!walk.away(bodyOf(h)),season:()=>season,random,
+    here(h){const j=h===skin()?walk.tom:walk.mate;return h==='girl'||h==='dog'||!!j&&!!j.out},
+    stop(){if(walk.see&&walk.see.riding()||walk.busy&&walk.busy())walk.stop()}}});
+  const all=games.map(([name,make],i)=>Object.assign({name},make({walk,nav,season,random,keep,rounds,bodyOf,heroOf,taken:a=>taken(i,a),
     emit:(what,d)=>emit('game',Object.assign({},d,{game:name,what})),tell:(...v)=>tell(i,...v)})));
+  for(const g of all)if(g.round)rounds.add(g.name,g.round);
+  if(seat>=0)all[seat]=Object.assign(all[seat],{hear:rounds.hear,greet:rounds.greet,tick:rounds.tick,offers(lead){
+    const r=rounds.now();if(!r)return none;
+    if(rounds.open())return [{id:'round-join',label:'Играю!',icon:r.card.icon,at:lead,range:9,bias:-60,hop:2,soon:true,tap:rounds.join}];
+    return r.at===0&&r.boss()&&r.t>1.5&&r.players().length>=r.card.min?[{id:'round-go',label:'Начали!',icon:r.card.icon,at:lead,range:9,bias:-60,soon:true,tap:()=>r.next()}]:none
+  }});
+  const only=()=>rounds.only(),sole=(g,name)=>!name||g.name===name||g.name==='rounds';
   const first=(f,...v)=>{for(const g of all)if(g[f]){const q=g[f](...v);if(q)return q}return null};
   const each=(f,...v)=>{for(const g of all)if(g[f])g[f](...v)};
   const any=(f,...v)=>all.some(g=>g[f]&&g[f](...v));
@@ -95,6 +124,8 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   }
   // `errand()` is what the walk itself would like, `hot`: somebody waits for it.
   function choose(errand,calm=true){
+    // In a round there is nothing else to wish for.
+    const name=only();if(name){const g=all.find(q=>q.name===name);road.key='';return g&&g.wish&&g.wish()||null}
     let w=find(0),e;const mine=()=>e===undefined?e=errand()||null:e;
     if(!w&&walk.who!=='cat'&&mine()&&e.hot){w=e;by=-1}
     if(!w&&road.key&&clock-road.moved<onto){
@@ -123,12 +154,20 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   }
   return {all,find:name=>all.filter(g=>g.name===name)[0]||null,
     busy:()=>any('busy'),has:a=>any('has',a),keepsOff:a=>any('keepsOff',a),
-    offers(lead){let out=none;for(const g of all)if(g.offers){const q=g.offers(lead);if(q&&q.length)out=out.concat(q)}return out},
+    offers(lead){let out=none;const name=only();for(const g of all)if(g.offers&&sole(g,name)){const q=g.offers(lead);if(q&&q.length)out=out.concat(q)}return out},
     loose:()=>any('loose'),still:()=>any('still'),nameless:a=>any('nameless',a),fit:(a,h)=>each('fit',a,h),
     prompt:()=>first('prompt'),view:(...v)=>first('view',...v),jump:()=>any('jump'),voice:who=>any('voice',who),
     // A finger belongs to the game that is busy just now.
     tap:(...v)=>all.some(g=>g.tap&&(!g.busy||g.busy())&&g.tap(...v)),
     things(){let out=none;for(const g of all)if(g.things){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
+    // A round has my hero: its name, else ''. `mute`: and nobody plays pranks meanwhile.
+    rounds,only,mute:rounds.mute,drafted:a=>rounds.drafted(heroOf(a)),gauge:()=>first('gauge'),
+    // Everything one could play now, the rounds first.
+    menu(){
+      const out=rounds.cards.map(c=>{const why=rounds.why(c.name);return {id:'round:'+c.name,title:c.title,icon:c.icon,all:true,off:why,go:()=>rounds.start(c.name)}}).filter(c=>c.off!=='summer'&&c.off!=='winter');
+      for(const g of all)if(g.menu)for(const c of g.menu()||none)out.push(c);
+      return out
+    },
     // Does another game go on right now, though nobody has her hands on it this very moment?
     engaged:name=>all.some((g,i)=>{const w=g.name!==name&&wishOf(i);return !!w&&w.rank===0}),
     // Is the bubble full of this game just now? Then its button has to be there as well.

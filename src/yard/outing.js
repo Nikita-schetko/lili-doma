@@ -28,6 +28,11 @@ import {seasonMemory,seasonStore,seasonShower} from '../season.js';
 import {makeVote} from './season-vote.js';
 import {makeSeasonCard} from './season-card.js';
 import {note as noteWalk,bring} from './season-stay.js';
+import {makePlayUI} from '../play-ui.js';
+import {makeMedals} from '../medals.js';
+import {medals as yardMedals} from './play/rules.js';
+import {medals as flatMedals} from '../home/rules.js';
+import {huntMedals} from './hunt.js';
 
 const $=id=>document.getElementById(id);
 // What the bubble means, said by whoever has it: Lili speaks for herself, the girl for both.
@@ -78,6 +83,9 @@ export function makeOuting({world,sound,s,ui}){
   const keep=makeKeep({read:()=>note('keep'),write(v){try{localStorage.setItem('lili.3d.keep',JSON.stringify(v))}catch(e){}},tell:(...n)=>{if(crew&&!echo)crew.tell('keep',...n)}});
   const noises=makeYardSounds();
   const face=makeYardUI(click,pickSeason),circle=makeFriendsUI(click),dash=makeCarUI(click);
+  // The window «Во что поиграем?», the banner of a round, medals: the flat uses the same ones, see play-ui.js.
+  const play=makePlayUI({hud:$('hud'),tap:()=>{sound.unlock();sound.play('tap')},open:()=>{if(active)playroom();else ui.playroom&&ui.playroom()}});
+  const medals=makeMedals({all:yardMedals.concat(huntMedals,flatMedals),show(m){play.medal(m);if(!$('sound').classList.contains('off'))noises.setEnabled(true);noises.play('friend')}});
   const card=makeSeasonCard({hud:$('hud'),reduced,pick(s){sound.unlock();if(vote&&!busy)vote.choose(s)}});
 
   // In small steps: the curtain keeps moving between them.
@@ -194,7 +202,7 @@ export function makeOuting({world,sound,s,ui}){
   let plainHud=[];
   function sweep(){
     if(yard)yard.parts.clear();
-    face.calls(false);
+    play.clear();face.calls(false);
     const hud=$('hud').classList;for(const c of $('hud').className.split(' '))if(c&&c!=='yard'&&plainHud.indexOf(c)<0)hud.remove(c)
   }
   // Whoever goes, or does not even arrive, gives his hero back.
@@ -522,7 +530,11 @@ export function makeOuting({world,sound,s,ui}){
     // On the way out the car is put in order without a sound.
     if(!active&&/^car-/.test(name))return;
     if(/^antic/.test(name)){if(active&&yard.toys){antic(name,d);if(name==='antic-bow'&&d.h===self())say(d.first?'Бантик тебе! Коснись друга.':'Бантик у тебя!',2.2)}return}
-    if(name==='game'){if(active&&yard.toys)yard.parts.event(d,tools);return}
+    if(name==='game'){
+      if(!active||!yard.toys)return;
+      if(d.game==='rounds')party_(d);else if(d.what==='medal'){if(!echo)medals.give(d.id)}else yard.parts.event(d,tools);
+      return
+    }
     if(/^cat-/.test(name)){if(active&&yard.toys)cats(name,d,t);return}
     const {items}=yard,g=walk&&walk.girl,l=walk&&walk.dog;
     switch(name){
@@ -672,6 +684,28 @@ export function makeOuting({world,sound,s,ui}){
       case 'hunt-gift':noises.play('friend');say(['','Белый голубь идёт за тобой!','Голубь едет на тебе верхом!','Голубиный парад!'][d.kind],3);break;
       case 'cancel':if(!walk.bowl&&!walk.pouring)items.bowl.hide();if(!walk.toy&&!walk.fetched&&!walk.treasure&&!walk.aide.busy())items.showBall(false);if(!walk.mess)items.poop.hide();break
     }
+  }
+  // ---- A game for everybody, see rounds.js: what all of them have in common.
+  function party_(d){
+    if(d.what==='call'){noises.play('friend');if(!d.mine){const r=walk.games.rounds.now();say((crew&&crew.name(d.host)||titles[d.host])+' зовёт играть: '+(r?r.card.title:'')+'!',3)}}
+    else if(d.what==='join'){if(!d.mine)sound.play('hint')}
+    else if(d.what==='beat'){play.count(String(d.n));noises.play('car-tick',1)}
+    else if(d.what==='phase'){if(d.mine)noises.play('season-card')}
+    else if(d.what==='end'){
+      if(d.mine){play.awards(d.list,self());noises.play('fanfare');for(const q of d.list)if(q.hero===self()&&q.medal)medals.give(q.medal)}
+    }else if(d.what==='off'){play.awards(null);if(d.why==='few')say('Позови друзей: вместе веселее!',3)}
+  }
+  // «Во что поиграем?»: every card starts a game or leads to it.
+  const reasons={busy:'Сейчас уже играем!',few:'Нужны друзья! Позови их.',winter:'Это зимняя игра!',summer:'Это летняя игра!',girl:'Это для Девочки!',dog:'Это для Лили!',cat:'Это для кота!'};
+  function playroom(){
+    if(busy||mode||!walk||walk.car.riding())return;
+    const list=walk.games.menu();
+    play.window(list,{medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick(id){
+      const g=list.find(q=>q.id===id);if(!g)return;
+      if(g.off){say(reasons[g.off]||g.off,2.4);return}
+      dismount();if(g.go){g.go();return}
+      if(g.at)head(g.at,'Бежим! '+g.title,g.then)
+    }})
   }
   function journey(d){
     switch(d.phase){
@@ -850,6 +884,9 @@ export function makeOuting({world,sound,s,ui}){
     if(/^car-/.test(id)){walk.car.choose(id);return true}
     switch(id){
       case 'yard-act':walk.press();return true;
+      // The finger stays on it, see `hold` in games.js.
+      case 'yard-act-down':return walk.grab(true);
+      case 'yard-act-up':return walk.grab(false);
       case 'yard-prank':if(walk.antics&&walk.antics.press())sound.play('tap');return true;
       case 'friends':showAlbum(!album);return true;
       case 'yard-crew':ui.hide();party.lobby();return true;
@@ -901,7 +938,9 @@ export function makeOuting({world,sound,s,ui}){
   const posing=()=>busy||mode==='photo';
   function key(code){
     if(posing())return;
-    if(code==='KeyX'||code==='Enter')click('yard-act');
+    if(play.showing())return;
+    if(code==='KeyX'||code==='Enter'){if(!click('yard-act-down'))click('yard-act')}
+    else if(code==='KeyG')playroom();
     else if(code==='KeyZ')click('yard-prank');
     else if(code==='Space')click('jump');
     else if(code==='KeyB')click('woof');
@@ -910,6 +949,8 @@ export function makeOuting({world,sound,s,ui}){
     else if(code==='KeyV'){const i=crew?others.findIndex(q=>!q.busy):0;if(i>=0)click(['yard-swap','yard-cat','yard-red'][i])}
     else if(code==='KeyM'&&!walk.car.riding())ui.reveal('map-view')
   }
+  // A key goes up again, or the window has lost the keyboard.
+  function keyup(code){if(active&&(code==='KeyX'||code==='Enter'||!code))walk.grab(false)}
   function center(){
     const lead=leader();
     yard.view.heading=lead.heading;yard.follow.center()
@@ -1050,7 +1091,7 @@ export function makeOuting({world,sound,s,ui}){
     const muted=$('sound').classList.contains('off')||document.hidden;
     if(muted!==quiet){quiet=muted;noises.setEnabled(!muted)}
     // A pause is mine alone: the others go on, and whom I lead goes on breathing.
-    const still=ui.modal()||face.showing()&&mode!=='end'||album||dash.showing()||!!party&&party.asking();
+    const still=ui.modal()||face.showing()&&mode!=='end'||album||dash.showing()||play.showing()||!!party&&party.asking();
     const halt=busy||still&&!together();
     if(still)input={a:0,f:0,yaw:0,drag:false};
     if(!halt)t+=dt;
@@ -1116,6 +1157,7 @@ export function makeOuting({world,sound,s,ui}){
     }
     const doing=mode||walk.car.riding()||walk.antics&&walk.antics.view()?null:walk.button();face.act(doing);face.hop(doing&&doing.hop);
     const peep=mode?null:walk.hunt.glance;face.peep(peep,peep&&yard.project(peep.b.x,peep.b.y+.46,peep.b.z));
+    const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);play.gauge(mode||still?null:walk.games.gauge());
     if(walk.antics)face.prank(mode||filming?null:walk.antics.button(),walk.antics.waiting());
     const w=walk.wish(),own=feline();
     face.calls(!!w&&!!w.voice&&!mode);
@@ -1216,12 +1258,13 @@ export function makeOuting({world,sound,s,ui}){
   }
   function escape(){
     if(active&&posing())return true;
+    if(play.showing()){play.hide();return true}
     if(active&&album){showAlbum(false);return true}
     if(!active||!face.showing())return false;
     if(mode!=='end')face.card('');
     return true
   }
-  return {showing:()=>active&&(face.showing()||circle.showing()||dash.showing()),open,close,frame,click,key,tap,orbit,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
+  return {showing:()=>play.showing()||active&&(face.showing()||circle.showing()||dash.showing()),play,medals,open,close,frame,click,key,keyup,tap,orbit,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
     // For social.js: news from the server while the yard is open.
     // The same button, sounds and flash for the pranks at home, see home-antics.js.
     // And the names and portraits of the friends for home-visit.js.

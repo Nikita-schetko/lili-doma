@@ -1,0 +1,164 @@
+// What the later games put on the page, the same in the yard and in the flat: the button «Игры»
+// with the window «Во что поиграем?», the banner of a round (rounds.js), the scale for the right
+// moment, a medal that flies in. Pictures first, few words. It knows nothing of any game.
+import {pointIcon} from './icon.js';
+const css=`
+#play-open{position:absolute;left:var(--x);top:calc(var(--y) + 2.42 * var(--b));width:calc(var(--b)*1.06);height:calc(var(--b)*1.06);min-width:46px;min-height:46px;pointer-events:auto;background:linear-gradient(#ffeb89,#ffc34e)}
+#play-open svg{width:80%;height:80%}
+#play-open.new{animation:playHop 1.1s ease-in-out 3}
+#hud.done #play-open,#hud.car-ride #play-open,#hud.rounding #play-open,#hud.washing #play-open{display:none}
+@keyframes playHop{0%,55%,100%{transform:none}28%{transform:translateY(-6px) scale(1.06)}}
+#play-round{position:absolute;left:50%;top:var(--y);transform:translateX(-50%);display:flex;align-items:center;pointer-events:none;background:#fff5dc;border:3px solid #a4603d;border-radius:26px;padding:4px 14px 4px 6px;box-shadow:0 4px 0 #a4603d,0 8px 14px #4a1e1a33;color:#5f3a30;white-space:nowrap;max-width:62vw}
+#play-round[hidden]{display:none}
+#play-round>svg{width:calc(var(--b)*.92);height:calc(var(--b)*.92);min-width:40px;min-height:40px;flex:none;margin-right:8px}
+#play-round b{display:block;font-size:calc(var(--b)*.37);line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+#play-round span{display:block;font-size:calc(var(--b)*.27);line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+#play-round em{font-style:normal;font-weight:bold;font-size:calc(var(--b)*.52);min-width:1.5em;text-align:center;margin-left:10px;color:#b8363e}
+#play-round em.soon{animation:playBeat 1s ease-in-out infinite}
+#play-round>div{flex:1 1 auto;min-width:0;overflow:hidden}#play-round i{display:flex;flex:none;margin-left:10px}#play-round i svg{width:calc(var(--b)*.5);height:calc(var(--b)*.5);min-width:24px;min-height:24px;margin-left:-3px}
+#play-quit{pointer-events:auto;width:34px;height:34px;min-width:34px;min-height:34px;margin:0 -8px 0 8px;font-size:22px;line-height:1;border-radius:50%;background:#fffdf2;border:2px solid #a4603d;color:#7a3a28;padding:0}
+@keyframes playBeat{0%,100%{transform:none}50%{transform:scale(1.24)}}
+#hud.rounding #room,#hud.rounding #chores,#hud.rounding #friends,#hud.rounding #counter,#hud.rounding #fetch,#hud.rounding #tricks{display:none!important}
+#play-count{position:absolute;left:0;right:0;top:36%;text-align:center;font-weight:bold;font-size:calc(var(--b)*2.2);line-height:1;color:#fff6cf;-webkit-text-stroke:3px #7a3a28;text-shadow:0 6px 0 #7a3a2866;pointer-events:none;animation:playCount .9s ease-out both}
+@keyframes playCount{0%{transform:scale(.3);opacity:0}22%{transform:scale(1.15);opacity:1}70%{transform:none;opacity:1}100%{transform:scale(.86);opacity:0}}
+#play-gauge{position:absolute;left:50%;bottom:calc(6% + 1.36 * var(--b));width:46%;max-width:340px;height:calc(var(--b)*.62);min-height:30px;margin-left:-23%;transform:none;pointer-events:none;border:3px solid #a4603d;border-radius:99px;background:#fff5dc;box-shadow:0 4px 0 #a4603d,0 8px 14px #4a1e1a33}
+#play-gauge[hidden]{display:none}
+#play-gauge p{position:absolute;left:6px;right:6px;top:5px;bottom:5px;margin:0;border-radius:99px;overflow:hidden;background:#ffd9a3}
+#play-gauge p u{position:absolute;top:0;bottom:0;background:#7fd06a;border-radius:8px}
+#play-gauge p s{position:absolute;top:0;bottom:0;left:0;background:#ff9a3d66}
+#play-gauge i{position:absolute;top:50%;left:0;width:calc(var(--b)*.86);height:calc(var(--b)*.86);min-width:42px;min-height:42px;margin:calc(var(--b)*-.43) 0 0 calc(var(--b)*-.43);will-change:transform}
+#play-gauge i svg{width:100%;height:100%}
+#play-gauge.good i svg{animation:playBeat .5s ease-in-out infinite}
+#play-medal{position:absolute;left:0;right:0;top:20%;margin:0 auto;width:min(420px,84vw);width:-moz-fit-content;width:fit-content;max-width:86vw;display:flex;align-items:center;pointer-events:none;padding:8px 20px 8px 10px;border-radius:32px;background:#fff5dc;border:3px solid #a4603d;box-shadow:0 5px 0 #a4603d,0 10px 20px #4a1e1a40;color:#5f3a30;animation:playIn .45s cubic-bezier(.2,1.6,.5,1) both}
+#play-medal[hidden]{display:none}
+#play-medal .coin{width:calc(var(--b)*1.5);height:calc(var(--b)*1.5);min-width:66px;min-height:66px;margin-right:12px}
+#play-medal b{display:block;font-size:calc(var(--b)*.44);line-height:1.15}#play-medal small{display:block;font-size:calc(var(--b)*.3);opacity:.85}
+@keyframes playIn{0%{transform:translateY(-40px) scale(.5);opacity:0}100%{transform:none;opacity:1}}
+.coin{position:relative;display:block;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6bf,#ffcf4d 45%,#eda425);border:3px solid #a7551c;box-shadow:inset 0 0 0 4px #ffe58a,0 3px 0 #a7551c}
+.coin:before,.coin:after{content:"";position:absolute;top:-13%;width:26%;height:34%;background:#e6535a;border:2px solid #8d2c35;z-index:-1}.coin:before{left:14%;transform:rotate(-16deg)}.coin:after{right:14%;transform:rotate(16deg)}
+.coin svg{position:absolute;left:15%;top:15%;width:70%;height:70%}
+.coin.no{background:#e8dcc6;border-color:#b9a78f;box-shadow:inset 0 0 0 4px #f3ead9}.coin.no svg{opacity:.18}.coin.no:before,.coin.no:after{background:#d3c5ae;border-color:#b9a78f}
+#play-medal,#play-medals button{position:relative;z-index:0}#play-medal{position:absolute}
+.coin em{position:absolute;right:-10%;bottom:-8%;font-style:normal;font-weight:bold;font-size:14px;line-height:20px;padding:0 6px;border-radius:11px;background:#b8363e;color:#fff;border:2px solid #fff5dc}
+#play-window{position:fixed;left:0;top:0;width:100%;height:100%;z-index:3;display:flex;align-items:center;justify-content:center;background:#36223452;padding:12px;box-sizing:border-box}
+#play-window[hidden]{display:none}
+#play-sheet{position:relative;box-sizing:border-box;width:760px;max-width:96vw;max-height:94vh;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;border-radius:30px;background:#fff5dc;border:3px solid #944b30;box-shadow:inset 0 0 0 5px #fffbe9,0 7px #b66639,0 12px 37px #42211e66;padding:16px 18px 18px;text-align:center;color:#5f3a30}
+#play-sheet *{touch-action:pan-y}
+#play-sheet h2{margin:2px 52px 10px;font-size:28px;line-height:1.1;color:#b8363e}#play-sheet h3{margin:12px 0 6px;font-size:18px;color:#8a5138}
+#play-close{position:absolute;right:12px;top:12px;width:44px;height:44px;font-size:26px;line-height:1;border-radius:50%;background:#fffdf2;border:3px solid #a4603d;color:#7a3a28;padding:0;z-index:1}
+#play-cards{display:flex;flex-wrap:wrap;justify-content:center;margin:-5px}
+#play-cards button{position:relative;-webkit-flex:none;flex:none;box-sizing:border-box;width:132px;min-height:132px;margin:5px;padding:8px 6px 9px;border-radius:22px;border:3px solid #c98a55;background:#fffdf2;box-shadow:0 4px 0 #c98a55;color:#5f3a30;font-size:16px;line-height:1.1;font-weight:bold;white-space:normal;display:block}
+#play-cards button.all{border-color:#3b7a35;box-shadow:0 4px 0 #3b7a35;background:#eefbdc}
+#play-cards button.off{opacity:.45}
+#play-cards button>svg{display:block;width:76px;height:76px;margin:0 auto 5px}
+#play-cards button i{position:absolute;right:-7px;top:-7px;width:38px;height:38px;border-radius:50%;background:#fffdf2;border:2px solid #a4603d}#play-cards button i svg{width:80%;height:80%;margin:10%}
+#play-medals{display:flex;flex-wrap:wrap;justify-content:center;margin:-4px}
+#play-medals button{width:104px;margin:4px;padding:8px 2px 4px;background:none;border:0;box-shadow:none;color:#5f3a30;font-size:13px;line-height:1.1;white-space:normal;display:block}
+#play-medals .coin{width:62px;height:62px;margin:0 auto 6px}
+#play-tabs{display:flex;justify-content:center;margin:0 0 10px}#play-tabs button{min-height:44px;padding:0 18px;margin:0 4px;border-radius:22px;border:3px solid #a4603d;background:#fffdf2;color:#7a3a28;font-size:17px;font-weight:bold}#play-tabs button.on{background:linear-gradient(#ffeb89,#ffc34e)}
+#play-awards{position:absolute;left:0;right:0;top:20%;margin:0 auto;width:560px;max-width:92vw;pointer-events:none;display:flex;flex-wrap:wrap;justify-content:center;animation:playIn .5s cubic-bezier(.2,1.6,.5,1) both}
+#play-awards[hidden]{display:none}
+#play-awards div{width:124px;margin:5px;padding:8px 6px;border-radius:22px;background:#fff5dc;border:3px solid #a4603d;box-shadow:0 4px 0 #a4603d,0 8px 16px #4a1e1a33;color:#5f3a30;text-align:center;font-size:16px;line-height:1.12;font-weight:bold}
+#play-awards div.me{background:#fff0b3}#play-awards svg{width:62px;height:62px;display:block;margin:0 auto 4px}#play-awards small{display:block;font-weight:normal;font-size:13px;margin-bottom:2px}
+@media(max-width:540px) and (orientation:portrait){
+ #play-round{top:calc(var(--y) + 1.24 * var(--b));left:var(--x);right:calc(var(--x) + 1.16 * var(--b));transform:none;max-width:none;padding-right:8px}#play-round span{white-space:normal;font-size:13px;line-height:1.1}#play-round b{font-size:18px}#play-round>svg{width:38px;height:38px;min-width:38px;min-height:38px;margin-right:5px}#play-round em{margin-left:5px;font-size:24px}#play-round i{margin-left:4px}#play-round i svg{min-width:20px;min-height:20px;width:20px;height:20px;margin-left:-5px}#play-quit{margin:0 -4px 0 4px}
+ #play-gauge{bottom:calc(6% + 3.72 * var(--b));width:56%;margin-left:-28%}
+ #play-awards,#play-medal{top:25%}
+ #play-cards button{width:104px;min-height:112px;font-size:14px}#play-cards button>svg{width:60px;height:60px}#play-sheet{padding:14px 8px}#play-sheet h2{font-size:23px}
+ #play-medals button{width:86px}#play-awards div{width:104px;font-size:14px}
+}
+@media(max-height:580px) and (min-aspect-ratio:1/1){
+ #play-gauge{bottom:16px;width:34%;margin-left:-17%}
+ #play-round{max-width:44vw}#play-awards,#play-medal{top:25%}
+ #play-cards button{width:112px;min-height:104px;font-size:14px}#play-cards button>svg{width:52px;height:52px}#play-sheet h2{font-size:22px;margin-bottom:6px}
+}
+@media(prefers-reduced-motion:reduce){#play-open.new,#play-round em.soon,#play-gauge.good i svg,#play-medal,#play-awards,#play-count{animation:none!important}}`;
+export const playIcons=`<symbol id="play-icon" viewBox="0 0 64 64"><g stroke="#5f3a30" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="33" r="25" fill="#fff"/><path fill="#ff7a6b" d="M32 33 24 9.300A25 25 0 0 1 40 9.300Z"/><path fill="#58cabb" d="M32 33 52 18A25 25 0 0 1 56.800 36Z"/><path fill="#ffcf4d" d="M32 33 50 50.300A25 25 0 0 1 33 58Z"/><path fill="#8fb6ff" d="M32 33 17 53A25 25 0 0 1 7.500 38Z"/><path fill="#c79bf0" d="M32 33 8 26A25 25 0 0 1 17 13Z"/><circle cx="32" cy="33" r="6.500" fill="#fff5dc"/></g></symbol>`;
+const faces={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'},names={girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Рыжик'};
+
+// `hud` is where the buttons live, `tap()` the sound of a finger.
+export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
+  const $=id=>document.getElementById(id);
+  document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
+  document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+playIcons+'</defs></svg>');
+  const known=id=>document.getElementById(id+'-icon')?id+'-icon':document.getElementById(id)?id:'heart-icon';
+  const use=(id,cls)=>`<svg viewBox="0 0 64 64" aria-hidden="true"${cls?' class="'+cls+'"':''}><use href="#${id}" xlink:href="#${id}"/></svg>`;
+  const make=(tag,id,html='',at=hud)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;e.hidden=true;at.appendChild(e);return e};
+  const button=make('button','play-open',use('play-icon'));button.className='round';button.setAttribute('aria-label','Во что поиграем?');button.title='Во что поиграем? (G)';
+  const banner=make('div','play-round',use('play-icon')+'<div><b></b><span></span></div><i></i><em></em><button id="play-quit" aria-label="Больше не играть">×</button>');
+  const gauge=make('div','play-gauge','<p><s></s><u></u></p><i>'+use('paw')+'</i>'),medal=make('div','play-medal'),awards=make('div','play-awards');
+  const window_=make('div','play-window','<section id="play-sheet" role="dialog" aria-modal="true" aria-label="Во что поиграем?"></section>',document.body);
+  let last={},quit=null,timer=0,queue=[],count=null,later=0;
+  const set=(k,v,f)=>{if(last[k]!==v){last[k]=v;f(v)}};
+  button.onclick=()=>{tap();open()};
+  $('play-quit').onclick=()=>{tap();if(quit)quit()};
+  window_.addEventListener('click',e=>{if(e.target===window_)hide()});
+  function hide(){window_.hidden=true}
+  // One word at a time, a medal may have to wait for another one.
+  function next(){
+    clearTimeout(timer);const q=queue.shift();if(!q){medal.hidden=true;return}
+    medal.innerHTML='<span class="coin">'+use(known(q.icon))+'</span><div><b></b><small></small></div>';
+    medal.querySelector('b').textContent=q.name;medal.querySelector('small').textContent=q.first?'Новая медалька!':'Медалька: уже '+q.count;
+    medal.hidden=false;medal.style.animation='none';void medal.offsetWidth;medal.style.animation='';timer=setTimeout(next,2700)
+  }
+  return {
+    use:(id)=>use(known(id)),
+    button(show){set('button',!!show,v=>{button.hidden=!v})},
+    hint(){button.classList.remove('new');void button.offsetWidth;button.classList.add('new')},
+    // {value 0…1, from, to: the green part, icon?, fill?}; null: away with it.
+    gauge(g){
+      set('gauge',!!g,v=>{gauge.hidden=!v});if(!g)return;
+      const v=Math.max(0,Math.min(1,g.value)),w=gauge.clientWidth||200;
+      set('zone',g.from+' '+g.to,()=>{const u=gauge.querySelector('u');u.style.left=g.from*100+'%';u.style.width=(g.to-g.from)*100+'%'});
+      set('mark',g.icon||'paw',id=>pointIcon(gauge.querySelector('i use'),known(id)));
+      set('fill',g.fill?Math.round(v*100):0,n=>{gauge.querySelector('s').style.width=n+'%'});
+      gauge.querySelector('i').style.transform='translateX('+Math.round(v*w)+'px)';
+      set('good',v>=g.from&&v<=g.to,on=>gauge.classList.toggle('good',on))
+    },
+    // view() of rounds.js, or null.
+    round(v,onQuit){
+      quit=onQuit;
+      set('rounding',!!v&&(v.in||v.call),on=>hud.classList.toggle('rounding',on));
+      set('round',v&&(v.in||v.call)?v.id+v.key:'',k=>{banner.hidden=!k;if(k)pointIcon(banner.querySelector('use'),known(v.icon))});
+      if(!v||!v.in&&!v.call)return;
+      const wait=v.key==='gather',end=v.key==='end';
+      set('title',v.title,t=>{banner.querySelector('b').textContent=t});
+      set('text',end?'Молодцы!':v.text||(wait?v.in?v.words:'Играем вместе?':v.words),t=>{banner.querySelector('span').textContent=t});
+      set('crew',v.players.join()+'|'+v.live.join(),()=>{banner.querySelector('i').innerHTML=v.players.map(h=>use(faces[h])).join('')});
+      const n=Math.ceil(v.left),e=banner.querySelector('em');
+      set('left',end||v.len>900?'':String(n),t=>{e.textContent=t;e.className=n<6&&t?'soon':''});
+      set('cross',v.in&&!end,on=>{$('play-quit').style.display=on?'':'none'})
+    },
+    // «3, 2, 1» in the middle of the picture.
+    count(text){
+      if(count)count.remove();clearTimeout(later);count=null;if(!text)return;
+      count=document.createElement('div');count.id='play-count';count.textContent=text;count.setAttribute('aria-hidden','true');hud.appendChild(count);later=setTimeout(()=>{if(count)count.remove();count=null},950)
+    },
+    awards(list,me){
+      clearTimeout(awards.timer);awards.hidden=!list||!list.length;if(awards.hidden)return;
+      awards.innerHTML=list.map(q=>'<div'+(q.hero===me?' class="me"':'')+'>'+use(faces[q.hero])+'<small>'+names[q.hero]+'</small><span></span></div>').join('');
+      list.forEach((q,i)=>{awards.children[i].querySelector('span').textContent=q.title});
+      awards.style.animation='none';void awards.offsetWidth;awards.style.animation='';awards.timer=setTimeout(()=>{awards.hidden=true},6200)
+    },
+    medal(m){queue.push(m);if(queue.length>3)queue.shift();if(medal.hidden)next()},
+    // list: [{id,title,icon,all,off,who}], pick(id), medals: list() of medals.js, told(hint).
+    window(list,{pick,medals,told}){
+      const sheet=$('play-sheet');
+      const page=tab=>{
+        sheet.innerHTML='<button id="play-close" aria-label="Закрыть">×</button><h2></h2><div id="play-tabs"><button class="'+(tab?'':'on')+'">Игры</button><button class="'+(tab?'on':'')+'">Медальки</button></div><div id="'+(tab?'play-medals':'play-cards')+'"></div>';
+        sheet.scrollTop=0;sheet.querySelector('h2').textContent=tab?'Мои медальки':'Во что поиграем?';$('play-close').onclick=()=>{tap();hide()};
+        const [a,b]=Array.from($('play-tabs').children);a.onclick=()=>{tap();page(0)};b.onclick=()=>{tap();page(1)};
+        const box=sheet.lastChild;
+        if(tab)medals().forEach(m=>{const q=document.createElement('button');q.innerHTML='<span class="coin'+(m.count?'':' no')+'">'+use(known(m.icon))+(m.count>1?'<em>'+m.count+'</em>':'')+'</span><span></span>';q.lastChild.textContent=m.name;q.setAttribute('aria-label',m.name+'. '+m.hint);q.onclick=()=>{tap();told(m)};box.appendChild(q)});
+        else list.forEach(g=>{
+          const q=document.createElement('button');q.className=(g.all?'all':'')+(g.off?' off':'');
+          q.innerHTML=use(known(g.icon))+(g.who?'<i>'+use(faces[g.who])+'</i>':'')+'<span></span>';q.lastChild.textContent=g.title;q.setAttribute('aria-label',g.title);
+          q.onclick=()=>{tap();if(pick(g.id)!==false)hide()};box.appendChild(q)
+        })
+      };
+      page(0);window_.hidden=false;last.window=1;const c=$('play-close');if(c)c.focus({preventScroll:true})
+    },
+    hide,showing:()=>!window_.hidden,
+    clear(){last={};quit=null;queue=[];clearTimeout(timer);clearTimeout(awards.timer);hud.classList.remove('rounding');for(const e of [button,banner,gauge,medal,awards,window_])e.hidden=true;this.count('')}
+  }
+}

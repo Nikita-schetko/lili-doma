@@ -527,7 +527,7 @@ function startGame(){
      return
    }
    if(modal||s.mode==='menu'||outing.showing())return;
-   if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyC','KeyZ','ShiftLeft','ShiftRight','KeyV','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyB','KeyM','KeyX','KeyF','KeyT','KeyR'].indexOf(key)<0||e.metaKey||e.ctrlKey||e.altKey)return;
+   if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyC','KeyZ','ShiftLeft','ShiftRight','KeyV','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyB','KeyM','KeyX','KeyF','KeyT','KeyR','KeyG'].indexOf(key)<0||e.metaKey||e.ctrlKey||e.altKey)return;
    e.preventDefault();pressed.add(key);if(e.repeat)return;
    if(s.mode==='yard'){outing.key(key);return}
    if(s.mode==='chase'){
@@ -543,7 +543,7 @@ function startGame(){
    if(key==='KeyT')toys.seek();if(key==='KeyR'&&s.carry)toys.toss();
    if(key==='KeyF')throwBall();if(key==='Space')jump();if(key==='KeyB')woof();if(key==='KeyM'&&(s.mode!=='chase'||s.stroll))reveal('map-view')
  });
- window.addEventListener('keyup',e=>pressed.delete(e.code));
+ window.addEventListener('keyup',e=>{pressed.delete(e.code);if(s.mode==='yard')outing.keyup(e.code)});
  function input(type,id,x,y,target){
    if(fun.wash.busy()&&s.mode!=='watch'){
      if(type!==0||target===$('world'))fun.wash.pointer(type,id,x,y);
@@ -608,7 +608,7 @@ function startGame(){
    });
    ['mousedown','mousemove','mouseup'].forEach((name,i)=>window.addEventListener(name,e=>input(i,-1,e.clientX,e.clientY,e.target)))
  }
- function reset(){stopMoving();remember();previous=0}
+ function reset(){stopMoving();if(s.mode==='yard')outing.keyup();remember();previous=0}
  window.addEventListener('blur',reset);window.addEventListener('pagehide',reset);
  window.addEventListener('resize',world.resize);
  document.addEventListener('visibilitychange',()=>{

@@ -3,7 +3,7 @@
 // added, so two players can put their yards together without a quarrel: each tells his
 // own marks when somebody comes, everybody keeps all of them. No scores in here.
 // The place in this list goes over the network: new names go to the end.
-export const names=['slide','kitten','house','lili','girl','snowman','sun','dig','grand','sled'];
+export const names=['slide','kitten','house','lili','girl','snowman','sun','dig','grand','sled','worm','bells','hoop','marks','kids','climb','cinema'];
 const most=524287;
 export function makeKeep({read=()=>null,write=()=>{},tell=()=>{}}={}){
   const marks={},got=read();

@@ -21,6 +21,7 @@ export const white=8;
 // What the hunt bends in the body of the cat. All of it is zero without a hunt.
 export const poses={creep:9,flop:20,wiggle:12,perk:7};
 const none=[];
+export const huntMedals=[];
 
 export function makeHunt({walk,nav,season='summer',random=Math.random,emit=()=>{}}){
   const {girl,dog,cat}=walk,winter=season==='winter',tom=()=>walk.tom;

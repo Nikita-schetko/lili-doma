@@ -16,6 +16,7 @@ import {doorParts} from './door-parts.js';
 import {grandParts} from './grand-parts.js';
 import {makeMudParts} from './mud-parts.js';
 import {makeSledParts} from './sled-parts.js';
+import {shows} from './play/shows.js';
 export const parts=[
   ['slide',makeSlideParts],
   ['kitten',makeKittenParts],
@@ -27,7 +28,7 @@ export const parts=[
   ['grand',grandParts],
   ['mud',makeMudParts],
   ['sled',makeSledParts]
-];
+].concat(shows);
 export function makeParts(options,made=parts){
   const all=made.map(([name,make])=>Object.assign({name},make(options)));
   return {roots:all.map(p=>p.root).filter(Boolean),

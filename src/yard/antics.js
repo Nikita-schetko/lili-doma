@@ -447,7 +447,7 @@ export function yardPlace({walk,crew,emit,winter,nav,random}){
   // Whoever is whirled round needs room on all sides.
   const open=(q,r)=>!nav||[0,1,2,3,4,5,6,7].every(i=>nav.valid(q.x+sin(i*PI/4)*r,q.z+cos(i*PI/4)*r,.12));
   return {winter,random,throws:true,open,emit,eye:()=>walk.glance,me:crew.me,body:crew.body,here:()=>heroes.filter(out),there:out,live:crew.here,mine:crew.mine,first:()=>crew.host()===crew.me(),
-    busy:()=>walk.busy()||!!walk.games&&walk.games.busy()||walk.over||!!walk.treasure||!out(crew.me()),
+    busy:()=>walk.busy()||!!walk.games&&(walk.games.busy()||walk.games.mute())||walk.over||!!walk.treasure||!out(crew.me()),
     // With a cat on her back Lili does not roll over.
     laden:()=>!!(walk.tom&&walk.tom.on||walk.mate&&walk.mate.on),come(p){if(!walk.busy())walk.send(p)},run:o=>walk.prank(o),tell:(...n)=>crew.tell('antic',...n)}
 }

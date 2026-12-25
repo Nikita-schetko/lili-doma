@@ -48,8 +48,8 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
     // game has the stick, but the lens follows as on any walk; `scent`: the way to her wish;
     // `hush`: who hides just now, no name hangs over her.
     dash:1,roams:false,scent:null,hush:'',
-    // Everything that came later, see games.js.
-    games:null,
+    // Everything that came later, see games.js. `hold`: the finger lies on the yellow button.
+    games:null,hold:{on:false,t:0},
     act:'',phase:0,time:0};
   // Two scenes can run side by side. `script` is mine: I have pressed the button for it.
   // `aide` belongs to a friend whom nobody plays, she does her half by herself while my own
@@ -97,6 +97,7 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
   // Only mine: she goes on with hers.
   function calloff(){
     const r=script;script=null;if(r)end(r);
+    grip=null;state.hold.on=false;
     order=after=null;state.act='';state.phase=0;insist=0;
     for(const a of [girl,dog,cat])if(!has(aide,a)){a.way=[];if(!away(a))neutral(a)}
     if(state.guests)state.guests.release();
@@ -341,6 +342,8 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
       if(d<=o.range)list.push(Object.assign({id:o.id,label:o.label,icon:o.icon,at:o.at,arg:o.scene,tap:o.tap,score:d+o.bias},more))
     };
     const best=()=>list.sort((a,b)=>a.score-b.score)[0]||null;
+    // In a round only that round has something to say.
+    if(state.games&&state.games.only()){for(const o of state.games.offers(lead))plug(o,{face:o.face,hop:o.hop,soon:o.soon,hold:o.hold});const o=best();shown.id=o?o.id:'';shown.at=o?o.at:null;return o}
     // A cat has jokes in his head. The errands are left to Lili and the girl.
     // Neighbours are his friends as well as Lili's, see cat-friends.js.
     if(purr){
@@ -348,7 +351,7 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
       if(state.hunt)for(const o of state.hunt.offers())plug(o,{face:o.face});
       for(const o of state.tom.offers())plug(o);
       if(state.see)for(const o of state.see.offers())plug(o,{face:o.face});
-      if(state.games)for(const o of state.games.offers(lead))plug(o,{face:o.face,soon:o.soon});
+      if(state.games)for(const o of state.games.offers(lead))plug(o,{face:o.face,soon:o.soon,hold:o.hold});
       if(gone&&plain())offer('leave','Домой','home',threshold,1.9,state.tom.on?-3:1.2);
       // What the button says it goes on saying, unless something is clearly nearer: no flicker
       // under a small finger while two friends walk about.
@@ -368,7 +371,7 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
     if(state.car&&!playing&&both)for(const o of state.car.offers(lead,girl,dog))plug(o);
     if(state.tom&&!playing)for(const o of state.tom.offers())plug(o);
     if(state.see&&!playing)for(const o of state.see.offers())plug(o,{face:o.face});
-    if(state.games&&!playing)for(const o of state.games.offers(lead))plug(o,{face:o.face,hop:o.hop,soon:o.soon});
+    if(state.games&&!playing)for(const o of state.games.offers(lead))plug(o,{face:o.face,hop:o.hop,soon:o.soon,hold:o.hold});
     if(playing)return list.filter(a=>a.guest).sort((a,b)=>a.score-b.score)[0]||null;
     if(!list.length){const o=roles.idle(lead,idle,shown.id);if(o)list.push(o)}
     const o=best();shown.id=o?o.id:'';return o
@@ -377,6 +380,7 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
   const says={replywoof:'Лили, голос!',replyhowl:'Лили, пой!'};
   function act(a){
     if(a&&a.tap){a.tap();return true}
+    if(a&&a.hold){a.hold.down&&a.hold.down();a.hold.up&&a.hold.up(0);return true}
     return a?play(scenes[a.id]?a.id:'guest',a.arg):false
   }
   function use(){const a=action();lit.free();return act(a)}
@@ -391,6 +395,12 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
     return lit.show(action(),state.who+state.skin+turns+(script?'?':'')+(state.games&&state.games.busy()?'!':'')+(state.over?'.':''))
   };
   const press=()=>act(lit.press(action()));
+  // The finger goes down on a button that wants to be held, and up again. True: it was such a button.
+  let grip=null;
+  function grab(on){
+    if(on){const a=grip?null:button();if(!a||!a.hold)return !!grip;grip=a.hold;state.hold.on=true;state.hold.t=0;grip.down&&grip.down();return true}
+    const g=grip;if(!g)return false;grip=null;state.hold.on=false;g.up&&g.up(state.hold.t);return true
+  }
   // The place that moves the current wish forward. Also feeds the map.
   function target(id){
     const lead=leading(),at=roles.target(id,lead);
@@ -577,7 +587,7 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
 
   function tick(dt,input){
     if(!(dt>0))return;
-    state.time+=dt;if(state.crew)state.crew.pose(dt);
+    state.time+=dt;if(state.hold.on)state.hold.t+=dt;if(state.crew)state.crew.pose(dt);
     if(state.hunt)state.hunt.tick(dt,input);
     if(!away(dog))dog.dip*=1-ease(dt,9);
     if(state.car){
@@ -706,7 +716,7 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
     // `given(body)`: a scene of mine or the seesaw has her. `due(body)`: she has something to finish.
     me,alone,aide:helper,mime,loose:off,given:a=>has(script,a)||!!state.see&&state.see.has(a),due:roles.due,moving:a=>a.pace>.25,
     // For the page: what the yellow button shows, and the finger on it.
-    button,press,
+    button,press,grab,
     // The scene of a friend may be watched too, if it plays right next to me and I stand still.
     view:()=>script?script.shot:lasting||onlooker(),
     busy:()=>!!script,ordered:()=>order,threshold,smelled})

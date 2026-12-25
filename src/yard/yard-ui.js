@@ -287,6 +287,15 @@ export function makeYardUI(click,pickSeason){
   over.innerHTML='<section id="yard-card" role="dialog" aria-modal="true" aria-label="Прогулка"></section>';
   document.body.appendChild(over);
   for(const b of [door,act,prank,swap,other,third,crewed,wish,chores,leave])b.onclick=()=>click(b.id);
+  // Some games want the finger to stay on the yellow button and to let go at the right moment, see
+  // `hold` in games.js. Such a press makes no click of its own.
+  let gripped=null,grippedAt=-1e4,touchedAt=-1e4;const clock=()=>performance.now();
+  const grab=(id,e)=>{if(gripped===null&&click('yard-act-down')){gripped=id;grippedAt=clock();if(e&&e.cancelable&&id==='mouse')e.preventDefault()}},drop=id=>{if(gripped===id){gripped=null;grippedAt=clock();click('yard-act-up')}};
+  act.onclick=()=>{if(gripped===null&&clock()-grippedAt>420)click('yard-act')};
+  act.addEventListener('touchstart',e=>{touchedAt=clock();grab(e.changedTouches[0].identifier,e)},{passive:true});
+  act.addEventListener('mousedown',e=>{if(clock()-touchedAt>900)grab('mouse',e)});
+  for(const name of ['touchend','touchcancel'])window.addEventListener(name,e=>{touchedAt=clock();for(const t of Array.from(e.changedTouches))drop(t.identifier)},{capture:true,passive:true});
+  window.addEventListener('mouseup',()=>drop('mouse'));window.addEventListener('blur',()=>{if(gripped!==null)drop(gripped)});
   // While a thumb holds the stick the browser makes no click for the other hand,
   // so out in the yard the buttons listen to the fingers themselves.
   const held={};let fingers=0;

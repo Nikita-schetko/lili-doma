@@ -25,7 +25,7 @@ FILES = ASSETS | {
 # The archive of the family builds the game of the family. It is not for strangers.
 FAMILY = {'.env.family', 'private/street/street-summer.jpg', 'private/street/street-winter.jpg', 'private/street/street-shapes.js'}
 FILES |= {f for f in FAMILY if (ROOT/'.env.family').is_file() and (ROOT/f).is_file()}
-for pattern in ['src/*.js', 'src/yard/*.js', 'tests/*.cjs', 'tests/*.mjs']:
+for pattern in ['src/*.js', 'src/yard/*.js', 'src/yard/play/*.js', 'src/home/*.js', 'tests/*.cjs', 'tests/*.mjs']:
     FILES.update(str(f.relative_to(ROOT)) for f in ROOT.glob(pattern))
 
 actual = {str(f.relative_to(ROOT)) for f in (ROOT/'public').rglob('*')
