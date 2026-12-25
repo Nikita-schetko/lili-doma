@@ -164,6 +164,9 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
       if(was)todo=join
     }else if(!r){make(c,id,host,seed,crewOf(mask&15),crewOf(mask>>4),0,t);if(at<steps(c).length-1)emit('call',{name:c.name,host,mine:false})}
     if(!r||r.id!==id)return;
+    // Whoever has slept believes that he is the boss and that we are still where he fell asleep. The round does not go
+    // back for him: he hears at once where we are.
+    if(from!==r.host&&w.live(r.host)&&(at<r.at||at===r.at&&t<r.t-1.5)){if(r.boss())hasty=true;return}
     // An old word of somebody who was the boss before.
     if(from!==host||r.host!==host&&w.live(r.host)&&r.quiet<2&&from!==r.host&&heroes.indexOf(r.host)<h)return;
     r.host=host;r.quiet=0;
