@@ -181,10 +181,12 @@ export function wormParts({season='summer',lightDevice=false,models={}}={}){
     for(let i=snacks.length;i--;){const q=snacks[i],w=game.worms[q.i],b=w&&w.body;q.t+=dt;const u=q.t/.17;if(u>=1||!b){snacks.splice(i,1);continue}bit(q.kind,q.x+(b.x+sin(b.heading)*.25-q.x)*u,floorY+.18+.28*u,q.z+(b.z+cos(b.heading)*.25-q.z)*u,q.t*9,.5,1.15*(1-.7*u))}
   }
   const hiss={x:0,y:0,z:0};
+  // The family is not drawn behind one's back.
+  const ahead=(c,q)=>{const m=c.matrixWorld.elements;return (q.x-m[12])*m[8]+(q.z-m[14])*m[10]<1.5};
   function update(dt,t,game,walk,camera){
     if(!game||!camera)return;
     const now=game.now,playing=now.on||!!now.after;
-    if(!playing&&!(game.awake()&&game.waits())){if(root.visible){root.visible=false;crowd.visible=bits.visible=flat.visible=false;for(const o of looks){o.k.fill(0);o.n=0;o.shown=0}snacks.length=0}return}
+    if(!playing&&!(game.awake()&&game.waits()&&ahead(camera,game.stop))){if(root.visible){root.visible=false;crowd.visible=bits.visible=flat.visible=false;for(const o of looks){o.k.fill(0);o.n=0;o.shown=0}snacks.length=0}return}
     root.visible=true;nf=nb=nl=0;clock+=dt;
     face.copy(camera.quaternion);right.set(1,0,0).applyQuaternion(face);up.set(0,1,0).applyQuaternion(face);toEye.set(0,0,1).applyQuaternion(face);gaze=Math.atan2(toEye.x,toEye.z);
     if(playing){

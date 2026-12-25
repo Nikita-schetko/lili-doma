@@ -17,8 +17,8 @@ import {plain} from '../antics.js';
 const {PI,sin,cos,abs,min,max,hypot,atan2,round,floor,ceil,exp,sign}=Math;
 const heroes=['girl','dog','cat','red'],none=[],gap=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 const names={girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Рыжик'};
-// Where they run: a step away from the fence and from the posts of the hoops.
-export const field={x0:court.x0+1.15,x1:court.x1-1.15,z0:court.z0+.6,z1:court.z1-.6};
+// Where they run: a step away from the fence, two from the hoops, so that the lens never has to stand behind them.
+export const field={x0:court.x0+1.9,x1:court.x1-1.9,z0:court.z0+.6,z1:court.z1-.6};
 const mid={x:(field.x0+field.x1)/2,z:(field.z0+field.z1)/2},wide=field.x1-field.x0,deep=field.z1-field.z0;
 // The small friends wait here for somebody who wants to play: outside, next to the gate.
 export const stop={x:7.85,z:-22.12,n:5,gap:.46};
@@ -293,7 +293,7 @@ export function makeWorm({walk,season='summer',rounds,bodyOf,heroOf,emit=()=>{},
   }
   // Whoever has bumped sits down and looks at his own child: there is something to laugh about.
   function tick(dt,push=0,input=null){
-    if(!(dt>0))return;time+=dt;awake=gap(lead(),stop)<27;
+    if(!(dt>0))return;time+=dt;awake=gap(lead(),stop)<18;
     for(const w of worms){w.safe=max(0,w.safe-dt);w.rest=max(0,w.rest-dt);w.tease=max(0,w.tease-dt*.9);while(w.waves.length&&time-w.waves[0]>3)w.waves.shift()}
     const r=now.r;if(!now.on){if(now.after)ending(dt);return}
     // Somebody has forgotten to say that it is over: nothing of it stays.
@@ -365,7 +365,7 @@ export function makeWorm({walk,season='summer',rounds,bodyOf,heroOf,emit=()=>{},
   function label(){
     if(now.after)return now.after.top?names[now.after.top.hero]+': хвост '+now.after.top.len+'!':'';
     if(!playing())return 'У кого самый длинный хвост?';const w=own();let best=null;for(const o of worms)if(o.on&&o!==w&&(!best||o.len>best.len))best=o;
-    return now.key==='ready'?'Беги за угощением!':!best||w.len>best.len?'Хвост '+w.len+', впереди!':'Хвост '+w.len+', '+(best.hero?names[best.hero]:season==='winter'?'снеговик':'утка')+' '+best.len
+    return now.key==='ready'?'Беги за угощением!':!best||w.len>best.len?'Хвост\u00a0'+w.len+', впереди!':'Хвост\u00a0'+w.len+', '+(best.hero?names[best.hero]:season==='winter'?'снеговик':'утка')+'\u00a0'+best.len
   }
 
   // ---- What one sees of it in a face. The same on every screen, whoever moves the body.
@@ -488,15 +488,17 @@ export function makeWorm({walk,season='summer',rounds,bodyOf,heroOf,emit=()=>{},
       // From before him: his face, the ring round him and the others behind.
       const c=a.top.body;last.id='worm-best'+now.seed;last.yaw=-a.look+.16*(a.t-1.8);last.x=c.x;last.z=c.z;last.far=3.1;last.high=2.15-.12*a.t;last.y=a.top.i===0?.72:.42;return last
     }
-    if(aspect<=1){lens.yaw=PI/2;lens.far=3.5;lens.high=8.2;lens.x=clamp(b.x+.9,field.x0+2.9,field.x1-2.9);lens.z=mid.z+clamp(b.z-mid.z,-2.1,2.1)*.9}
+    if(aspect<=1){lens.yaw=PI/2;lens.far=3.5;lens.high=8.2;lens.x=clamp(b.x+.9,field.x0+1.5,field.x1-2.9);lens.z=mid.z+clamp(b.z-mid.z,-2.1,2.1)*.9}
     else{
       // The wider the picture the lower it is: there the lens goes nearer.
       const low=clamp((aspect-1.45)/.6,0,1);lens.yaw=0;lens.high=6.7-1.6*low;lens.far=3.2-.4*low;
-      const side=max(0,wide/2-(4.6+1.2*(aspect-1.33)));lens.x=mid.x+clamp(b.x-mid.x,-side,side);lens.z=clamp(b.z-.35,field.z0+2.3,field.z1-2.5+.5*low)
+      // Low in the picture are the stick and the buttons: there he is kept away from both corners.
+      const side=max(0,wide/2-(4.6+1.2*(aspect-1.33))*(1-.75*smooth((b.z-mid.z+.4)/1.8)));lens.x=mid.x+clamp(b.x-mid.x,-side,side);lens.z=clamp(b.z-.35,field.z0+2.3,field.z1-1.9)
     }
     // While he sits there with stars round his head one wants to see his face: nearer, and in time back again.
     const w=own(),to=w.stun>.45&&w.kind==='bump'?1:0;close+=(to-close)*(1-exp(-dt*(to?7:4.5)));if(close<.004)close=0;
-    const k=smooth(close);lens.x+=(b.x-lens.x)*k;lens.z+=(b.z-lens.z)*k;lens.high*=1-.45*k;lens.far*=1-.30*k;return lens
+    // Close to the fence behind the lens it stays high: else one would look through the mesh.
+    const k=smooth(close)*(aspect<=1?smooth((b.x-field.x0-1)/2.4):smooth((field.z1-b.z-.6)/1.8));lens.x+=(b.x-lens.x)*k;lens.z+=(b.z-lens.z)*k;lens.high*=1-.45*k;lens.far*=1-.30*k;return lens
   }
   // ---- What the button says
   const at={x:stop.x-.6,z:stop.z+.6},call={id:'worm-go',label:'Паровозик!',icon:'worm',at,range:2.5,bias:-.6,tap:()=>rounds.start('worm')};
