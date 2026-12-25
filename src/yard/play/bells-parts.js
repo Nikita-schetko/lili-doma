@@ -214,7 +214,7 @@ export function bellsParts({lightDevice}){
         case 'voice':if(d.who==='dog')k.woof();else if(cat(d.who))k.meow(d.who);else k.play('bells-hello',d,1);break;
         case 'window':k.play('bells-window',d,1);break;
         case 'creak':k.play('bells-creak',d,1);break;
-        case 'throw':k.play('bells-throw',d,.8);if(d.thing==='confetti')k.play('sparkle',d,.8);break;
+        case 'throw':k.play('bells-throw',d,.8);if(d.thing==='confetti')k.play('bells-met',d,1);break;
         case 'plop':k.play('bells-plop',d,1,{n});k.burst('puffs',d.x,.1,d.z,.6);break;
         case 'got':k.play('bells-got',d,1,{n});k.burst(d.thing==='cookie'?'hearts':'stars',d.x,d.y,d.z,.8);
           if(d.me&&(!talk||talk.hidden))k.say(d.thing==='cookie'?'Ням! Вкусное печенье!':d.thing==='sock'?'Модная шапка! Из носка!':d.thing==='duck'?'Кря! Уточка на голове!':'Бум! Поймал винтик!',2.2);break;

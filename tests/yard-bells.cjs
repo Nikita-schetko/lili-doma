@@ -23,19 +23,20 @@ const heroes=['girl','dog','cat','red'],home=Array.from({length:32},()=>'0123456
   const put=(p,id,u,v)=>p.evaluate(([id,u,v])=>{const e=G.doors.find(d=>d.id===id),b=W.lead();if(e.side==='x'){b.x=e.x+v;b.z=e.z-u}else{b.x=e.x-u;b.z=e.z-v}b.way=[];b.goal=null},[id,u,v]);
   const line=(p,id)=>p.evaluate(id=>{const L=G.core.lines[id];return L?{a:L.a,by:L.by,t:L.t,fate:Object.assign({},L.fate),verdict:L.verdict&&L.verdict.text,reply:L.reply&&L.reply.text}:null},id);
   const text=p=>p.evaluate(()=>{const e=document.getElementById('bells-talk');return e&&!e.hidden?e.querySelector('p').textContent:''});
-  const press=async(p,id)=>{await p.waitForFunction(id=>{const a=W.action();return a&&a.id===id},id);await p.keyboard.press('KeyX')};
+  // As a child does: once the button shows it, and not in the first moment.
+  const press=async(p,id,say)=>{await p.waitForFunction(([id,say])=>{const a=W.action(),b=document.getElementById('yard-act');return a&&a.id===id&&!b.hidden&&b.textContent.indexOf(say)>=0},[id,say]);await wait(300);await p.tap('#yard-act')};
   try{
     const girl=await guest('Аня','girl',[1024,768]),cat=await guest('Папа','cat',[390,844]),P=[girl,cat];await wait(1500);
-    step='a question';await put(girl,2,1.3,1.2);await put(cat,2,.2,1.9);await wait(700);await girl.evaluate(()=>{G.core.next=31});await press(girl,'bells-ring');
+    step='a question';await put(girl,2,1.3,1.2);await put(cat,2,.2,1.9);await wait(700);await girl.evaluate(()=>{G.core.next=31});await press(girl,'bells-ring','онить');
     await Promise.all(P.map(p=>p.waitForFunction(()=>{const e=document.getElementById('bells-talk');return e&&!e.hidden&&e.querySelector('p').textContent==='Кто там?'})));await wait(700);await every('ask');
-    await press(cat,'bells-say');await Promise.all(P.map(p=>p.waitForFunction(()=>/Мяу/.test(document.querySelector('#bells-talk p').textContent))));await wait(400);await every('reply');
+    await press(cat,'bells-say','Мяу');await Promise.all(P.map(p=>p.waitForFunction(()=>/Мяу/.test(document.querySelector('#bells-talk p').textContent))));await wait(400);await every('reply');
     assert.equal((await line(girl,2)).reply,(await line(cat,2)).reply);
-    step='the window';await put(girl,4,1.3,1.2);await put(cat,4,-.4,2.6);await wait(900);await girl.evaluate(()=>{G.core.next=37});await press(girl,'bells-ring');
-    await Promise.all(P.map(p=>p.waitForFunction(()=>!!G.core.lines[4]&&G.counting(G.core.lines[4]))));await press(cat,'bells-run');await wait(1500);await every('hide');
+    step='the window';await put(girl,4,1.3,1.2);await put(cat,4,-.4,2.6);await wait(900);await girl.evaluate(()=>{G.core.next=37});await press(girl,'bells-ring','онить');
+    await Promise.all(P.map(p=>p.waitForFunction(()=>!!G.core.lines[4]&&G.counting(G.core.lines[4]))));await press(cat,'bells-run','Прячься');await wait(1500);await every('hide');
     await Promise.all(P.map(p=>p.waitForFunction(()=>{const L=G.core.lines[4];return L&&L.verdict},null,{polling:60})));await wait(300);await every('verdict');
     const a=await line(girl,4),b=await line(cat,4);assert.equal(a.verdict,b.verdict);assert.equal(a.fate.girl,0);assert.equal(b.fate.girl,0);assert.equal(a.fate.cat,1);assert.equal(b.fate.cat,1);
     await wait(1700);await every('cookie');
-    step='she leaves in the middle';await wait(4500);await put(girl,4,1.3,1.2);await wait(500);await press(girl,'bells-ring');await cat.waitForFunction(()=>!!G.core.lines[4]);await girl.context().close();delete all.girl;
+    step='she leaves in the middle';await wait(4500);await put(girl,4,1.3,1.2);await wait(500);await press(girl,'bells-ring','онить');await cat.waitForFunction(()=>!!G.core.lines[4]);await girl.context().close();delete all.girl;
     await cat.waitForFunction(()=>!Object.keys(G.core.lines).length&&!G.busy(),null,{timeout:45000});await wait(300);assert.equal(await text(cat),'');await every('after');
     assert.deepEqual(errors,[]);console.log('PASS · door phones on two screens, '+season)
   }catch(e){console.error('FAIL at «'+step+'»');await every('fail').catch(()=>{});console.error(errors.join('\n'));throw e}finally{await browser.close()}

@@ -61,7 +61,7 @@ export const cook=({tone,puff,throat,chime})=>({
   // One syllable. {note}: quarter tones over 80 Hz, {n}: the vowel, {voice}: who.
   'bells-talk'(t,g,{note=20,n=0,voice=0}){
     const f=80*Math.pow(2,note/24),m=[820,520,360,300,480][n]||600,id=(people[voice]||people[0]).id,type=id==='robot'||id==='machine'?'square':id==='ghost'||id==='baby'?'triangle':'sawtooth',long=id==='opera'?.26:id==='sleepy'?.24:.15;
-    throat(t,long,(type==='square'?.13:.24)*g,{type,pitch:[[0,f*.95],[.3,f],[1,f*.93]],mouth:[[0,m*.55],[.35,m*(f>260?1.35:1)],[1,m*.6]],rough:id==='sleepy'||id==='drill'?.3:.06,hold:.6,attack:.018,q:1.6,top:2600,sway:id==='opera'||id==='ghost'?f*.03:0})
+    throat(t,long,(type==='square'?.17:.32)*g,{type,pitch:[[0,f*.95],[.3,f],[1,f*.93]],mouth:[[0,m*.55],[.35,m*(f>260?1.35:1)],[1,m*.6]],rough:id==='sleepy'||id==='drill'?.3:.06,hold:.6,attack:.018,q:1.6,top:2600,sway:id==='opera'||id==='ghost'?f*.03:0})
   },
   'bells-key'(t,g){[[0,880],[.09,1109],[.20,1397]].forEach(([a,k])=>tone(t+a,k,.08,.10*g,{type:'triangle',attack:.004}));tone(t,220,.04,.12*g,{to:140,attack:.003})},
   // «Дин-дон», soft and a little crooked.

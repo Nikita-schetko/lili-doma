@@ -118,4 +118,19 @@ for(const hero of heroes){
   put(p,B.stand(e,hero));y.run(.1);g.ring(1);y.run(.9);p.walk.games.rounds.start('worm');y.run(1.5);if(p.walk.games.rounds.only()){assert(!g.busy());assert.equal(Object.keys(g.core.lines).length,0)}y.run(2);assert(!g.busy(),'held in another game')
 }
 say('another game');
+
+// ---- The voice: a Russian one of the device itself, else a mumble. Never the network, never in the dark of a test.
+{
+  const spoken=[],desk={speaking:false,pending:false,voices:[],getVoices(){return desk.voices},speak(u){spoken.push(u);if(!desk.mute&&u.onstart){desk.speaking=true;u.onstart()}},cancel(){desk.speaking=false;spoken.push('cancel')}};
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{webdriver:true}});
+  globalThis.window={speechSynthesis:desk,SpeechSynthesisUtterance:class{constructor(t){this.text=t}}};
+  const {makeVoice,syllables}=await import('../src/yard/play/bells-voice.js'),notes=[],on=(v,s,ok=true)=>{for(let i=0;i<s*30;i++)v.update(1/30,ok,(...n)=>notes.push(n))};
+  for(const p of W.people)for(const a of W.answers.filter(a=>a.p===W.people.indexOf(p))){const q=syllables(a.text,p);assert(q.length,a.text);for(const [t,n,k] of q)assert(t>=0&&t<9&&Number.isInteger(n)&&n>=0&&n<110&&k>=0&&k<5,a.text+' '+[t,n,k])}
+  let v=makeVoice();v.warm();v.say(0,'Где пицца?',1);on(v,3);assert.equal(spoken.length,0,'a test talks');assert(notes.length===3);
+  navigator.webdriver=false;notes.length=0;v=makeVoice();desk.voices=[{lang:'ru-RU',localService:false},{lang:'en-US',localService:true}];v.warm();v.say(0,'Где пицца?',1);on(v,3);assert(!spoken.some(u=>u.text&&u.text.trim()),'over the network');assert.equal(notes.length,3);
+  desk.voices.push({lang:'ru-RU',localService:true,name:'own'});notes.length=0;v.say(5,'Кто-о-о та-а-ам?',.5);const u=spoken[spoken.length-1];assert(u.voice.name==='own'&&u.pitch===W.people[5].pitch&&u.volume===.5&&u.text==='Ктооо тааам?');on(v,2);assert.equal(notes.length,0);
+  on(v,.1,false);assert.equal(spoken[spoken.length-1],'cancel','it goes on without sound');
+  // It promises and says nothing: he mumbles.
+  desk.mute=true;v.say(0,'Где пицца?',1);on(v,4);assert.equal(notes.length,3);assert(!v.talking);delete globalThis.window;say('the voice')
+}
 console.log('PASS · door phones');
