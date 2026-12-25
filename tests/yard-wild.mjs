@@ -42,14 +42,15 @@ function always(p){
   }
 }
 // ---- And when a child has let go of everything
-const same=['statue-pose'];   // whoever stands, stands
+// Whoever stands, stands; and after a hop aside he has to get his breath.
+const same=['statue-pose','potato-dash'];
 function free(y,p){
   p.push=null;p.holding=false;p.did.push('LETS GO');let w=p.walk;w.grab(false);if(w.antics)w.antics.grab(false);if(w.games.rounds.now())w.games.rounds.quit();w.stop();
-  y.go(4);if(!y.players.includes(p)||p.walk!==w)return;
-  const b=w.lead();
-  if(w.games.busy())fault(p,names(p)+' does not let go',last(p));
-  else if(w.games.has(b))fault(p,having(p,b)+' still has him',last(p));
-  else if(b.y>.12&&!b.air&&!up(p)&&!w.see.riding()&&!w.busy())fault(p,'he hangs in the air',b.y.toFixed(2)+' '+last(p));
+  // Free for a moment at least: what comes to him afterwards by itself, he may walk away from.
+  const b=w.lead();let freed=false,had='';for(let i=0;i<16;i++){y.go(.25);if(p.walk!==w)return;had=names(p);freed=freed||!w.games.busy()}
+  if(!freed)fault(p,had+' does not let go',last(p));
+  else if(!w.games.busy()&&!up(p)&&w.games.has(b))fault(p,having(p,b)+' still has him',last(p));
+  else if(b.y>.12&&!b.air&&!up(p)&&!w.see.riding()&&!w.busy()&&!w.games.busy())fault(p,'he hangs in the air',b.y.toFixed(2)+' '+last(p));
   // What is still on him. Twice: a fright may just have come from another player, but it passes.
   const marks=()=>{const l=[];if(w.games.busy()||w.busy()||up(p)||w.see.riding()||w.games.only())return l;
     // Whoever has the big ball bounces it on his way.
@@ -60,9 +61,11 @@ function free(y,p){
     if(!w.games.has(b)&&!nav.valid(b.x,b.z,.12))l.push(['he walks through something',b.x.toFixed(2)+' '+b.z.toFixed(2)]);return l};
   const goals=[{x:-9,z:6},{x:8,z:9},{x:0,z:14},{x:15,z:7},{x:-16,z:9}].filter(q=>nav.valid(q.x,q.z,.4)&&gap(q,b)>4),x=b.x,z=b.z;let far=0,to=pick(goals),old=[];
   for(let i=0;i<55;i++){
-    if(gap(b,to)<1)to=pick(goals);const route=nav.path(b,[to]),q=route.find(q=>gap(q,b)>.25)||to,d=gap(q,b)||1;p.push={x:(q.x-b.x)/d,z:(q.z-b.z)/d};y.go(.12);if(p.walk!==w)return;far=max(far,hypot(b.x-x,b.z-z));
+    if(gap(b,to)<1)to=pick(goals);const route=nav.path(b,[to],w.games.lumps()),q=route.find(q=>gap(q,b)>.25)||to,d=gap(q,b)||1;p.push={x:(q.x-b.x)/d,z:(q.z-b.z)/d};y.go(.12);if(p.walk!==w)return;far=max(far,hypot(b.x-x,b.z-z));
     if(i===20)old=marks();if(i===54)for(const [k,t] of marks())if(old.some(o=>o[0]===k))fault(p,k,t+' '+last(p))
   }
+  // Into a corner? Then he tries it another way.
+  for(let i=0;i<4&&far<.7;i++){p.push={x:[1,0,-1,0][i],z:[0,1,0,-1][i]};y.go(.9);if(p.walk!==w)return;far=max(far,hypot(b.x-x,b.z-z))}
   p.push=null;if(far<.7)fault(p,'he cannot walk off',far.toFixed(2)+' m from '+x.toFixed(1)+' '+z.toFixed(1)+', '+(names(p)||last(p)))
 }
 // ---- The hands

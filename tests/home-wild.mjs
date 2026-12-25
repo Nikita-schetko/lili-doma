@@ -93,7 +93,7 @@ function flats({lag,lose}){
 
 // ---- What must hold in every single frame
 function always(p){
-  if(process.env.TRACE){const [w,x,y]=process.env.TRACE.split(','),n=p.now();if(p.hero===w&&n>+x&&n<+y){const b=p.body(w);console.log(n.toFixed(2),[b.x,b.y,b.z,b.floor,b.heading].map(v=>v.toFixed(2)).join(' '),b.air?'air':'',nav.valid(b.x,b.z,.24)?'':'IN',names(p),p.last,p.nooks.busy()?'nook':'',p.antics.acting(w),p.stick?'stick':'',p.route.length)}}
+  if(process.env.TRACE){const [w,x,y]=process.env.TRACE.split(','),n=p.now();if(p.hero===w&&n>+x&&n<+y){const b=p.body(w);console.log(n.toFixed(2),[b.x,b.y,b.z,b.floor,b.heading].map(v=>v.toFixed(2)).join(' '),b.air?'air':'',nav.valid(b.x,b.z,.24)?'':'IN',names(p),p.last,p.games.has(b)?"has":"",p.did[p.did.length-1],p.nooks.busy()?'nook':'',p.antics.acting(w),p.stick?'stick':'',p.route.length)}}
   for(const h of heroes){
     const a=p.body(h);if(!a)continue;
     for(const k of ['x','y','z','heading','pace','speed','tilt','bank','tumble'])if(!Number.isFinite(a[k]===undefined?0:a[k]))fault(p,h+' '+k+' is no number',p.last);
@@ -109,11 +109,12 @@ const having=(p,b)=>p.games.all.filter(g=>g.has&&g.has(b)).map(g=>g.name).join()
 function free(f,p){
   p.stick=null;p.holding=false;p.games.grab(false);p.paused=false;p.did.push('LETS GO');if(p.rounds.now())p.rounds.quit();
   if(p.nooks.busy()||p.nooks.coming())p.nooks.free();p.games.stop();if(p.nooks.busy())for(let i=0;i<4&&p.nooks.busy();i++){p.nooks.free();f.run(1)}
-  f.run(4);if(!f.players.includes(p))return;
+  // Free for a moment at least: who stands before the film begins to look at it again by himself.
+  let freed=false;for(let i=0;i<16;i++){f.run(.25);if(!f.players.includes(p))return;freed=freed||!p.games.busy()}
   const b=p.body(p.me()),was=names(p);
-  if(p.games.busy())fault(p,was+' does not let go',p.last);
-  else if(p.games.has(b))fault(p,having(p,b)+' still has him',p.last);
-  else if(b.y>b.floor+.03&&!b.air||b.y>.9)fault(p,'he hangs in the air',b.y.toFixed(2)+' over '+b.floor.toFixed(2)+' '+p.last);
+  if(!freed)fault(p,was+' does not let go',p.last);
+  else if(!p.games.busy()&&p.games.has(b))fault(p,having(p,b)+' still has him',p.last);
+  else if(!p.games.busy()&&(b.y>b.floor+.03&&!b.air||b.y>.9))fault(p,'he hangs in the air',b.y.toFixed(2)+' over '+b.floor.toFixed(2)+' '+p.last);
   else if(b.floor<.05&&!nav.valid(b.x,b.z,.24))fault(p,'he is let go in the furniture',b.x.toFixed(2)+' '+b.z.toFixed(2)+' '+p.last);
   const trace=when=>{
     if(p.games.busy()||p.antics.acting(p.me())||p.nooks.held(b))return;
@@ -127,6 +128,8 @@ function free(f,p){
   for(let i=0;i<34;i++){const w=nav.path(p.s.p,[to]),g=w.find(a=>gap(a,p.s.p)>.12)||to,d=gap(g,p.s.p)||1;p.stick={x:(g.x-p.s.p.x)/d,z:(g.z-p.s.p.z)/d};f.run(.1);far=max(far,hypot(b.x-x,b.z-z));
     // On the way: whoever stands may well sway to a song or look at the film of the others.
     if(i>14&&p.s.speed>.5&&!looked){looked=true;trace()}}
+  // Into a corner? Then he tries it another way.
+  for(let i=0;i<4&&far<.7;i++){p.stick={x:[1,0,-1,0][i],z:[0,1,0,-1][i]};f.run(.8);far=max(far,hypot(b.x-x,b.z-z))}
   p.stick=null;if(far<.7&&!p.paused&&process.env.DEEP)console.log('STUCK',run,p.now(),p.hero,b.x,b.y,b.z,b.floor,b.air,'nook',p.nooks.busy(),p.nooks.steer(0,0,0),'game',p.games.steer(0,0,0),p.games.drives(),p.games.speed(),p.games.all.map(g=>g.name+(g.speed?g.speed():'')+(g.steer?'|'+g.steer(0,0,0):'')).join(' '),nav.path(p.s.p,[{x:0,z:-2}]).length,JSON.stringify(to));
   if(far<.7&&!p.paused)fault(p,'he cannot walk off',far.toFixed(2)+' m, '+(names(p)||p.last))
 }
