@@ -852,7 +852,8 @@ export function makeWalker(season='summer'){
     A.set(0,0,1).transformDirection(H);facing.setFromAxisAngle(B.set(0,1,0),atan2(A.x,A.z));
     anchor.setFromMatrixPosition(H);
     const jump=shift.subVectors(anchor,was).length();was.copy(anchor);
-    if(!loose||jump>.7){
+    // Thrown onto a saddle in a single frame, as for a friend who comes in later, she takes her hair along.
+    if(!loose||jump>(film.fresh&&film.legs>0?.25:.7)){
       for(const g of strands)for(let i=0;i<NODES;i++){g.p[i].copy(g.rest[i]).sub(g.rest[0]).multiplyScalar(BIG).applyQuaternion(facing).add(A.copy(g.rest[0]).applyMatrix4(H));g.v[i].set(0,0,0)}
       loose=true
     }
@@ -866,6 +867,8 @@ export function makeWalker(season='summer'){
           const p=g.p[i],v=g.v[i],f=i/(NODES-1),K=mix(300,g.front?90:58,pow(f,.6));
           goal.subVectors(g.rest[i],g.rest[0]).multiplyScalar(BIG).applyQuaternion(facing).add(first);
           goal.x+=sigh*.012*f*f;
+          // The wind of a ride lifts it off her back, each strand flutters for itself.
+          if(film.gale>0){const w=film.gale*f,q=time*17-f*5+g.rest[0].x*40;goal.addScaledVector(A.set(.10*sin(q*.7),.55+.22*sin(q),-1).applyQuaternion(facing),.17*w);goal.y+=.03*w*sin(q)}
           X.copy(p);
           if(h>0){
             // Damped against the head, dragged by the still air.
@@ -907,7 +910,7 @@ export function makeWalker(season='summer'){
     const {p,p0}=flow,list=hair.hang;
     // Bent low she has hair on her back, over her shoulder and in between. Only the guides keep out
     // of the clothes, so what lies between two of them is tidied here, strand by strand.
-    const low=film.on?film.k*ease(.2,.36,trunk.rotation.x)/(crest.scale.x*crest.scale.x):0,m=over.multiplyMatrices(inTrunk,H).elements;
+    const low=film.on?film.k*(1-film.sat)*ease(.2,.36,trunk.rotation.x)/(crest.scale.x*crest.scale.x):0,m=over.multiplyMatrices(inTrunk,H).elements;
     for(let k=0;k<list.length;k+=3){
       const o=list[k]*3,g=list[k+1],l=list[k+2],i=min(NODES-2,l|0),t=l-i;
       let a=g|0,w=g-a;if(g>4)w=0;else if(a>3){a=3;w=1}
@@ -980,7 +983,7 @@ export function makeWalker(season='summer'){
   const U=V(),N=V(),H=V(),M=V(),J=V(),G=V(),hq=new T.Quaternion(),fq=new T.Quaternion(),tq=new T.Quaternion(),tq2=new T.Quaternion(),still0=new T.Quaternion();
   const headAt=V(),headQ=new T.Quaternion(),cheekAt=V(),kneeAt=V();
   // The way from the pose of the walk to the pose of the film.
-  const film={k:0,w:0,s:0,on:false,pitch:0,yaw:0,roll:0,x:0,y:0,z:0,p:0,h:0,t:0,sway:0,hunch:0,laugh:0,open:0,sq:0,wipe:0,brush:0,look:0,near:1,fresh:false,neck:new T.Quaternion(),at:V()};
+  const film={k:0,w:0,s:0,on:false,pitch:0,yaw:0,roll:0,x:0,y:0,z:0,p:0,h:0,t:0,sway:0,hunch:0,laugh:0,open:0,sq:0,wipe:0,brush:0,look:0,near:1,fresh:false,neck:new T.Quaternion(),at:V(),sat:0,hang:0,feet:0,hy:0,hz:0,gale:0};
 
   // From the wrist to the middle of the palm.
   const offset=(a,open,out)=>out.set(a.m*mix(mix(grips[0][0],grips[1][0],a.hold),grips[2][0],open),-mix(mix(grips[0][1],grips[1][1],a.hold),grips[2][1],open),0);
@@ -1067,7 +1070,23 @@ export function makeWalker(season='summer'){
       const dx=q.x+U.x-kneeX,dz=q.z+U.z-kneeZ;
       q.y=mix(q.y,KNEE+sqrt(max(.012,THIGH*THIGH*.997-dx*dx-dz*dz))-U.y,w)
     }
-    if(g.s>0)q.y=mix(q.y,SEAT,g.s)
+    if(g.s>0)q.y=mix(q.y,SEAT,g.s);
+    if(g.feet>0)q.y=mix(q.y,g.stand,g.feet);
+    // On a saddle, a chair, a swing. The snow suit is thicker than the light one.
+    if(g.sat>0){q.x=mix(q.x,0,g.sat);q.y=mix(q.y,g.hy+SEAT-.118,g.sat);q.z=mix(q.z,g.hz,g.sat)}
+    if(g.hang>0)q.lerp(under(M),g.hang)
+  }
+  // Where the hips are when she hangs on her hands: straight below them. On one hand below that one,
+  // and while the other hand lets go or takes hold she is on her way there.
+  const HOLD=.355,holds=[V(),V()];
+  function under(out){
+    const [R,L]=holds,r=film.wr,l=film.wl,least=min(r,l)/max(r,l,1e-6);
+    U.set(0,SHOULDER+.02*film.hunch,0).applyQuaternion(trunkQ);
+    out.copy(R).setX(R.x+SPAN);N.copy(L).setX(L.x-SPAN);
+    if(l>r){H.copy(out);out.copy(N);N.copy(H)}
+    const high=(v,y)=>y-sqrt(max(.01,HOLD*HOLD-(v.x-J.x)*(v.x-J.x)-(v.z-J.z)*(v.z-J.z)));
+    J.copy(out).lerp(N,.5*least);const a=high(out,out.y),b=high(N,N.y);
+    return out.set(J.x-U.x,max(a,mix(a,b,least))-U.y,J.z-U.z)
   }
   const shoulder=(s,out)=>out.set(s*SPAN,SHOULDER+.02*film.hunch,.012*film.hunch).applyQuaternion(trunkQ).add(trunk.position);
   // The arms of a child are short: what they cannot reach the back and the hips bring nearer.
@@ -1089,7 +1108,7 @@ export function makeWalker(season='summer'){
       g.p=clamp(g.p+(ez*c-ey*s)*2.6*both,0,1.12);
       g.t=clamp(g.t+et*2.2*both*(1-h),-.5,.5)
     }
-    g.p*=all;g.h*=all;g.t*=all;place()
+    const free=all*(1-g.hang);g.p*=free;g.h*=free;g.t*=free;place()
   }
   // Everything below the neck, before the legs and the arms look for their places.
   function stoop(f,k){
@@ -1099,17 +1118,20 @@ export function makeWalker(season='summer'){
     const lean=k*clamp(f.lean,-1,1),away=k*clamp(f.turnaway,-1,1),neckOut=k*clamp(f.neck,-1,1),hug=k*clamp(f.hug),cuddle=k*clamp(f.cuddle),shield=k*clamp(f.shield);
     const wipe=bell01(f.wipe)*k,brush=bell01(f.brush,.79)*k,laugh=k*clamp(f.laugh),sq=k*clamp(f.squash,-1,1);
     g.k=k;g.w=w;g.s=sat;g.laugh=laugh;g.p=g.h=g.t=0;g.sq=sq;g.wipe=wipe;g.brush=brush;
+    // Whoever sits on something or hangs has no gait in her back: `bend` alone says how it leans.
+    const off=max(g.sat,g.hang),rx=mix(r.x,num(f.bend),off),ry=r.y*(1-off),rz=r.z*(1-off),yawn=k*clamp(num(f.yawn)),whee=k*clamp(num(f.whee));
+    if(g.hang||g.feet){holds[0].set(num(f.rx),num(f.ry),num(f.rz));holds[1].set(num(f.lx),num(f.ly),num(f.lz))}
     g.sway=sin(time*1.75)*cuddle;
     const shake=sin(time*29)*laugh,rock=sin(time*7.3)*laugh;
-    g.hunch=clamp(.95*shield+.55*laugh*(.6+.4*sin(time*29))+.35*cuddle+.7*max(0,-neckOut)+.5*k*clamp(f.shut)*(1-.5*laugh)+.45*brush);
+    g.hunch=clamp(.95*shield+.55*laugh*(.6+.4*sin(time*29))+.35*cuddle+.7*max(0,-neckOut)+.5*k*clamp(f.shut)*(1-.5*laugh)+.45*brush+.9*g.hang+.5*yawn);
     // A push at the head goes on through the whole back, softer.
-    g.pitch=mix(r.x,.13,w)+.4*max(0,lean)+.34*min(0,lean)+.1*neckOut+.2*k*f.hx-.1*laugh+.022*shake-.16*shield*stand-.13*cuddle*stand+.03*wipe;
-    g.yaw=mix(r.y,.06,w)+.72*away+.16*k*f.hy+.07*g.sway-.5*shield+.05*rock+.12*wipe;
-    g.roll=mix(r.z,.0,w)-.07*shield+.2*k*f.hz+.045*g.sway+.03*rock-.22*hug*g.near-.07*brush;
+    g.pitch=mix(rx,.13,w)+.4*max(0,lean)+.34*min(0,lean)+.1*neckOut+.2*k*f.hx-.1*laugh+.022*shake-.16*shield*stand-.13*cuddle*stand+.03*wipe-.09*yawn-.05*whee;
+    g.yaw=mix(ry,.06,w)+.72*away+.16*k*f.hy+.07*g.sway-.5*shield+.05*rock+.12*wipe;
+    g.roll=mix(rz,.0,w)-.07*shield+.2*k*f.hz+.045*g.sway+.03*rock-.22*hug*g.near-.07*brush;
     g.x=mix(q.x,.0,w)+.075*hug*g.near-.02*away+.012*g.sway;
     g.y=q.y-.095*shield*stand-.012*laugh*stand+(sq<0?.075:.03)*sq*stand-.03*abs(lean)*stand;
     // Down on her bottom she leans back a little, against the weight of whoever sits on her.
-    if(sat){g.pitch=mix(g.pitch,g.pitch-r.x-.08,sat);g.x*=1-sat}
+    if(sat){g.pitch=mix(g.pitch,g.pitch-rx-.08,sat);g.x*=1-sat}
     g.z=mix(q.z,-.04,max(w,sat))-.05*max(0,lean)*stand-.045*min(0,lean)*stand-.03*min(0,lean)*w-.03*shield+.004*shake;
     if(sq){const y=1+(sq<0?.15:.11)*sq,x=1/sqrt(y);cloak.scale.set(x,y,x);crest.scale.set(BIG*mix(1,x,.6),BIG*mix(1,y,.6),BIG*mix(1,x,.6))}
     else{cloak.scale.set(1,1,1);crest.scale.setScalar(BIG)}
@@ -1121,7 +1143,8 @@ export function makeWalker(season='summer'){
   function nod(f,k,pitch0,yaw0,roll0,down,gaze){
     const g=film,w=g.w,sq=g.sq,neckOut=k*clamp(f.neck,-1,1),hug=k*clamp(f.hug),shield=k*clamp(f.shield),away=k*clamp(f.turnaway,-1,1),cuddle=k*clamp(f.cuddle);
     const shake=sin(time*29+.7)*g.laugh,rock=sin(time*7.3+.6)*g.laugh;
-    const x=mix(.18*pitch0+down,.1,w)+k*f.hx+.02*shake+.1*rock-.13*g.laugh*(1-hug)+.2*shield+.1*cuddle+.1*hug+.1*g.wipe+.05*g.brush,
+    const off=1-max(g.sat,g.hang),yawn=k*clamp(num(f.yawn)),whee=k*clamp(num(f.whee));pitch0*=off;yaw0*=off;roll0*=off;
+    const x=mix(.18*pitch0+down,.1,w)-.34*yawn-.13*whee+k*f.hx+.02*shake+.1*rock-.13*g.laugh*(1-hug)+.2*shield+.1*cuddle+.1*hug+.1*g.wipe+.05*g.brush,
       y=gaze+.15*yaw0*(1-w)+k*f.hy+.95*away-.42*shield-.3*hug*g.near+.25*g.wipe*sin(clamp(f.wipe)*tau*2)+.1*g.sway-.5*g.brush*(1-1.5*ease(.4,.6,clamp(f.brush))),
       z=.2*roll0*(1-w)+k*f.hz+.05*rock+.16*shield+.36*hug*g.near-.12*cuddle-.1*g.sway-.22*g.brush*ease(.4,.6,f.brush)+.12*g.wipe;
     headQ.setFromEuler(euler.set(clamp(x,-1.1,1.1),clamp(y,-1.9,1.9),clamp(z,-.8,.8)));
@@ -1161,7 +1184,7 @@ export function makeWalker(season='summer'){
     a.upper.position.set(s*(SPAN-.006*g.hunch),SHOULDER*cloak.scale.y+.024*g.hunch,.014*g.hunch+.036*k*clamp(f.cuddle));
     a.top.copy(a.upper.position).applyQuaternion(trunkQ).add(q);
     // `offer` and `fist` below zero are the left one.
-    g.open=k*max(clamp(f.flat),.8*clamp(-s*f.offer))*clamp(s<0?f.right:f.left);g.fist=k*clamp(-s*f.fist)*clamp(s<0?f.right:f.left);form(a,max(s<0?S.hold:S.grab,g.fist),g.open);
+    g.open=k*max(clamp(f.flat),.8*clamp(-s*f.offer))*clamp(s<0?f.right:f.left);g.fist=k*clamp(-s*f.fist)*clamp(s<0?f.right:f.left);const shut=clamp(num(f.grip),-1,1);form(a,max(s<0?S.hold:S.grab,g.fist,k*abs(shut)*clamp(s<0?f.right:f.left)),g.open);
     const T0=a.top,lift=(s>0?.1:.07)*g.laugh*(1+.3*sin(time*7.3+s));
     if(w>.001){
       // On one knee: the left hand on the raised knee, the other one easy at her side.
@@ -1197,6 +1220,12 @@ export function makeWalker(season='summer'){
     if(go>.001)s<0?touch(a,go,f.rx,f.ry,f.rz,clamp(f.flat),k*clamp(f.offer)):touch(a,go,f.lx,f.ly,f.lz,clamp(f.flat),k*clamp(-f.offer));
     // Round a stick: the thumb is up, the fingers go across in front of her.
     if(g.fist>.001)s<0?want(a,go*g.fist,f.rx,f.ry,f.rz,.75,0,-.65,.60,.30,.72,-.62,-1,-.15):want(a,go*g.fist,f.lx,f.ly,f.lz,-.75,0,-.65,-.60,.30,.72,.62,-1,-.15);
+    if(shut&&go>.001){
+      // Closed round a bar that lies across, whatever its height: the palm goes with the arm, over
+      // her head it looks ahead, below her shoulder down. Round a rope or a pole: thumb up, palm inwards.
+      s<0?H.set(f.rx,f.ry,f.rz):H.set(f.lx,f.ly,f.lz);const {x,y,z}=H,e=atan2(y-T0.y,max(.02,z-T0.z)),c=cos(e),i=sin(e);
+      shut>0?want(a,go*shut,x,y,z,0,-c,i,-s*.06,i,c,s*.75,-.75,-.35):want(a,-go*shut,x,y,z,-s*.88,.05,-.3,-s*.25,.42,.86,s*.6,-1,-.25)
+    }
     // The elbow swings round the line from the shoulder to the hand, it never jumps across.
     // Bent low over a cat her shoulder is where the hand should rest: then the hand goes down and ahead.
     U.subVectors(a.W,T0);
@@ -1232,8 +1261,43 @@ export function makeWalker(season='summer'){
   }
   // Back to the walk, without a trace.
   function undo(){
-    film.on=false;film.w=film.s=0;swallow(false);for(const a of arms)a.upper.position.set(a.s*SPAN,SHOULDER,0);
+    film.on=false;film.w=film.s=film.sat=film.hang=film.feet=film.legs=film.gale=0;swallow(false);for(const a of arms)a.upper.position.set(a.s*SPAN,SHOULDER,0);
     neck.position.set(0,NECK,.004);cloak.scale.set(1,1,1);for(const l of legs)l.shin.children[0].scale.set(1,1,1);crest.scale.setScalar(BIG);shown.blink=-1
+  }
+
+  // ---- Riding and hanging. `ride` reads what a game wants of her hips and feet, before anything moves.
+  // LOW is how far a foot hangs below the hips of somebody who sits. The sole is a point under the ball
+  // of the foot: there a pedal is, or a rung.
+  const LOW=.334,SPLAY=.1,sole=V(0,-ANKLE,.045),ankles=[V(),V()],pend={a:0,b:0,va:0,vb:0,at:V(),v:V(),on:false};
+  function ride(f,k,dt){
+    const g=film,r=clamp(num(f.right)),l=clamp(num(f.left)),loose=k*clamp(num(f.dangle));
+    g.sat=k*clamp(num(f.hip));g.hang=loose*max(r,l)*(1-clamp(num(f.hip)));g.feet=k*clamp(num(f.feet));g.legs=max(g.sat,g.hang,g.feet);
+    g.wr=r;g.wl=l;g.hy=num(f.hipy);g.hz=num(f.hipz);g.gale=k*clamp(num(f.whee));
+    if(g.feet>0){
+      g.stand=9;
+      for(let i=0;i<2;i++){
+        const s=pair[i],a=ankles[i];i?a.set(num(f.vx),num(f.vy),num(f.vz)):a.set(num(f.ux),num(f.uy),num(f.uz));
+        a.sub(P.copy(sole).applyQuaternion(Q.setFromEuler(euler.set(num(f.toe),s*SPLAY,0))));
+        // Without a seat she stands on them: as high as the lower foot lets her.
+        const x=a.x-s*.053;g.stand=min(g.stand,a.y+.005+sqrt(max(.06,.346-x*x-a.z*a.z)))
+      }
+    }
+    // Legs that hang are two pendulums on one string: what the body does they do a little later.
+    if(!loose){pend.on=false;pend.a=pend.b=pend.va=pend.vb=0;return g.legs}
+    root.updateWorldMatrix(true,false);const m=root.matrixWorld.elements;
+    H.copy(trunk.position).applyMatrix4(root.matrixWorld);
+    if(!pend.on||H.distanceTo(pend.at)>.6){pend.on=true;pend.at.copy(H);pend.v.set(0,0,0)}
+    if(dt>0){
+      U.subVectors(H,pend.at).multiplyScalar(1/dt);N.subVectors(U,pend.v).multiplyScalar(1/dt).clampLength(0,14);pend.v.copy(U);pend.at.copy(H);
+      const n=ceil(dt*90),h=dt/n,az=(N.x*m[8]+N.y*m[9]+N.z*m[10])/.55,ax=(N.x*m[0]+N.y*m[1]+N.z*m[2])/.55;
+      // How far the body itself is tilted: they hang straight down in the world.
+      const ta=clamp(-m[9],-.9,.9),tb=clamp(-m[1],-.9,.9);
+      for(let i=0;i<n;i++){
+        pend.va+=(21*(ta-pend.a)-2.2*pend.va-az)*h;pend.a=clamp(pend.a+pend.va*h,-.85,.85);
+        pend.vb+=(21*(tb-pend.b)-2.6*pend.vb-ax)*h;pend.b=clamp(pend.b+pend.vb*h,-.5,.5)
+      }
+    }
+    return g.legs
   }
 
   const none={};
@@ -1242,8 +1306,9 @@ export function makeWalker(season='summer'){
     pose=pose||none;const F=pose.fun&&pose.fun.k>0?pose.fun:null,K=F?clamp(F.k):0;
     if(F){film.fresh=!film.on;film.on=true}else if(film.on)undo();
     dt=clamp(num(dt),0,.1);time+=dt;
+    const afoot=F?1-ride(F,K,dt):1;
     const k=r=>1-exp(-dt*r);
-    S.speed+=(clamp(num(pose.speed))-S.speed)*k(14);
+    S.speed+=(clamp(num(pose.speed))*afoot-S.speed)*k(14);
     // What is in her hands: `hold` the strap of the leash in the right one, `grab` something in the
     // left one, 1 a closed hand, .3 around a ball, `bar` the handle of the seesaw in both. Without
     // them her hands are open. Sitting in the car they lie in her `lap`.
@@ -1321,6 +1386,25 @@ export function makeWalker(season='summer'){
       if(film.s>0){
         // Sitting on the ground: both legs out in front, heels down, toes up, knees a little bent.
         const u=ease(0,.9,film.s);B.lerp(P.set(l.s*.128,.088,.505),u);C.lerp(P.set(l.s*.3,1,.15),u);p=mix(p,-.72,u);splay=mix(splay,l.s*.2,u)
+      }
+      if(film.legs>0){
+        // Her legs are led by a saddle, a rung or nothing at all.
+        const i=l.s>0?1:0,u=film.sat;
+        if(u>0){
+          // Nobody says where the feet go: on the ground, if it is near enough, or they hang from the knee.
+          const free=max(1-film.sat,num(F.dangle)*K),drop=mix(clamp(A.y-ANKLE,.03,LOW),LOW,free),d=mix(.50,.425,ease(.05,LOW,drop)),off=ease(LOW,LOW+.05,A.y-ANKLE);
+          P.set(l.s*.078,A.y-drop,A.z+sqrt(d*d-drop*drop));
+          const swing=pend.a*.8+.05*sin(time*1.7+l.s)*max(free,off);P.z+=SHIN*sin(swing);P.y+=SHIN*(1-cos(swing));
+          B.lerp(P,u);p=mix(p,mix(mix(-.62,0,ease(.02,.17,drop)),.38+.5*swing,max(free,off)),u);splay=mix(splay,l.s*.12,u)
+        }
+        if(film.hang>0){
+          // Down from the hips, a little bent, each leg swings in its own time.
+          const a=.06+pend.a+.05*sin(time*1.9+l.s*.8)+l.s*.04,b=pend.b+.02*sin(time*1.3),r=.578-.012*(1+l.s);
+          B.lerp(P.set(A.x+l.s*.012+r*sin(b),A.y-r*cos(a)*cos(b),A.z+r*sin(a)),film.hang);p=mix(p,.72,film.hang);splay=mix(splay,l.s*.14,film.hang)
+        }
+        if(film.feet>0){B.lerp(ankles[i],film.feet);p=mix(p,num(F.toe),film.feet);splay=mix(splay,l.s*SPLAY,film.feet)}
+        // The knee always bends ahead: below her it looks forward, in front of her it looks up.
+        D.subVectors(B,A);const n=hypot(D.y,D.z)||1;C.lerp(P.set(splay*.8+l.s*.05,D.z/n,-D.y/n),film.legs)
       }
       reach(l.thigh,l.shin,A,B,C,THIGH,SHIN,null,l.knee);
       l.thigh.position.copy(A);
@@ -1409,6 +1493,14 @@ export function makeWalker(season='summer'){
       lx=mix(lx,clamp(-.0062*sin(film.look)-.004*film.brush*(clamp(F.brush)<.5?1:0),-.0045,.0045),K);
       // The eye closes under her own sleeve.
       wink=ease(.3,.95,film.wipe);full=K*clamp(F.cheek,-1,1);
+      const yawn=K*clamp(num(F.yawn)),whee=K*clamp(num(F.whee));
+      if(whee){
+        // Joy at speed: a wide open laugh and shining eyes. With `shut` she squeezes them for joy.
+        open=mix(open,1.08+.05*sin(time*9),whee);grin=mix(grin,1,whee);joy=mix(joy,max(joy,.55),whee);wide=max(wide,.55*whee*(1-shut))
+      }
+      if(yawn){
+        const y=ease(0,.7,yawn);blink=max(blink,ease(.1,.55,yawn));arc=max(arc,y);wide*=1-y;joy*=1-.7*y;open=mix(open,1.62,yawn);grin=mix(grin,-2.6,y)
+      }
       // With something in the mouth one keeps it shut.
       if(full){open*=1-.8*abs(full);grin*=1-.45*abs(full)}
     }
@@ -1422,6 +1514,8 @@ export function makeWalker(season='summer'){
   const spotOn=(parent,x,y,z)=>{const o=new T.Object3D();o.position.set(x,y,z);parent.add(o);return o},sides=f=>[f(-1),f(1)];
   const points={mouth:spotOn(crest,0,MOUTH,face(0,MOUTH)+.004),nose:spotOn(crest,0,NOSE+.003,face(0,NOSE+.003)+.001),crown:spotOn(crest,0,TOP+(winter?.024:.012),-.004),
     cheek:sides(s=>spotOn(crest,s*.06,-.056,face(.06,-.056)+.002)),neck:spotOn(trunk,0,winter?.325:.33,winter?.06:.03),chest:spotOn(trunk,0,.17,body.front(0,.17)),
-    shoulder:sides(s=>spotOn(trunk,s*(SPAN+.008),SHOULDER+.044,0)),knee:spotOn(legs[1].thigh,0,-THIGH+.012,winter?.047:.05),palm:arms.map(a=>a.touch),cradle:spotOn(trunk,0,-.235,.2)};
+    shoulder:sides(s=>spotOn(trunk,s*(SPAN+.008),SHOULDER+.044,0)),knee:spotOn(legs[1].thigh,0,-THIGH+.012,winter?.047:.05),palm:arms.map(a=>a.touch),cradle:spotOn(trunk,0,-.235,.2),
+    // Under the balls of her feet, the right one first: where `ux uy uz` and `vx vy vz` lead them.
+    sole:legs.map(l=>spotOn(l.foot,0,sole.y,sole.z)),knees:legs.map(l=>spotOn(l.shin,0,0,0))};
   return {root,hand:right.palm,left:leftArm.palm,points,update,settle(){loose=false}}
 }
