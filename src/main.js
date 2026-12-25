@@ -359,7 +359,7 @@ function startGame(){
    // Not behind the curtain of the yard: whoever is called there would win at home and never arrive.
    // In the middle of a round nobody picks up bones or toys on the run.
    if(s.mode==='play'&&!outing.busy()&&!games.only())checkItems();
-   if((s.mode==='free'||s.basket)&&!games.only()){
+   if((s.mode==='free'||s.basket)&&!games.only()&&!games.full()){
      toys.tick(dt);
      if(!kitchenHint&&s.room==='kitchen'&&s.speed===0&&!route.length&&time>tipUntil&&!ball.position()&&!toys.light.active()){
        kitchenHint=true;announce('Нажми на проектор над диваном!',3.2);

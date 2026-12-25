@@ -201,7 +201,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   return {plug,frame,draw,reset,tap,click,key,keyup(code){if(rules&&(code==='KeyX'||code==='Enter'||!code))rules.grab(false)},window:open,
     // For main.js: my hero is led by a game, or a game wants the raw stick.
     steer:(a,f,dt)=>!!rules&&rules.steer(a,f,dt),drives:()=>!!rules&&rules.drives(),speed:()=>rules?rules.speed():1,
-    busy:()=>!!rules&&rules.busy(),only:()=>rules?rules.only():'',mute:()=>!!rules&&rules.mute(),
+    busy:()=>!!rules&&rules.busy(),only:()=>rules?rules.only():'',full:()=>!!rules&&rules.full(),mute:()=>!!rules&&rules.mute(),
     call(){if(rules)rules.call()},free(){if(rules&&!auto)rules.call()},jump:()=>!!rules&&rules.jump(),voice:()=>!!rules&&rules.voice(),films:()=>lent,
     has:b=>!!rules&&rules.has(b),holds:b=>rules?rules.holds(b):0,nameless:b=>!!rules&&rules.nameless(b),
     secret:b=>!!rules&&rules.secret(b),nooks:()=>!!rules&&rules.nooks(),keeps:h=>!!rules&&rules.keeps(h),fit(b,h){if(rules)rules.fit(b,h)},
