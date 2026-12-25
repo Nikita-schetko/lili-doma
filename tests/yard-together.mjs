@@ -93,22 +93,23 @@ part('bubble',()=>{
       if(n!==last){if(since<1&&last)flicker++;since=0;last=n;if(q&&!q.quiet)row.push(q.id==='kitten'?q.icon:q.id)}else since+=hold;
       const go=q&&!w.busy()&&!w.games.busy()?steer(w,q.at,q.id==='slide'?.5:.6):[0,0];y.run(hold,...go,hold);
       // Once down the roof, once down the hill is enough for this child: whoever presses on the way down goes up again. And it does not
-      // sit down on the swings on its way: there it would stay, for nobody here ever moves the stick to get off.
-      if((press+=hold)>1.2){press=0;const o=w.action(),down=S(w).acts.cat&&S(w).acts.cat.kind==='dive';const game=o&&/^(slide|kitten|snow)/.exec(o.id);if(o&&!down&&!/^(slide-again|sled-more|sled-up|swing|swing-push)$/.test(o.id)&&(w.busy()||w.games.busy()||(game?q&&q.id.indexOf(game[1])===0:q&&!/^(slide|kitten|snowman)$/.test(q.id))))w.use()}
+      // sit down on the swings, the carousel or the training machine on its way: there it would stay, for nobody here ever moves the stick to get off.
+      if((press+=hold)>1.2){press=0;const o=w.action(),down=S(w).acts.cat&&S(w).acts.cat.kind==='dive';const game=o&&/^(slide|kitten|snow)/.exec(o.id);if(o&&!down&&!/^(slide-again|sled-more|sled-up|swing|swing-push|spin|spin-push|gym|gym-rival)$/.test(o.id)&&(w.busy()||w.games.busy()||(game?q&&q.id.indexOf(game[1])===0:q&&!/^(slide|kitten|snowman)$/.test(q.id))))w.use()}
     }
     const main=row.filter((n,i)=>row.indexOf(n)===i);report(season,'cat follows:',row.join(' → '),y.t.toFixed(0)+' s');
     assert.deepEqual(main.slice(0,3),['slide','kitten-ears','kitten-mama'],season+' the order of a new walk: '+main);
     assert(main.slice(3).some(n=>/^(ride|den|bench|birds|friend)$/.test(n)),season+' no jokes after the story: '+main);
     assert(y.keep.has('slide',0)&&y.keep.has('kitten',1));assert(flicker<=3,season+' the bubble flickers '+flicker+' times: '+row)
   }
-  // Lili follows hers: the snowman where there is one, an errand or two, then «Где моя девочка?».
+  // Lili follows hers: the snowman where there is one, an errand or two, then «Где моя девочка?». She does not
+  // sit down on the carousel or the machine either, see above.
   for(const season of ['winter','summer']){
     const y=alone('dog',{season}),{w}=y,row=[];let press=0,last='',at=0;y.why=season+' Lili follows';
     for(;y.t<400&&P(w).now.turn<1;){
       const q=w.wish(),n=key(q);if(n!==last){last=n;if(q&&!q.quiet&&row[row.length-1]!==q.id)row.push(q.id)}
       const done=w.tasks.filter(t=>t.done).length;if(q&&q.id==='seek'&&!at)at=done+1;
       y.run(1/20,...(q&&!w.busy()?steer(w,q.at,q.id==='seek'?1.1:.5):[0,0]),1/20);
-      if((press+=1/20)>1.1){press=0;const o=w.action();if(o&&(w.games.busy()||w.busy()||q&&!/^(leave|pat|roll|car|again|kis|hide)/.test(o.id)&&(o.id!=='shut'||q.id==='seek')&&(o.id!=='ask'||q.id==='water'||q.id==='ball')))w.use()}
+      if((press+=1/20)>1.1){press=0;const o=w.action();if(o&&(w.games.busy()||w.busy()||q&&!/^(leave|pat|roll|car|again|kis|hide|spin|gym)/.test(o.id)&&(o.id!=='shut'||q.id==='seek')&&(o.id!=='ask'||q.id==='water'||q.id==='ball')))w.use()}
     }
     report(season,'Lili follows:',row.join(' → '),y.t.toFixed(0)+' s');assert(P(w).now.turn>0,season+' she never plays the search: '+row);assert(at>1,season+' the search comes before the first errand: '+row);
     assert.equal(row[0]==='snowman',season==='winter',season+': '+row);w.stop();y.run(1);calm(y,y.why)

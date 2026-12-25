@@ -288,7 +288,7 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
   }
 
   const round_={
-    title:winter?'Снежный бой':'Водяной бой',icon:winter?'battle-snow':'battle-water',words:winter?'Прячься за стенку и бросай снежки!':'Прячься за стенку и бросай шарики!',
+    title:winter?'Снежный бой':'Водяной бой',ticket:'battle',icon:winter?'battle-snow':'battle-water',words:winter?'Прячься за стенку и бросай снежки!':'Прячься за стенку и бросай шарики!',
     phases:[['ready',6.5],['fight',114],['cheer',6.6]],min:2,max:4,bots:true,late:true,pranks:false,
     // Winter the cat comes along when there is still a place for him: with a third one it is more fun.
     call(){if(walk.tom&&!walk.tom.out&&walk.tom.come&&walk.alone&&!walk.away(walk.cat)&&walk.who!=='cat')walk.tom.come()},
