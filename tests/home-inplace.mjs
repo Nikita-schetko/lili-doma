@@ -177,7 +177,8 @@ if(part!=='tag'){
   const p=alone(-1.92,-.5);p.run(.3);assert.equal(p.games.action().id,'hide-call','nothing at the hook');assert(p.rounds.start('hide'));p.run(3.6);
   const g=p.hide.g;assert.equal(g.seeker,'dog');assert(g.perch>=0&&p.games.busy());assert(p.games.view().tx!==undefined);
   // The mask is on: the stick only lifts it for a moment, and that costs two numbers.
-  for(let i=0;i<4;i++){assert.equal(p.games.button().id,'hide-count');p.games.press();p.run(.2)}assert.equal(g.count,4);p.stick={x:1,z:0};p.run(.4);assert(g.peep>0&&g.count===2&&p.count('peep')===1);p.stick=null;p.run(2);
+  // The number goes on by itself, the button is quicker.
+  const n=g.count;for(let i=0;i<4;i++){assert.equal(p.games.button().id,'hide-count');p.games.press();p.run(.2)}assert.equal(g.count,n+4);p.stick={x:1,z:0};p.run(.4);assert(g.peep>0&&g.count===n+2&&p.count('peep')===1);p.stick=null;p.run(2);
   p.mind=seeker();p.run(6);assert.equal(p.rounds.now().key,'seek','it does not begin when she has counted');p.run(75);assert(!p.hide.hidden('toy'),'the chick is never found');assert(p.count('empty')>0||p.count('found')===1);console.log('  Lili alone finds the chick, looks in vain',p.count('empty'));
   p.run(20);assert(!p.rounds.now());clean(p);p.run(8);p.events.length=0;
   assert(p.rounds.start('hide'));p.run(4.2);assert.equal(g.seeker,'toy');p.run(9);assert(p.nooks.inside('dog'),'she does not get into a nook');assert(!p.games.button()||true);

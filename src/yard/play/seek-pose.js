@@ -50,18 +50,34 @@ function blind(h,t){
   else{a.sit=1;a.hx=.35;a.hz=.10*sin(t*2.6);a.droop=.4;a.paw=1;a.px=0;a.py=h==='dog'?.62:.40;a.pz=h==='dog'?.30:.20}
   return a
 }
-export function dress(b,h,s,{seeker,phase,time,place,since,acting},dt){
+// A hand behind the ear, the nose at a mitten, eyes like saucers, a yell.
+function sense(h,what,t,u){
+  const a=aims;for(const k in a)delete a[k];a.sink=a.tilt=a.white=0;const kid=h==='girl';
+  if(what==='ear'){a.wide=.5;a.hz=-.26+.05*sin(t*1.7);a.hy=.35*sin(t*.9);if(kid){a.right=1;a.flat=1;a.rx=-.155;a.ry=1.11;a.rz=.05}}
+  else if(what==='nose'){a.hx=.35;a.wag=1;if(kid){a.lean=.7;a.right=a.left=1;a.rx=-.12;a.lx=.12;a.ry=a.ly=.55;a.rz=a.lz=.2}}
+  else if(what==='eye'){a.wide=1;a.neck=.5;a.hy=.8*sin(t*2.6);if(kid){a.right=1;a.flat=1;a.rx=-.09;a.ry=1.27;a.rz=.13}}
+  else{const k=sin(PI*min(1,u/1.1));a.mouth=k;a.hx=-.35*k;a.puff=k;a.wide=.6;if(kid){a.right=a.left=1;a.rx=-.17;a.lx=.17;a.ry=a.ly=1.1;a.rz=a.lz=.1}}
+  return a
+}
+// On tiptoe past the one who seeks: like a thief in a cartoon.
+function sneak(h,t){
+  const a=aims;for(const k in a)delete a[k];a.sink=a.tilt=a.white=0;a.wide=.7;a.hy=.55*sin(t*2.3);
+  if(h==='girl'){a.lean=.30;a.right=a.left=1;a.rx=-.16;a.lx=.16;a.ry=.98+.05*sin(t*7);a.ly=.98-.05*sin(t*7);a.rz=a.lz=.24;a.neck=.2}
+  else if(h==='dog'){a.hx=.22;a.droop=.6}else a.creep=.8;
+  return a
+}
+export function dress(b,h,s,{seeker,phase,time,place,since,acting,act:doing='',actT=0,creep=false},dt){
   const masked=s.mode==='mask',blinded=seeker&&phase==='hide'&&(b.pace||0)<.6,flip=since<.62&&!!s.by,q=suit(b);
   const kind=place?place.kind:'';
-  if(!masked&&!kind&&!blinded&&!flip){if(q.on&&!(q.k>.02&&!acting)){undress(b);return}if(!q.on)return}
+  if(!masked&&!kind&&!blinded&&!flip&&!doing&&!creep){if(q.on&&!(q.k>.02&&!acting)){undress(b);return}if(!q.on)return}
   if(!q.on){q.on=true;for(const k in plain)q.fun[k]=0;q.k=0}
-  const e=1-Math.exp(-dt*11),a=kind?act(h,kind,s.hop>0?1+.5*sin(PI*min(1,s.hop/.62)):s.peep,s.near||0,time+s.i):blinded?blind(h,time):null;
+  const e=1-Math.exp(-dt*11),a=kind?act(h,kind,s.hop>0?1+.5*sin(PI*min(1,s.hop/.62)):s.peep,s.near||0,time+s.i):blinded?blind(h,time):masked||flip?null:doing?sense(h,doing,time,actT):creep?sneak(h,time):null;
   q.k+=((a&&!acting?1:0)-q.k)*e;if(q.k<.004)q.k=0;
   const f=q.fun,far=/^(rx|ry|rz|lx|ly|lz|hh|hd|px|py|pz|hipy|hipz)$/;
   if(a){for(const k in plain)if(k!=='k'){const v=a[k]||0;f[k]=q.k<.12&&far.test(k)?v:f[k]+(v-f[k])*e}}
   f.k=q.k;f.shut=max(f.shut,0);if(!b.fun||b.fun===f)b.fun=q.k>0?f:null;
   // Flat on the ground as on the hunt: that comes with his body, see hunt.js.
-  const c=a&&a.creep&&!acting?1:0;if(c||q.creep){q.creep+=(c-q.creep)*e;if(q.creep<.02&&!c)q.creep=0;b.creep=q.creep}
+  const c=a&&a.creep&&!acting?a.creep:0;if(c||q.creep){q.creep+=(c-q.creep)*e;if(q.creep<.02&&!c)q.creep=0;b.creep=q.creep}
   // Trembling with laughter: the whole of him.
   if(s.shiver>0&&a){f.laugh=1;f.hz=.12*sin(time*17)*min(1,s.shiver)}
   q.sink+=((a?a.sink:0)-q.sink)*e;q.tilt+=((a?a.tilt:0)-q.tilt)*e;b.sink=abs(q.sink)<.002?0:q.sink;b.tilt=abs(q.tilt)<.002?0:q.tilt;
