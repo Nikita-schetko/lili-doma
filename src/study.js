@@ -49,6 +49,7 @@ const css=`
 #study-answers button.yes{background:#a5e07c;border-color:#3b7a35;box-shadow:0 5px 0 #3b7a35;animation:studyPop .4s ease-out}#study-answers button.no{background:#e9dccb;border-color:#b9a78f;box-shadow:0 5px 0 #b9a78f;animation:studyNo .4s}#study-answers.set button:not(.yes):not(.no){opacity:.35}
 #study-answers button.tip{animation:studyPop .6s ease-in-out 3;border-color:#3b7a35}
 @keyframes studyNo{0%,100%{transform:none}25%,75%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+#study-answers.bark button{flex:0 1 auto;font-size:22px;display:flex;align-items:center;justify-content:center;min-width:0;padding:0 14px}#study-answers.bark .ten svg{width:76px;height:76px}#study-answers.bark .one svg{width:40px;height:40px}#study-answers.bark b{margin-left:4px}#study-answers.bark .undo{background:#fffdf2;min-width:62px;font-size:28px}#study-answers.bark .go{height:88px;min-width:110px}
 #study-answers button.go{flex:0 1 auto;min-width:220px;height:70px;font-size:27px;background:linear-gradient(#c9f29b,#8fd763);border-color:#3b7a35;box-shadow:0 5px 0 #3b7a35;color:#24491f}#study-answers button.more{flex:0 1 auto;min-width:180px;height:70px;font-size:24px;background:#fffdf2}
 #study-end h2{margin:4px 0 6px;font-size:34px;color:#b8363e}#study-end .won{display:flex;justify-content:center}#study-end .won svg{width:116px;height:116px;margin:0 -8px;animation:studyWin .7s cubic-bezier(.2,1.6,.5,1) both}
 @keyframes studyWin{0%{transform:translateY(-140px) rotate(-90deg) scale(.4);opacity:0}100%{transform:none;opacity:1}}
@@ -66,7 +67,7 @@ const css=`
 @media(max-width:600px){
  #study-book{padding:12px 10px 14px 28px}#study-book:before{left:20px}#study-sum{font-size:40px}#study-sum.long{font-size:28px}#study-ask{font-size:17px}#study-ask.words{font-size:18px}
  #study-say{font-size:15px;left:104px;max-width:calc(100% - 200px);padding:6px 11px;top:-58px}#study-lili{left:2px;width:92px}#study-lili>svg{width:92px;height:92px}#study-paws{left:6px}#study-purse{right:46px;padding-right:8px;font-size:17px;height:42px;top:-54px}#study-purse svg{width:28px;height:28px}#study-close{width:42px;height:42px;top:-54px}
- #study-answers button{flex:1 1 40%;height:74px;font-size:34px}#study-answers.wide button{font-size:21px}#study-lines{font-size:21px}#study-lines p.last{font-size:24px}#study-pic svg.cookies{height:150px}#study-pic svg.clock{width:170px;height:170px}#study-pic div{font-size:26px;padding:6px 8px;margin:3px}#study-pic div svg{width:36px;height:36px}#study-pic div span{max-width:124px}#study-pic div span svg{width:20px;height:20px}
+ #study-answers button{flex:1 1 40%;height:74px;font-size:34px}#study-answers.wide button{font-size:21px}#study-answers.bark button{flex:1 1 40%;font-size:18px;padding:0 6px}#study-answers.bark .undo,#study-answers.bark .go{height:58px}#study-answers.bark .ten svg{width:58px;height:58px}#study-lines{font-size:21px}#study-lines p.last{font-size:24px}#study-pic svg.cookies{height:150px}#study-pic svg.clock{width:170px;height:170px}#study-pic div{font-size:26px;padding:6px 8px;margin:3px}#study-pic div svg{width:36px;height:36px}#study-pic div span{max-width:124px}#study-pic div span svg{width:20px;height:20px}
  #study.seat #study-answers button{height:60px;font-size:28px}#study.seat #study-sum{font-size:36px}#study.seat #study-say{max-width:calc(100% - 118px)}
 }
 @media(max-height:520px) and (min-aspect-ratio:1/1){
@@ -96,7 +97,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
   document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+studyIcons+'</defs></svg>');
   root.id='study';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Уроки');document.body.appendChild(root);
   const use=(id,cls='')=>`<svg viewBox="0 0 64 64" aria-hidden="true"${cls?` class="${cls}"`:''}><use href="#${id}" xlink:href="#${id}"/></svg>`,faces={dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik',girl:'girl-icon'};
-  let list=null,at=0,task=null,slips=0,redo=false,locked=false,earned=0,opt={},timers=[],lines=null,joke=-1,serial=0,finished=false,catAt=-1;
+  let list=null,at=0,task=null,slips=0,redo=false,locked=false,earned=0,opt={},timers=[],lines=null,joke=-1,serial=0,finished=false,catAt=-1,barkAt=-1,barks=-1;
   const flying=drawTickets({hud,tickets,use,sound,say});
   const wait=(f,ms)=>timers.push(setTimeout(f,ms)),calm=()=>{timers.forEach(clearTimeout);timers=[];lines=null};
   const play=(name,v,g)=>{sound.unlock&&sound.unlock();sound.play(name,v,g)};
@@ -119,15 +120,27 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     calm();task=t;redo=!!again;locked=false;marks();
     const ask=$('study-ask'),sum=$('study-sum'),box=$('study-answers');ask.className=t.words?'words':'';ask.textContent=t.words||t.ask;$('study-pic').innerHTML=picture(t);$('study-lines').innerHTML='';
     sum.innerHTML=written(t.text);sum.className=t.text.length>14?'long':'';box.className=t.options.some(o=>o.length>5)?'wide':'';box.innerHTML='';
+    barks=-1;if(at===barkAt&&!again){barkAt=-1;bark(t);return}
     t.options.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>answer(i);box.appendChild(b)});
     speak(again?'Теперь похожий!':at?'':start[serial++%start.length]);mood('think');tell('ask',{text:t.text});
     // Once in a lesson a cat lies down on the page.
     if(at===catAt&&!again){catAt=-1;wait(cat,1500)}
   }
+  // Once in a lesson the answer is barked: a big «ГАВ» is a ten, a small one is a one. The cookies are laid out with it.
+  function bark(t){
+    const box=$('study-answers'),pic=$('study-pic'),draw=()=>{pic.innerHTML=cookies({from:barks},innerWidth<600);$('study-sum').innerHTML=t.text.replace('□','<i class="'+(barks?'set':'')+'">'+(barks||'?')+'</i>')};
+    barks=0;$('study-ask').textContent='Гавкни ответ! Большой «ГАВ» — это десять.';box.className='bark';box.innerHTML='';
+    const add=(cls,html,f)=>{const b=document.createElement('button');b.className=cls;b.innerHTML=html;b.onclick=()=>{if(!locked)f(b)};box.appendChild(b)};
+    const more=n=>()=>{if(barks+n>99)return;barks+=n;play('bark',n>1?0:2,n>1?1:.45);mood('hop');draw()};
+    add('ten',use('lili-icon')+'<b>ГАВ! 10</b>',more(10));add('one',use('lili-icon')+'<b>гав 1</b>',more(1));add('undo','←',()=>{play('tap');barks=0;draw()});
+    add('go','Вот!',b=>{if(!barks){speak('Сначала гавкни!');return}locked=true;settle(barks===+t.answer,barks,b)});draw();speak('Гавкаем вместе!');mood('think');tell('ask',{text:t.text})
+  }
   function answer(i){
-    if(locked||!task)return;const b=$('study-answers').children[i];if(!b)return;locked=true;
+    if(locked||!task||barks>=0)return;const b=$('study-answers').children[i];if(!b)return;locked=true;settle(task.options[i]===task.answer,task.options[i],b)
+  }
+  function settle(ok,said,b){
     const old=$('study-cat');if(old)old.remove();
-    const ok=task.options[i]===task.answer,news=child.note(task,ok,task.options[i]);$('study-answers').classList.add('set');
+    const news=child.note(task,ok,said);$('study-answers').classList.add('set');
     if(news.learned)learned=news;
     if(ok){
       b.className='yes';if($('study-cat'))$('study-cat').remove();$('study-sum').innerHTML=written(task.text,task.answer);play('found',at,1);speak(praise[serial++%praise.length]);mood('hop');tell('right');
@@ -179,7 +192,9 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
   function laugh(){joke=(joke+1+(joke<0?Math.floor(Math.random()*jokes.length):0))%jokes.length;const j=jokes[joke],e=$('study-joke');e.innerHTML=j.parts.map(p=>use(p[0],p[1])).join('')+'<b></b>';e.lastChild.textContent=j.text;e.onclick=()=>{play('tap');laugh()};wait(()=>play(j.sound==='chew'?'block':j.sound,serial++,.7),500)}
 
   function begin(){
-    frame();list=child.deal();at=slips=0;finished=false;learned=null;catAt=list.length>3?2+serial%2:-1;show(list[0])
+    frame();list=child.deal();at=slips=0;finished=false;learned=null;catAt=list.length>3?2+serial%2:-1;
+    barkAt=-1;for(let i=1;i<list.length;i++)if(i!==catAt&&list[i].kind==='sum'&&+list[i].answer>10&&+list[i].answer<70){barkAt=i;break}
+    show(list[0])
   }
   function open(o={}){
     if(!root.hidden)return false;opt=o;earned=0;root.className=o.seat?'seat':'';root.hidden=false;if(hud)hud.classList.toggle('studying',!!o.seat);
@@ -204,12 +219,12 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
   tickets.more=()=>open({why:'more'});
   api={ready:true,open,close,showing:()=>!root.hidden&&!opt.seat,seated:()=>!root.hidden&&!!opt.seat,
     // At the desk: a cat of another player lies down on the page, somebody whispers which one it is.
-    prank:h=>cat(h),whisper(h){const i=task&&!locked?task.options.indexOf(task.answer):-1,b=i>=0&&$('study-answers').children[i];if(b){b.classList.add('tip');speak((h==='dog'?'Лили':'Друг')+' шепчет: вот этот!')}},pupil:child,games,
+    prank:h=>cat(h),whisper(h){const i=task&&!locked&&barks<0?task.options.indexOf(task.answer):-1,b=i>=0&&$('study-answers').children[i];if(b){b.classList.add('tip');speak((h==='dog'?'Лили':'Друг')+' шепчет: вот этот!')}},pupil:child,games,
     // Settings of the grown up (study-rules.js): from the server, or from his page in this browser.
     apply(v){const r=child.apply(v);priced();return r},history:()=>child.history(),
     // Which «Профи» are still shut: [{id,title,icon}] and how one opens. Set by outing.js, see there.
     pros:null,grant(){},
-    get task(){return task},answer};
+    get task(){return task},get barking(){return barks>=0},answer};
   return api
 }
 // Without the open page, for parent.html: the same browser, the same notes.
