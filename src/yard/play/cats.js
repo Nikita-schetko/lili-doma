@@ -370,7 +370,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
       if(!T.left||T.run)return;if(h==='cat')yield* steal(k);else{show(h,'tug');yield* k.wait(.28,(u,dt)=>k.rest(a,dt));start(h,T.left)}
     })});
     // Right next to her he rather climbs on her back, see winter-play.js.
-    if(T.time>cooled&&!r&&!T.guard&&firm('dog')&&!dog.carry&&!walk.treasure&&gap(a,dog)<4.4)out.push({id:'cats-boo',label:'Бу!',icon:'cats-boo',at:dog,range:4.4,bias:gap(a,dog)<1.4?3.6:(booed?0:-2.4)+(h==='cat'?-.8:1.1),scene:scene(function*(k){k.lock(false,h==='cat'&&mine('dog'),6,false,true);booed++;yield* boo(k,h,'dog')})});
+    if(T.time>cooled&&!r&&!T.guard&&firm('dog')&&!dog.carry&&!walk.treasure&&gap(a,dog)<4.4)out.push({id:'cats-boo',label:'Бу!',icon:'cats-boo',at:dog,range:4.4,bias:gap(a,dog)<1.4?3.6:(booed?0:-1.2)+(h==='cat'?-.3:1.1),scene:scene(function*(k){k.lock(false,h==='cat'&&mine('dog'),6,false,true);booed++;yield* boo(k,h,'dog')})});
     if(h==='cat'&&walled<4&&brick(a,1))out.push({id:'cats-wall',label:'Прыг!',icon:'cats-wall',at:a,range:9,bias:3.4,soon:true,tap(){walled++;prepareJump(a,true)}});
     if(h==='cat'&&standing()&&gap(a,wall)<1.7)out.push({id:'cats-top',label:'Прыг!',icon:'cats-wall',at:wall,range:1.8,bias:-3,soon:true,tap:perch});
     if(h==='red'&&standing()&&T.time>flopped&&a.pace>1.5){const d=gap(a,wall),to=abs(turn(a.heading,atan2(wall.x-a.x,wall.z-a.z)));if(d<4.5&&d>.7&&to<.8)out.push({id:'cats-flop',label:'Прыг!',icon:'cats-flop',at:wall,range:4.6,bias:-9,hop:2,soon:true,tap:()=>flop(h)})}
