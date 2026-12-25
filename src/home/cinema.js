@@ -168,7 +168,7 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   function lay(h){const b=body(h),p=b||proj;let x=p.x,z=p.z;if(b)for(const d of [.38,.2,0]){const u=b.x+sin(b.heading)*d,v=b.z+cos(b.heading)*d;if(nav.valid(u,v,.12)){x=u;z=v;break}}put(FLOOR,x,z)}
 
   // ---- In the light: the stick leads him before the wall, and out again
-  function enter(){now.inn=true;goal={t:0,x:8.4,z:-2.72};still[me()]=0;emit('enter',{})}
+  function enter(){now.inn=true;goal={t:0,x:8.4,z:[-2.25,-2.72,-3.15,-3.5][idx(me())]||-2.72};still[me()]=0;emit('enter',{})}
   function leave(){if(!now.inn)return;now.inn=false;left=time;eager=false;goal=null;const b=body(me());if(b&&!w.away(b)&&!b.air)b.y=b.floor=nav.move(b,0,0)}
   function walk(dt,input){
     const b=w.lead(),a=input&&input.a||0,f=input&&input.f||0,n=min(1,hypot(a,f)),h=me();
