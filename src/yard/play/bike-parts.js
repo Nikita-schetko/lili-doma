@@ -145,7 +145,7 @@ export function bikeParts({season,lightDevice=false,reduced=false,models}){
     play=tools.play;burst=tools.burst;const p=d,mine=()=>{const o=tools.own();return o==='girl'};
     switch(what){
       case 'mount':play('bike-mount',p,.9);break;
-      case 'sit':if(!told.go&&mine()){told.go=1;tools.say('Поехали! Держи пузыри!',2.2)}break;
+      case 'sit':if(!told.go&&mine()){told.go=1;tools.say('Поехали! Лопай пузыри!',2.2)}break;
       case 'off':play('bike-off',p,.8);break;
       case 'bell':play('bike-bell',p,1);tools.shout(p,false,true);burst('stars',p.x,.95,p.z,.35);break;
       case 'come':play('bike-come',p.to||p,1);break;
@@ -178,7 +178,7 @@ export function bikeParts({season,lightDevice=false,reduced=false,models}){
   const dogNear=p=>{const r=models.dog.root;return !!r&&hypot(r.position.x-p.x,r.position.z-p.z)<7};
   function filmed(d,tools){
     const p=d;
-    switch(d.what){
+    switch(d.cue){
       case 'hit':play('bike-bump',p,.8);play('oof',p,.6);break;
       case 'plunge':wearing=d.kind==='hay'?1:0;play('bike-plunge',p,1);if(d.kind==='bush')burst('leaves',p.x,.85,p.z,1.7);else{burst('puffs',p.x,.5,p.z,1.5);straw(p,9)}break;
       case 'rummage':play('bike-rummage',p,1);if(d.kind==='bush')burst('leaves',p.x,.8,p.z,.7);else straw(p,5);break;

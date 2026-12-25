@@ -445,6 +445,8 @@ export function yardPlace({walk,crew,emit,winter,nav,random}){
   const out=h=>{
     const a=crew.body(h),j=h===crew.skin()?walk.tom:walk.mate;
     if(walk.car&&walk.car.out()&&(h==='girl'||h==='dog'))return false;
+    // Up on something that belongs to a game: hands and paws are not free.
+    if(a&&a.fun&&(a.fun.hip>.5||a.fun.aboard))return false;
     return h==='girl'||h==='dog'?!a.perch:!!j&&j.out&&!j.on&&!j.den&&!(j.arc&&h===crew.me())&&!a.perch&&!a.low
   };
   // Whoever is whirled round needs room on all sides.

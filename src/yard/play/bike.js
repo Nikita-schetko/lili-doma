@@ -45,7 +45,9 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   const there=h=>{if(h==='girl'||h==='dog')return true;const j=slot(h);return !!j&&j.out&&!j.on&&!j.den};
   const live=h=>h===me()||!!walk.crew&&walk.crew.here(h);
   // Led by the game on this very screen, and nobody else needs him just now.
-  const led=h=>{const a=body(h);return !!a&&mine(a)&&a!==lead()&&there(h)&&!taken(a)&&!walk.due(a)&&!a.perch&&!(walk.games&&walk.games.drafted(a))};
+  const led=h=>{const a=body(h);return !!a&&mine(a)&&a!==lead()&&there(h)&&!taken(a)&&!walk.due(a)&&!a.perch&&!(walk.games&&walk.games.drafted(a))&&!playing(h)};
+  // In the middle of a prank he has no time.
+  const playing=h=>!!walk.antics&&!!walk.antics.acting&&!!walk.antics.acting(h);
   const own=()=>mine(girl),captain=()=>my.on==='seat'&&own()&&!live('girl')&&!!run.ride&&!!run.seat&&run.seat.h===me();
   // Whoever has the bar in his hands at this screen: his are the medals.
   const pilot=()=>my.on==='ride'||captain()&&time-(my.held===undefined?-9:my.held)<5;
@@ -63,7 +65,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
 
   // ---- Up she gets
   const blank=()=>({stage:'mount',t:0,v:0,w:0,push:false,soft:false,air:false,vy:0,g:0,slope:0,up:false,o:0,jump:null,wheel:{on:false,o:0,t:0,done:false,best:0},skid:0,way:0,hold:0,back:0,bump:0,land:0,mirth:0,calm:now.calm?1:0,
-    from:{x:girl.x,y:max(0,girl.y-floorY),z:girl.z,h:girl.heading},to:null,tour:null,stuck:0,edge:0,said:time,heard:time,at:null,into:null,side:1,reach:0,nx:0,nz:0,h0:b.h,cue:0});
+    from:{x:girl.x,y:max(0,girl.y-floorY),z:girl.z,h:girl.heading},to:null,tour:null,stuck:0,edge:0,said:time,heard:time,at:null,into:null,side:1,face:0,reach:0,nx:0,nz:0,h0:b.h,cue:0});
   function begin(tour){
     const r=run.ride=blank();r.tour=tour||null;run.call=null;later=[];b.bank=-.06;girl.goal=null;girl.way=[];nose(r);if(!tour)sit()
   }
@@ -236,7 +238,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   function crash(q){
     const r=run.ride,side=(q.x-b.x)*cos(b.h)-(q.z-b.z)*sin(b.h)>=0?1:-1;act(CRASH,b.x,b.z,b.h,q.x,q.z,q.hay*2+(side>0?1:0));dive({x:b.x,z:b.z,h:b.h},q.x,q.z,q.hay,side)
   }
-  function dive(at,x,z,hay,side){const r=run.ride;rest3(r);Object.assign(r,{stage:'crash',t:0,cue:0,at,into:{x,z},hay,side,v:0,w:0,air:false});my.goal=null;b.y=0;if(run.seat)run.seat.v=max(run.seat.v,2.2)}
+  function dive(at,x,z,hay,side){const r=run.ride;rest3(r);Object.assign(r,{stage:'crash',t:0,cue:0,at,into:{x,z},hay,side,face:0,v:0,w:0,air:false});my.goal=null;b.y=0;if(run.seat)run.seat.v=max(run.seat.v,2.2)}
   function topple(){
     const r=run.ride;let far=0;for(;far<2.5;far+=.25)if(!free(b.x+sin(b.h)*(far+.75),b.z+cos(b.h)*(far+.75),.24)||!P.inYard(b.x+sin(b.h)*(far+.75),b.z+cos(b.h)*(far+.75)))break;
     act(TOPPLE,b.x,b.z,b.h,far);slip({x:b.x,z:b.z,h:b.h},far)
@@ -244,7 +246,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   function slip(at,far){const r=run.ride;rest3(r);Object.assign(r,{stage:'topple',t:0,cue:0,at,reach:far,v:0,w:0,air:false});my.goal=null;b.y=0}
   function film(r,dt){
     const was=r.t;r.t+=dt;const c=r.stage==='crash',cues=c?F.crashCues:F.toppleCues,len=c?F.CRASH:F.TOPPLE;
-    for(const [t,what] of cues)if(was<t&&r.t>=t)emit('film',{what,kind:c?r.hay?'hay':'bush':'slip',x:c&&what!=='hit'?r.into.x:girl.x,z:c&&what!=='hit'?r.into.z:girl.z,bx:b.x,bz:b.z,h:r.at.h});
+    for(const [t,cue] of cues)if(was<t&&r.t>=t)emit('film',{cue,kind:c?r.hay?'hay':'bush':'slip',x:c&&cue!=='hit'?r.into.x:girl.x,z:c&&cue!=='hit'?r.into.z:girl.z,bx:b.x,bz:b.z,h:r.at.h});
     if(!c&&was<.74&&r.t>=.74&&run.seat)run.seat.v=1.6;
     if(r.t<len)return;
     r.stage='go';r.t=0;r.v=r.w=0;r.hold=.05;r.mirth=1;r.cue=0;if(c)r.leaves=9;b.tilt=b.rise=b.tumble=0;nose(r)
@@ -415,7 +417,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   function dress(){
     const r=run.ride,s=run.seat;
     if(r&&r.stage!=='come'){const o=shape(r,body0);wear(girl,o);if(own()){put(girl,o);girl.heading=o.h+(b.whirl||0);girl.pace=r.v;girl.speed=0}}
-    if(s){const a=body(s.h);if(a){F.basket(b.whirl?Object.assign({},b,{h:b.h+b.whirl}):b,r,s,body0,time);wear(a,body0);a.low=false;if(mine(a)){put(a,body0);a.y=max(floorY,body0.y);a.air=body0.air&&s.t<F.LEAP;a.pace=a.speed=0}}}
+    if(s){const a=body(s.h);if(a){F.basket(b.whirl?Object.assign({},b,{h:b.h+b.whirl}):b,r,s,body0,time);wear(a,body0);a.fun.aboard=1;a.low=false;if(mine(a)){put(a,body0);a.y=max(floorY,body0.y);a.air=body0.air&&s.t<F.LEAP;a.pace=a.speed=0}}}
   }
   // Another player's hero on my own bicycle, as it is on this very screen.
   function fit(a,h){
@@ -509,13 +511,13 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     if(want&&want!==scene){
       // On which side is room for it?
       const room=a=>{const h=(want==='jump'?b.h:r.at.h)+a;return nav.cameraSpace(want==='crash'?r.into:b,sin(h),cos(h),3.4,1.2)+(nav.rounds.some(c=>c.h>1.2&&hypot(c.x-b.x-sin(h)*2.4,c.z-b.z-cos(h)*2.4)<c.r+.7)?-1.5:0)-(want==='jump'&&run.dog&&(a>0?1:-1)===(racer.k||1)?1.2:0)};
-      const list=want==='jump'?[1.05,-1.05,.8,-.8]:want==='topple'?[.72,-.72,1.1,-1.1]:[PI-.55,PI+.55,PI-1,PI+1];let best=list[0],most=-9;for(const a of list){const q=room(a);if(q>most+.05){most=q;best=a}}
-      if(most<2.1&&want==='jump')want='';else{scene=want;eye=best;middle=null;if(want==='jump')racer.k=eye>0?-1:1;cut.id='bike-'+want+(++shots)}
+      const list=want==='jump'?[1.05,-1.05,.8,-.8]:want==='topple'?[.72,-.72,1.1,-1.1]:run.seat?[PI-1.05,PI+1.05,PI-1.5,PI+1.5]:[PI-.55,PI+.55,PI-1,PI+1];let best=list[0],most=-9;for(const a of list){const q=room(a);if(q>most+.05){most=q;best=a}}
+      if(most<2.1&&want==='jump')want='';else{scene=want;eye=best;middle=null;if(want==='jump')racer.k=eye>0?-1:1;if(want==='crash')r.face=(eye-PI)*.65;cut.id='bike-'+want+(++shots)}
     }
     if(!want&&scene){scene='';backFor=.16;cut.id='bike-back'+(++shots)}
     if(scene==='jump'){cut.x=b.x+sin(b.h)*.15;cut.z=b.z+cos(b.h)*.15;cut.yaw=-(b.h+eye);cut.far=tall?2.5:2.9;cut.y=.78+b.y*.86;cut.high=.95+b.y*.45;view=cut;return}
     if(scene==='crash'){const k=F.go(r.t,.3,1.2);cut.x=mix(b.x,r.into.x,.72);cut.z=mix(b.z,r.into.z,.72);cut.yaw=-(r.at.h+eye);cut.far=mix(3.1,tall?2.1:2.45,k);cut.y=.82;cut.high=1.28;view=cut;return}
-    if(scene==='topple'){const d=.5*clamp((b.x-r.at.x)*sin(r.at.h)+(b.z-r.at.z)*cos(r.at.h)-.6,-.5,tall?1.0:1.7);middle=middle===null?d:middle+(d-middle)*ease(dt,5);cut.x=r.at.x+sin(r.at.h)*middle;cut.z=r.at.z+cos(r.at.h)*middle;cut.yaw=-(r.at.h+eye);cut.far=(tall?2.4:2.75)+.55*max(0,middle);cut.y=.55;cut.high=.92;view=cut;return}
+    if(scene==='topple'){const d=.5*clamp((b.x-r.at.x)*sin(r.at.h)+(b.z-r.at.z)*cos(r.at.h)-.6,-.4,tall?.5:1.5);middle=middle===null?d:middle+(d-middle)*ease(dt,5);cut.x=r.at.x+sin(r.at.h)*middle;cut.z=r.at.z+cos(r.at.h)*middle;cut.yaw=-(r.at.h+eye);cut.far=(tall?2.4:2.75)+.55*max(0,middle);cut.y=.55;cut.high=.92;view=cut;return}
     if(backFor>0){backFor-=dt;cut.x=b.x+sin(b.h)*.4;cut.z=b.z+cos(b.h)*.4;cut.yaw=PI-b.h;cut.far=lens.far;cut.y=lens.y;cut.high=lens.high;view=cut;return}
     if(my.on==='seat'){
       // Whoever sits in the basket sees the faces, from the side ahead. Has he the bar, then the way as well.
@@ -542,7 +544,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   function climbIn(){if(!ready()||run.seat||gap(lead(),b)>3.2)return false;if(walk.busy())walk.stop();if(walk.tom&&walk.tom.on)walk.tom.alight();sitDown(me());my.on='seat';my.t=my.tug=0;my.loose=my.stick<.2;return true}
   // «Give me a ride!» A cat gets in at once, Lili barks for a race.
   function ask(){
-    if(!ready()||!parked())return false;const h=me();emit('ask',{x:lead().x,z:lead().z,who:h});if(h!=='dog'&&!run.seat&&gap(lead(),b)<3.2)climbIn();
+    if(my.on!=='seat'&&!ready()||!parked())return false;const h=me();emit('ask',{x:lead().x,z:lead().z,who:h});if(!my.on&&h!=='dog'&&!run.seat&&gap(lead(),b)<3.2)climbIn();
     if(own()){if(!tour(h))emit('busy',{})}else tell(6,heroes.indexOf(h));return true
   }
   function prompt(){

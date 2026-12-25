@@ -88,16 +88,18 @@ export function crashing(b,r,o,time){
     // Over the bar in a somersault, half of it: two legs look out of the green and kick.
     const u=go(t,.10,.58);arc(o,Object.assign({},s,{y:.12}),{x:p.x,y:.40,z:p.z,h},u,.40);o.tumble=.5*go(t,.12,.62);
     const kick=go(t,.55,.75);feet(f,.075,.10,.02,.7);f.feet=.9;f.uz=.02+.22*kick*sin(t*21);f.vz=.02-.22*kick*sin(t*21);f.uy=.08+.10*kick*(1+sin(t*21+1));f.vy=.08+.10*kick*(1-sin(t*21+1));
-    hands(f,.16,1.05,.30,0);f.right=f.left=1-u;f.wide=1;f.whee=.6*(1-u);o.sink=.10*go(t,.6,.75);return o
+    hands(f,.16,1.05,.30,0);f.right=f.left=1-u;f.wide=1;f.whee=.6*(1-u);
+    // And down go the legs as well.
+    const down=go(t,1.04,1.22);o.sink=.10*go(t,.6,.75)+.52*down;o.y-=.40*down;return o
   }
   if(t<2.18){
     // A rustle, and there she is: the right way up, leaves on her head.
-    const up=go(t,1.26,1.46),j=t-1.46;o.x=p.x;o.z=p.z;o.h=h+PI+r.side*.25;o.y=0;o.sink=.62*(1-up)-.05*exp(-7*max(0,j))*cos(16*j)*(j>0?1:0);
+    const up=go(t,1.26,1.46),j=t-1.46;o.x=p.x;o.z=p.z;o.h=h+PI+(r.face||r.side*.25);o.y=0;o.sink=.62*(1-up)-.05*exp(-7*max(0,j))*cos(16*j)*(j>0?1:0);
     f.squash=j>0?-.45*exp(-6*j)*cos(15*j):-.3;f.wide=1-go(t,1.62,1.75);f.shut=.9*bump(t,1.50,1.66);f.laugh=go(t,1.66,1.8);f.whee=.75*go(t,1.7,1.85);f.hy=.25*sin((t-1.3)*6)*(1-go(t,1.6,1.8));
     const w=go(t,1.62,1.8);f.right=f.left=w;f.rx=-.24;f.lx=.24;f.ry=1.24+.04*sin(t*17);f.ly=1.24-.04*sin(t*17);f.rz=f.lz=.10;return o
   }
   // Hop, back into the saddle.
-  const u=clamp((t-2.18)/(CRASH-2.18));r.v=0;riding(b,r,o,time);const z={x:b.x,y:0,z:b.z,h},g=o.f,k=go(u,.35,1);g.hip=g.feet=k;g.right*=k;g.left*=k;g.grip*=k;g.laugh=.7;arc(o,{x:p.x,y:.05,z:p.z,h:h+PI+r.side*.25},z,go(u,.05,1),.62);o.bank=b.bank*k;return o
+  const u=clamp((t-2.18)/(CRASH-2.18));r.v=0;riding(b,r,o,time);const z={x:b.x,y:0,z:b.z,h},g=o.f,k=go(u,.35,1);g.hip=g.feet=k;g.right*=k;g.left*=k;g.grip*=k;g.laugh=.7;arc(o,{x:p.x,y:.05,z:p.z,h:h+PI+(r.face||r.side*.25)},z,go(u,.05,1),.62);o.bank=b.bank*k;return o
 }
 
 // ---- Too high: the bicycle goes on alone on its hind wheel, she sits on the path and looks after it.
