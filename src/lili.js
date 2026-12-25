@@ -622,7 +622,7 @@ export function makeLili(msaa=true,lightDevice=false){
     neck:rider(1,1,0,.15,.262),nape:rider(1,1,0,.185,.122),chest:rider(0,1,0,-.02,.262),back:rider(0,1,0,.07,.1),belly:rider(0,.55,0,-.10,-.02),
     tail:spots(tail,0,.18,-.112),paw:pads[0],hands:pads
   };
-  let filmed=false,playing=false,quietY=0,quietZ=0,wagging=0,lens=1;
+  let filmed=false,playing=false,quietY=0,quietZ=0,wagging=0,lens=1,washing=0;
   const bq=Q(),bp=V(),size=V(1,1,1),qw=Q(),qn=Q(),cq=Q(),gaze=Q(),nod=Q(),stare=Q(),long=V(),crown=V(),tip=V();
   const P=V(),knee=V(),Qf=Q(),Qp=Q(),thigh=Q(),down=V(),side3=V(),fore3=V(),up3=V();
   // Turn `v` by a share of `q`, the same sum as in the shader.
@@ -785,13 +785,19 @@ export function makeLili(msaa=true,lightDevice=false){
   const gust=(t,a,b)=>smoothStep((t-a)/.13)*smoothStep((b-t)/.2);
 
   function act(f,dt){
-    const k=share(f.k),sit=share(f.sit)*k,rear=share(f.rear)*k,bow=share(f.bow)*k,over=share(f.back)*k;
-    const lay=share(f.offer),low=share(f.low)*k,skid=share(f.skid)*k,flat=share(f.splat)*k,wind1=share(f.wind)*k;
-    const grab=share(f.hands)*k,high=share(f.paw)*k,want=share(f.aim)*k,far=tongue.visible?share(f.tongue)*k:0;
+    // Yawning, washing a paw, racing for joy, in the harness, a leg against a post: each is made of what is here already.
+    const k=share(f.k),yawn=share(f.yawn)*k,groom=share(f.groom)*k,whee=share(f.whee)*k,haul=share(f.pull)*k,post=hold(f.hike||0,-1,1)*k,hike=abs(post),pawed=f.groomSide>0?1:-1;
+    washing=groom?washing+dt:0;
+    // Four strokes over the paw, then she looks at it for a moment and goes on.
+    const bath=(f.groomAt||washing)%2.6,stroke=groom*smoothStep(bath/.15)*smoothStep((2.05-bath)/.2),licks=sin(bath*tau*1.95-1.2);
+    const sit=max(share(f.sit)*k,groom),rear=share(f.rear)*k,bow=share(f.bow)*k,over=share(f.back)*k;
+    const lay=share(f.offer),low=share(f.low)*k,skid=share(f.skid)*k,flat=share(f.splat)*k,wind1=max(share(f.wind)*k,.85*whee);
+    const grab=share(f.hands)*k,high=share(f.paw)*k,want=share(f.aim)*k,far=tongue.visible?max(share(f.tongue)*k,.30*yawn,.62*whee,.72*stroke):0;
     // On her back nobody licks: there the tongue only hangs.
-    const lap=hold(f.lap||0,-1,1)*min(1,far*2.5)*(1-over);
-    const shut=share(f.shut)*k,wide=share(f.wide)*k,mouth=share(f.mouth)*k,puff=share(f.puff)*k,droop=share(f.droop)*k,wag=share(f.wag)*k;
-    const neck=hold(f.neck||0,-1,1)*k,squash=hold(f.squash||0,-1,1)*k,hx=(f.hx||0)*k,hy=(f.hy||0)*k,hz=(f.hz||0)*k;
+    const lap=mix(hold(f.lap||0,-1,1),max(.55*yawn,licks*groom),max(yawn,groom))*min(1,far*2.5)*(1-over);
+    const shut=max(share(f.shut)*k,smoothStep(yawn/.6),.42*stroke),wide=max(share(f.wide)*k,.6*whee)*(1-yawn),mouth=max(share(f.mouth)*k,1.12*yawn,.62*whee),puff=share(f.puff)*k,droop=max(share(f.droop)*k,.55*yawn,.8*haul),wag=share(f.wag)*k;
+    const neck=hold(hold(f.neck||0,-1,1)*k+.85*haul+.25*yawn+.35*groom,-1,1),squash=hold(f.squash||0,-1,1)*k;
+    const hx=(f.hx||0)*k-.50*yawn-.10*whee-.10*haul-.10*hike+(.58+.10*licks*stroke)*groom,hy=(f.hy||0)*k-.30*post+.16*pawed*groom,hz=(f.hz||0)*k+.05*post-.16*pawed*groom;
     const base=body.rotation.x,fresh=!playing;
     filmed=playing=true;
     if(fresh)gaze.copy(none);
@@ -814,11 +820,15 @@ export function makeLili(msaa=true,lightDevice=false){
     lie(low,.215,trunk.z,-.02,.05);lie(skid,.235,-.205,.50,-.10);
     // Flat on her belly, all four apart, as one slides down a hill.
     lie(flat,.152,-.11,.05,.02);
+    // The harness: the breast goes down between the shoulders, whatever the legs are doing.
+    if(haul){trunk.y-=.034*haul;trunk.z+=.012*haul;trunk.slope-=.17*haul;trunk.waist-=.05*haul}
+    // Three legs carry her: the weight goes over to the other side, and that hip comes up.
+    if(hike){trunk.x-=.040*post;trunk.y-=.010*hike;trunk.yaw+=.07*post;trunk.wy-=.06*post}
     const stand=(1-sit)*(1-rear)*(1-bow)*(1-over)*(1-flat);
     wagging+=dt*(9+12*wag);
     const wiggle=sin(wagging)*wag;
     trunk.yaw+=.10*wiggle*(1-.6*sit);trunk.wy-=.13*wiggle*(1-.6*sit);trunk.roll+=.05*cos(wagging)*wag*stand;
-    trunk.roll+=.46*roll3+.07*high;trunk.wr+=.64*roll2-.46*roll3;trunk.x+=-.034*roll3+.012*high;
+    trunk.roll+=.46*roll3+.07*high+.20*post;trunk.wr-=.15*post;trunk.wr+=.64*roll2-.46*roll3;trunk.x+=-.034*roll3+.012*high;
     trunk.y-=(.045*wind+.03*storm+.008*storm*cos(2*round))*(1-.6*sit);trunk.z-=.02*wind;trunk.slope+=-.05*wind;trunk.waist-=.10*wind;
     // On her back: down, over one side, up with the paws. The lens is on the side she turned
     // her head to when she went down; half way she does not change her mind.
@@ -978,6 +988,21 @@ export function makeLili(msaa=true,lightDevice=false){
         // Up in a curve before the breast: straight past the shoulder the elbow would snap over.
         P.z+=.13*sin(PI*high)
       }
+      if(haul&&!fore){P.z-=.035*haul*stand;Qf.premultiply(turnTo(q2,.16*haul*stand,0,0))}
+      if(hike&&!fore&&side*post>0){
+        // The whole leg turns up sideways about the hip, folded, the paw hangs from the hock.
+        const u=smoothStep(hike),r=1.32*u*side;
+        v1.set(x,0,z);outside(v1);v4.subVectors(P,v1);v4.set(mix(v4.x,0,u),mix(v4.y,-.262,u),mix(v4.z,-.075,u));
+        turnTo(q2,.10*u,-.12*side*u,r);P.copy(v4.applyQuaternion(q2)).add(v1);
+        Qf.slerp(turnTo(q3,-.62,0,0),u).premultiply(q2);Qp.slerp(turnTo(q3,.35,0,0),u).premultiply(q2);v2.set(1,0,0).applyQuaternion(q2)
+      }
+      if(groom&&fore&&side===pawed){
+        // The paw comes up under the chin and hangs there, the tongue goes over the back of it.
+        v1.copy(tip).applyQuaternion(gaze).add(crown);
+        const u=smoothStep(groom),reach=mix(.03,0,stroke);
+        P.lerp(v1.set(mix(v1.x,side*.03,.4),v1.y-.052-.012*licks*stroke-.03*(1-stroke),v1.z-.018+reach),u);P.z+=.10*sin(PI*u);
+        Qf.slerp(turnTo(q2,.92,0,0),u);Qp.slerp(turnTo(q2,.95+.10*licks*stroke,0,0),u)
+      }
       if(over){
         const u=smoothStep((over-.06)/.7),kick=side*lens<0&&!fore?hold(f.kick||0,-1,1)*over:0,twitch=.012*sin(time*2.1+i*1.7)*over;
         if(fore)waisted(v1.set(side*.072,-.165+twitch,.245));else v1.set(side*(.115+.01*kick),-.240+twitch+.03*kick,-.12+.09*kick);
@@ -994,7 +1019,7 @@ export function makeLili(msaa=true,lightDevice=false){
     }
 
     // ---- Tail, ears, eyes.
-    const flag=.25*bow+.18*rear;
+    const flag=.25*bow+.18*rear+.30*hike+.12*whee;
     tail.rotation.x=mix(tail.rotation.x,-.34+.10*sin(time*3.1),k*wag)+flag-.3*wind+.34*sit-.55*droop*(1-wag)*(1-sit)*(1-over)-1.30*over;
     tail.rotation.z=tail.rotation.z*(1-wag)*(1-storm)*(1-.6*over)+.78*wiggle+1.0*roll4;
     if(wind1&&!sit)tail.rotation.x=mix(tail.rotation.x,-1.05+.16*sin(time*21),.8*wind1);

@@ -341,11 +341,20 @@ export function makeActor({root,body,head,eyes,squint,jaw,tongue,lick,ears,tail,
   const gust=u=>{const t=shakeAt-.10*u;return shakeK*smooth((t-.10)/.10)*smooth((.80-t)/.16)},whirl=u=>gust(u)*sin(2*PI*8.6*shakeAt-2.7*u),wave=i=>sin(flap-i);
   // A paw folded over the belly, given as if he stood: it rolls over together with him.
   const limp=(i,x,y,z,toe,yaw,ankle)=>{const o=S[RZ],c=cos(o),s=sin(o);foot(i,S[X]+x*c-y*s,S[Y]+x*s+y*c,z,toe,yaw,0,yaw,o,ankle)};
+  // The big wash, see `groom` in antics.js: when it began, and the numbers of this moment.
+  const bath={from:-1,last:0,lick:0,wipe:0,rub:0,beat:0};
   function act(f,time){
     if(!kept)keep();
     played=true;
-    const k=clamp(f.k),sit=clamp(f.sit*k),hands=clamp(f.hands*k),down=clamp(f.bow*k),arch=clamp(f.arch*k),held=clamp(f.held*k),cling=clamp(f.cling*k),
-      rub=clamp(f.rub*k,-1,1),paw=clamp(f.paw*k),squash=clamp(f.squash*k,-1,1),aim=clamp(f.aim*k),out=clamp(f.tongue*k),lap=clamp(f.lap*k,-1,1),wag=max(clamp(f.wag*k),abs(rub)),kick=f.kick*k;
+    const k=clamp(f.k),yawn=clamp((f.yawn||0)*k),whee=clamp((f.whee||0)*k),groom=clamp((f.groom||0)*k),hike=abs(clamp((f.hike||0)*k,-1,1)),pawed=f.groomSide>0?1:-1;
+    if(groom){
+      if(bath.from<0||time-bath.last>.3)bath.from=time;bath.last=time;
+      // Three licks on the paw, then twice with the wet paw from behind the ear over the eye, and again.
+      const t=(f.groomAt||time-bath.from)%3.6,wipe=smooth((t-1.42)/.32)*smooth((3.5-t)/.3);
+      bath.wipe=wipe;bath.lick=groom*smooth(t/.12)*smooth((1.5-t)/.14);bath.beat=sin(2*PI*2.1*t-1.3);bath.rub=.5-.5*cos(2*PI*clamp((t-1.66)/1.62)*2)
+    }else{bath.from=-1;bath.lick=bath.wipe=0}
+    const sit=max(clamp(f.sit*k),groom),hands=clamp(f.hands*k),down=clamp(f.bow*k),arch=clamp(f.arch*k),held=clamp(f.held*k),cling=clamp(f.cling*k),
+      rub=clamp(f.rub*k,-1,1),paw=clamp(f.paw*k),squash=clamp(f.squash*k,-1,1),aim=clamp(f.aim*k),out=max(clamp(f.tongue*k),.78*bath.lick,.22*yawn),lap=mix(clamp(f.lap*k,-1,1),max(bath.beat,yawn),max(bath.lick,yawn)),wag=max(clamp(f.wag*k),abs(rub)),kick=f.kick*k;
     // Paws up on a knee: he cannot hang in the air, so he stands up for it by himself.
     const rear=max(clamp(f.rear*k),.8*hands*smooth((f.hh-.10)/.28)*(1-sit)*(1-cling)*(1-held)*(1-clamp(f.back*k)));
     back.k=back.side=f0.hx=f0.hy=f0.hz=f0.neck=0;
@@ -368,7 +377,7 @@ export function makeActor({root,body,head,eyes,squint,jaw,tongue,lick,ears,tail,
     // The head stands still for the film.
     S[HP]=mix(S[HP],-.07,k);S[HY]*=1-k;S[HR]*=1-k;
     skull();left.copy(was).sub(h0).multiplyScalar(1-k);
-    back.k=clamp(f.back*k);back.side=f.hy;f0.hx=f.hx*k;f0.hy=f.hy*k;f0.hz=f.hz*k;f0.neck=clamp(f.neck*k,-1,1);
+    back.k=clamp(f.back*k);back.side=f.hy;f0.hx=f.hx*k-.42*yawn-.10*whee+groom*mix(.34+.09*bath.beat*bath.lick,.40-.16*bath.rub,bath.wipe);f0.hy=f.hy*k+pawed*groom*mix(.10,.16,bath.wipe);f0.hz=f.hz*k-pawed*groom*mix(.10,.34+.10*bath.rub,bath.wipe);f0.neck=clamp(clamp(f.neck*k,-1,1)+.25*yawn,-1,1);
 
     // ---- 2. The poses, one over the other.
     const breathe=.003*slow;
@@ -431,6 +440,11 @@ export function makeActor({root,body,head,eyes,squint,jaw,tongue,lick,ears,tail,
       S[HY]+=.20*whirl(.12);S[HR]+=.80*whirl(0);
       for(let i=0;i<N;i++){const u=.25+.5*(1-i/(N-1));roll[i]+=(.34+.16*u)*whirl(u);const g=1+.05*gust(u)*abs(sin(2*PI*8.6*p-2.7*u));fat[i]*=g}
       for(let i=0;i<4;i++){const s=i%2?1:-1,a=n+i*each,g=max(wind,shaking);S[a]+=s*.030*g;S[a+2]+=(i<2?-1:1)*.022*g}
+    }
+    if(hike){
+      // The tail tells it all: up like a mast, trembling, and the hind paws tread. The rump goes up a little.
+      S[RX]+=.075*hike;S[Y]+=.010*hike;S[HP]-=.10*hike;S[X]+=.007*sin(time*11.5)*hike;S[RZ]+=.035*sin(time*11.5)*hike;
+      for(let i=0;i<2;i++)S[n+i*each+1]+=.024*hike*max(0,sin(time*11.5+(i?PI:0)))
     }
     // Squash and stretch: lower and broader, or higher and thinner. The paws stay.
     if(squash){
@@ -518,6 +532,13 @@ export function makeActor({root,body,head,eyes,squint,jaw,tongue,lick,ears,tail,
     }
     if(aim>0){h0.x+=nx;h0.y+=ny;h0.z+=nz}
     h0.add(left);
+    if(groom){
+      // The paw follows the face: before the mouth, or from the ear down over the eye.
+      const i=pawed>0?3:2,a=n+i*each,u=smooth(groom),o=bath.wipe,r=bath.rub;
+      v.set(pawed*mix(.012,mix(.088,.050,r),o),mix(-.066+.012*bath.beat*bath.lick,mix(.092,-.012,r),o),mix(.150,mix(.050,.128,r),o)).applyQuaternion(qh).add(h0);
+      const up=.05*sin(PI*u);S[a]=mix(S[a],v.x,u)+pawed*up*.6;S[a+1]=mix(S[a+1],v.y,u);S[a+2]=mix(S[a+2],v.z,u)+up;
+      S[a+3]=mix(S[a+3],mix(.95+.15*bath.beat*bath.lick,-.35,o),u);S[a+4]=mix(S[a+4],pawed*mix(-.45,-1.9,o),u);S[a+5]=mix(S[a+5],pawed*.5*o,u);S[a+6]=mix(S[a+6],pawed*mix(.10,.55,o),u)
+    }
 
     // ---- 4. Onto the joints.
     body.position.set(S[X],S[Y],S[Z]);body.quaternion.copy(qb);body.scale.y=1;
@@ -549,24 +570,25 @@ export function makeActor({root,body,head,eyes,squint,jaw,tongue,lick,ears,tail,
       if(held)lean(i,.16*sin(time*1.7-2*u),mix(-1,.35+.4*wag,smooth((u-.45)/.55)),mix(.28,.75,u),held);
       if(cling)lean(i,.45*u*sin(time*13-3.2-3*u),.12+.62*u*sin(time*13-3.6-3.4*u),-1,cling);
       if(arch)lean(i,.05*quiver*u,1,-.42*(1-u)*(1-u)+.02,arch);
-      if(f.wind>0)lean(i,.42*u*sin(time*15-3.2*u),.42+.5*u*sin(time*15-.6-3.4*u),-1,.85*clamp(f.wind*k));
+      if(hike)lean(i,.30*quiver*u,1,-.30*(1-u)*(1-u)+.05*sin(time*34+1)*u,hike);
+      if(f.wind>0||whee)lean(i,.42*u*sin(time*15-3.2*u),.42+.5*u*sin(time*15-.6-3.4*u),-1,.85*clamp(max((f.wind||0)*k,.8*whee)));
       if(p)lean(i,1.5*u*whirl(.75+.25*u),mix(.55,.25,u),-.75,clamp(1.3*gust(.75+.2*u)+.5*fluff))
     }
     tailRope((1-air)*k,.95*max(arch,.6*puff)+.25*fluff,max(arch,clamp(f.puff*k),.5*fluff));
 
     // ---- 6. The face.
-    const shut=clamp(max(f.shut*k,p?max(wind*.8,gust(.05)*1.1):0,.45*abs(rub))),wide=clamp(max(f.wide*k,.9*arch*(1-shut)));
+    const shut=clamp(max(f.shut*k,smooth(yawn/.6),.62*bath.lick,.95*groom*bath.wipe,.30*hike,p?max(wind*.8,gust(.05)*1.1):0,.45*abs(rub))),wide=clamp(max(f.wide*k,.6*whee,.9*arch*(1-shut)))*(1-yawn);
     const calm=mix(eyes.scale.y,.87,k*(1-shut)),happy=shut>.5;
     eyes.scale.y=mix(mix(calm,1.17,wide),.10,smooth(shut/.48));eyes.scale.x=1+.05*wide;eyes.scale.z=1+.035*wide;
     brows(floor(wide*24)/24);eyes.visible=!happy;squint.visible=happy;
     if(happy){const t=smooth((shut-.46)/.24);squint.scale.set(1+.06*t,.55+.45*t+.10*max(0,shut-.9)*slow,1)}
-    const open=max(f.mouth*k,.50*smooth(out*3),p?.35*gust(0):0);
+    const open=max(f.mouth*k,1.25*yawn,.62*whee,.50*smooth(out*3),p?.35*gust(0):0);
     jaw.rotation.x=max(jaw.rotation.x*(1-k),.012+.60*open);
     if(out>.02){tongue.visible=false;lick.visible=true;strip(out);points.tongue.position.set(0,reachY,reachZ)}
     else points.tongue.position.set(0,-.05,.125);
     if(open>.12&&!lick.visible){tongue.visible=true;tongue.scale.y=clamp(2*open)}
     // Ears: folded when he is licked, aside when he is frightened, blown back in the wind.
-    const breeze=clamp((f.wind||0)*k),fold=clamp(max(f.droop*k,.72*breeze,.45*shut*(1-f.droop*k)*(out>.05?.7:.4),.8*cling,.85*arch,.5*held*shut));
+    const breeze=max(clamp((f.wind||0)*k),.8*whee),fold=clamp(max(f.droop*k,.6*yawn,.72*breeze,.45*shut*(1-f.droop*k)*(out>.05?.7:.4),.8*cling,.85*arch,.5*held*shut));
     for(let i=0;i<2;i++){
       const s=i?1:-1,r=ears[i].rotation,q=1-.75*k;
       let ex=mix(r.x,-.10,k*.75),ey=mix(r.y,s*.34,k*.75),ez=mix(r.z,-s*.26,k*.75);
