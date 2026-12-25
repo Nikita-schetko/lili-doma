@@ -5,7 +5,8 @@
 import * as T from 'three';
 import {group,box,ball,cyl,rod,texture,seed,bake} from '../kit.js';
 import {stairView} from '../stairs-view.js';
-import {number} from '../own.js';
+import {number,address} from '../own.js';
+import {backdrop} from './far.js';
 import {courtyard as site,house,entrances,home,homeId,substation,water,plate,neighbours,front} from './layout.js';
 
 const PI=Math.PI,white=0xffffff;
@@ -182,13 +183,13 @@ function joints(c,w,h,strong){
   c.fillStyle=strong?'#777d8299':'#848a9080';for(const r of [[0,0,w,2],[0,h-3,w,3],[0,0,2,h],[w-2,0,2,h]])c.fillRect(...r)
 }
 const panelTile=(c,w,h)=>{plaster(c,w,h,seed(5),'#fbfbfa',900,.03);joints(c,w,h)};
-// The address plate of the district. The street is invented: the game may be seen by anybody.
+// The address plate. The street is invented, its words come from own.js.
 function plateTile(n){
   return (c,w,h)=>{
     c.fillStyle='#fdfefc';c.fillRect(0,0,w,h);c.fillStyle='#fb6844';c.fillRect(9,9,w-18,h*.62);
     c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font='bold 112px Arial,Helvetica,sans-serif';c.fillText(n,w/2-2,h*.36);
-    c.fillStyle='#4a4d52';c.textAlign='left';c.font='bold 13px Arial,Helvetica,sans-serif';c.fillText('вуліца',14,h*.72);
-    c.font='bold 23px Arial,Helvetica,sans-serif';c.fillText('ВЯСЁЛЫХ',13,h*.815,w-24);c.fillText('ЛАПАК',13,h*.925)
+    c.fillStyle='#4a4d52';c.textAlign='left';c.font='bold 13px Arial,Helvetica,sans-serif';c.fillText(address[0],14,h*.72);
+    c.font='bold 23px Arial,Helvetica,sans-serif';c.fillText(address[1],13,h*.815,w-24);c.fillText(address[2],13,h*.925)
   }
 }
 const kinds=['sky','tulle','blinds','sky','plant','coral','mint'];
@@ -692,7 +693,7 @@ function icicles(g,x0,x1,y,z,n,rnd){
   }
 }
 // Local axes: x to the right along the wall, z towards the yard, 0 at the block.
-// The real lobby juts out by two metres. Here only the canopy does, high enough
+// Only the canopy juts out, high enough
 // to walk under; the glazed front stands in a niche of the wall block.
 function porch(root,e,f,winter,rnd,l){
   const s=e.side==='x',mine=e.id===homeId,g=group(root,e.x,0,e.z,s?PI/2:PI);
@@ -995,7 +996,8 @@ function winterRoom(f,a,b,color,winter){
 // red over white for the tall ones, one of a kind for the last two.
 const looks={3:['g','a'],7:['b','a'],10:'red',12:'red',14:'red',olive:'olive',tall:'tall'};
 function street(m,ghost,winter){
-  const rnd=seed(88);
+  // These walls have a better double in besides() or acrossTheLawn().
+  const rnd=seed(88),better=[...backdrop.walls.list,...backdrop.near.houses,...backdrop.near.houses.map(q=>q.end)].map(q=>q.wall).filter(Boolean);
   for(const {id,levels,wings} of neighbours){
     const look=looks[id],ours=Array.isArray(look),red=look==='red',low=ours?levels-2:levels,top=seam(low)+1.2;
     const tile=(i,k,n,end)=>{
@@ -1008,8 +1010,7 @@ function street(m,ghost,winter){
       const wall=look[end?0:Math.floor((i+4)/6)%2];return 'far'+lit+wall+(lit?'':rnd()<.3?1:0)
     };
     const side=([axis,sign,at,s0,s1],y0,from,to,crown)=>{
-      // The walls next to the path have a better double in besides().
-      const f=(id==='3'&&(axis==='x'||at>-5)||id==='7'&&axis==='x'&&at<21||id==='7'&&at===49.4?crown?m:ghost:m).wall(axis,sign,at),n=Math.max(2,Math.round((s1-s0)/2.75)),w=(s1-s0)/n,end=n<5,high=seam(to)+1.2;
+      const f=(!crown&&better.some(([a,s,q])=>a===axis&&s===sign&&q===at)?ghost:m).wall(axis,sign,at),n=Math.max(2,Math.round((s1-s0)/2.75)),w=(s1-s0)/n,end=n<5,high=seam(to)+1.2;
       for(let i=0;i<n;i++){
         const a=s0+i*w,b=a+w,stair=ours&&!end&&i%6===5;
         for(let k=from;k<to;k++){
@@ -1037,7 +1038,7 @@ function street(m,ghost,winter){
     for(const w of wings)box4(w,0,low);
     // The knee of each house is taller: white here, dark on the red ones.
     if(wings.length>1&&(ours||red))box4([wings[0][0]-.08,wings[0][1]+.08,wings[1][2]-.08,wings[1][3]+.08],low,low+(red?3:2),true);
-    if(look==='olive')for(let i=0;i<6;i++){const z=wings[0][2]+5+i*9;m.wall('x',-1,wings[0][0]).rect(z,z+4,top,top+1.6,0,'white',0x7a6660)}
+    if(look==='olive')for(let i=0;i*9+10<=wings[0][3]-wings[0][2];i++){const z=wings[0][2]+5+i*9;m.wall('x',-1,wings[0][0]).rect(z,z+4,top,top+1.6,0,'white',0x7a6660)}
     if(id==='12'){
       const [x0,x1,,z1]=wings[0],g=m.wall('z',1,z1),c=(x0+x1)/2;g.rect(x0,x1,seam(3),seam(6),.05,'number12',white)
     }
@@ -1145,8 +1146,7 @@ function balconies(s,a,b,paint,o){
   for(const [q,dir] of [[a,-1],[b,1]])f.cheek(q,y,y+.22,0,.12,dir,rail,.85);
   f.rect(a,b,y+.22,top,0,'panel',paint)
 }
-// The balcony with the geraniums: third floor above the ground one, over the
-// place where the family's car stands.
+// The balcony with the geraniums, right over the white car of the game.
 const geranium={z0:-11.2,z1:-9.3,floor:3};
 // Twenty faces with round normals: enough for a leaf or a petal.
 const round=g=>{g.setAttribute('normal',g.attributes.position.clone());return g};
@@ -1215,7 +1215,7 @@ function doorway(f,a,b,c,winter){
   }
   f.rect(u,v,h,3.9,0,'panel',coal,tall);f.reveal([u,v,0,h],.035,d,0x9a9da4,false)
 }
-// The half-round canopies are what everybody remembers of these houses.
+// Half-round canopies: by them a child knows the back doors from afar.
 function awning(g,s,y,winter,rnd,plain){
   const q=group(g,s,y,0),r=1.14,rise=.66,depth=1,metal=0x6d7479;
   shell(q,0x6b3f2e,false,0,0,depth/2,r,rise,depth);shell(q,0xb06d4c,true,0,0,depth/2,r-.014,rise-.014,depth);
@@ -1239,7 +1239,7 @@ function backDoor(s,c,n,winter,rnd,glow,at){
   awning(g,c,2.32,winter,rnd);
   // Lantern under the arch.
   box(q,0x3d454d,0,2.68,.05,.07,.09,.1);glow.gem(...at(c,2.6,.11),.085,winter?0xffe2a0:0xfff4d8,new T.SphereGeometry(1,10,7),.1);
-  // Number 17 and a bell with its own little light.
+  // The number of the house and a bell with its own little light.
   const e=(n===3?-1:1)*1.33,k=group(q,e,0,.02);
   box(k,0xfdfefc,0,1.9,0,.3,.44,.03);f.rect(c+e-.14,c+e+.14,1.69,2.11,.04,'plate5',white,undefined,1);
   box(k,0xc3cace,0,1.5,.01,.15,.26,.045);box(k,0x35404a,0,1.57,.034,.1,.07,.006);for(let i=0;i<6;i++)box(k,0xf6f8f8,-.035+(i%2)*.07,1.505-(i>>1)*.04,.035,.045,.025,.006);
@@ -1488,45 +1488,35 @@ function streetSide(m,solid,winter,glow){
   for(const [s,y] of [[4.5,tops.wing+.9],[-13,tops.corner]])box(S.g,0xaab1b6,s,y+.2,-.5,.9,.4,.5)
 }
 // ---- across the lanes ----
-// Two neighbours come close to the path, so they are built like our own.
+// Two neighbours come close to the path, so they are built like our own. Their places: far.js.
 function besides(m,solid,winter){
-  const rnd=seed(1521),sage=0x7fb3a2,sky=0x82b2de,pale={3:0xa9cfc4,7:0xa8cdee};
+  const rnd=seed(backdrop.near.seed),paint={3:0x7fb3a2,7:0x82b2de},pale={3:0xa9cfc4,7:0xa8cdee};
   const o={levels:8,top:tops.wing,winter,rnd,flat:3},high={...o,levels:10,top:tops.corner};
-  const build=(id,f,g,paint,gate,cols,tower,wall)=>{
-    facade({f,g},cols.map(c=>[c[0],c[1],c[2]?paint:ash,...c.slice(3)]),{...o,doors:gate});facade({f,g},tower,high);
-    for(const c of gate){f.rect(c-.9,c+.9,.06,2.34,-.28,'back0',white,undefined,1);awning(g,c,2.32,winter,rnd,true)}
-    // The end wall: big blank panels and the address.
-    const {e,a,b,plate,s}=wall,n=3,w=(b-a)/n;
+  for(const {id,wall,gates=[],cols=[],tower=[],end} of backdrop.near.houses){
+    if(wall){
+      const [axis,sign,at]=wall,f=m.wall(axis,sign,at),g=axis==='z'?group(solid,0,0,at):group(solid,at,0,0,-PI/2);
+      facade({f,g},cols.map(c=>[c[0],c[1],c[2]?paint[id]:ash,...c.slice(3)]),{...o,doors:gates});facade({f,g},tower.map(([a,b,...more])=>[a,b,chalk,...more]),high);
+      for(const c of gates){f.rect(c-.9,c+.9,.06,2.34,-.28,'back0',white,undefined,1);awning(g,c,2.32,winter,rnd,true)}
+    }
+    // The end wall: big blank panels and the address. It stands a finger off the balconies
+    // behind it, whose edges would shine through.
+    const [axis,sign,at]=end.wall,e=m.wall(axis,sign,at+sign*.012),{from:a,to:b,plate:c}=end,n=3,w=(b-a)/n,P=at+sign*.02;
     for(let i=0;i<n;i++){
       e.rect(a+i*w,a+i*w+w,0,1.4,0,'panel',0x90919b);
       for(let k=0;k<=8;k++)e.rect(a+i*w,a+i*w+w,seam(k),k===8?tops.wing:seam(k+1),0,'panel',k?new T.Color(pale[id]).multiplyScalar(.95+.07*rnd()):0xa8a8b4)
     }
-    // It stands a finger off the balconies behind it, whose edges would shine through.
     for(const [q,dir] of [[a,-1],[b,1]]){e.cheek(q,0,3.9,-.012,0,dir,coal,.9);e.cheek(q,3.9,tops.wing,-.012,0,dir,pale[id],.9)}
     coping(e,a,b,tops.wing,winter);kerb(e,a,b,winter);
-    box(solid,0xfdfefc,...plate,...(s?[.05,1.5,1.04]:[1.04,1.5,.05]));
-  };
-  const f=m.wall('z',1,7.6),east=m.wall('x',1,-39.488);
-  build('3',f,group(solid,0,0,7.6),sage,[-46.5,-62.4],[
-    [-41.4,-39.5,0,'balk'],[-43.2,-41.4,0,'bay'],[-45.4,-43.2,0,'win','d--w--w'],[-47.7,-45.4,0,'win','-w-w-d-','',.9],[-49.6,-47.7,0,'bay'],[-51.7,-49.6,0,'win','-------'],[-53.6,-51.7,0,'balk'],
-    [-55.5,-53.6,1,'balk'],[-57.5,-55.5,1,'win','-------'],[-59.4,-57.5,1,'bay'],[-61.3,-59.4,1,'win','w-d-w-w'],[-63.6,-61.3,1,'win','-w-d--d','',.9],[-65.5,-63.6,1,'bay'],[-67.6,-65.5,1,'win','---w---'],[-70.6,-67.6,1,'balk']
-  ].reverse(),[[-73.4,-70.6,chalk,'win','i--i-i--i'],[-76.2,-73.4,chalk,'win','-i--i--i-'],[-79,-76.2,chalk,'win','--i--i-i-']].reverse(),
-  {e:east,a:-.9,b:7.6,plate:[-39.48,4.9,5.9],s:1});
-  east.rect(5.42,6.38,4.2,5.6,.06,'plate3',white,undefined,1);
-  const h=m.wall('x',-1,20.6),north=m.wall('z',-1,49.388);
-  build('7',h,group(solid,20.6,0,0,-PI/2),sky,[56.6,70.4],[
-    [49.4,51.6,1,'win','-w--d--'],[51.6,53.5,1,'bay'],[53.5,55.5,1,'win','w--w-d-'],[55.5,57.7,1,'win','--d--w-','',.9],[57.7,59.6,1,'win','-------'],[59.6,61.5,1,'balk'],
-    [61.5,63.4,0,'balk'],[63.4,65.3,0,'bay'],[65.3,67.4,0,'win','-w-d--w'],[67.4,69.4,0,'win','d--w---'],[69.4,71.5,0,'win','--w--d-','',.9],[71.5,73.4,0,'bay'],[73.4,75.6,0,'win','-------'],[75.6,78.3,0,'balk']
-  ],[[78.3,81.3,chalk,'win','i--i-i--i'],[81.3,84.3,chalk,'win','-i--i--i-'],[84.3,87.4,chalk,'win','--i--i-i-']],
-  {e:north,a:20.6,b:29.8,plate:[22.4,4.9,49.38]});
-  north.rect(21.92,22.88,4.2,5.6,.06,'plate7',white,undefined,1)
+    box(solid,0xfdfefc,...(axis==='x'?[P,4.9,c,.05,1.5,1.04]:[c,4.9,P,1.04,1.5,.05]));
+    e.rect(c-.48,c+.48,4.2,5.6,.06,'plate'+id,white,undefined,1)
+  }
 }
-// What the balconies look at: the court over the car park. Sage and
+// Walls to be looked at over a lawn, from the balconies and from the hill: coloured and
 // pale grey panels, white stairs with slits of windows, porches with a flat lid.
 function acrossTheLawn(m,solid,winter){
-  const rnd=seed(1505),sage=0xa6c6ba,pale=0xd3d2d2,n=house.wingLevels,top=tops.wing,lamp=seed(5);
-  const face=(f,g,cols)=>cols.forEach(([a,b,paint,kind='win',no])=>{
-    const c=(a+b)/2;
+  const rnd=seed(backdrop.walls.seed),bright={3:0xa6c6ba,7:0xa3c4de},pale=0xd3d2d2,n=house.wingLevels,top=tops.wing,lamp=seed(5);
+  const face=(f,g,tone,cols)=>cols.forEach(([a,b,shade,kind='win',no])=>{
+    const c=(a+b)/2,paint=shade==='t'?tone:pale;
     if(kind==='log'){
       f.rect(a,b,0,1.4,0,'panel',plinth);f.rect(a,b,1.4,3.9,0,'panel',coal);
       for(let k=1;k<n;k++){f.rect(a,b,seam(k),seam(k+1),0,'panel',paint);f.rect(a+.06,b-.06,base(k)+.94,base(k)+2.14,.05,winter&&rnd()<.4?'widelit0':'wide'+(k%2),white,undefined,1)}
@@ -1562,31 +1552,23 @@ function acrossTheLawn(m,solid,winter){
     f.rect(c-.6,c+.6,.12,2.36,d+1.22,'back0',white,undefined,1);for(const x of [-.86,.86])f.rect(c+x-.2,c+x+.2,.5,2.3,d+1.22,winter?'slitlit':'slit',white,undefined,1);
     f.rect(c-1.98,c-1.2,1.35,2.27,d+.03,'num'+no,white,undefined,1)
   });
-  face(m.wall('x',1,-70.6),group(solid,-70.6,0,0,PI/2),[
-    [-4.9,-.9,chalk,'stairs',4],[-6.8,-4.9,pale,'log'],[-9.2,-6.8,sage],[-11.6,-9.2,sage],[-14,-11.6,sage],[-16.4,-14,pale],[-18.8,-16.4,pale],
-    [-22.8,-18.8,chalk,'stairs',5],[-25.2,-22.8,pale],[-27.6,-25.2,pale],[-29.6,-27.6,sage]
-  ]);
-  face(m.wall('z',-1,-.9),group(solid,0,0,-.9,PI),[
-    [-41.8,-39.5,sage],[-44.1,-41.8,sage],[-46.4,-44.1,sage],[-50.4,-46.4,chalk,'stairs',2],[-52.3,-50.4,pale,'log'],[-54.7,-52.3,pale],[-57.1,-54.7,pale],[-59,-57.1,sage,'log'],
-    [-61.4,-59,sage],[-63.8,-61.4,sage],[-67.8,-63.8,chalk,'stairs',3],[-70.6,-67.8,pale]
-  ]);
+  for(const {id,wall:[axis,sign,at],cols} of backdrop.walls.list)face(m.wall(axis,sign,at),axis==='x'?group(solid,at,0,0,PI/2):group(solid,0,0,at,PI),bright[id],cols);
   // Paths between the lawns, each on a slightly wider kerb.
   const way=(x0,x1,z0,z1)=>{for(const [e,y,color] of [[.13,.012,winter?snow:0xdedad2],[0,.02,winter?0xdfe5ee:0xb7b2ab]])m.emit([[x0-e,y,z0-e],[x1+e,y,z0-e],[x1+e,y,z1+e],[x0-e,y,z1+e]],[0,1,0],'white',color)};
-  way(-66.6,-63.9,-31,-3.2);way(-63.9,-36.7,-5.7,-3.4);way(-52.3,-50.6,-21.2,-5.7);
-  for(const z of [-20.8,-2.9])way(-69.2,-66.6,z-1.6,z+1.6);for(const x of [-48.4,-65.8])way(x-1.6,x+1.6,-3.4,-2.4);
-  play15(solid,m,winter);
+  const {ways,arbour,shed,lamps}=backdrop.lawn;for(const w of ways)way(...w);
+  playground(solid,m,winter);
   // A brown arbour with a dark roof, a wooden shed for the bins, white globes.
-  const b=group(solid,-48.2,0,-10),wood=0x8a5a3c;
+  const b=group(solid,arbour[0],0,arbour[1]),wood=0x8a5a3c;
   for(let i=0;i<6;i++){const t=i*PI/3;box(b,wood,1.6*Math.cos(t),1.15,1.6*Math.sin(t),.13,2.3,.13);if(i%3)box(b,0xa9714a,1.38*Math.cos(t+.52),.62,1.38*Math.sin(t+.52),.1,.5,1.5).rotation.y=-t-.52}
   cyl(b,0x4d4a4c,0,2.72,0,.05,2.25,.95,6);if(winter)cyl(b,snow,0,2.92,0,.04,1.75,.76,6);box(b,0xa9714a,0,.72,0,1,.08,1);box(b,wood,0,.36,0,.16,.7,.16);
-  const k=group(solid,-44.4,0,-7.7);box(k,0x7b4433,0,.85,0,1.7,1.6,2.5);box(k,winter?snow:0x7d858c,0,1.76,0,2.2,winter?.24:.12,3);for(let i=0;i<7;i++)box(k,i%2?0xb46a4c:0xc47b58,.87,.86,-1.08+i*.36,.05,1.5,.3);
-  for(const [x,z] of [[-50.1,-20.6],[-59,-6.2],[-63.2,-12.4],[-43.5,-6.2]]){box(solid,0x6d757c,x,1.5,z,.09,3,.09);leaf(solid,winter?0xffedc0:0xfbfdff,x,3.12,z,.24)}
+  const k=group(solid,shed[0],0,shed[1]);box(k,0x7b4433,0,.85,0,1.7,1.6,2.5);box(k,winter?snow:0x7d858c,0,1.76,0,2.2,winter?.24:.12,3);for(let i=0;i<7;i++)box(k,i%2?0xb46a4c:0xc47b58,.87,.86,-1.08+i*.36,.05,1.5,.3);
+  for(const [x,z] of lamps){box(solid,0x6d757c,x,1.5,z,.09,3,.09);leaf(solid,winter?0xffedc0:0xfbfdff,x,3.12,z,.24)}
 }
-// The playground everybody sees from the windows: red and yellow houses on
+// The playground on the lawn of the house across: red and yellow houses on
 // stilts, a slide, a tunnel between them, swings, a motley fence.
-function play15(solid,m,winter){
-  const g=group(solid,-57.6,0,-15.9,PI/2),red=0xe8442f,sun=0xffc928,blue=0x2f86d6,green=0x4fb84a,W=6.6,D=9;
-  m.emit([[-D/2,-W/2],[D/2,-W/2],[D/2,W/2],[-D/2,W/2]].map(([x,z])=>[-57.6+x,.026,-15.9+z]),[0,1,0],'white',winter?0xe6ecf4:0x6fa8b8);
+function playground(solid,m,winter){
+  const [X,Z]=backdrop.lawn.play,g=group(solid,X,0,Z,PI/2),red=0xe8442f,sun=0xffc928,blue=0x2f86d6,green=0x4fb84a,W=6.6,D=9;
+  m.emit([[-D/2,-W/2],[D/2,-W/2],[D/2,W/2],[-D/2,W/2]].map(([x,z])=>[X+x,.026,Z+z]),[0,1,0],'white',winter?0xe6ecf4:0x6fa8b8);
   const roof=(x,y,z,r,h,color)=>{cyl(g,color,x,y+h/2,z,.02,r,h,4).rotation.y=PI/4;if(winter)cyl(g,snow,x,y+h*.63,z,.02,r*.8,h*.8,4).rotation.y=PI/4};
   const tower=(x,z,y,post,wall,top)=>{
     for(const a of [-.7,.7])for(const b of [-.7,.7])box(g,post,x+a,(y+1.5)/2,z+b,.16,y+1.5,.16);
@@ -1609,7 +1591,8 @@ function play15(solid,m,winter){
 // The school over the road: cream blocks at different depths, a dusty red
 // stair tower with a clock, the gym on an orange foot.
 function schoolhouse(m,solid,winter,glow){
-  const {x0,x1,z0,h}=front.school,rnd=seed(42),cream=0xfbeccb,rose=0xb9585c,orange=0xe2824f,cap=winter?snow:0x8a6a5c;
+  // The red wing ends at a, the long one at b. The rest hangs on b.
+  const {x0,x1,z0,h,at:[a,b],rooms:[few,many]}=front.school,rnd=seed(42),cream=0xfbeccb,rose=0xb9585c,orange=0xe2824f,cap=winter?snow:0x8a6a5c;
   const at=d=>m.wall('z',-1,z0+d);
   const roof=(f,a,b,y,depth=2)=>{f.rect(a,b,y-.08,y+(winter?.3:.16),.14,'white',cap,undefined,1);f.shelf(a,b,y-.08,0,.14,-1,cap,.6);f.shelf(a,b,y+.16,-depth,.14,1,cap)};
   // A block shows its flanks where it stands in front of its neighbour.
@@ -1622,32 +1605,33 @@ function schoolhouse(m,solid,winter,glow){
     }
     f.rect(a,b,12.4,top,0,'white',paint(-1)?rose:cream);roof(f,a,b,top)
   };
-  let f=at(.6);rooms(f,-34,-3,10,(i,k)=>i===5||i===-1&&false,0,h);
-  f=at(-1.4);rooms(f,x0,-34,5,(i)=>i!==0&&i!==4,0,h+.9);flank(f,x0,-34,h+.9,4,rose);
+  let f=at(.6);rooms(f,a,b,many,i=>i===5,0,h);
+  f=at(-1.4);rooms(f,x0,a,few,i=>i!==0&&i!==few-1,0,h+.9);flank(f,x0,a,h+.9,4,rose);
   // Stair tower. Its top is cut at a slant.
-  f=at(-1);f.face([[-3,0],[2.4,0],[2.4,16.4],[-3,14.9]],0,'white',rose,undefined,q=>.86+.14*Math.min(1,q[1]/3));
-  f.cheek(-3,0,14.9,-4,0,-1,rose,.8);f.cheek(2.4,0,16.4,-4,0,1,rose,.9);f.face([[-3,14.9],[2.4,16.4],[2.4,16.75],[-3,15.25]],.12,'white',cap,undefined,1);
-  f.rect(-1.65,1.05,11,13.7,.05,'clock',white,undefined,1);for(let k=0;k<3;k++)for(const s of [-1.5,.5])f.rect(s,s+1,2.6+k*2.7,3.8+k*2.7,.03,winter?'lit1':'win0',white,undefined,1);
+  const c=b+5.4,d=b+17;
+  f=at(-1);f.face([[b,0],[c,0],[c,16.4],[b,14.9]],0,'white',rose,undefined,q=>.86+.14*Math.min(1,q[1]/3));
+  f.cheek(b,0,14.9,-4,0,-1,rose,.8);f.cheek(c,0,16.4,-4,0,1,rose,.9);f.face([[b,14.9],[c,16.4],[c,16.75],[b,15.25]],.12,'white',cap,undefined,1);
+  f.rect(b+1.35,b+4.05,11,13.7,.05,'clock',white,undefined,1);for(let k=0;k<3;k++)for(const s of [b+1.5,b+3.5])f.rect(s,s+1,2.6+k*2.7,3.8+k*2.7,.03,winter?'lit1':'win0',white,undefined,1);
   // Glazed hall with the main entrance.
-  f=at(2.6);for(let i=0;i<5;i++)for(let k=1;k<3;k++)f.rect(2.4+i*2.32,4.72+i*2.32,.4+k*3.1,3.5+k*3.1,0,'schhall',white,undefined,1);
-  f.rect(2.4,14,0,3.5,0,'white',cream);f.rect(2.4,14,9.7,10.4,0,'white',rose);roof(f,2.4,14,10.4);
-  f.rect(5.4,11,.3,3.1,.05,'schdoor',white,undefined,1);
-  const s=group(solid,8.2,0,z0+2.6,PI);
+  f=at(2.6);for(let i=0;i<5;i++)for(let k=1;k<3;k++)f.rect(c+i*2.32,c+2.32+i*2.32,.4+k*3.1,3.5+k*3.1,0,'schhall',white,undefined,1);
+  f.rect(c,d,0,3.5,0,'white',cream);f.rect(c,d,9.7,10.4,0,'white',rose);roof(f,c,d,10.4);
+  f.rect(c+3,c+8.6,.3,3.1,.05,'schdoor',white,undefined,1);
+  const s=group(solid,c+5.8,0,z0+2.6,PI);
   box(s,winter?0xe9eef4:0xc9c2b6,0,.08,1.6,7.4,.16,3.2);box(s,winter?0xe9eef4:0xd3ccc0,0,.22,1.3,6.6,.14,2.6);
   box(s,0xf6f3ea,0,3.5,1.5,7,.36,3.1);box(s,rose,0,3.5,3.06,7.06,.14,.04);if(winter)box(s,snow,0,3.76,1.5,7,.18,3.1,.06);
   for(const k of [-3.2,3.2])cyl(s,0xf1ede2,k,1.8,2.8,.16,.16,3.2,10);
   for(const k of [-2.2,2.2]){cyl(s,orange,k,.55,2.2,.42,.32,.6,12);for(let i=0;i<7;i++)leaf(s,winter?snow:i%2?0x5da04f:0xf0c040,k+.25*Math.cos(i*.9),.92+.08*(i%2),2.2+.25*Math.sin(i*.9),.2,.17,.2)}
   // The gym: windows high up, a children's mosaic of the sun on the orange foot.
-  f=at(0);f.rect(14,x1,0,3,.1,'white',orange,undefined,q=>.86+.14*Math.min(1,q[1]/2));f.shelf(14,x1,3,0,.1,1,winter?snow:orange);f.rect(14,x1,3,4.4,0,'white',cream);
-  for(let i=0;i<8;i++)f.rect(14+i*2,16+i*2,4.4,7.8,0,'schgym',white,undefined,1);
-  f.rect(14,x1,7.8,8.3,.04,'white',rose);f.face([[14,8.3],[x1,8.3],[x1,10],[14,11.4]],0,'white',cream);
-  f.face([[14,11.32],[x1,9.92],[x1,10.3],[14,11.7]],.14,'white',cap,undefined,1);f.cheek(14,0,11.4,-3,0,-1,cream,.82);
-  const w=group(solid,18.4,1.5,z0-.12,PI);cyl(w,0xffd24a,0,0,0,.62,.62,.03,18).rotation.x=PI/2;
+  f=at(0);f.rect(d,x1,0,3,.1,'white',orange,undefined,q=>.86+.14*Math.min(1,q[1]/2));f.shelf(d,x1,3,0,.1,1,winter?snow:orange);f.rect(d,x1,3,4.4,0,'white',cream);
+  for(let i=0;i<8;i++)f.rect(d+i*2,d+2+i*2,4.4,7.8,0,'schgym',white,undefined,1);
+  f.rect(d,x1,7.8,8.3,.04,'white',rose);f.face([[d,8.3],[x1,8.3],[x1,10],[d,11.4]],0,'white',cream);
+  f.face([[d,11.32],[x1,9.92],[x1,10.3],[d,11.7]],.14,'white',cap,undefined,1);f.cheek(d,0,11.4,-3,0,-1,cream,.82);
+  const w=group(solid,d+4.4,1.5,z0-.12,PI);cyl(w,0xffd24a,0,0,0,.62,.62,.03,18).rotation.x=PI/2;
   for(let i=0;i<12;i++){const a=i*PI/6;const r=box(w,i%2?0xfff1c9:0xffd24a,.98*Math.cos(a),.98*Math.sin(a),0,.42,.12,.03);r.rotation.z=a}
   for(const [x,y,k] of [[-3,.2,0x5fb0d8],[-4.6,-.3,0x7fc36a],[3,.1,0x7fc36a],[4.7,.35,0x5fb0d8]]){for(const t of [-1,1])leaf(w,k,x+t*.3,y+.1,0,.34,.24,.03).rotation.z=t*.5;leaf(w,0x5a4a52,x,y,0,.06,.34,.05)}
   // Flagpole with the school's own flag: a sun on blue.
-  const p=group(solid,-6.5,0,z0-4.6);cyl(p,0xb4b1ab,0,.12,0,.5,.6,.24,14);rod(p,0xe3e8ec,[0,.2,0],[0,10.4,0],.055);ball(p,0xffcf4a,0,10.45,0,.12);
-  const X=t=>-6.5-.06-t*2.3,Z=t=>z0-4.6+.17*t*Math.sin(t*7.5),Y=t=>-.3*t*t+.05*Math.sin(t*7),lit=(a,b,k)=>new T.Color(k).multiplyScalar(.9+.55*Math.cos((a+b)*3.75));
+  const q=b-3.5,p=group(solid,q,0,z0-4.6);cyl(p,0xb4b1ab,0,.12,0,.5,.6,.24,14);rod(p,0xe3e8ec,[0,.2,0],[0,10.4,0],.055);ball(p,0xffcf4a,0,10.45,0,.12);
+  const X=t=>q-.06-t*2.3,Z=t=>z0-4.6+.17*t*Math.sin(t*7.5),Y=t=>-.3*t*t+.05*Math.sin(t*7),lit=(a,b,k)=>new T.Color(k).multiplyScalar(.9+.55*Math.cos((a+b)*3.75));
   for(let i=0;i<9;i++){
     const a=i/9,b=(i+1)/9,sheet=[[X(a),10.05+Y(a),Z(a)],[X(b),10.05+Y(b),Z(b)],[X(b),8.6+Y(b),Z(b)],[X(a),8.6+Y(a),Z(a)]],k=lit(a,b,0x4a9fd8);
     glow.fan(sheet,k);glow.fan(sheet.reverse(),k)
@@ -1655,10 +1639,10 @@ function schoolhouse(m,solid,winter,glow){
   const disc=[];for(let i=0;i<12;i++){const a=i*PI/6,t=.46+.17*Math.cos(a);disc.push([X(t),9.32+Y(t)+.4*Math.sin(a),Z(t)-.05])}
   glow.fan(disc,0xffd24a)
 }
-// The street goes on to the west: red, white and green houses in the haze.
+// The street goes on: red, white and green houses in the haze.
 function beyond(m,winter){
   const rnd=seed(1311),w=2.75;
-  for(const [x0,x1,z0,z1,n,low,high] of [[-99,-66,92,102,10,'r','w'],[-146,-108,90,100,9,'w','g'],[-132,-96,-6,3,9,'p','d'],[58,94,90,100,10,'w','r']]){
+  for(const [x0,x1,z0,z1,n,low,high] of backdrop.haze){
     const top=1.4+2.3*n+1.4;
     for(const [axis,sign,at,s0,s1] of [z0>60?['z',-1,z0,x0,x1]:['z',1,z1,x0,x1],x0<0?['x',1,x1,z0,z1]:['x',-1,x0,z0,z1]]){
       const f=m.wall(axis,sign,at),cols=Math.round((s1-s0)/w),d=(s1-s0)/cols;f.rect(s0,s1,0,1.4,0,'white',plinth);
