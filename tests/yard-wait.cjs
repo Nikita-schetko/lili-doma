@@ -7,6 +7,7 @@
 //   PART=play, late, rest, edge or way: only the one, PAGES=7: the others who play and wait are real pages as well,
 //   BASE=http://127.0.0.1:4175/ ENGINE=webkit SHOTS=/folder node tests/yard-wait.cjs
 const {chromium,webkit}=require('./browser.cjs'),assert=require('node:assert/strict'),WebSocket=require('ws');
+const {alone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,kind=process.env.ENGINE==='webkit'?webkit:chromium,part=process.env.PART||'',seven=process.env.PAGES==='7',season=process.env.SEASON==='winter'?'winter':'summer';
 const code=()=>Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -135,9 +136,9 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     const joins=async()=>{for(let i=0;i<40;i++){if(await fifth.locator('#lobby-wait .line .me').isVisible())return;if(await fifth.locator('#lobby-wait .join').isVisible())await fifth.tap('#lobby-wait .join',{timeout:600}).catch(()=>{});await wait(200)}throw Error('he does not get into the line')};
     await joins();
     step='rest: «Кто играет?» is open';await fifth.evaluate(()=>rest(true));await rested();assert.deepEqual(await group(),[]);assert.equal(await line(fifth),null);await shot(fifth,'rest');
-    assert.equal(await fifth.locator('#lobby button:visible').evaluateAll(all=>all.map(b=>b.textContent.trim()).filter(t=>/Подождать|Не ждать|Побегать/.test(t)).length),0,'a button that does nothing any more');
+    assert.equal(await fifth.locator('#lobby button:visible').evaluateAll(all=>all.map(b=>b.textContent.trim()).filter(t=>/Подождать|Не ждать|Побегать пока/.test(t)).length),0,'a button that does nothing any more');
     // The way out alone works at once.
-    await fifth.locator('#lobby-off button').tap();await fifth.waitForFunction(()=>liliTest.outing.active()&&!liliTest.outing.busy()&&!liliTest.outing.party());await wait(900);
+    await alone(fifth,'yard-start');await fifth.waitForFunction(()=>liliTest.outing.active()&&!liliTest.outing.busy()&&!liliTest.outing.party());await wait(900);
     step='rest: he runs about at home';await fifth.evaluate(()=>rest(false));await fifth.tap('#pause');await fifth.tap('#home');await fifth.tap('#duo');await joins();await fifth.tap('#lobby-wait .way .lobby-yellow');await fifth.waitForFunction(()=>liliTest.state.mode==='free'&&!liliTest.social.showing());
     await fifth.waitForSelector('#crowd:not([hidden])');await fifth.tap('#crowd');await fifth.waitForSelector('#crowd-tray:not([hidden])');await fifth.evaluate(()=>rest(true));
     await fifth.waitForFunction(()=>/отдыхает/.test(document.getElementById('tip').textContent));assert.deepEqual(await group(),[],'the group stands there though nobody waits');assert(await fifth.evaluate(()=>liliTest.state.mode==='free'&&!liliTest.social.showing()),'his game is over');await shot(fifth,'rest-home');
@@ -162,7 +163,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     await fifth.evaluate(()=>{slow=0});await fifth.tap('#lobby-close',{timeout:3000});await closed();
     // Home from the yard, and from there for a walk of his own: his hero is free for the others.
     step='edge: out of the flat for a walk alone';await join(fifth,1);await fifth.tap('#pause');await fifth.tap('#yard-leave');await fifth.waitForFunction(()=>liliTest.chase.visiting()&&!liliTest.outing.busy());await wait(600);await fifth.tap('#pause');await fifth.tap('#yard-crew');
-    await fifth.tap('#lobby-alone');await fifth.waitForFunction(()=>liliTest.outing.active()&&!liliTest.outing.busy()&&!liliTest.outing.party());const eye=await light('Зоя');await eye.see(m=>m.t==='yards'&&m.y[0].h[1]===null&&m.y[0].h[0]!==null);
+    await alone(fifth,'yard-start');await fifth.waitForFunction(()=>liliTest.outing.active()&&!liliTest.outing.busy()&&!liliTest.outing.party());const eye=await light('Зоя');await eye.see(m=>m.t==='yards'&&m.y[0].h[1]===null&&m.y[0].h[0]!==null);
     // His Wi-Fi is away for longer than his turn is kept. The next child has the same number, and it is that one who is called.
     step='edge: the call of another child';await fifth.tap('#pause');await fifth.tap('#home');await sits(1);await fifth.tap('#duo');await joins();await fifth.tap('#lobby-wait .way .lobby-yellow');await closed();const spot=(await line(fifth)).n;
     await fifth.evaluate(()=>{window.cards=[];setInterval(()=>{const c=document.getElementById('crowd-card'),now=c.hidden?'':c.querySelector('p').textContent;if(now!==cards[cards.length-1])cards.push(now)},16);wifi(false)});await wait(6700);
@@ -177,7 +178,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     for(const q of sizes){await size(q);const right=await fifth.evaluate(()=>{document.getElementById('crowd').classList.remove('hop');return innerWidth-document.querySelector('#crowd small').getBoundingClientRect().right});assert(right>=1,q+': the name leaves the screen by '+-right);await shot(fifth,'edge-name-'+q[0])}
     await size(sizes[0]);long.close();await wait(300);await fifth.tap('#pause');await fifth.tap('#home');await sits(0);await fifth.tap('#duo');await joins();await fifth.tap('#lobby-close');await closed();
     // From the round mark to the upper corner of the last letter.
-    for(const q of sizes){await size(q);const free=await fifth.evaluate(()=>{const b=document.getElementById('duo'),r=document.createRange(),t=Array.from(b.childNodes).filter(n=>n.nodeType===3&&n.textContent.trim()).pop();r.selectNodeContents(t);
+    for(const q of sizes){await size(q);const free=await fifth.evaluate(()=>{const b=document.getElementById('duo'),r=document.createRange(),t=b.querySelector('span').firstChild;r.selectNodeContents(t);
       const m=b.querySelector('.crowd-mark').getBoundingClientRect(),w=r.getBoundingClientRect();return Math.hypot(m.left+m.width/2-w.right,m.top+m.height/2-(w.top+w.height/2-.27*parseFloat(getComputedStyle(b).fontSize)))-m.width/2});
       assert(free>0,q+': the little animal covers '+-free+' px of the words');await shot(fifth,'edge-menu-'+q[0])}
     step='edge: opened without a network, and the yard rests';assert.equal(await rested,'');await shot(lost,'edge-rest')
@@ -188,7 +189,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     const joins=async()=>{await fifth.waitForSelector('#lobby-wait .join:not([hidden])');await fifth.tap('#lobby-wait .join');await fifth.waitForSelector('#lobby-wait .line .me')};
     // In the very moment in which the curtain begins to fall.
     const curtain=(what,late,p=fifth)=>p.evaluate(([w,late])=>{const look=setInterval(()=>{if(!liliTest.outing.busy()||late&&!liliTest.outing.active())return;clearInterval(look);new Function(w)()},1)},[what,late]),free=async(h,why)=>{const eye=await light('Зоя');await eye.see(m=>m.t==='yards').then(async m=>{if(m.y[0].h[h]!==null)await eye.see(m=>m.t==='yards'&&m.y[0].h[h]===null)}).catch(()=>{throw Error(why)});eye.close()};
-    step='way: the last bone, while the curtain falls';await joins();await fifth.tap('#lobby-close');await fifth.tap('#start');four[2].say({t:'up'});await card(fifth,'Винтер свободен!');await wait(500);
+    step='way: the last bone, while the curtain falls';await joins();/* The cards are behind the tab of another yard with somebody in it. */await fifth.evaluate(()=>document.getElementById('start').click());await fifth.waitForFunction(()=>liliTest.state.mode==='play'&&!liliTest.social.showing());four[2].say({t:'up'});await card(fifth,'Винтер свободен!');await wait(500);
     await curtain("const {world,state:s}=liliTest,b=world.bones.filter(b=>!b.found);b.slice(1).forEach(b=>{b.found=true});s.count=4;Object.assign(s.p,{x:b[0].x,z:b[0].z})");await fifth.tap('#crowd-card .cta');
     await fifth.waitForFunction(()=>liliTest.outing.party()&&!liliTest.outing.busy());assert.deepEqual(await fifth.evaluate(()=>[liliTest.state.mode,liliTest.outing.active(),liliTest.outing.debug().crew&&liliTest.outing.debug().crew.me(),liliTest.state.count]),['yard',true,'cat',4],'he has won at home, and his hero stands in the yard without him');
     step='way: the yard is not built';await fifth.tap('#pause');await fifth.tap('#home');await free(2,'he has gone, and Winter is still his');await fifth.evaluate(()=>{const {world}=liliTest,real=world.ginger;world.ginger=()=>{world.ginger=real;throw Error('planted by the test')}});
@@ -198,8 +199,11 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     for(const late of [false,true]){step='way: back to the menu behind the curtain '+late;await fifth.tap('#duo');await fifth.evaluate(()=>{window.back=0});await curtain("rest(true);document.getElementById('lobby-close').click();back=1",late);await seat(fifth,2).tap();await fifth.waitForFunction(()=>window.back&&!liliTest.outing.busy());await wait(300);
       assert.deepEqual(await fifth.evaluate(()=>[liliTest.state.mode,liliTest.outing.active(),liliTest.outing.party(),document.getElementById('cover').hidden,document.getElementById('hud').classList.contains('yard')]),['menu',false,false,false,false],'the yard opens over the menu');await fifth.evaluate(()=>rest(false));await free(2,'he is in the menu, and Winter is still his')}
     // Or he wants to go alone: not into the yard of the others without a hero.
-    step='way: he turns back behind the curtain';await fifth.tap('#duo');await curtain("rest(true);document.querySelector('#lobby-off button').click()");await seat(fifth,2).tap();await fifth.waitForFunction(()=>liliTest.outing.active()&&!liliTest.outing.busy());
+    step='way: he turns back behind the curtain';await fifth.tap('#duo');await curtain("rest(true);document.getElementById('yard-start').click()");await seat(fifth,2).tap();await fifth.waitForFunction(()=>liliTest.outing.active()&&!liliTest.outing.busy());
     assert(await fifth.evaluate(()=>!liliTest.outing.party()&&!liliTest.outing.debug().crew),'he is in the yard of the others, and nobody sees him');await fifth.evaluate(()=>rest(false));await fifth.tap('#pause');await fifth.tap('#home');
+    // Or to run about at home.
+    step='way: he turns back and stays at home';await free(2,'he walks alone, and Winter is still his');await fifth.tap('#duo');await curtain("rest(true);document.getElementById('free').click()");await seat(fifth,2).tap();await fifth.waitForFunction(()=>liliTest.state.mode==='free'&&!liliTest.outing.busy());await wait(300);
+    assert.deepEqual(await fifth.evaluate(()=>[liliTest.state.mode,liliTest.outing.active(),liliTest.outing.party(),liliTest.social.showing()]),['free',false,false,false],'the yard opens over the flat');await fifth.evaluate(()=>rest(false));await fifth.tap('#pause');await fifth.tap('#home');await free(2,'he runs about at home, and Winter is still his');
     // Whoever plays and opens the window sees who waits for him, and what they say.
     step='way: who plays looks at who waits';const mum=await guest('Лу',[390,844]);await join(mum,2);const kid=await light('Лёва');kid.say({t:'wait',y:1});await kid.see(m=>m.t==='line');await mum.tap('#pause');await mum.tap('#yard-crew');
     await mum.waitForSelector('#lobby-wait .line span');assert.deepEqual(await mum.evaluate(()=>Array.from(document.querySelectorAll('#lobby-wait button')).filter(b=>b.offsetWidth).map(b=>b.textContent)),[],'he is asked to wait where he plays');

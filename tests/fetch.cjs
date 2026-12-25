@@ -1,4 +1,5 @@
 const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 (async()=>{
  const browser=await webkit.launch();
  const issues=[];
@@ -19,7 +20,7 @@ const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
      await p.waitForFunction(n=>document.getElementById('packed').innerText===String(n),n);
      console.log('basket',await state());
    };
-   await p.goto('http://127.0.0.1:4175/');await p.tap('#free');
+   await p.goto('http://127.0.0.1:4175/');await alone(p,'free');
    console.log('start',await state());await shot('toys');
    await p.tap('#woof');await p.waitForTimeout(663);
    await p.tap('#atlas');await shot('toy-map');await p.tap('#close');
@@ -39,7 +40,7 @@ const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
    for(const i of [1,2,3]){
      await p.tap('#fetch');await take();await pack(i);
    }
-   await p.tap('#pause');await p.tap('#home');await p.tap('#start');
+   await p.tap('#pause');await p.tap('#home');await alone(p,'start');
    assert(!await p.locator('#fetch').isVisible());
    assert.equal(await p.locator('#count').innerText(),'0');
    assert.deepEqual(issues,[]);

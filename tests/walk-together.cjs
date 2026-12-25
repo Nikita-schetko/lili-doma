@@ -26,7 +26,8 @@ const shots=process.env.WALK_SHOTS;
     });
     await p.goto(address);
     if(cat){
-      await p.tap('#duo');await p.tap('#lobby-flat');await p.tap('#walk');await shot(p,'stroll');
+      // The menu leads a walk to «Кто играет?» now, see meet.cjs; this one has only its own link.
+      await p.waitForSelector('#walk[aria-pressed=true]');await shot(p,'stroll');
       await p.tap('#host')
     }else await p.tap('#join');
     return p
@@ -39,7 +40,7 @@ const shots=process.env.WALK_SHOTS;
   const both=f=>Promise.all(players.map(({page},i)=>f(page,i)));
   const wait=(p,sel,regex)=>p.locator(sel).filter({hasText:regex}).waitFor();
   try{
-    const winter=await enter(new URL('/',base).href,true);
+    const winter=await enter(new URL('/?walk=1',base).href,true);
     await wait(winter,'#connection',/Ждём Лили/);
     const invite=await winter.inputValue('#invite-url');
     assert.equal(new URL(invite).origin,base.origin);

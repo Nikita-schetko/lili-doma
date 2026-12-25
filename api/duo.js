@@ -10,6 +10,7 @@ const code = /^[a-f0-9]{32}$/;
 const interval = 5000, lease = interval * 3;
 const maxPayload = 512, movesPerSecond = 35;
 const hallEvery = 2500, hallLease = 10000, modeLease = 25000, editsPerSecond = 8;
+const lookEvery = 3000; // whoever only looks in from «Кто играет?», see `looks`
 const prefix = 'lili:duo:v1:';
 const viewer = Symbol('viewer');
 const watchPrefix = prefix+'watch:';
@@ -136,6 +137,10 @@ function hallState(c, own, other, mine, visible, hidden, mode) {
     mine:mine?1:0,mode:gameMode(mode)?mode:'hide'};
 }
 
+// Whoever begins with `visible:0` looks in from «Кто играет?». He takes no lease, nobody sees him, and he
+// chooses no game. His own place, which may lag behind when he has just left, is none that he could join.
+const seen = (c, own, other, there, mode) => hallState(c,own && own !== c.peer,other && other !== c.peer,false,there,false,mode);
+
 function localRooms(deliver, screens) {
   const seats = new Map(), menus = new Map(), choices = new Map();
   function status(c) {
@@ -147,6 +152,9 @@ function localRooms(deliver, screens) {
       if (action !== 'leave') status(group);
     },
     hall(action, c) {
+      if (c.looks) return action === 'leave' ? undefined :
+        seen(c,seats.get(c.seat)?.peer,seats.get(c.opposite)?.peer,
+          [...menus.get(c.opposite) || []].some(q => q.visible),choices.get(c.room)?.mode);
       let group = menus.get(c.seat);
       if (action === 'leave') {
         group?.delete(c);
@@ -385,9 +393,16 @@ function redisRooms(url, instance, deliver, unavailable, screens) {
       await cmd.eval(watchScript,3,key+'cat',key+'dog',key+'watch',action,instance,lease,prefix,channel);
     },
     async hall(action, c) {
-      if (action === 'leave' && !pool) return;
+      if (action === 'leave' && (!pool || c.looks)) return;
       const cmd = await connect();
       const a = c.seat, b = c.opposite;
+      if (c.looks) {
+        // The script below has eleven commands, and every one counts for the family. An empty room costs one here.
+        const mode = prefix+'{'+c.room+'}:mode', any = await cmd.exists(a,b,mode,b+':menu');
+        const all = any ? await cmd.mget(a,b,mode) : [];
+        const [own,other,choice] = all.map(v => v?.slice(32));
+        return seen(c,own,other,any > all.filter(Boolean).length,choice);
+      }
       const state = await cmd.eval(hallScript,7,
         a,b,a+':menu',a+':away',b+':menu',b+':away',prefix+'{'+c.room+'}:mode',
         action,c.id,c.peer,c.visible,c.role==='cat'?c.mode:'',hallLease,modeLease);
@@ -605,9 +620,9 @@ export function createServer(handler=httpOnly) {
         c.take = m.take === 1;
         clients.set(c.id,c);
         if (m.t === 'hall') {
-          Object.assign(c,{hall:true,room:m.room,role:m.role,visible:m.visible,mode:m.mode});
+          Object.assign(c,{hall:true,room:m.room,role:m.role,visible:m.visible,mode:m.mode,looks:!m.visible});
           report('choose');
-          hallTimer = setInterval(() => report('poll'), hallEvery);
+          hallTimer = setInterval(() => report('poll'), c.looks ? lookEvery : hallEvery);
           hallTimer.unref();
           return;
         }
@@ -626,6 +641,7 @@ export function createServer(handler=httpOnly) {
         const changed = m.mode !== c.mode;
         c.visible = m.visible;
         c.mode = m.mode;
+        if (m.visible) c.looks = false;
         report(changed ? 'choose' : 'poll');
         return;
       }

@@ -1,4 +1,5 @@
 const {webkit}=require('./browser.cjs'),assert=require('assert');
+const {alone,openAlone}=require('./menu.cjs');
 (async()=>{
  const b=await webkit.launch(),errors=[];
  try{
@@ -9,7 +10,7 @@ const {webkit}=require('./browser.cjs'),assert=require('assert');
  const tap=async id=>page.locator('#'+id).tap();
  const pos=()=>page.evaluate(()=>window.liliTest&&[liliTest.status(),liliTest.position()]);
  await page.goto('http://127.0.0.1:4175/');await page.evaluate(()=>document.fonts.ready);await shot('portrait');
- await tap('help');await tap('ok');await tap('sound');await tap('start');await shot('portrait-play');
+ await tap('help');await tap('ok');await tap('sound');await alone(page,'start');await shot('portrait-play');
  await page.keyboard.down('w');await page.waitForTimeout(460);await page.keyboard.up('w');console.log('key',await pos());
  await tap('woof');await tap('jump');await page.waitForTimeout(150);await shot('leap');console.log('jump',await pos());
  await page.waitForTimeout(760);await tap('pause');await tap('resume');
@@ -29,12 +30,12 @@ const {webkit}=require('./browser.cjs'),assert=require('assert');
    if(room==='hall'||room==='kitchen'||room==='balcony')await shot('route-'+room);
  }
  await page.waitForSelector('#win:not([hidden])');
- await shot('end');await tap('roam');await tap('pause');await tap('home');await tap('start');
+ await shot('end');await tap('roam');await tap('pause');await tap('home');await alone(page,'start');
  assert.equal(await page.locator('#count').innerText(),'0');
  await tap('atlas');await page.locator('[data-room="lounge"]').tap();
  await page.waitForFunction(()=>document.querySelector('#count').textContent==='1');await page.waitForTimeout(350);
- await page.reload();await page.waitForSelector('#start');assert.equal((await page.locator('#start').innerText()).trim(),'Продолжить');
- await tap('start');assert.equal(await page.locator('#count').innerText(),'1');
+ await page.reload();await openAlone(page);assert.equal((await page.locator('#hunt').innerText()).trim(),'Найдено 1 из 5');assert(!/Продолжить/.test(await page.locator('#lobby').innerText()));
+ await alone(page,'start');assert.equal(await page.locator('#count').innerText(),'1');
  assert.equal(await page.locator('#sound').getAttribute('aria-pressed'),'false');assert.deepEqual(errors,[]);
  console.log('All rooms and UI, free mode, repeat, save and sound OK')
  }finally{await b.close()}

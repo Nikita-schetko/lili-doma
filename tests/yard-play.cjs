@@ -1,6 +1,7 @@
 // A complete walk with real taps on the debug build: every chore, the map, the
 // swap, the pause menu, the season and the way back into the flat.
 const {chromium,webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',season=process.env.SEASON||'winter',shots=process.env.SHOTS;
 const kind=process.env.ENGINE==='webkit'?webkit:chromium;
 (async()=>{
@@ -19,7 +20,7 @@ const kind=process.env.ENGINE==='webkit'?webkit:chromium;
     await p.goto(base+'?season='+season);
     await p.waitForFunction(()=>document.getElementById('loading').hidden);
     step='from the hall';
-    await p.tap('#free');
+    await alone(p,'free');
     await p.evaluate(()=>{const s=liliTest.state;Object.assign(s.p,{x:0,z:3.9});s.yaw=Math.PI;s.heading=0;s.resetCamera=true;liliTest.location()});
     await p.waitForSelector('#go-out:visible');await shot('door');
     await p.tap('#go-out');await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard'));await ready();
@@ -79,10 +80,10 @@ const kind=process.env.ENGINE==='webkit'?webkit:chromium;
     assert(await p.isVisible('#fetch'),'toys are back');
     assert.equal(await p.evaluate(()=>liliTest.world.dog.root.parent===liliTest.world.scene),true,'Lili is back in the flat');
     step='bones survive a walk';
-    await p.tap('#pause');await p.tap('#home');await p.tap('#start');
+    await p.tap('#pause');await p.tap('#home');await alone(p,'start');
     await p.evaluate(()=>{const t=liliTest,b=t.world.bones[0];Object.assign(t.state.p,{x:b.x,z:b.z});t.tick(.016,0,0)});
     assert.equal(await text('count'),'1');
-    await p.tap('#pause');await p.tap('#home');await p.tap('#yard-start');await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard'));await ready();
+    await p.tap('#pause');await p.tap('#home');await alone(p,'yard-start');await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard'));await ready();
     step='season';
     await p.tap('#pause');await p.tap('#yard-season button[aria-pressed=false]');await p.waitForFunction(o=>liliTest.outing.debug().season!==o,season);await ready();await run(3);await shot('other-season');
     await p.tap('#pause');await p.tap('#yard-leave');await p.waitForFunction(()=>liliTest.state.mode==='play');

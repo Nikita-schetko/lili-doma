@@ -37,19 +37,6 @@ const icons='<svg width="0" height="0" style="position:absolute" aria-hidden="tr
   '</defs></svg>';
 
 const css=`
-#roam-row{display:flex;justify-content:center;margin-top:1.05em;font-size:2.65vmin;font-size:clamp(17px,2.65vmin,26px)}
-#roam-row>button{margin:0 .3em;font-size:1em;white-space:nowrap}
-#yard-start{border-radius:30px;padding:.3em 1.1em .3em .45em;min-height:44px;color:#1f4a24;border:2px solid #3b7a35;background:linear-gradient(#c9f29a,#86d05c);box-shadow:inset 0 3px #e9ffd0,inset 0 -3px #63b244,0 3px #35702f,0 5px 8px #6435202e}
-#yard-start svg{width:1.9em;height:1.9em;margin-right:.3em;vertical-align:middle}
-/* The green button and the season of the yard belong together, the white one stands under them. */
-#roam-row{flex-direction:column;align-items:center}
-#yard-line{display:flex;align-items:center;flex-shrink:0}
-#yard-line>*{margin:0 .3em}
-#roam-row>#free{margin-top:.55em}
-#yard-start{position:relative}
-#yard-start .cap{position:absolute;left:3%;top:-9px;width:94%;height:19px;margin:0;opacity:0;transform:translateY(-5px) scaleY(.4);transform-origin:50% 100%;transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1);pointer-events:none}
-#yard-start .bloom{position:absolute;right:-7px;top:-11px;width:25px;height:25px;margin:0;transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1);pointer-events:none}
-#yard-start.snowy .cap{opacity:1;transform:none}#yard-start.snowy .bloom{opacity:0;transform:scale(.2)}
 #break>.season{display:flex;width:-moz-max-content;width:max-content;margin:.55em auto .35em}#break>.season[hidden]{display:none}
 #go-out,#yard-act{position:absolute;right:4.4%;bottom:calc(6% + 2.28 * var(--b));padding:.1em .85em .1em .4em;font-size:calc(.385 * var(--b));white-space:nowrap;min-height:50px;pointer-events:auto;
  color:#69372a;background:linear-gradient(#ffeb89,#ffc34e)}
@@ -135,15 +122,14 @@ const css=`
 #yard-card .deeds{display:grid;grid-template-columns:auto 1fr;grid-gap:.3em .7em;text-align:left;font-size:.86em;align-items:center;margin:.6em auto;max-width:21em}
 #yard-card .deeds svg{width:36px;height:36px}
 #hud.yard~#overlay #break .small{min-height:44px;margin-top:.35em;padding:0 1em}
+/* Alone it is the way to the others, and looks like the button of the first screen. */
+#hud~#overlay #break #yard-crew.join{min-height:50px;margin:.6em auto .3em;padding:0 1em 0 .6em;border:2.5px solid #984925;border-radius:99px;background:linear-gradient(#ffe774,#ffb21a);box-shadow:0 3px #bf5824;color:#63362c}
+#yard-crew svg{display:none;width:60px;height:36px;margin-right:8px;flex-shrink:0}#yard-crew.join svg{display:block}
+@media(max-width:374px),(max-height:580px) and (min-aspect-ratio:1/1){#hud~#overlay #break #yard-crew.join{min-height:46px;padding:0 .8em 0 .5em;font-size:18px;white-space:nowrap}#yard-crew svg{width:47px;height:28px;margin-right:6px}#hud:not(.yard)~#overlay #break .small{margin-top:.45em}}
 @media(max-aspect-ratio:1/1){
  #yard-over.end{align-items:flex-end;justify-content:center;padding-bottom:26px}#yard-over.end #yard-card{width:520px}
- #roam-row{position:absolute;top:81vh;margin-top:0;font-size:2.1vh;flex-direction:column-reverse;align-items:center;left:50%;width:-moz-max-content;width:max-content;transform:translateX(-50%)}
- #roam-row>#free{margin:0 0 .5em}
- #roam-row>#free{position:static;top:auto;font-size:1em}
- #yard-start{min-height:5.2vh}
 }
 @media(max-width:540px) and (orientation:portrait){
- #roam-row{top:79vh;font-size:3.75vw}
  #hud #go-out{right:4%;bottom:calc(7% + 4.55 * var(--b));font-size:18px}
  #hud #yard-act{right:4%;bottom:calc(6% + 2.6 * var(--b));font-size:18px}
  /* At home the list of the old pranks lies over the stick. */
@@ -156,19 +142,12 @@ const css=`
 }
 @media(max-height:580px) and (min-aspect-ratio:1/1){#hud button.taken small{max-width:calc(var(--b)*1.1);padding:0 4px;font-size:11px}}
 @media(max-width:360px) and (orientation:portrait){#hud.yard #room{font-size:14px;padding:0 .85em}}
-/* Safari counts 100vh without its own bars, so the lowest button would hide behind them. */
-@supports(height:1dvh){
- @media(max-aspect-ratio:1/1){#start{top:62dvh;font-size:3.3dvh;min-height:6.9dvh}#duo{top:72dvh;min-height:5.6dvh}#roam-row{top:81dvh;font-size:2.1dvh}#roam-row>#free,#yard-start{min-height:5.2dvh}}
- @media(max-width:540px) and (orientation:portrait){#roam-row{top:80dvh}#roam-row>#free{margin:4.5px 0}}
-}
 @media(max-height:580px) and (min-aspect-ratio:1/1){
  #hud.yard~#overlay #panel.map{max-width:100vh}
  #hud.yard~#overlay #break:not([hidden]){display:grid;grid-template-columns:1fr 1fr;align-items:center}
  #hud.yard~#overlay #break h2,#hud.yard~#overlay #break .cta,#hud.yard~#overlay #break #home{grid-column:1/-1;margin-bottom:0}
  #hud.yard~#overlay #break .cta{margin:.35em auto .3em}#hud.yard~#overlay #break .small{padding:0 .5em}
  #hud.yard #tip{top:auto;bottom:18px;max-width:46%}
- #roam-row{font-size:15px;margin-top:.7em;align-self:flex-start;flex-direction:row;align-items:center;justify-content:flex-start;margin-left:-.3em}#roam-row>#free{margin:0 .3em}#yard-start{min-height:34px}
- #yard-line .season>button{height:32px;min-width:44px}#yard-line .season>button svg{width:27px;height:27px}
  #hud.yard~#overlay #break>.season{grid-column:1/-1;margin:.1em auto .2em}#hud.yard~#overlay #break>.season>button{height:36px}
  #hud.yard~#overlay #break #yard-crew[hidden]~#home{grid-column:auto}
  #yard-card{font-size:16px;padding:.7em 1em;width:640px}
@@ -270,20 +249,20 @@ function button(id,label,html,cls){
   const b=document.createElement('button');
   b.id=id;b.className=cls;b.innerHTML=html;b.setAttribute('aria-label',label);b.title=label;b.hidden=true;return b
 }
-// Snow on the green button, and in summer a daisy at its corner.
-const cap='<svg class="cap" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M7 15Q3 7 14 6 22 0 36 3 52-1 66 3 84 0 99 3 118-1 134 3 152 0 166 4 180 1 188 7 198 9 193 15 186 20 178 14 171 19 163 13 152 20 143 12 128 17 118 12 104 19 92 12 78 17 68 12 56 20 46 13 36 18 28 13 17 20 7 15Z" fill="#fff" stroke="#9fc3d8" stroke-width="1.500" vector-effect="non-scaling-stroke"/></svg><svg class="bloom" viewBox="0 0 64 64" aria-hidden="true"><use href="#daisy-icon" xlink:href="#daisy-icon"/></svg>';
+// The yard on its card in «Играть одному»: Lili on the leash of the girl, by summer or by winter.
+// Which of the two is lit the window decides, see lobby.js.
+const scene=`<svg class="scene" viewBox="0 0 160 100" aria-hidden="true"><path fill="#a9dff5" d="M0 0H160V100H0Z"/>
+<g class="warm"><use href="#sun-icon" xlink:href="#sun-icon" x="119" y="2" width="38" height="38"/><path fill="#8fcd62" d="M0 66Q42 48 84 62T160 58V100H0Z"/><path fill="#b9e58c" d="M0 84Q60 70 160 82V100H0Z"/><g stroke="#5f3a30" stroke-width="2.600" stroke-linejoin="round"><path fill="#b4764a" d="M76 45H84V66H76Z"/><path fill="#6dbb4f" d="M63 40C54 31 61 20 68 21 69 9 88 7 91 19 101 19 105 32 97 39 93 49 69 49 63 40Z"/></g><use href="#daisy-icon" xlink:href="#daisy-icon" x="74" y="69" width="15" height="15"/><use href="#daisy-icon" xlink:href="#daisy-icon" x="142" y="80" width="13" height="13"/></g>
+<g class="cold"><path fill="#cfe6f7" d="M0 66Q42 48 84 62T160 58V100H0Z"/><path fill="#fff" d="M0 84Q60 70 160 82V100H0Z"/><use href="#spruce-icon" xlink:href="#spruce-icon" x="54" y="5" width="60" height="62"/><use href="#snowflake-icon" xlink:href="#snowflake-icon" x="124" y="5" width="27" height="27"/><g fill="#fff"><circle cx="12" cy="12" r="3"/><circle cx="30" cy="5" r="2.200"/><circle cx="55" cy="22" r="2.600"/><circle cx="113" cy="14" r="2.600"/><circle cx="153" cy="46" r="2.600"/><circle cx="5" cy="42" r="2.200"/></g></g>
+<path d="M50 87Q72 103 104 86" fill="none" stroke="#5f3a30" stroke-width="7" stroke-linecap="round"/><path d="M50 87Q72 103 104 86" fill="none" stroke="#ff6a2b" stroke-width="3.500" stroke-linecap="round"/><use href="#girl-icon" xlink:href="#girl-icon" x="6" y="24" width="68" height="68"/><use href="#lili-icon" xlink:href="#lili-icon" x="87" y="34" width="62" height="62"/></svg>`;
 export function makeYardUI(click,pickSeason){
   const $=id=>document.getElementById(id),hud=$('hud');
   document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css+seasonCSS}));
   document.body.insertAdjacentHTML('afterbegin',icons.replace('</svg>',()=>anticIcons+gameIcons+redIcons(icons+anticIcons+gameIcons)+'</svg>'));
-  // The cover: two equal invitations side by side.
-  const row=document.createElement('div'),free=$('free');
-  row.id='roam-row';free.parentNode.insertBefore(row,free);
-  const start=button('yard-start','Гулять во дворе',use('leash-icon')+'Гулять во дворе','');
-  // Beside it the season it will be out there, see ../season.js. The cap of snow on the button tells it, too.
-  const line=document.createElement('div'),sky=seasonSwitch({id:'menu-season',pick:pickSeason}),pauseSky=seasonSwitch({id:'yard-season',words:true,pick:pickSeason}),season=pauseSky.root;
-  line.id='yard-line';start.insertAdjacentHTML('beforeend',cap);
-  start.hidden=false;line.append(start,sky.root);row.append(line,free);
+  // The card of the walk alone, the first of the three. What it does and where it stands: lobby.js.
+  const start=button('yard-start','Гулять во дворе',scene+'<b>Гулять во дворе</b>',''),solo=$('solo');
+  start.removeAttribute('title');start.hidden=false;solo.insertBefore(start,solo.firstChild);
+  const pauseSky=seasonSwitch({id:'yard-season',words:true,pick:pickSeason}),season=pauseSky.root;
   const door=button('go-out','Выйти во двор',use('outdoors-icon')+'<span>Гулять!</span>','pill');
   const act=button('yard-act','Действие',use('heart-icon')+'<span></span>','pill');
   const prank=button('yard-prank','Пошалить',use('antic-sniff')+'<small></small>','round'),flash=document.createElement('div');
@@ -300,13 +279,14 @@ export function makeYardUI(click,pickSeason){
   const small=(id,text)=>{const b=button(id,text,text,'small');b.removeAttribute('title');return b};
   const leave=small('yard-leave','Вернуться домой');
   const crewed=small('yard-crew','Кто играет?');crewed.hidden=true;
-  $('break').insertBefore(crewed,$('how'));$('break').insertBefore(season,$('resume').nextSibling);$('break').insertBefore(leave,$('home'));
+  crewed.innerHTML='<svg viewBox="0 0 107 64" aria-hidden="true"><use href="#lili-icon" xlink:href="#lili-icon" width="64" height="64"/><use href="#winter-icon" xlink:href="#winter-icon" x="43" width="64" height="64"/></svg><span></span>';
+  $('break').insertBefore(crewed,$('resume').nextSibling);$('break').insertBefore(season,crewed);$('break').insertBefore(leave,$('home'));
   const fade=document.createElement('div');fade.id='yard-fade';fade.setAttribute('aria-hidden','true');
   fade.innerHTML=use('leash-icon')+'<span></span>';document.body.appendChild(fade);
   const over=document.createElement('div');over.id='yard-over';over.hidden=true;
   over.innerHTML='<section id="yard-card" role="dialog" aria-modal="true" aria-label="Прогулка"></section>';
   document.body.appendChild(over);
-  for(const b of [start,door,act,prank,swap,other,third,crewed,wish,chores,leave])b.onclick=()=>click(b.id);
+  for(const b of [door,act,prank,swap,other,third,crewed,wish,chores,leave])b.onclick=()=>click(b.id);
   // While a thumb holds the stick the browser makes no click for the other hand,
   // so out in the yard the buttons listen to the fingers themselves.
   const held={};let fingers=0;
@@ -352,7 +332,7 @@ export function makeYardUI(click,pickSeason){
   return {
     open(on){ginger=false;pauseSky.rest(false);hud.classList.toggle('yard',on);hud.classList.remove('done');season.hidden=leave.hidden=!on;if(!on){act.hidden=prank.hidden=wish.hidden=third.hidden=crewed.hidden=peep.hidden=plumes.hidden=true;act.classList.remove('hop1','hop2','hop3');tags.textContent='';for(const b of [swap,other])b.classList.remove('taken');last={};voice('dog');glass.clear()}},
     door:show=>set('door',show,v=>{door.hidden=!v}),
-    season:winter=>{snowy=!!winter;last={};sky.show(winter?'winter':'summer');pauseSky.show(winter?'winter':'summer');start.classList.toggle('snowy',!!winter)},
+    season:winter=>{snowy=!!winter;last={};pauseSky.show(winter?'winter':'summer')},
     act:a=>set('act',a?a.id+a.label+(a.face||a.icon)+ginger:'',()=>{
       act.hidden=!a;if(!a)return;
       act.classList.toggle('waits',a.id==='snow-wait');
@@ -421,6 +401,10 @@ export function makeYardUI(click,pickSeason){
     no(hero){clearTimeout(shutBy);shut='';locks();void swap.offsetWidth;shut=hero;locks();shutBy=setTimeout(()=>{shut='';locks()},2400)},
     // `resting`: they have only just voted on the season, see season-vote.js.
     pause(resting,lodger){pauseSky.rest(resting);leave.hidden=!lodger},
+    crewButton(alone){
+      const words=alone?'Играть вместе':'Кто играет?';if(crewed.lastChild.textContent===words)return;
+      crewed.lastChild.textContent=words;crewed.setAttribute('aria-label',words);crewed.classList.toggle('join',alone)
+    },
     // In the flat of the common yard: the list of the players is in the pause here too.
     inside:on=>set('inside',on,()=>{crewed.hidden=!on}),
     // Names over the heads of the other players: [{id,name,x,y,front}].

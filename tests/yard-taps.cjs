@@ -3,6 +3,7 @@
 // calls nothing off, Lili may be tapped in the middle of a game, and a button
 // works while the other thumb holds the stick. BASE, SHOTS as in yard-front.cjs.
 const {chromium}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS;
 (async()=>{
   const browser=await chromium.launch({args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']}),errors=[];let step='start';
@@ -23,7 +24,7 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS;
     const at=()=>p.evaluate(()=>{const {walk}=liliTest.outing.debug(),a=walk.action();return {x:walk.girl.x,z:walk.girl.z,act:walk.act,busy:walk.busy(),order:walk.ordered(),yellow:a&&a.id,label:a&&a.label}});
     const said=()=>p.locator('#tip').textContent();
     await p.goto(base+'?season=summer');await p.waitForFunction(()=>document.getElementById('loading').hidden);
-    await p.tap('#yard-start');await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard')&&!document.getElementById('yard-fade').classList.contains('on'));await run(3.4);
+    await alone(p,'yard-start');await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard')&&!document.getElementById('yard-fade').classList.contains('on'));await run(3.4);
 
     // Doors 5 and 1, and the wall between, with cats and cars behind the house.
     step='doors';

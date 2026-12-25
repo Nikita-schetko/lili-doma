@@ -1,10 +1,11 @@
 const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 (async()=>{
  const b=await webkit.launch();
  try{
    const p=await b.newPage({viewport:{width:1024,height:768},isMobile:true,hasTouch:true});
    const errors=[];p.on('pageerror',e=>errors.push(e.message));
-   await p.goto('http://127.0.0.1:4175/');await p.tap('#free');
+   await p.goto('http://127.0.0.1:4175/');await alone(p,'free');
    const read=()=>p.evaluate(()=>{
      const {state:s,world}=liliTest;
      const {x,y,z}=world.camera.position;
@@ -22,7 +23,7 @@ const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
    await p.tap('#pause');await p.tap('#camera-mode');await p.tap('#resume');
    const angle=(await read()).yaw;await p.keyboard.down('d');await p.waitForTimeout(510);await p.keyboard.up('d');
    s=await read();assert(!s.follow&&Math.abs(s.yaw-angle)<.001);
-   await p.reload();await p.tap('#free');assert(!(await read()).follow);
+   await p.reload();await alone(p,'free');assert(!(await read()).follow);
    assert.deepEqual(errors,[]);console.log('turn through doorway, manual orbit, recenter and free mode OK');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

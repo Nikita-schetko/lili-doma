@@ -1,11 +1,12 @@
 const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 const fs=require('node:fs');
 (async()=>{
  const b=await webkit.launch();
  try {
  const p=await b.newPage({viewport:{width:1024,height:768},deviceScaleFactor:1.5,isMobile:true,hasTouch:true});
  const errors=[];p.on('pageerror',e=>{errors.push(e);console.error(e)});
- await p.goto('http://127.0.0.1:4175/');await p.tap('#free');
+ await p.goto('http://127.0.0.1:4175/');await alone(p,'free');
  const shot=async name=>{await p.waitForTimeout(680);await p.screenshot({path:'preview/'+name+'.jpg',quality:92,scale:'css'});console.log(name)};
  const place=async (x,z,yaw,tilt=0,heading=Math.PI-yaw)=>{
    await p.evaluate(({x,z,yaw,tilt,heading})=>{

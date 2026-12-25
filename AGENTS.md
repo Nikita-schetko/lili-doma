@@ -1,6 +1,6 @@
 # Лили дома: памятка ИИ-разработчику
 
-Прочитай до первой правки. Версия 1.17.0. Расходится — прав код: памятку исправь.
+Прочитай до первой правки. Версия 1.18.0. Расходится — прав код: памятку исправь.
 Git, сайт, как хочет папа: `HANDOFF.md`, читай первым. Двор и редкие рецепты: `YARD.md`. Как играть: `README.md`. Игра вместе и Vercel: `DUO.md`. Замыслы: `IDEAS.md`.
 
 ## Главное
@@ -90,11 +90,11 @@ npm run test:yard # 1–2 минуты
 | Игрушки, корзинку, сольный танец | `src/fetch.js`, `fetch-models.js` | `fetch.cjs`, `dance.cjs` |
 | Проектор, мячик дома | `src/projector.js`, `src/ball.js` | `projector.cjs`, `free.cjs` |
 | Догонялки, прятки, раунды | `src/chase.js`, `race-rules.js`, `chase-bot.js` | `boxes.cjs`, `duo.cjs`, `powers.cjs`, `furniture.cjs` |
-| Связь, семейную комнату, ссылки | `duo-link`, `hall-link`, `family-room`, `share`, `api/duo.js` | `relay.cjs`, `link-loss.mjs`, `hall-link.mjs`, `test:duo` |
+| Связь, игры на двоих, ссылки | `duo-link`, `hall-link`, `family-room`, `peep`, `share`, `api/duo.js` | `relay.cjs`, `link-loss.mjs`, `hall-link`, `peep`, `meet.cjs`, `test:duo` |
 | Зрителя | `src/spectator.js`, `spectator-link.js` | `spectator-link.mjs`, `spectator.cjs` |
 | Вход и доступ | `lib/access.js`, `api/family.js`, `middleware.js` | `access.mjs`, `login.mjs` |
 | Звуки | `src/audio.js`, двор: `src/yard/yard-sounds.js` | `test:audio`, `yard-map.mjs` |
-| Кнопки и вид меню | `public/index.html`, `style.css`, `races.css` | `free.cjs`, `tablet.cjs`, `visit.cjs`; телефон сам |
+| Кнопки и вид меню | `public/index.html`, `style.css`, `races.css` | `alone.cjs`, `free.cjs`; телефон сам |
 | Двор и улицу | `src/yard/`, места: `layout.js`, `front.js` | `YARD.md`, `test:yard` |
 | Соседей, альбом | там же `*friends*.js`, `company`, `dogs`, `cats`, `people` | `yard-friends.mjs`, `yard-front.cjs`, `yard-taps.cjs` |
 | Двор на четверых, «Кто играет?», одну ссылку | `src/yard/crew.js`, `src/social.js`, `lobby`, `yard-link`, `api/yard.js`, `lib/yard-post.js`; `YARD.md`, 26 | `yard-crew.mjs`, `.cjs`, `yard-relay`, `-thrift` |

@@ -1,5 +1,6 @@
 // Test the release bundle in mobile WebKit, including the actual Web Audio mix.
 const {webkit}=require('./browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 (async()=>{
  const browser=await webkit.launch();
  try{
@@ -52,7 +53,7 @@ const {webkit}=require('./browser.cjs'),fs=require('node:fs'),assert=require('no
       return play(name,...a)
     }
   });
-  await p.tap('#start');
+  await alone(p,'start');
   await p.keyboard.down('w');
   await p.waitForFunction(()=>steps.some(a=>a.soft)&&steps.some(a=>!a.soft),null,{timeout:4500});
   await p.keyboard.up('w');

@@ -838,9 +838,11 @@ export function makeOuting({world,sound,s,ui}){
   }
   function click(id){
     if(ui.visiting()&&/^(go-out|yard-(crew|swap|cat|red))$/.test(id)){ui.hide();ui.visitor(id);return true}
+    // Out of the pause of whoever plays alone, wherever that is.
+    if(id==='yard-crew'&&!party&&!busy){sound.unlock();sound.play('tap');ui.hide();ui.visitor(id);return true}
     if(id==='yard-prank'&&!active){ui.visitor(id);return true}
     if(id==='go-out'&&!active){ui.leave(()=>open());return true}
-    if(id==='yard-start'||id==='go-out'){open();return true}
+    if(id==='go-out'){open();return true}
     if(!active||busy)return false;
     sound.unlock();
     // On a ride there is a horn instead of a bark and of a jump.
@@ -1219,7 +1221,7 @@ export function makeOuting({world,sound,s,ui}){
     if(mode!=='end')face.card('');
     return true
   }
-  return {showing:()=>active&&(face.showing()||circle.showing()||dash.showing()),open,close,frame,click,key,tap,orbit,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,
+  return {showing:()=>active&&(face.showing()||circle.showing()||dash.showing()),open,close,frame,click,key,tap,orbit,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
     // For social.js: news from the server while the yard is open.
     // The same button, sounds and flash for the pranks at home, see home-antics.js.
     // And the names and portraits of the friends for home-visit.js.

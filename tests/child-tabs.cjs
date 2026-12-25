@@ -66,7 +66,8 @@ async function until(check,description){
         if(m.t==='hall')trace.hall.push(m)
       })
     });
-    await page.goto(new URL('#'+who+'='+room,base).href);
+    // The walk for two has only its own link now.
+    await page.goto(new URL((role==='cat'?'?walk=1':'')+'#'+who+'='+room,base).href);
     await page.waitForSelector(who==='lili'?'#join':'#hall');
     assert(await page.evaluate(()=>!window.AudioContext&&!window.webkitAudioContext));
     return trace
@@ -97,7 +98,7 @@ async function until(check,description){
     const tablet=await browser.newContext(ipad);
     const cat=await open(adult,'cat');
     const original=await open(tablet,'dog');
-    await cat.page.click('#walk');
+    await cat.page.waitForSelector('#walk[aria-pressed=true]');
     await cat.page.click('#host');
     await cat.page.locator('#connection').filter({hasText:/Ждём Лили/}).waitFor();
     noJoin(original);

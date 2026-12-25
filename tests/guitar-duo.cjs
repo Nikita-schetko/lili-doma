@@ -39,7 +39,8 @@ async function until(check,label){
         return type==='webgl2'?null:get.call(this,type,...args)
       }
     });
-    await page.goto(new URL('#'+role+'='+room,base).href);
+    // The walk for two has only its own link now.
+    await page.goto(new URL((role==='winter'?'?walk=1':'')+'#'+role+'='+room,base).href);
     await page.waitForSelector(role==='lili'?'#join':'#hall');
     assert(await page.evaluate(()=>!window.AudioContext&&!window.webkitAudioContext));
     return {page,sent,received}
@@ -47,7 +48,7 @@ async function until(check,label){
   try{
     const cat=await open('winter'),dog=await open('lili',true);
     const both=fn=>Promise.all([cat,dog].map(({page})=>fn(page)));
-    await cat.page.tap('#walk');await cat.page.tap('#host');await dog.page.tap('#join');
+    await cat.page.waitForSelector('#walk[aria-pressed=true]');await cat.page.tap('#host');await dog.page.tap('#join');
     await both(p=>p.waitForSelector('#hud.stroll'));
 
     const viewer=await open('winter',true);

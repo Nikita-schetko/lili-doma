@@ -285,7 +285,9 @@ const a = await app(store), b = await app(store); // b is the younger one
 // Everything that Redis does is one command, also inside a script. Each home is counted by itself.
 const spy = (await db.monitor()).on('error',() => {}), counts = new Map(), kinds = new Map(), told = [];
 spy.on('monitor',(_,words) => {
-  const m = /yard:v1:\{?([a-f0-9]{64})/.exec(words.join(' ')); if (!m) return;
+  // The games for two write the code of their room itself, see lookIn().
+  const m = /yard:v1:\{?([a-f0-9]{64})|duo:v1:\{([a-f0-9]{32})\}/.exec(words.join(' ')); if (!m) return;
+  m[1] = m[1] || m[2];
   counts.set(m[1],(counts.get(m[1]) || 0)+1);
   const k = m[1]+' '+words[0].toLowerCase(); kinds.set(k,(kinds.get(k) || 0)+1);
   // What goes over channel 0 of a home: a change, a broken line, pictures.
@@ -310,6 +312,24 @@ async function cost(name, places, mode, limit, waits=[]) {
   assert(each <= limit,`${name}: ${each} commands a second, the limit is ${limit}: `+[...kinds].filter(q => q[0].startsWith(tag)).map(q => q[0].slice(65)+' '+q[1]).join(', '));
   for (const c of all) c.ws.close();
   return `${name} ${each.toFixed(1)} a second, ${(500000/3600/Math.max(each,.001)).toFixed(0)} hours a month`;
+}
+
+// «Кто играет?» looks in at the games for two as long as it is open, see src/peep.js: cheaper than anybody there.
+async function lookIn() {
+  const room = key(), paid = () => counts.get(room) || 0, say = (role,visible) => ({t:'hall',room,role,peer:key(),mode:'race',visible});
+  const line = async (app, first) => { const ws = new WebSocket(app.origin.replace('http:','ws:')+'/api/duo',{origin:app.origin,headers:{cookie}}); sockets.add(ws); ws.log = []; ws.on('error',() => {}); ws.on('message',d => ws.log.push(JSON.parse(d))); await once(ws,'open'); ws.send(JSON.stringify(first)); return ws; };
+  async function during(ms) { await sleep(300); const before = paid(); await sleep(ms); return (paid()-before)/ms*1000; }
+  const one = await line(a,say('dog',0)), empty = await during(9000);
+  assert(one.log.length >= 3 && one.log.every(m => m.cat === 'gone' && m.dog === 'here'),'he hears nothing of the empty room');
+  assert(empty <= .5,'a look into an empty room: '+empty+' commands a second');
+  // Somebody waits there: his place costs the same as ever, so only the looks are counted.
+  const waits = await line(b,{t:'join',room,role:'cat',peer:key()}); await sleep(3300);
+  assert.equal(one.log[one.log.length-1].cat,'ready');
+  const looks = () => (kinds.get(room+' exists') || 0)+(kinds.get(room+' mget') || 0), before = looks(); await sleep(9000);
+  assert(looks()-before <= 8,(looks()-before)+' commands in nine seconds');
+  one.close(); waits.close(); await sleep(300);
+  const after = paid(); await sleep(3500); assert.equal(paid(),after,'he has gone, and the base is still asked');
+  return `a look at the games for two ${empty.toFixed(1)} a second, ${((looks()-before)/9).toFixed(1)} when somebody is there`;
 }
 
 // The month is used up. One line in the log, one calm word to the pages, and then nobody asks the base any more.
@@ -936,7 +956,7 @@ try {
     cost('all on one server',[a,a,a,a],'run',1),cost('two and two',[a,a,b,b],'run',9),cost('two and two, standing still',[a,a,b,b],'stand',2.6),
     cost('only the lobby',[a,b],'lobby',.3),cost('all on one server, three wait there',[a,a,a,a],'run',1.3,[a,a,a]),
     cost('all on one server, three wait on another',[a,a,a,a],'run',1.7,[b,b,b]),cost('two and two, three wait',[a,a,b,b],'run',9.4,[a,b,b]),
-    wrongAnswer(),drumming(),backlog(),calledFar(),calledTwice(),calledTwice(true),calledNext(),pictures(),lostCall(),lostCall(true),gather(),limitReached(),noSubscription(),deadLine(),oneSilence(),goodBetween(true),goodBetween(),slowForOne(),deafLine(),deadCommands(),lateAnswer(),lateWords(),lateWords(true),clocks(),winterStays(),goodbye(),noPing()]);
+    wrongAnswer(),drumming(),backlog(),calledFar(),calledTwice(),calledTwice(true),calledNext(),pictures(),lostCall(),lostCall(true),gather(),limitReached(),noSubscription(),deadLine(),oneSilence(),goodBetween(true),goodBetween(),slowForOne(),deafLine(),deadCommands(),lateAnswer(),lateWords(),lateWords(true),clocks(),winterStays(),goodbye(),noPing(),lookIn()]);
   for (const line of lines) if (line) console.log(line);
   assert.equal(a.child.words+b.child.words,'','a server printed something');
   console.log('PASS · thrift of the common yard: packets, meeting, looks, costs, those who wait, a base that fails or rests');

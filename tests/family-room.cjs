@@ -22,7 +22,8 @@ const snap=async(p,name)=>{
     }));
     await p.goto(base+hash);
     // Without a personal link the page begins with «Кто играет?».
-    if(!hash)await p.click('#lobby-flat');
+    // It shows that Winter is there already, and leads to Lili. This tab wants to be him all the same.
+    if(!hash){await p.waitForSelector('#lobby-flat[data-who=near]');await p.click('#lobby-flat');await p.click('#seat-cat')}
     await p.waitForSelector('#hall');
     await p.evaluate(()=>document.fonts.ready);
     assert(await p.evaluate(()=>!window.AudioContext&&!window.webkitAudioContext));
@@ -31,11 +32,11 @@ const snap=async(p,name)=>{
   try{
     const desktop=await b.newContext({viewport:{width:1024,height:768}});
     const ipad=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:768,height:1024}});
-    const cat=await open(desktop,'#winter='+room);
+    const cat=await open(desktop,'?walk=1#winter='+room);
     const dog=await open(ipad,'#lili='+room);
-    await wait(cat,'#seat-dog',/В меню/);await wait(dog,'#seat-cat',/В меню/);
+    await wait(cat,'#seat-dog',/Уже тут/);await wait(dog,'#seat-cat',/Уже тут/);
     assert([...traces.values()].every(r=>!r.joins.length));
-    await cat.click('#walk');await snap(cat,'hall');
+    await cat.waitForSelector('#walk[aria-pressed=true]');await snap(cat,'hall');
     await cat.click('#invite-toggle');
     assert.equal(new URL(await cat.inputValue('#invite-url')).hash,'#lili='+room);
     await cat.click('#invite-toggle');
@@ -44,7 +45,7 @@ const snap=async(p,name)=>{
     assert.equal(traces.get(dup).joins.length,0);
     console.log('PASS · menu presence, same room on the root URL, QR before joining, no autojoin');
     await cat.click('#host');await wait(cat,'#connection',/Ждём Лили/);
-    await wait(dup,'#host',/Продолжить здесь/);
+    await wait(dup,'#host',/Играть здесь/);
     await wait(dog,'#join',/Начать вместе/);
     await snap(dog,'kid');
     await dog.tap('#join');
@@ -54,7 +55,7 @@ const snap=async(p,name)=>{
     await snap(dup,'transfer');
     const initial=traces.get(cat).moves.at(-1);
     await dup.click('#host');
-    await wait(cat,'#host',/Продолжить здесь/);
+    await wait(cat,'#host',/Играть здесь/);
     await dup.waitForSelector('#hud.stroll');await wait(dup,'#room',/^Туалет$/);
     await dup.waitForTimeout(1000);
     assert.equal(traces.get(dup).joins.length,1);

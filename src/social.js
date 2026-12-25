@@ -3,6 +3,7 @@
 import {yardLink,breath} from './yard-link.js';
 import {makeLobby} from './lobby.js';
 import {makeWaiting} from './waiting.js';
+import {makePeep} from './peep.js';
 import {heroes} from './yard/crew.js';
 
 export function makeSocial({sound,outing,home,ui}){
@@ -13,13 +14,19 @@ export function makeSocial({sound,outing,home,ui}){
   // one may still show somebody else there. Meanwhile one plays alone, whatever one likes.
   // `early`: pictures of children whom the list does not name yet.
   let turn=null,told=false,before=1,early=[];
-  const lobby=makeLobby({sound,home,season:{mine:outing.wished,pick:(s,fresh)=>outing.pickSeason(s,fresh,true)},onPlay:choose,onName(name){if(link)link.rename(name)},
+  // The window for two looks out into the yard: nobody is to wait there for somebody who walks here.
+  let outlook=false;
+  const lobby=makeLobby({sound,home,season:{mine:outing.wished,pick:(s,fresh)=>outing.pickSeason(s,fresh,true)},hunt:ui.hunt,onPlay:choose,onName(name){if(link)link.rename(name)},
     wait:{breath,join,talk,leave:quit,home(){lobby.close();ui.roam()}},
-    onFlat(){lobby.close();quit();ui.menu();rest();ui.flat()},
+    onFlat(who){lobby.close();quit();ui.menu();rest();ui.flat(who)},
     // Whoever waits may be out there alone already.
     onAlone(){lobby.close();if(turn&&outing.active()&&!outing.party())return;if(outing.party()||outing.active()||inside)ui.menu();rest();later(()=>outing.open())},
     // Without a place there is nobody to go on as.
     onClose(){lobby.close();if(outing.party()&&!place)ui.menu();rest();crowd()}});
+  // The games for two have a room of their own. The window looks in there as long as it is open, whoever closes it.
+  // When the shared base is used up it is not asked for that either.
+  const peep=makePeep({room:ui.flatRoom,mine:ui.flatSeat,show:lobby.flat}),shut=lobby.close;
+  lobby.close=()=>{peep.close();shut()};
   const queue=makeWaiting({sound,breath,talk,leave:quit,lobby:()=>open(),
     come(h){const at=turn&&turn.y;if(at&&link)choose({y:at,h,s:list&&list[at-1].s||0});else queue.hide()},
     // The cross of «Кто играет?» only closes the window, so a child may mean the same here. The hero is
@@ -37,12 +44,20 @@ export function makeSocial({sound,outing,home,ui}){
     clearTimeout(ending);
     ending=setTimeout(()=>{
       if(outing.busy()){rest();return}
-      if(link&&!lobby.showing()&&!outing.party()&&!inside&&!link.line()){link.close();link=list=place=null}},700)
+      if(link&&!lobby.showing()&&!outing.party()&&!inside&&!outlook&&!link.line()){link.close();link=list=place=null}},700)
   }
   function open(options){
     clearTimeout(ending);wire();if(queue.calling()==='again')queue.hide();
-    lobby.open(options||{});lobby.state(link.state(),link.why());if(list)lobby.yards(list);lobby.mine(place);lobby.line(turn);crowd()
+    lobby.open(options||{});lobby.state(link.state(),link.why());if(list)lobby.yards(list);lobby.mine(place);lobby.line(turn);crowd();if(link.why()!=='rest')peep.open()
   }
+  function look(on){outlook=on;if(on){clearTimeout(ending);wire();outside()}else rest()}
+  function outside(){
+    if(!outlook)return;
+    const all=list&&link&&link.state()==='open'?list.map(q=>q.h.map((name,h)=>({h,name})).filter(p=>p.name!==null)):[[]];
+    ui.outside(all.sort((a,b)=>b.length-a.length)[0])
+  }
+  // I am gone, and the last list still shows me.
+  function vacate(){if(place&&list)list[place.y-1].h[place.h]=null;place=null;lobby.mine(null);if(link)link.up();crowd();rest()}
   const mine=p=>!!place&&place.y===p.y&&place.h===p.h;
   function choose(p){
     if(mine(p)&&(outing.party()||inside)){lobby.close();return}
@@ -97,7 +112,7 @@ export function makeSocial({sound,outing,home,ui}){
   }
   function yards(next){
     const spot=turn&&link&&link.line();if(spot)stand(spot.n);
-    list=next;told=true;lobby.yards(next);crowd();early.splice(0).forEach(heard);
+    list=next;told=true;lobby.yards(next);outside();crowd();early.splice(0).forEach(heard);
     // The friends may have changed the season of my yard: out there, and in the windows at home.
     const at=place&&link&&link.place();if(at&&at.y===place.y){place.s=at.s;outing.weather(at.s?'winter':'summer')}
     if(place&&outing.party())outing.seats(seats());
@@ -128,7 +143,7 @@ export function makeSocial({sound,outing,home,ui}){
       sit(hero){if(link&&place)link.sit(place.y,heroes.indexOf(hero),place.s);else open()},
       weather(season,quiet){if(place)place.s=season==='winter'?1:0;if(link)link.season(season==='winter'?1:0,quiet)},
       lobby:open,asking:lobby.showing,home:indoors,
-      leave(){place=null;lobby.mine(null);if(link)link.up();crowd();rest()}},y)
+      leave:vacate},y)
   }
   // Home for a while, whoever I am. It is the line of the yard that goes on: every message
   // says in `c` where its sender is, and the friends in the flat see each other there.
@@ -140,7 +155,7 @@ export function makeSocial({sound,outing,home,ui}){
   // The menu was opened from the flat: my place is free.
   function left(){
     if(!inside)return;
-    inside=false;place=null;lobby.mine(null);if(link)link.up();crowd();rest()
+    inside=false;vacate()
   }
   function refused(p){
     lobby.busy(false);queue.refused();
@@ -154,7 +169,7 @@ export function makeSocial({sound,outing,home,ui}){
     outing.lost();open()
   }
   function state(now,why){
-    lobby.state(now,why);clearTimeout(waiting);
+    lobby.state(now,why);outside();clearTimeout(waiting);if(why==='rest')peep.close();
     if(now==='wait'&&(outing.party()||inside))waiting=setTimeout(()=>inside?ui.say('Ищу друзей…',3):outing.announce('Ищу друзей…',3),2500);
     // Nobody knows whether a hero is still kept for me: his card goes, and comes back together with the line.
     else if(now==='wait'&&turn)waiting=setTimeout(()=>{if(turn){stand(0);crowd()}},2500);
@@ -162,5 +177,5 @@ export function makeSocial({sound,outing,home,ui}){
   }
   // A portrait at home: that hero, if he is free.
   const sit=hero=>{if(link&&place)link.sit(place.y,heroes.indexOf(hero),place.s);else open()};
-  return {open,left,sit,out(){if(inside)later(enter)},showing:lobby.showing,close(){lobby.close();rest()},link:()=>link}
+  return {open,look,left,sit,out(){if(inside)later(enter)},showing:lobby.showing,close(){lobby.close();rest()},link:()=>link}
 }

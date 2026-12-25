@@ -1,6 +1,7 @@
-// The switch with the sun and the snowflake: menu, yard, pause, memory; and one frightened cat with
+// The switch with the sun and the snowflake: «Играть одному», yard, pause, memory; and one frightened cat with
 // its button. Needs the debug build. BASE=http://127.0.0.1:4175/ SHOTS=/folder node tests/season.cjs
 const {chromium,webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone,openAlone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,kind=process.env.ENGINE==='webkit'?webkit:chromium;
 const guard=setTimeout(()=>{console.log('TOO LONG');process.exit(1)},+process.env.LIMIT||120000);
 (async()=>{
@@ -10,24 +11,23 @@ const guard=setTimeout(()=>{console.log('TOO LONG');process.exit(1)},+process.en
     const shot=n=>shots?p.screenshot({path:shots+'/season-'+w+'-'+n+'.jpg',type:'jpeg',quality:85}):null,season=()=>p.evaluate(()=>liliTest.outing.season());
     const ready=()=>p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden,null,{timeout:30000}),yard=()=>p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard')&&!liliTest.outing.busy(),null,{timeout:30000});
     const lit=id=>p.evaluate(id=>Array.from(document.querySelectorAll('#'+id+' button')).filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.season).join(),id);
-    await p.goto(base);await ready();const first=await season(),other=first==='winter'?'summer':'winter';assert.equal(await lit('menu-season'),first);
+    await p.goto(base);await ready();const first=await season(),other=first==='winter'?'summer':'winter';await openAlone(p);assert.equal(await lit('lobby-season'),first);await p.waitForTimeout(400);
     // Everything of it on the screen, big enough for a small finger, and nothing lies on something else.
-    const r=await p.evaluate(()=>['start','duo','yard-start','menu-season','free'].map(id=>{const q=document.getElementById(id).getBoundingClientRect();return [id,q.left,q.top,q.right,q.bottom]}));
+    const r=await p.evaluate(()=>['yard-start','start','free','lobby-season','lobby-back','lobby-close'].map(id=>{const q=document.getElementById(id).getBoundingClientRect();return [id,q.left,q.top,q.right,q.bottom]}));
     for(const q of r)assert(q[1]>=0&&q[2]>=0&&q[3]<=w+.5&&q[4]<=h+.5,q[0]+' is off the screen '+q.join());
     for(const a of r)for(const q of r)if(a!==q)assert(a[1]>=q[3]-.5||q[1]>=a[3]-.5||a[2]>=q[4]-.5||q[2]>=a[4]-.5,a[0]+' lies on '+q[0]);
     const s=r[3];assert((s[3]-s[1])/2>=44&&s[4]-s[2]>=38,'the switch is too small '+s.join());
-    await p.tap('#menu-season button[data-season='+other+']');assert.equal(await season(),other);assert.equal(await lit('menu-season'),other);assert.equal(await p.evaluate(()=>localStorage.getItem('lili.3d.season')),other);await p.waitForTimeout(700);await shot('menu');
+    const drawn=()=>p.evaluate(()=>['warm','cold'].filter(k=>getComputedStyle(document.querySelector('#yard-start .'+k)).display!=='none').join());assert.equal(await drawn(),first==='winter'?'cold':'warm');
+    await p.tap('#lobby-season button[data-season='+other+']');assert.equal(await season(),other);assert.equal(await lit('lobby-season'),other);await p.waitForTimeout(150);assert.equal(await drawn(),other==='winter'?'cold':'warm','the picture of the yard has another season');assert.equal(await p.evaluate(()=>localStorage.getItem('lili.3d.season')),other);await p.waitForTimeout(700);await shot('menu');
     // It is remembered, and the yard is like that.
-    await p.reload();await ready();assert.equal(await season(),other,'forgotten');await p.tap('#yard-start');
-    // With the family server the window «Кто играет?» comes first.
-    await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard')||!document.getElementById('lobby').hidden,null,{timeout:20000});if(await p.isVisible('#lobby-alone')){await p.waitForTimeout(400);await p.tap('#lobby-alone')}
+    await p.reload();await ready();assert.equal(await season(),other,'forgotten');await alone(p,'yard-start');
     await yard();assert.equal(await p.evaluate(()=>liliTest.outing.debug().season),other);
-    await p.tap('#pause');await p.waitForSelector('#yard-season:visible');assert.equal(await p.evaluate(()=>document.getElementById('resume').nextElementSibling.id),'yard-season','not right under «Продолжить»');assert.equal(await lit('yard-season'),other);assert.equal((await p.textContent('#yard-season')).trim(),'ЛетоЗима');await p.waitForTimeout(300);await shot('pause');
+    await p.tap('#pause');await p.waitForSelector('#yard-season:visible');assert.equal(await p.evaluate(()=>document.getElementById('resume').nextElementSibling.id),'yard-season','not right under «Играть дальше»');assert.equal(await lit('yard-season'),other);assert.equal((await p.textContent('#yard-season')).trim(),'ЛетоЗима');await p.waitForTimeout(300);await shot('pause');
     // The lit one: a nod, no new yard.
     await p.tap('#yard-season button[data-season='+other+']');assert(!await p.evaluate(()=>liliTest.outing.busy()));
     await p.tap('#yard-season button[data-season='+first+']');assert.equal(await lit('yard-season'),first,'the knob waits for the snow');await p.waitForFunction(o=>liliTest.outing.debug().season===o&&!liliTest.outing.busy(),first,{timeout:30000});assert(!await p.isVisible('#panel'));
-    // Back in the menu the switch shows it as well.
-    await p.tap('#pause');await p.tap('#home');await p.waitForSelector('#cover:not([hidden])');assert.equal(await lit('menu-season'),first);assert.equal(await p.evaluate(()=>localStorage.getItem('lili.3d.season')),first);
+    // Back behind the menu the switch shows it as well.
+    await p.tap('#pause');await p.tap('#home');await p.waitForSelector('#cover:not([hidden])');await openAlone(p);assert.equal(await lit('lobby-season'),first);assert.equal(await p.evaluate(()=>localStorage.getItem('lili.3d.season')),first);
     // The address is stronger, and it is not remembered.
     if(w===1024){await p.goto(base+'?season='+other);await ready();assert.equal(await season(),other);assert.equal(await p.evaluate(()=>localStorage.getItem('lili.3d.season')),first)}
     await c.close()

@@ -3,7 +3,8 @@ const modes=['race','hide','walk'];
 const states=['here','menu','away','ready','play','gone'];
 const timeout=8500; // allow several missed 2–3 second snapshots
 
-export function watchHall({room,role,peer,mode},receive){
+// `visible` 0 from the start: somebody only looks in from «Кто играет?», and nobody hears of him, see peep.js.
+export function watchHall({room,role,peer,mode,visible=1},receive){
   const address=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/duo';
   let socket=null,closed=false,suspended=false,offline=navigator.onLine===false;
   let retryTimer,watchdog,sendTimer,attempt=0,missing=false;
@@ -47,7 +48,7 @@ export function watchHall({room,role,peer,mode},receive){
       return
     }
     if(client.bufferedAmount>=2048){lost();return}
-    try{client.send(JSON.stringify({t:'hall',room,role,peer,mode,visible:1}))}
+    try{client.send(JSON.stringify({t:'hall',room,role,peer,mode,visible}))}
     catch{lost();return}
     sent=Date.now();lastMode=mode
   }

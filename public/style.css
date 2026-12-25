@@ -15,11 +15,15 @@ svg{display:block;pointer-events:none}
 #cover,#hud{pointer-events:none}
 #cover{background:linear-gradient(95deg,#78351720,transparent 55%),radial-gradient(ellipse at 24% 41%,#fff9df56,transparent 47%)}
 #hero{position:absolute;left:5%;top:49%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;width:44vw;max-width:81vh}
-h1{margin:0 0 5%;width:100%;filter:drop-shadow(0 8px 5px #792d253f)}
+h1{margin:0 0 6.5%;width:100%;filter:drop-shadow(0 8px 5px #792d253f)}
 h1 svg{width:100%;overflow:visible}
 .cta{border-radius:999px;background:linear-gradient(#ffe774,#ffc030 75%,#ffb21a);border:3px solid #984925;box-shadow:0 0 0 4px #fff8dc,0 5px 0 4px #bf5824,0 10px 17px 3px #65211150,inset 0 3px 1px #fff5b6,inset 0 -5px 0 #ec8929;min-height:55px;font-size:26px;padding:.49em 1.34em;line-height:1.2;white-space:nowrap}
-#start{font-size:4.35vmin;min-width:62%;padding:.51em 1em .58em}
-#start svg{width:.85em;height:.85em;margin-right:.41em}
+/* The one thing to press on the first screen: everything else is behind it. */
+#duo{font-size:36px;font-size:4.7vmin;min-width:92%;padding:.42em .95em .52em .72em}
+#duo svg{width:2.68em;height:1.6em;margin-right:.42em}
+/* As wide as the logo above it, on a nearly square window and on a wide one. */
+@media(min-aspect-ratio:1/1) and (max-aspect-ratio:13/10){#duo{font-size:3.55vw}}
+@media(min-aspect-ratio:17/10){#duo{font-size:5.8vmin}}
 .round,.pill{background:#fff6de;border-radius:999px;box-shadow:inset 0 -3px #f8d791,0 3px 0 #a95835,0 6px 12px #5a241d33;border:2.5px solid #975139}
 .round{width:var(--b);height:var(--b);font-size:calc(.67 * var(--b));padding:0}
 .round svg{width:64%;height:64%}
@@ -50,7 +54,7 @@ body.in-game #help{display:none}
 @keyframes nod{to{transform:rotate(-16deg) translateY(-9px)}}
 #overlay{background:#36223473;padding:15px}
 #panel{position:relative;border-radius:30px;text-align:center;background:#fff5dc;padding:1.55em 1.4em;box-shadow:inset 0 0 0 5px #fffbe9,0 7px #b66639,0 12px 37px #42211e66;border:3px solid #944b30;width:490px;max-width:94vw;max-height:94vh;overflow:auto;touch-action:pan-y}
-#panel *{touch-action:pan-y}
+#panel *{touch-action:pan-y}#panel:focus{outline:none}
 #close{position:absolute;right:9px;top:9px;z-index:1;font:900 34px/1 Nunito,sans-serif;width:46px;height:46px;padding-bottom:6px}
 #panel h2{margin:.1em .5em .55em;font-size:1.53em;color:#b8363e}#panel p{margin:.72em 0;font-size:.95em}
 #panel .keys{font-size:.74em;color:#8a594c}
@@ -62,33 +66,27 @@ body.in-game #help{display:none}
 #prize svg:nth-child(2){width:50%;transform:rotate(15deg)}
 @media(pointer:coarse){#guide .keys{display:none}}
 @media(max-aspect-ratio:1/1){
- #hero{top:8%;left:50%;transform:translateX(-50%);width:68%;max-width:47vh}
- #start{position:fixed;top:68vh;font-size:5vmin}
+ /* Upright the logo is above her head and the button below her paws. In per cent of what is really seen:
+    Safari counts 100vh without its own bars. */
+ #hero{left:0;top:0;transform:none;display:block;width:100%;max-width:none;height:100%}
+ h1{position:absolute;left:50%;top:4.6%;width:68%;max-width:43vh;margin:0;transform:translateX(-50%)}
+ #duo{position:absolute;left:50%;bottom:10.5%;font-size:6vw;min-width:0;transform:translateX(-50%)}
+ #duo:active{transform:translate(-50%,3px) scale(.96)}
+}
+/* On a phone the two round buttons need the corner: the logo begins below them. */
+@media(max-width:560px) and (max-aspect-ratio:1/1){
+ h1{top:66px;top:calc(var(--y) + var(--b) + 6px);max-width:35vh}
+ #duo{font-size:6.7vw;padding:.56em .92em .66em .7em}
  #cover{background:radial-gradient(ellipse at 50% 19%,#fff3d949,transparent 50%)}
  #tip{bottom:26%;max-width:80%}
 }
-@media(max-width:560px){#room{top:calc(1.4 * var(--b));font-size:16px;height:33px}#panel{font-size:17px}#start{top:71vh;font-size:25px}#hero{top:12%}}
-@media(max-height:560px){#panel{font-size:16px;padding:14px}#start{font-size:24px}#stick,#actions{bottom:18px}#tip{bottom:auto;top:22%;font-size:14px}}
+@media(max-width:560px){#room{top:calc(1.4 * var(--b));font-size:16px;height:33px}#panel{font-size:17px}}
+@media(max-height:560px){#panel{font-size:16px;padding:14px}#stick,#actions{bottom:18px}#tip{bottom:auto;top:22%;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 #map-view svg{pointer-events:auto}
 #map-view .target{cursor:pointer;touch-action:manipulation;touch-action:pan-y}
-@media(max-aspect-ratio:1/1){
- #hero{top:6%;max-width:43vh}
- #start{top:75vh}
-}
-@media(max-width:560px) and (max-aspect-ratio:1/1){
- #hero{top:12%}
- #start{top:70vh}
-}
 #throw svg{width:1.57em;height:1.57em;margin-right:.32em}
-#free{margin-top:1.33em;font-size:2.65vmin;font-size:clamp(17px,2.65vmin,26px);border-radius:30px;padding:.48em 1.24em;min-height:44px;color:#6a372f;border:2px solid #a15d3a;box-shadow:inset 0 -3px #ffdf9d,0 3px #ae5430,0 5px 8px #6435202e;background:#fff7de}
 #loading{padding:22px;text-align:center}
-@media(max-aspect-ratio:1/1){
- #free{position:absolute;top:85vh;margin-top:0;white-space:nowrap}
- #start{top:73vh}
-}
-@media(max-width:560px) and (max-aspect-ratio:1/1){#start{top:65vh}#free{top:75vh}}
-@media(max-height:580px) and (min-aspect-ratio:1/1){#hero{max-width:65vh}#free{font-size:16px}}
 @supports not (width:clamp(2px,10vw,50px)){
  :root{--b:57px;--x:14px;--y:14px}
  @media(max-width:480px),(max-height:480px){:root{--b:48px}}
@@ -106,9 +104,6 @@ body.in-game #help{display:none}
 #center{position:absolute;right:var(--x);top:calc(var(--y) + 1.27 * var(--b));width:calc(var(--b) * .91);height:calc(var(--b) * .91)}
 #panel #camera-mode{border-radius:2em;padding:.44em .96em;background:#fae3be;color:#795234}
 #panel #camera-mode[aria-pressed=true]{background:#c5f1e2;color:#11645d}
-#duo{font-size:3.25vmin;min-height:47px;height:2.35em;padding:0 1em 0 .52em;margin-top:1.04em;background:linear-gradient(#6beade,#31b6af);color:#123f44;border-color:#266669;box-shadow:inset 0 3px #aff9e2,inset 0 -4px #209794,0 0 0 3px #fffbe5,0 5px 0 3px #2e7171,0 8px 13px #57231f45}
-#duo svg{height:1.92em;width:3.1em;margin-right:.27em}
-#free{margin-top:1.05em}
 #tags svg{width:1.68em;height:1.68em;margin-right:.22em}
 #tags{padding:0 .66em 0 .27em;background:#ffe279}
 #seconds{font-variant-numeric:tabular-nums;border-left:2px solid #bc704566;padding-left:.46em;margin-left:.46em;min-width:2.36em}
@@ -121,22 +116,10 @@ body.in-game #help{display:none}
 #invite-url{background:#fffaf0;color:#683827;border:2px solid #e4bd93;border-radius:12px;width:100%;font:16px/1.4 system-ui,sans-serif;padding:9px;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #second{display:block;font-size:.82em;margin-top:1.25em;color:#176363}
 .duo-heads{height:3.84em;width:7.8em;margin:-.74em auto .4em}
-#panel #practice{background:#cbf0e2;color:#195557;border-radius:2em;padding:.65em 1.1em;font-size:.92em}
 #panel button:disabled{opacity:.67}
-@media(max-aspect-ratio:1/1){
- #hero{top:4.6%}
- #start,#free,#duo{position:absolute;margin-top:0}
- #start{top:62vh;font-size:3.3vh;min-height:6.9vh}
- #duo{top:72vh;font-size:2.7vh;min-height:5.6vh}
- #free{top:81vh;font-size:2.1vh;min-height:5.2vh}
-}
 @media(max-height:580px) and (min-aspect-ratio:1/1){
- #hero{max-width:55vh}
- #duo{font-size:17px;min-height:40px}
- #start{font-size:21px;min-height:43px}
- #free{font-size:15px;min-height:34px}
  .duo-heads{display:none}
 }
 @media(max-width:760px){#hud.chasing #room{top:calc(1.44 * var(--b));height:33px;font-size:16px}}
 @media(max-width:420px){#tags{font-size:16px}}
-@media(max-height:360px) and (min-aspect-ratio:1/1){#hero{max-width:47vh}#free{margin-top:.68em}}
+

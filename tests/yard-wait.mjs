@@ -299,22 +299,23 @@ async function away() {
 // src/social.js alone passes the word between the line, «Кто играет?» and the card. Here with stand-ins for all of
 // them and a clock that is turned by hand.
 async function between() {
-  const all = /(lobby|waiting|yard-link)\.js$/, {outputFiles:[file]} = await build({entryPoints:[root+'src/social.js'],bundle:true,format:'iife',globalName:'S',write:false,plugins:[{name:'stand-ins',setup(b) {
+  const all = /(lobby|waiting|yard-link|peep)\.js$/, {outputFiles:[file]} = await build({entryPoints:[root+'src/social.js'],bundle:true,format:'iife',globalName:'S',write:false,plugins:[{name:'stand-ins',setup(b) {
     b.onResolve({filter:all},({path}) => ({path,namespace:'stand-in'}));
-    b.onLoad({filter:all,namespace:'stand-in'},() => ({contents:'export const makeLobby = o => stand.lobby(o), makeWaiting = o => stand.queue(o), yardLink = o => stand.link(o), breath = 1900;'}));
+    b.onLoad({filter:all,namespace:'stand-in'},() => ({contents:'export const makeLobby = o => stand.lobby(o), makeWaiting = o => stand.queue(o), yardLink = o => stand.link(o), makePeep = o => stand.peep(o), breath = 1900;'}));
   }}]});
   const make = new Function('stand','setTimeout','clearTimeout',file.text+';return S.makeSocial');
   function stage() {
     let jobs = [], now = 0, inYard = false, showing = false;
-    const s = {said:[],seen:[],curtain:false,busy:false,turn:null,shown:null,place:null,line:null}, nothing = () => {}, does = what => () => { s.said.push(what); };
+    const s = {said:[],seen:[],looks:false,curtain:false,busy:false,turn:null,shown:null,place:null,line:null}, nothing = () => {}, does = what => () => { s.said.push(what); };
     s.tick = ms => { for (now += ms;;) { const j = jobs.filter(j => j.at <= now).sort((a,b) => a.at-b.at)[0]; if (!j) return; jobs = jobs.filter(q => q !== j); j.fn(); } };
     const stand = {
       lobby(o) { s.window = o; return {open() { showing = true; },close() { showing = false; },showing:() => showing,name:() => 'Петя',busy(on) { s.busy = on; },line(q) { s.turn = q; },yards:nothing,state:nothing,mine:nothing,say(m) { s.seen.push(['window',m]); },no:nothing}; },
       queue(o) { s.card = o; return {show(next) { s.shown = next; },hide:nothing,calling:() => '',missed:nothing,refused:nothing,hear(m) { s.seen.push(['card',m]); },murmur:nothing}; },
+      peep() { return {open() { s.looks = true; },close() { s.looks = false; }}; },
       link(o) { s.on = o.on; return {place:() => s.place,line:() => s.line,up() { s.place = s.line = null;s.said.push('up'); },sit:does('sit'),wait:nothing,wake:nothing,close:does('close'),rename:nothing,state:() => 'open',why:() => '',move:nothing,season:nothing,talk:nothing}; }
     };
     const outing = {busy:() => false,active:() => inYard && !s.curtain,party:() => inYard && s.party,open(team) { inYard = true;s.party = !!team;s.team = team;s.said.push(team ? 'in' : 'alone'); },seats:nothing,weather:nothing,wished:nothing,lost:nothing};
-    const ui = {menu() { s.said.push('menu');inYard = false;social.left(); },free:nothing,visit() { inYard = false;s.said.push('home'); },seats:nothing,say:nothing};
+    const ui = {menu() { s.said.push('menu');inYard = false;social.left(); },free:nothing,visit() { inYard = false;s.said.push('home'); },seats:nothing,say:nothing,flat:nothing};
     const social = make(stand,(fn,ms) => { const j = {fn,at:now+(ms || 0)}; jobs.push(j); return j; },j => { jobs = jobs.filter(q => q !== j); })({sound:{},outing,home:key(),ui});
     s.row = (...w) => s.on.yards([{s:0,h:['Ма','Лу','Па','Ян'],w},...Array.from({length:3},() => ({s:0,h:[null,null,null,null]}))]);
     s.waits = n => { s.line = {y:1,n};if (n) s.on.line({y:1,n}); };
@@ -338,6 +339,10 @@ async function between() {
   s = stage();s.waits(1);s.row([1,'Петя',-1]);s.on.say({t:'say',h:1,n:2});assert.equal(s.seen.length,1);s.on.say({t:'say',w:2,n:3});assert.equal(s.seen.length,1,'nobody is there to say it');
   s.tick(300);s.row([1,'Петя',-1],[2,'Лёва',-1]);assert.deepEqual(s.seen.pop(),['window',{t:'say',w:2,n:3}]);s.row([1,'Петя',-1],[2,'Лёва',-1]);s.on.say({t:'say',w:2,n:4});assert.equal(s.seen.length,2,'once, and then at once');
   s.on.say({t:'say',w:3,n:5});s.tick(1500);s.row([1,'Петя',-1],[2,'Лёва',-1]);s.tick(1500);s.row([1,'Петя',-1],[2,'Лёва',-1],[3,'Ия',-1]);assert.equal(s.seen.length,2,'an old picture over the face of somebody else');
+  // The look at the games for two begins and ends with the window, whoever closes it, and a base that rests is not asked.
+  for (const out of ['onAlone','onClose','onFlat']) { s = stage();assert(s.looks);s.window[out]();assert(!s.looks,out+': the window is closed, and it still looks'); }
+  s = stage();s.place = {y:1,h:1,s:0};s.on.in({y:1,h:1,s:0,again:false});assert(!s.looks,'he plays, and it still looks');
+  s = stage();s.on.state('off','rest');assert(!s.looks,'the shared base rests, and it is asked');
   // While the curtain falls his place is lost. In the window that opens he wants to go for a walk alone: not into the yard of the others.
   s = stage();s.place = {y:1,h:1,s:0};s.on.in({y:1,h:1,s:0,again:false});s.curtain = true;s.on.out();s.window.onAlone();s.curtain = false;assert.deepEqual(s.said,['in','menu','alone']);
   return 'between the line, the window and the card: nobody waits for an answer that never comes, no call of another child';

@@ -1,9 +1,8 @@
 /* Illustrated choices share the same hit area on iPad and a keyboard. */
-#duo{font-size:3.08vmin}
 #panel.lobby{width:524px;padding:1.1em 1.34em 1.35em}
 #panel #race-title{font-size:1.42em;margin:0 auto .51em;line-height:1.16}
-#variants,.solo{display:flex;justify-content:space-between}
-#variants button,.solo button{width:48.5%;border:2.5px solid #ad7052;border-radius:22px;background:#ffedbe;box-shadow:0 3px #bc7144,inset 0 3px #fff7df;color:#79402c;padding:.22em;font-size:1.02em}
+#variants{display:flex;justify-content:space-between}
+#variants button{width:48.5%;border:2.5px solid #ad7052;border-radius:22px;background:#ffedbe;box-shadow:0 3px #bc7144,inset 0 3px #fff7df;color:#79402c;padding:.22em;font-size:1.02em}
 #variants button{flex-direction:column;padding:.36em 0 .47em}
 #variants svg{height:3.28em;width:6.4em;margin-bottom:.12em}
 #variants #race{background:#cef3e9}
@@ -19,12 +18,14 @@
 #panel .training{font-size:.75em;color:#956049;display:flex;align-items:center;justify-content:center;margin:.96em 0 .6em}
 .training:before,.training:after{content:"";height:2px;background:#e9c9a5;flex-grow:1}
 .training span{padding:0 .74em}
-#panel .solo button{background:#fffdf2;border-color:#c5895c;color:#714132;margin:0;font-size:.89em;padding:.25em .22em .35em;border-radius:2em}
-#panel .solo svg{width:2.15em;height:2.15em;margin-right:.23em}
-#panel .solo #practice-cat{background:#e3ecff}
-#panel .solo #practice{background:#c7f1e6}
+/* Alone, against the computer: that is not what this window is for, so it speaks softly. */
+.solo{display:flex;justify-content:center}
+#panel .solo button{margin:0 6px;min-height:44px;padding:2px 14px;border-radius:22px;background:transparent;color:#23655f;font-size:17px}
+#panel .solo svg{width:30px;height:30px;margin-right:7px}
 #panel #connection:empty{display:none}
-#panel.lobby #close{height:38px;width:38px;font-size:30px}
+/* Opposite the cross: the way back to «Кто играет?». */
+#hall-back{position:absolute;left:9px;top:9px;z-index:1;padding:0 3px 0 0}#hall-back svg{width:22px;height:22px}
+#panel.lobby #close,#hall-back{height:44px;width:44px}#panel.lobby #close{font-size:32px}
 #counting{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;color:#573537;font-size:5.2vmin;background-color:#87dcd1;background-image:radial-gradient(ellipse at 50% 49%,#fffce8 0%,#fff2c7 38%,transparent 82%),radial-gradient(#fff9 8%,transparent 9%);background-size:100% 100%,4vmin 4vmin}
 .eyelids{margin:0 0 .38em;width:5em;border-bottom:4px solid #845245}
 #countdown{border:4px solid #974821;border-radius:50%;width:1.63em;height:1.63em;display:flex;align-items:center;justify-content:center;font-size:2.55em;background:#ffd36b;color:#873430;box-shadow:0 .07em #c46a40,inset 0 0 0 5px #fff5b2;margin:.18em}
@@ -52,16 +53,15 @@
 @media(max-width:560px){
  #panel.lobby{font-size:17px;padding:1.3em .83em}
  #panel #race-title{font-size:1.31em}
- #panel .solo button{font-size:.88em}
  #hud.hiding #room{max-width:96%;font-size:16px}
  #power{bottom:calc(6% + 2.24 * var(--b))}
 }
 @media(max-width:360px){
- #panel #race-title{font-size:1.14em}#panel.lobby{font-size:16px}#panel.lobby #close{width:31px;height:31px;font-size:24px}
- #duo{font-size:4.7vmin}
+ #panel #race-title{font-size:1.14em}#panel.lobby{font-size:16px}
+ #panel .solo button{margin:0;padding:2px 8px;font-size:16px}
+ #panel #resume{padding-left:.9em;padding-right:.9em}
 }
 @media(max-height:580px) and (min-aspect-ratio:1/1){
- #duo{font-size:16px}
  #panel.lobby{font-size:16px;padding:.75em 1.2em 1em}
  #variants svg{height:2.15em;width:3.7em;margin:0 .22em 0 0}
  #variants button{flex-direction:row}
@@ -69,12 +69,8 @@
  #panel #invite .cta{font-size:18px;min-height:42px}
  #panel #rules{min-height:0;margin:.75em 0 .25em}
  #panel .training{margin:.46em 0}
- #panel .solo svg{width:1.75em;height:1.75em}
  #power{bottom:calc(16px + var(--b)*2.25)}
  #hud.hiding #power{bottom:calc(16px + var(--b)*1.9)}
-}
-@media(max-aspect-ratio:1/1) and (max-width:480px){
- #duo{font-size:4.7vw}
 }
 #hud.discovered #stick,#hud.discovered #actions,#hud.discovered #watch,#hud.discovered #center{display:none}
 #power:not(:disabled) #power-art{transform-origin:center;animation:abilityReady .32s ease-out}
@@ -157,6 +153,9 @@
 #variants svg{width:5.45em;max-width:95%;height:3.25em}
 #variants #walk{background:#ece1ff}
 #variants #walk[aria-pressed=true]{background:#d2bbff}
+#variants #together{background:#e2f5c8}
+#together span{font-size:.92em;white-space:nowrap}
+#panel.fresh button{pointer-events:none}
 #buddy-label,#hud.stroll #seconds,#hud.stroll #tally{display:none}
 #hud.stroll #buddy-label{display:inline}
 #hud.stroll #atlas{display:flex}
@@ -186,6 +185,12 @@
 #hall [data-status=play] small:before,#hall [data-status=ready] small:before,#hall [data-status=here] small:before,
 #hall [data-status=menu] small:before{background:#1ca888;box-shadow:0 0 0 2px #fff8db}
 #hall [data-status=away] small:before{background:#ef931e}
+/* Somebody walks in the common yard while a child is in here alone: see walkers() in duo-ui.js. */
+#in-yard{min-height:58px;max-width:100%;margin:0 auto 14px;padding:4px 24px 6px 14px;border:2.5px solid #984925;border-radius:99px;background:linear-gradient(#ffe774,#ffb21a);box-shadow:0 3px #bf5824;color:#63362c;font-size:21px;line-height:1.1;text-align:left}
+#in-yard i{display:flex;margin-right:9px;animation:nodding .9s ease-in-out alternate infinite}#in-yard svg{width:42px;height:42px}#in-yard svg+svg{margin-left:-9px}
+#in-yard b,#in-yard small{display:block}#in-yard small{margin-top:1px;color:#7b3f20;font-size:.72em}
+@keyframes nodding{0%{transform:translateY(2px)}100%{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){#in-yard i{animation:none}}
 #hall-note{margin:12px auto 0;background:#ffebac;border-radius:15px;padding:9px 12px;font-size:17px;line-height:1.25}
 #panel.family #rules{margin:17px auto 7px;font-size:18px;min-height:0;max-width:400px}
 #panel.family #invite .cta{min-height:54px;font-size:23px;margin:12px auto 5px}
@@ -194,7 +199,7 @@
 #invite-toggle svg{width:21px;height:21px;margin-right:8px}
 #panel.family .training{margin:11px 0}
 #panel.family.inviting #connection{margin:0 auto 13px}
-#panel.family.inviting #race-title{font-size:20px;margin:0 0 11px}
+#panel.family.inviting #race-title{font-size:20px;margin:0 0 15px}
 #panel.transferring .explain,#panel.transferring #invite-toggle,#panel.transferring .training,#panel.transferring .solo,
 #panel.show-share #variants,#panel.show-share #rules,#panel.show-share .explain,#panel.show-share .training,#panel.show-share .solo{display:none}
 #panel.show-share #invite-toggle{margin:10px auto 15px}
@@ -211,7 +216,7 @@
 }
 @media(max-height:730px){
  #panel.lobby.family{padding-top:15px;padding-bottom:16px}
- #panel.family #race-title{margin-bottom:9px}
+ #panel.family #race-title{margin-bottom:13px}
  #hall{margin-bottom:11px}
  #hall button{padding-top:5px;padding-bottom:5px}
  #hall button svg{height:2em;width:2em}
@@ -223,12 +228,21 @@
 @media(max-height:530px) and (orientation:landscape){
  #panel.lobby.family.inviting{padding:12px 20px}
  #panel.family.inviting #hall,#panel.family.show-share #hall{display:none}
- #panel.family.inviting #connection{margin-bottom:7px}
- #panel.family #race-title{font-size:20px;margin-bottom:9px}
+ #panel.family.inviting #connection{margin-bottom:15px}
+ #panel.family #race-title{font-size:20px;margin-bottom:14px}
  #panel.family #hall{margin:0 auto 8px}
  #hall button{font-size:17px}
  #panel.family #rules{font-size:14px}
  #panel.family #invite .cta{font-size:18px;min-height:45px;margin:7px auto}
+}
+
+/* My own side is not a button that is switched off. */
+#panel #hall button[aria-pressed=true]{opacity:1}
+@media(max-width:510px),(max-height:730px){
+ #panel.lobby #close,#hall-back{width:40px;height:40px;top:7px}#panel.lobby #close{right:8px;font-size:30px}#hall-back{left:8px}
+ /* They look smaller here, but not to a finger. */
+ #panel.lobby #close:after,#hall-back:after{content:"";position:absolute;top:-5px;left:-5px;right:-5px;bottom:-5px}
+ #in-yard{min-height:50px;margin-bottom:10px;padding:2px 18px 4px 10px;font-size:18px}#in-yard svg{width:36px;height:36px}
 }
 
 /* The observer has a single WebGL view and two camera buttons. */

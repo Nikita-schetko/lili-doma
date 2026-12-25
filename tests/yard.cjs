@@ -1,6 +1,7 @@
 // Opens the yard like a child would and looks at it. BASE, SEASON, SHOTS and
 // ENGINE=webkit are optional. Needs a debug build for the staged views.
 const {chromium,webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',season=process.env.SEASON||'summer',shots=process.env.SHOTS;
 const kind=process.env.ENGINE==='webkit'?webkit:chromium;
 const only=(process.env.ONLY||'').split(',').filter(Boolean);
@@ -17,7 +18,7 @@ const only=(process.env.ONLY||'').split(',').filter(Boolean);
     await p.waitForFunction(()=>document.getElementById('loading').hidden);
     const shot=async name=>{if(shots)await p.screenshot({path:shots+'/'+season[0]+(portrait?'p':'')+'-'+name+'.jpg',type:'jpeg',quality:88})};
     if(!only.length)await shot('cover');
-    await p.tap('#yard-start');
+    await alone(p,'yard-start');
     await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard')&&!document.getElementById('yard-fade').classList.contains('on'));
     assert(await p.isVisible('#chores'));assert(!await p.isVisible('#counter'));
     const staged=await p.evaluate(()=>Boolean(window.liliTest));

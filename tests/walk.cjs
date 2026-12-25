@@ -1,5 +1,6 @@
 // Run against a build made with --define:DEBUG=true.
 const { chromium } = require('./browser.cjs');
+const {alone}=require('./menu.cjs');
 const path = require('node:path');
 
 async function walk() {
@@ -29,7 +30,7 @@ async function walk() {
     });
 
     await page.goto('http://127.0.0.1:4175/',{waitUntil:'commit',timeout:65000});
-    await page.locator('#start').click();
+    await alone(page,'start','click');
     const result = await page.evaluate(() => {
       const api = window.liliTest;
       if (!api) throw new Error('Missing window.liliTest. Rebuild with --define:DEBUG=true.');

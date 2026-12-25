@@ -3,6 +3,7 @@
 // the last picture and the way home, where nothing of him may stay on Lili.
 //   SEASON=summer SIZE=390x844 ENGINE=webkit SHOTS=/folder node tests/yard-winter.cjs
 const {chromium,webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',season=process.env.SEASON||'winter',shots=process.env.SHOTS;
 const [width,height]=(process.env.SIZE||'1024x768').split('x').map(Number),kind=process.env.ENGINE==='webkit'?webkit:chromium;
 (async()=>{
@@ -89,7 +90,7 @@ const [width,height]=(process.env.SIZE||'1024x768').split('x').map(Number),kind=
     const tail=()=>p.evaluate(()=>liliTest.world.cat().root.getObjectByName('Tail').visible);
     await p.evaluate(()=>{const s=liliTest.state;s.boxIndex=0;s.peek=true});await p.waitForFunction(()=>!liliTest.world.cat().root.getObjectByName('Tail').visible);
     await p.tap('#pause');await p.tap('#home');await p.waitForFunction(()=>liliTest.state.mode==='menu');await p.waitForTimeout(150);
-    await p.tap('#yard-start');await ready();await run(3.4);await p.tap('#yard-cat');await run(1);assert(await tail(),'he has lost his tail');await shot('tail');
+    await alone(p,'yard-start');await ready();await run(3.4);await p.tap('#yard-cat');await run(1);assert(await tail(),'he has lost his tail');await shot('tail');
     step='tidying up';
     // A cat has no hands: at the door the girl takes over.
     await p.evaluate(()=>{const w=liliTest.outing.debug().walk;w.mess={x:w.girl.x+2,z:w.girl.z};liliTest.outing.debug().event('leave')});await p.waitForTimeout(200);await run(.3);

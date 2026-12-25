@@ -3,6 +3,7 @@
 // again. Real browser, debug build, one part at a time: node tests/yard-grand-all.cjs sweets | house | bonnet | friend | leader. BASE, SHOTS,
 // ENGINE=webkit. `friend` and `leader`, two real players, need the real server (npm start).
 const {chromium,webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,only=process.argv[2]||'',season=process.env.SEASON||'summer';
 // Where each scene is caught. `is` runs in the page.
 const middles={
@@ -55,7 +56,7 @@ const middles={
           step=name+', '+way;await p.context().close();p=await enter(m[1]);
           await middle(p,name,m);await go(p);await p.tap('#pause');await wait(200);await p.tap(way==='menu'?'#home':'#yard-leave');
           await p.waitForFunction(()=>!document.getElementById('hud').classList.contains('yard')&&!liliTest.outing.busy());await wait(500);
-          if(way==='menu'){await p.tap('#free');await wait(700)}
+          if(way==='menu'){await alone(p,'free');await wait(700)}
           assert.deepEqual(await look(p),flat,step);if(shots)await p.screenshot({path:shots+'/ga-'+name+'-'+way+'.jpg',type:'jpeg'})
         }
         await p.context().close()

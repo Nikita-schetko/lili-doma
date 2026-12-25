@@ -28,7 +28,8 @@ const hidden=(p,off)=>p.evaluate(b=>{
       const create=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(k,...args){return k==='webgl2'?null:create.call(this,k,...args)}
     });
-    await p.goto(base+'#'+role+'='+id);
+    // The walk for two has only its own link now.
+    await p.goto(base+(role==='winter'?'?walk=1':'')+'#'+role+'='+id);
     await p.waitForSelector('#hall');
     assert(await p.evaluate(()=>!window.AudioContext&&!window.webkitAudioContext));
     return p
@@ -36,7 +37,7 @@ const hidden=(p,off)=>p.evaluate(b=>{
   const joins=p=>p.sent.filter(m=>m.t==='join');
   try{
     const c=await open('winter'),d=await open('lili');
-    await c.tap('#walk');await c.tap('#host');await d.tap('#join');
+    await c.waitForSelector('#walk[aria-pressed=true]');await c.tap('#host');await d.tap('#join');
     await d.waitForSelector('#hud.stroll');await c.waitForSelector('#hud.stroll');
     const w=await open('winter');
     await w.waitForSelector('#spectate.first');await shot(w,'view-hall');

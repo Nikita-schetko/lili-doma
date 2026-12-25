@@ -69,16 +69,22 @@ function startGame(){
  });
  const spectator=makeSpectator(s,world,follow,fun,sound,location);
  const spectatorInvite=viewerInvite();
+ // From the first screen into a game. The window has given the focus back to «Играть вместе», and Enter
+ // must not press that button from behind the game.
+ function uncover(){
+   $('cover').hidden=true;$('hud').hidden=false;document.body.classList.add('in-game');
+   if(document.activeElement)document.activeElement.blur()
+ }
  // The walk in the yard. It owns the screen while s.mode is 'yard'.
  let roaming=false;
  const outing=makeOuting({world,sound,s,ui:{announce,reveal,hide,menu,modal:()=>modal,
    visiting:()=>chase.visiting(),visitor(id){
      const i=['yard-swap','yard-cat','yard-red'].indexOf(id);
-     if(id==='go-out')s.door.leave(()=>social.out());else if(id==='yard-prank'){if(nooks.press()||antics.press())sound.play('tap')}else if(i>=0)party.portrait(i);else social.open()
+     if(id==='go-out')s.door.leave(()=>social.out());else if(id==='yard-prank'){if(nooks.press()||antics.press())sound.play('tap')}else if(i>=0)party.portrait(i);else{if(s.mode==='chase'&&!chase.visiting())menu();social.open()}
    },
    leave:work=>s.door.leave(work),
    enter(){if(chase.visiting())chase.close();roaming=s.mode==='free';remember();stopMoving();hide();announce('');toys.reset(false);s.basket=false;ball.reset();fun.reset();nooks.reset();
-     $('cover').hidden=true;$('hud').hidden=false;document.body.classList.add('in-game')},
+     uncover()},
    home(along){
      const hunt=!!save&&!roaming;
      play(hunt);if(!hunt)setFree(true);
@@ -88,7 +94,7 @@ function startGame(){
  // Behind the windows it is the season of the yard.
  world.street.follow(outing.season);
  // The yard for everybody who has the link, and the screen «Кто играет?».
- const social=makeSocial({sound,outing,home:yard.home,ui:{menu,flat:()=>chase.open(),
+ const social=makeSocial({sound,outing,home:yard.home,ui:{menu,flat:who=>chase.enter(who),outside:list=>chase.walkers(list),flatRoom:()=>chase.family&&chase.family[2],flatSeat:()=>chase.seat(),hunt:()=>save?save.found.length:0,
    // Whoever waits for a full yard runs about at home meanwhile, see waiting.js. `free`: into the yard from there, or from the last bone.
    roam(){if(s.mode==='free'||s.mode==='play'){hide();return}menu();play(false);setFree(true)},
    free(){if(['menu','free','play','yard'].indexOf(s.mode)<0)menu()},
@@ -126,7 +132,7 @@ function startGame(){
  let kitchenHint=false,firstHint=false,hintAt=0,caught=0,barkIndex=-1,barkAge=1;
  const chase=makeChase(s,nav,world,sound,{
    resetFun(){fun.reset();nooks.reset()},packFun:fun.pack,receiveFun:fun.receive,companionMusic:fun.companionMusic,
-   menu,play:()=>play(false),stop:stopMoving,modal:()=>modal,location,announce,hide,reveal,navigate,
+   menu,look:on=>social.look(on),play:()=>play(false),stop:stopMoving,modal:()=>modal,location,announce,hide,reveal,navigate,
    burst:p=>world.burst(p,time),
    track(seconds){trailExpiry=time+seconds;refresh=0}
  });
@@ -212,15 +218,21 @@ function startGame(){
    $('close').hidden=id==='view-door'||id==='win'||id==='finish';
    $('panel').classList.toggle('map',id==='map-view');$('panel').scrollTop=0;
    if(id==='view-door')return;
+   if(id==='break'){
+     // Whoever plays alone finds the others from here, and does not have to look for the first screen.
+     const b=$('yard-crew'),duo=s.mode==='chase'&&!chase.visiting(),alone=duo?chase.training():!outing.party()&&!chase.visiting();
+     if(duo||alone)b.hidden=!alone;
+     outing.crewButton(alone)
+   }
    if(id==='finish'){$('rematch').focus({preventScroll:true});return}
    if(id==='map-view'&&s.mode==='yard')outing.map($('map-view'));
    else if(id==='map-view')showMap($('map-view'),s.p,remaining(),gotoRoom,s.mode==='free'||s.basket?toys.targets():null,s.house?{all:party.list()}:s.stroll?{cat:s.role==='cat',other:s.other}:null);
-   $(id==='win'?'again':id==='break'?'resume':id==='guide'?'ok':'close').focus({preventScroll:true});
+   // A ring round the cross would be the brightest thing in the window for two.
+   $(id==='win'?'again':id==='break'?'resume':id==='guide'?'ok':id==='invite'?'panel':'close').focus({preventScroll:true});
  }
  function menu(){
    spectatorInvite.close();spectator.close();outing.close();social.left();outing.atMenu();
    remember();stopMoving();hide();chase.close();fun.reset();nooks.reset();s.mode='menu';s.mud.reset();ball.reset();toys.reset(false);$('cover').hidden=false;$('hud').hidden=true;
-   $('start').querySelector('span').textContent=save?'Продолжить':'Играть';
    document.body.classList.remove('in-game');
  }
  function guestDoor(){
@@ -254,7 +266,7 @@ function startGame(){
    s.heading=Math.PI-s.yaw;s.tilt=0;resetJump(s);s.floor=.018;
    for(const b of bones)b.found=!!data&&data.found.includes(b.room);
    score();location();setFree(false);
-   $('cover').hidden=true;$('hud').hidden=false;document.body.classList.add('in-game');
+   uncover();
    announce(data?'Ищем дальше!':'Найди 5 золотых косточек!',3.6);
  }
  function gotoRoom(id){
@@ -446,6 +458,8 @@ function startGame(){
  bind('seat-cat',chase.switchSeat);bind('seat-dog',chase.switchSeat);
  bind('change-game',chase.changeGame);bind('next-game',chase.changeGame);
  bind('walk',()=>chase.variant(false,true));bind('race',()=>chase.variant(false));bind('hide-seek',()=>chase.variant(true));
+ // A walk is there where everybody is, and the arrow leads there too.
+ for(const id of ['together','hall-back','in-yard'])bind(id,()=>{if(s.mode==='chase')menu();else hide();social.open()});
  bind('practice-cat',()=>chase.practice(true));bind('power',chase.ability);bind('watch',chase.watch);
  bind('host',()=>chase.online(true));bind('join',()=>chase.online(false));bind('copy',chase.copy);
  bind('practice',chase.practice);bind('rematch',chase.rematch);bind('leave',menu);
@@ -465,9 +479,17 @@ function startGame(){
    try{localStorage.setItem('lili.3d.camera',s.follow?'follow':'free')}catch(e){}
    if(s.follow)center()
  });
- bind('start',()=>play(true));bind('again',()=>play(false,true));bind('home',menu);
+ // The cards of «Играть одному», see lobby.js. That window opens everywhere: out of the yard or the flat of
+ // the others, also from behind the curtain, one goes by way of the menu. Whoever waits may be at it already.
+ function alone(mode,go){
+   const among=outing.party();social.close();
+   if(s.mode===mode&&!among)return;
+   if(s.mode!=='menu'||among)menu();
+   go()
+ }
+ bind('start',()=>alone('play',()=>play(true)));bind('again',()=>play(false,true));bind('home',menu);
  bind('roam',()=>{hide();setFree(true)});
- bind('free',()=>{play(false);setFree(true)});
+ bind('free',()=>alone('free',()=>{play(false);setFree(true)}));
  bind('throw',throwBall);bind('fetch',()=>toys.seek());bind('toss',toys.toss);
  bind('sound',()=>{muted=!muted;setSound();sound.unlock();sound.play('tap')});
  bind('pause',()=>{remember();reveal('break')});bind('help',()=>reveal('guide'));
@@ -497,6 +519,12 @@ function startGame(){
    if(key==='Escape'){
      if(outing.escape())return;
      if(modal){if(!['win','finish'].includes(modal))hide()}else if(s.mode!=='menu')reveal('break');return
+   }
+   // On the first screen there is one thing to do, and Enter does it. A button with the focus answers by itself.
+   if(s.mode==='menu'&&!modal&&!outing.busy()&&(key==='Enter'||key==='NumpadEnter')&&!e.repeat){
+     const at=document.activeElement;
+     if(!at||at.tagName!=='BUTTON'||!at.offsetWidth){e.preventDefault();$('duo').click()}
+     return
    }
    if(modal||s.mode==='menu'||outing.showing())return;
    if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyC','KeyZ','ShiftLeft','ShiftRight','KeyV','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyB','KeyM','KeyX','KeyF','KeyT','KeyR'].indexOf(key)<0||e.metaKey||e.ctrlKey||e.altKey)return;

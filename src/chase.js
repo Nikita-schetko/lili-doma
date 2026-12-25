@@ -5,7 +5,7 @@ import {makeCompanion,makeRunner,makeHider,makeSeeker} from './chase-bot.js';
 import {turn,navigation} from './navigation.js';
 import {roomAt} from './world.js';
 import {makeDuoView} from './duo-ui.js';
-import {invitation,family,makeHall,changeSeat} from './family-room.js';
+import {invitation,family,makeHall,changeSeat,lendSeat,ownSeat,lastSeat,interrupted} from './family-room.js';
 import {hideouts,entrances,boxBlocks,clock,hideTime,prep,dashTime,dashWait,sniffTime,sniffWait,canTag,
   fraction,gap,closest,nearestByPath,nextBox,shortTrail,visibleBetween} from './race-rules.js';
 
@@ -16,11 +16,15 @@ const compact=x=>Math.round(x*1000)/1000;
 export function makeChase(s,nav,world,sound,ui){
   const view=makeDuoView(),checked=new Set();
   let aroundBoxes,awaitingHost=false,resume;
+  // An address with a walk or a game in it counts until somebody comes by way of «Кто играет?».
+  let linked=true;
+  // Who is out in the common yard. It is asked for only as long as I have nobody here, see social.js.
+  let looking=false,outside=[];
   const modeName=()=>stroll?'walk':hide?'hide':'race';
   const hall=makeHall(()=>{if(family){ui.menu();open()}},()=>{
     if(!started||ended||!link||awaitingHost)return null;
     return {...packet(),yaw:s.yaw,cooldown,heard}
-  });
+  },m=>meet(m.cat==='ready'?'cat':'dog',m.mode),lookOut);
   let link,room='',role='',bot=false,runner,channel='',sample=null,received=0,pairedAt=0;
   let stroll=false,hide=false,round=1,tags=0,ms=clock+prep,cooldown=0,ended=false,again=false;
   let calls=0,heard=0,age=1,voice=1,started=false,running=false;
@@ -45,6 +49,12 @@ export function makeChase(s,nav,world,sound,ui){
     selected=i;
     if(furniture[i])furniture[i].setAttribute('aria-pressed','true')
   }
+  function lookOut(){
+    const on=!!family&&!bot&&!visiting&&(started?channel==='waiting':hall.lonely());
+    if(on!==looking){looking=on;outside=[];ui.look(on)}
+    view.walkers(outside,started||channel==='waiting')
+  }
+  function walkers(list){if(looking){outside=list;lookOut()}}
   function close(){
     places.hidden=true;select(-1);
     if(visiting){const v=visiting;visiting=null;v.close()}
@@ -55,23 +65,41 @@ export function makeChase(s,nav,world,sound,ui){
     if(wasMatch&&location.hash.startsWith('#duo='))history.replaceState(null,'',location.pathname+location.search);
     celebrate=0;$('hud').classList.remove('discovered');
     Object.assign(s,{role:'',stroll:false,hideMode:false,boxIndex:-1,watchDog:false,dash:0,sniff:0,revealBox:false});
-    view.reset()
+    lookOut();view.reset()
   }
   function variant(isHide,walk=false){
     if(link)return;
     stroll=walk;hide=isHide;view.variantLabel(hide,false,stroll);
-    if(family){$('race-title').textContent='Семейная комната';hall.select(modeName())}
+    if(family)hall.select(modeName())
   }
-  function open(guest='',isHide=false,walk=false){
+  // Somebody is there already, `who` as in peep.js: the free side is mine. `game`: the one that Winter has chosen.
+  function meet(who,game='hide',atOnce=false){
+    if(!family||!who){open();return}
+    const both=who==='both',cat=who==='dog';
+    if(!both)lendSeat(cat?'winter':'lili');
+    open('',false,false,{t:'hall',cat:both?'play':cat?'here':who==='near'?'menu':'ready',dog:both?'play':cat?'ready':'here',mine:0,mode:game},atOnce)
+  }
+  // The button of «Кто играет?». Winter has chosen a game and waits: nothing is left to be asked.
+  function enter(who){
+    linked=false;
+    // Whoever has come with a link for one game and has looked round the corner still finds his friend there.
+    if(!family&&invitation&&location.hash.startsWith('#duo=')){open(invitation[1],!!invitation[2]);return}
+    if(family&&!who)ownSeat();
+    const atOnce=!!family&&who==='cat';
+    meet(who,'hide',atOnce);
+    if(atOnce)online(false,false,false)
+  }
+  function open(guest='',isHide=false,walk=false,seen=undefined,atOnce=false){
     close();
     if(family){
-      const q=new URLSearchParams(location.search);
-      const mode=q.has('walk')?'walk':q.has('chase')?'race':q.get('mode');
+      const q=new URLSearchParams(linked?location.search:'');
+      // A walk for two is only for old links and for one that was broken off.
+      const mode=q.has('walk')?'walk':q.has('chase')?'race':q.get('mode')||interrupted();
       guest=family[1]==='lili'?family[2]:'';walk=mode==='walk';isHide=!walk&&mode!=='race'
     }
     room=guest;hide=isHide;stroll=walk;
     ui.reveal('invite');view.lobby(hide,guest,stroll);
-    hall.open(modeName())
+    hall.open(modeName(),seen,atOnce)
   }
   // A walk without clock, score and a line of its own, for up to four from the common yard.
   // `v` leads the friends. For the toys there are still two sides: Lili and the others.
@@ -81,9 +109,13 @@ export function makeChase(s,nav,world,sound,ui){
   }
   function status(message){
     channel=message;
+    lookOut();
     if(family){
       if(message==='full'||message==='offline'){
+        const played=started;
         ui.menu();open();
+        // Somebody was quicker at the door. The free side comes with the next word of the server, see meet().
+        if(message==='full'&&!played)return;
         const el=$('hall-note');
         el.hidden=false;
         el.textContent=message==='full'?'Игра уже открыта в другом окне.':'Нет связи. Попробуй ещё раз.';
@@ -134,7 +166,7 @@ export function makeChase(s,nav,world,sound,ui){
     link=connect(room,role,status,packet,receive,claimed?.peer,claimed?.take,family?hall.owns:undefined)
   }
   function begin(){
-    ui.play();s.mode='chase';started=true;s.role=role;
+    ui.play();s.mode='chase';started=true;s.role=role;lookOut();
     if(hide&&!aroundBoxes)aroundBoxes=navigation(world.blocks.concat(boxBlocks));
     view.begin(isCat(),hide,stroll);
     world.bones.forEach(b=>b.found=true);
@@ -509,7 +541,7 @@ export function makeChase(s,nav,world,sound,ui){
     choose(i);return true
   }
   function switchSeat(){
-    if(!family||link)return;
+    if(!family||link||hall.taken())return;
     ui.menu();changeSeat();open()
   }
   function changeGame(){
@@ -517,7 +549,7 @@ export function makeChase(s,nav,world,sound,ui){
     const game=modeName();
     ui.menu();open();variant(game==='hide',game==='walk')
   }
-  return {open,family,room:()=>room||family?.[2],switchSeat,changeGame,guest:invitation?.[1],guestHide:!!invitation?.[2],variant,online,copy:view.copy,close,rematch,speak,frame,
+  return {open,enter,walkers,seat:lastSeat,family,room:()=>room||family?.[2],switchSeat,changeGame,guest:invitation?.[1],guestHide:!!invitation?.[2],variant,online,copy:view.copy,close,rematch,speak,frame,
     visit,visiting:()=>!!visiting,
     practice(cat=false){hall.close();link?.disconnect();link=null;role=cat?'cat':'dog';bot=true;begin()},
     training:()=>visiting?visiting.practice():bot,moving,send:()=>link?.send(),active:()=>running,ability,watch,tap,trail,lastHint:()=>hint&&!isCat()&&hide&&!ended,nav:()=>hide?aroundBoxes:nav,manual(){select(-1)},

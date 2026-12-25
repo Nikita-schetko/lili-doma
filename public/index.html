@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Лили дома · 3D-игра</title>
 <link rel="icon" href="icon.png?v=3"><link rel="apple-touch-icon" href="icon.png?v=3">
-<link rel="stylesheet" href="style.css?v=13"><link rel="stylesheet" href="races.css?v=18">
+<link rel="stylesheet" href="style.css?v=14"><link rel="stylesheet" href="races.css?v=19">
 </head>
 <body>
 <canvas id="world" aria-label="Трёхмерная квартира Лили"></canvas>
@@ -104,10 +104,27 @@
         <use href="#spark" xlink:href="#spark" x="451" y="146" width="51" height="51"/>
       </svg>
     </h1>
-    <button id="start" class="cta"><svg viewBox="0 0 30 32"><path d="M3 5Q3 0 8 3L27 13Q32 16 27 19L8 30Q3 32 3 27Z" fill="currentColor"/></svg><span>Играть</span></button>
-    <button id="duo" class="pill"><svg viewBox="0 0 104 64" aria-hidden="true"><use href="#lili-icon" xlink:href="#lili-icon" width="64" height="64"/><use href="#winter-icon" xlink:href="#winter-icon" x="43" width="64" height="64"/></svg>Играть вместе</button>
-    <button id="free">Просто побегать</button>
+    <button id="duo" class="cta"><svg viewBox="0 0 107 64" aria-hidden="true"><use href="#lili-icon" xlink:href="#lili-icon" width="64" height="64"/><use href="#winter-icon" xlink:href="#winter-icon" x="43" width="64" height="64"/></svg><span>Играть вместе</span></button>
   </div>
+</div>
+<!-- What one can play alone. «Кто играет?» takes these cards into its sheet «Играть одному», see lobby.js;
+     yard-ui.js puts the first of them here, the yard. -->
+<div id="solo" hidden>
+  <button id="start"><svg class="scene" viewBox="0 0 160 100" aria-hidden="true">
+    <path fill="#ffe49a" d="M0 0H160V100H0Z"/><path fill="#fff1bf" d="M80 50 58 0H82ZM80 50 104 0H130ZM80 50 160 14V42ZM80 50 160 68V96ZM80 50 122 100H92ZM80 50 60 100H28ZM80 50 0 84V56ZM80 50 0 32V8Z"/>
+    <use href="#lili-icon" xlink:href="#lili-icon" x="6" y="12" width="84" height="84"/>
+    <use href="#bone" xlink:href="#bone" x="82" y="22" width="68" height="68"/>
+    <use href="#spark" xlink:href="#spark" x="82" y="8" width="24" height="24"/><use href="#spark" xlink:href="#spark" x="134" y="12" width="18" height="18"/>
+  </svg><b>Искать косточки</b><small id="hunt" hidden></small></button>
+  <button id="free"><svg class="scene" viewBox="0 0 160 100" aria-hidden="true">
+    <path fill="#f7cfb6" d="M0 0H160V100H0Z"/><path fill="#e6b27d" d="M0 72H160V100H0Z"/><ellipse cx="78" cy="96" rx="82" ry="15" fill="#fff0c4"/>
+    <g stroke="#74402e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke-width="5" d="M34 72V80M136 72V80"/>
+    <rect x="28" y="19" width="114" height="42" rx="11" fill="#94e4c5"/><path fill="none" stroke="#5fc5a5" d="M56 24V50M85 24V50M114 24V50"/>
+    <path fill="#5ccbb2" d="M20 48a7 7 0 0 1 15 0v5H135v-5a7 7 0 0 1 15 0V67q0 7-7 7H27q-7 0-7-7Z"/>
+    <circle fill="#fb615b" cx="133" cy="79" r="14"/><path fill="none" stroke="#ffdc6b" stroke-width="4.500" d="M121 74Q130 86 146 72"/></g>
+    <path fill="none" stroke="#fffbe6" stroke-width="5" stroke-linecap="round" d="M7 58H24M4 70H20M10 82H26"/>
+    <use href="#lili-icon" xlink:href="#lili-icon" x="32" y="17" width="82" height="82"/>
+  </svg><b>Побегать дома</b></button>
 </div>
 <div id="tools" hidden>
   <button id="help" class="round" aria-label="Как играть">?</button>
@@ -229,9 +246,10 @@
   <div id="tip" role="status"></div>
 </div>
 <div id="overlay" hidden>
- <section id="panel" role="dialog" aria-modal="true" aria-label="Меню игры">
+ <section id="panel" role="dialog" aria-modal="true" aria-label="Меню игры" tabindex="-1">
   <button class="round" id="close" aria-label="Закрыть">×</button>
   <div id="invite" hidden>
+    <button class="round" id="hall-back" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
     <h2 id="race-title">Лили и Винтер</h2>
     <div id="hall" hidden>
       <div class="seats" role="group" aria-label="Кто в игре">
@@ -240,6 +258,7 @@
       </div>
       <div id="hall-note" role="status" hidden></div>
     </div>
+    <button id="in-yard" hidden><i></i><span><b></b><small>Гулять вместе</small></span></button>
     <button id="spectate" class="pill" hidden><svg viewBox="0 0 64 64"><use href="#eye-icon" xlink:href="#eye-icon"/></svg>Смотреть игру</button>
     <div id="variants" role="group" aria-label="Выбери игру">
      <button id="race" aria-pressed="true"><svg viewBox="0 0 148 82" aria-hidden="true">
@@ -259,6 +278,12 @@
        <use href="#winter-icon" xlink:href="#winter-icon" x="66" y="14" width="67" height="67" transform="rotate(9 98 50)"/>
        <path d="M71 9C58-4 47 14 71 28 95 14 84-4 71 9" fill="#fb666d" stroke="#fff5d4" stroke-width="3"/>
      </svg>Прогулка</button>
+     <button id="together"><svg viewBox="0 0 148 82" aria-hidden="true">
+       <circle cx="122" cy="13" r="9" fill="#ffd34d" stroke="#fff5d4" stroke-width="3"/>
+       <path d="M2 79Q30 50 74 52T146 79Z" fill="#8fd06a" stroke="#4f8a3e" stroke-width="3" stroke-linejoin="round"/>
+       <use href="#girl-icon" xlink:href="#girl-icon" x="1" y="23" width="46" height="46"/><use href="#cat-ryzhik" xlink:href="#cat-ryzhik" x="101" y="24" width="46" height="46"/>
+       <use href="#lili-icon" xlink:href="#lili-icon" x="30" y="9" width="50" height="50"/><use href="#winter-icon" xlink:href="#winter-icon" x="70" y="10" width="50" height="50"/>
+     </svg><span>Гулять вместе</span></button>
     </div>
     <p id="rules">У Лили есть минута, чтобы трижды поймать Винтера!</p>
     <div id="choose">
@@ -307,25 +332,26 @@
   <div id="map-view" hidden></div>
   <div id="guide" hidden>
    <h2>Как играть</h2>
+   <p>Нажми «Играть вместе» и выбери, за кого играть. Друзья увидят тебя в том же дворе. Внизу есть «Играть одному»: там прогулка, косточки и игры дома.</p>
    <p>Нажми «Смотреть игру», чтобы болеть за друзей. Переключай камеру кнопками «Лили» и «Винтер» или клавишами 1 и 2. Винтер может пригласить зрителя из меню паузы.</p>
-   <p>В семейной комнате видно, кто уже здесь. Нажми на своего зверька, затем на жёлтую кнопку. Когда оба готовы, игра начнётся сама. Винтер может сменить игру в меню паузы.</p>
+   <p>В «Догонялках и прятках» видно, кто уже тут. Нажми на своего зверька, затем на жёлтую кнопку. Когда оба готовы, игра начнётся сама. Винтер может сменить игру в меню паузы.</p>
    <p>В догонялках Лили ловит Винтера три раза за минуту. Нажми на Винтера или его мордочку у счёта, чтобы побежать за ним. Гавкни, и появится след кота. Мяукни, чтобы позвать Лили!</p>
    <p>Молния ускоряет Винтера. В прятках у него 12 секунд. Нажми на картинку дивана, кровати или стола, и Винтер сам побежит туда. Можно залезть в любую из семи коробок. «Спрятаться» выбирает ближайший тайник. Один раз можно сменить укрытие. Кнопка с глазом покажет Лили.</p>
    <p>Играя за Лили, жми «Нюх», чтобы увидеть начало пути. Выбери картинку мебели или подбеги к коробке. Внимательно смотри, не торчит ли хвост! На поиски есть минута. На клавиатуре способности включаются клавишей Shift.</p>
    <p>Найди пять золотых косточек. Подбеги к косточке, чтобы её забрать.</p>
    <p>Веди лапку слева или нажми на пол. Камера сама повернётся вслед за Лили. Проведи пальцем, чтобы осмотреться. Кнопка с камерой вернёт вид со спины.</p>
    <p>Кнопка со стрелкой помогает прыгнуть. Гавкни, и появится след! На карте можно выбрать комнату.</p>
-   <p>В «Прогулке» можно гулять вместе без таймера. Нажми на мордочку рядом с паузой, чтобы подбежать к другу. На карте видны оба зверька. Коснись гитары на диване в гостиной. Лили играет низкие ноты, а Винтер — высокие. Попробуйте сыграть вместе!</p>
+   <p>Гулять можно вместе и без таймера: во дворе и дома. Нажми на мордочку друга, чтобы подбежать к нему. На карте видны все. Коснись гитары на диване в гостиной. Лили играет низкие ноты, а Винтер — высокие. Попробуйте сыграть вместе!</p>
    <p>В «Шалостях» нажми на картинку. Твой зверёк сам побежит к игрушке. Друг может присоединиться по кнопке с такой же картинкой. Отбейте шарик семь раз, поймайте мышку пять раз и постройте замок в детской. Когда появится флажок, прыгайте или жмите «Бабах!»</p>
    <p>В туалете нажми на рулон, чтобы размотать бумагу. В ванной коснись утёнка и лопни семь пузырей! Их можно ловить в прыжке, носом или пальцем. Вдвоём вы видите одни и те же пузыри.</p>
-   <p>На прогулке нажми на игрушку. Лили возьмёт её в зубы. Нажми на корзинку, чтобы отнести игрушку домой, или на «Бросить».</p>
+   <p>Дома нажми на игрушку. Лили возьмёт её в зубы. Нажми на корзинку, чтобы отнести игрушку домой, или на «Бросить».</p>
    <p>В гостиной коснись гитары. А на кухне нажми на проектор над диваном и поймай три светящиеся лапки!</p>
    <p class="keys">WASD или стрелки · Пробел — прыжок · X — поиграть лапкой<br>Гав — B · Мяч — F · Карта — M · Поворот — Q и E · Камера — C<br>Корзинка — T · Бросить — R</p>
    <button class="cta" id="ok">Понятно</button>
   </div>
   <div id="break" hidden>
    <h2>Передышка</h2>
-   <button class="cta" id="resume">Продолжить</button>
+   <button class="cta" id="resume">Играть дальше</button>
    <button class="small" id="change-game" hidden>Сменить игру</button>
    <button class="small" id="viewer-share" hidden>Пригласить зрителя</button>
    <button class="small" id="camera-mode">Камера за спиной</button>
@@ -337,7 +363,7 @@
    <h2>Ура!</h2>
    <p>Ты нашла все пять косточек!<br>Лили дарит тебе пять мокрых поцелуев!</p>
    <button class="cta" id="again">Ещё раз</button>
-   <button class="small" id="roam">Просто побегать</button>
+   <button class="small" id="roam">Побегать дома</button>
   </div>
  </section>
 </div>
@@ -354,5 +380,5 @@
 </div>
 <div id="loading"><svg><use href="#paw" xlink:href="#paw"/></svg>Лили просыпается…</div>
 <noscript>Для этой игры нужен JavaScript.</noscript>
-<script src="game.js?v=33"></script>
+<script src="game.js?v=34"></script>
 </body></html>

@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 import {pointIcon} from './icon.js';
 import {makeShare} from './share.js';
-import {family} from './family-room.js';
+import {family,visible} from './family-room.js';
 const setText=(el,str)=>{if(el.textContent!==str)el.textContent=str};
 const flag=(el,show)=>{if(el.hidden===!!show)el.hidden=!show};
 const powerNames={dash:'Рывок',sniff:'Нюх',box:'Спрятаться',swap:'Переезд'};
@@ -10,13 +10,16 @@ const powerIcons={dash:'bolt',sniff:'nose',box:'box',swap:'swap'};
 export function makeDuoView(){
   const bark=$('woof').querySelector('svg'),barkIcon=bark.innerHTML;
   const share=makeShare();
-  let variant=false,stroll=false;
+  let variant=false,stroll=false,calm;
+  // The walk for two shows only to whoever comes for it. For everybody else a walk is in «Кто играет?».
+  const oldWalk=on=>{flag($('walk'),on);flag($('together'),!on)};
   function variantLabel(hide,guest=false,walk=false){
-    variant=hide;stroll=walk;
+    variant=hide;stroll=walk;if(walk)oldWalk(true);
     $('walk').setAttribute('aria-pressed',String(walk));
     $('race').setAttribute('aria-pressed',String(!hide&&!walk));
     $('hide-seek').setAttribute('aria-pressed',String(hide));
-    $('race-title').textContent=guest?(hide?'Прятки':'Догонялки'):'Лили и Винтер';
+    // The window is called like the button that leads to it, unless the old walk is offered too.
+    $('race-title').textContent=!family&&guest?(hide?'Прятки':'Догонялки'):$('walk').hidden?'Догонялки и прятки':family?'Семейная комната':'Лили и Винтер';
     $('rules').textContent=walk?'Выберите «Шалости» и попробуйте все шесть игрушек вдвоём!':guest?
       (hide?'Ты за Лили! Проверь тайники и найди Винтера.':'Ты за Лили! Поймай Винтера три раза за минуту.'):
       (hide?'Винтер прячется в квартире. У Лили минута на поиски!':'У кота есть рывок! Успей поймать его три раза за минуту.')
@@ -32,8 +35,29 @@ export function makeDuoView(){
     expandInvitation(show);$('invitation').hidden=!show;
     if(show)share.prepare(true,family[2],variant,true,stroll);else share.reset()
   };
+  // Children tap twice: the second tap presses nothing in a window that the first one has opened, and
+  // neither does a finger that goes on drumming.
+  function quiet(){clearTimeout(calm);$('panel').classList.add('fresh');calm=setTimeout(()=>$('panel').classList.remove('fresh'),340)}
+  for(const name of ['touchstart','mousedown'])$('overlay').addEventListener(name,()=>{if($('panel').classList.contains('fresh'))quiet()},{passive:true});
+  // Who walks in the common yard, [{h,name}], while somebody waits in here: above the games, or above the
+  // link for the one he waits for, that is also in the middle of a game.
+  const yard=$('in-yard'),pets=['girl-icon','lili-icon','winter-icon','cat-ryzhik'],names=['Девочка','Лили','Винтер','Рыжик'];let told='';
+  function walkers(list,waiting){
+    const key=list.map(q=>q.h+q.name).join()+(waiting?'!':'');
+    if(key===told)return;
+    told=key;
+    const home=$(waiting?'share':'invite'),before=waiting?home.firstChild:$('spectate');
+    if(list.length){
+      if(yard.parentNode!==home)home.insertBefore(yard,before);
+      yard.firstElementChild.innerHTML=list.map(q=>`<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#${pets[q.h]}" xlink:href="#${pets[q.h]}"/></svg>`).join('');
+      setText(yard.querySelector('b'),(list.length>1?'Друзья':list[0].name||names[list[0].h])+' во дворе!')
+    }
+    // What lies below has moved.
+    if(yard.hidden===!!list.length){yard.hidden=!list.length;quiet()}
+  }
   function lobby(hide,guest,walk){
-    expandInvitation(false);
+    quiet();
+    expandInvitation(false);oldWalk(false);
     variantLabel(hide,guest,walk);
     $('panel').classList.add('lobby');
     $('variants').hidden=$('choose').hidden=!!guest;
@@ -41,12 +65,11 @@ export function makeDuoView(){
     $('share').hidden=true;$('join').hidden=!guest;
     $('connection').textContent='';
     if(family){
-      $('race-title').textContent='Семейная комната';
       if(guest){
-        $('rules').textContent='Ты за Лили! Нажми на жёлтую кнопку. Папа выберет игру.'
+        $('rules').textContent='Ты за Лили! Нажми на жёлтую кнопку. Игру выберет Винтер.'
       }else{
         $('host').textContent='Играть за Винтера';
-        $('choose').querySelector('.explain').textContent='Лили может войти по прежней ссылке.'
+        $('choose').querySelector('.explain').textContent=visible
       }
     }
   }
@@ -59,7 +82,7 @@ export function makeDuoView(){
     $('race-title').textContent=stroll?'Прогулка':variant?'Прятки':'Догонялки';
     if(family){
       if(!cat)$('race-title').textContent='Лили и Винтер';
-      $('rules').textContent=cat?'Ты за Винтера. Лили войдёт по своей ссылке или QR-коду.':'Ты за Лили. Как только папа войдёт, игра начнётся!';
+      $('rules').textContent=cat?'Ты за Винтера. Лили войдёт по своей ссылке или QR-коду.':'Ты за Лили. Как только Винтер войдёт, игра начнётся!';
       return
     }
     $('rules').textContent=cat?'Ты за Винтера':'Ты за Лили'
@@ -128,5 +151,5 @@ export function makeDuoView(){
     // replacement invitation after the host has selected the actual game.
     share.prepare(false,room,hide,true,walk,false)
   }
-  return {lobby,variantLabel,connect,syncGuest,copy:share.copy,waiting:share.waiting,banner,label,boxView,count,power,begin,reset}
+  return {lobby,walkers,variantLabel,connect,syncGuest,copy:share.copy,waiting:share.waiting,banner,label,boxView,count,power,begin,reset}
 }

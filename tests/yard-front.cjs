@@ -2,6 +2,7 @@
 // by the yellow button, then the album, the map, the picture, and a second walk
 // on which everybody remembers Lili. BASE, SEASON, SHOTS, ENGINE as in yard.cjs.
 const {chromium,webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',season=process.env.SEASON||'summer',shots=process.env.SHOTS;
 const kind=process.env.ENGINE==='webkit'?webkit:chromium,portrait=process.env.PORTRAIT;
 (async()=>{
@@ -16,7 +17,7 @@ const kind=process.env.ENGINE==='webkit'?webkit:chromium,portrait=process.env.PO
     const ready=()=>p.waitForFunction(()=>!document.getElementById('yard-fade').classList.contains('on'));
     const run=seconds=>p.evaluate(n=>{const o=liliTest.outing;for(let i=0;i<n*30;i++)o.frame(1/30,{a:0,f:0,yaw:0,drag:false})},seconds);
     await p.goto(base+'?season='+season);await p.waitForFunction(()=>document.getElementById('loading').hidden);
-    const enter=async()=>{await p.tap('#yard-start');await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard'));await ready();await run(3.4)};
+    const enter=async()=>{await alone(p,'yard-start');await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard'));await ready();await run(3.4)};
     await enter();
     // All models are made while the player is still in the courtyard.
     await run(7);assert.equal(await p.evaluate(()=>liliTest.outing.debug().yard.company.left()),0,'everybody is here');

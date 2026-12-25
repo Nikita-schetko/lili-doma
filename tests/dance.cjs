@@ -1,4 +1,5 @@
 const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 (async()=>{
  const b=await webkit.launch();
  try{
@@ -8,7 +9,7 @@ const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
    page.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
    page.setDefaultTimeout(12000);
    await page.goto('http://127.0.0.1:4175/');
-   await page.tap('#free');await page.waitForTimeout(360);
+   await alone(page,'free');await page.waitForTimeout(360);
    await page.touchscreen.tap(532,302);
    await page.waitForFunction(()=>document.getElementById('tip').textContent==='Лили танцует!');
    await page.waitForTimeout(960);

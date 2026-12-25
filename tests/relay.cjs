@@ -146,6 +146,28 @@ async function hall(a,b){
   await Promise.all([joined.closed,pair.closed]);
 }
 
+// «Кто играет?» only looks in: he hears who is there, and nobody hears of him.
+async function onlooker(a,b){
+  const room=key(), cp=key(), host=await observer(a,watch(room,'cat',cp,'race'),summary('here','gone','race'));
+  const look=watch(room,'dog',key(),'walk',0), eye=await observer(b,look,summary('menu','here','race'));
+  await host.expect(summary('here','gone','race'),4200);
+  host.ws.close();await host.closed;
+  const cat=await seat(a,room,'cat',cp);
+  await cat.expect({t:'waiting'});
+  await eye.expect(summary('ready','here','race'),4200);
+  // My own place, left a moment ago, is none that waits for me.
+  const own=await observer(b,{...look,peer:cp},summary('gone','here','race'));
+  own.ws.close();
+  const dog=await seat(b,room,'dog');
+  await Promise.all([cat,dog].map(c=>c.expect({t:'paired'})));
+  await eye.expect(summary('play','play','race'),4200);
+  cat.ws.close();await cat.closed;
+  await dog.expect({t:'waiting'});
+  await eye.expect(summary('gone','ready','race'),4200);
+  assert.deepEqual([...cat.queue,...dog.queue],[]);
+  eye.ws.close();dog.ws.close();
+}
+
 async function hallLimits(app){
   const entry=watch(key(),'cat');
   for(const edit of [{mode:'other'},{visible:false},{visible:2},{room:'bad'},
@@ -477,9 +499,9 @@ async function main() {
   await origins(local);
   await protocol(local,local);
   await hallLimits(local);
-  await Promise.all([hall(local,local),spectators(local,local,local)]);
+  await Promise.all([hall(local,local),onlooker(local,local),spectators(local,local,local)]);
   console.log('PASS · read-only spectators, frame isolation, heartbeat and explicit dog handoff');
-  console.log('PASS · private menu, presence priority, identity, visibility, mode and limits');
+  console.log('PASS · private menu, presence priority, identity, visibility, mode and limits, an onlooker nobody sees');
 
   const invalid=await seat(local,'bad','dog');
   assert.equal(await deadline(invalid.closed,'invalid room'),1008);
@@ -506,7 +528,7 @@ async function main() {
   await protocol(a,b);
   await competingJoins(a,b);
   const third=await app(store.url,'1');
-  await Promise.all([hall(a,b),spectators(a,b,third),viewerAccess(b)]);
+  await Promise.all([hall(a,b),onlooker(a,b),spectators(a,b,third),viewerAccess(b)]);
   await cleanAudience(a,b,store.url);
   console.log('PASS · spectator with scoped cookie, cross-process frames, atomic handoff and final unsubscribe');
   console.log('PASS · menu across instances without claiming seats or receiving moves');

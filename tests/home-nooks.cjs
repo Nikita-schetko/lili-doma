@@ -5,13 +5,14 @@
 //   BASE=http://127.0.0.1:4175/ ENGINE=webkit SIZE=390x844 node tests/home-nooks.cjs   (debug build)
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('./browser.cjs');
+const {alone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',kind=process.env.ENGINE==='webkit'?webkit:chromium;
 (async()=>{
   const b=await kind.launch(kind===webkit?{}:{args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
   for(const [width,height] of [[1024,768],[390,844],[844,390]].filter(v=>!process.env.SIZE||process.env.SIZE===v.join('x'))){
     const c=await b.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),p=await c.newPage(),errors=[];
     p.on('pageerror',e=>errors.push(e.message));
-    const open=async()=>{await p.goto(base);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);await p.tap('#free');await p.waitForTimeout(500)};await open();
+    const open=async()=>{await p.goto(base);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);await alone(p,'free');await p.waitForTimeout(500)};await open();
     const put=(x,z,k)=>p.evaluate(([x,z,k])=>{const s=liliTest.state;Object.assign(s.p,{x,z,y:.018});s.floor=.018;s.heading=k;s.yaw=Math.PI-k;s.resetCamera=true;liliTest.location()},[x,z,k]);
     const at=(x,y,z)=>p.evaluate(q=>{const v=liliTest.world.project(...q);return [v.x,v.y]},[x,y,z]);
     const look=()=>p.evaluate(()=>{const e=document.getElementById('yard-prank'),r=e.getBoundingClientRect(),N=liliTest.nooks,a=N.rules.act('dog');let cloth=null;liliTest.world.scene.traverse(o=>{if(o.name==='Nook blanket')cloth=o.visible});

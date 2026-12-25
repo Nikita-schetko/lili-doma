@@ -4,6 +4,7 @@
 // the secrets kept for the next walk. BASE, SEASON, SHOTS, ENGINE, PORTRAIT as
 // in yard-front.cjs.
 const {chromium,webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',season=process.env.SEASON||'summer',shots=process.env.SHOTS;
 const kind=process.env.ENGINE==='webkit'?webkit:chromium,portrait=process.env.PORTRAIT;
 (async()=>{
@@ -27,7 +28,7 @@ const kind=process.env.ENGINE==='webkit'?webkit:chromium,portrait=process.env.PO
         girl:{x:walk.girl.x,z:walk.girl.z},dog:{x:walk.dog.x,z:walk.dog.z,y:walk.dog.y},camera:yard.camera.position.y,parents:[yard.girl.root.parent===yard.scene,liliTest.world.dog.root.parent===yard.scene]}
     });
     const said=()=>p.locator('#tip').textContent();
-    const enter=async()=>{await p.tap('#yard-start');await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard'));await ready();await run(3.4)};
+    const enter=async()=>{await alone(p,'yard-start');await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard'));await ready();await run(3.4)};
     const put=(x,z)=>p.evaluate(([x,z])=>{
       const {walk,yard}=liliTest.outing.debug();walk.stop();Object.assign(walk.girl,{x,z});Object.assign(walk.dog,{x:x+.7,z:z-.3,y:.018});
       const h=Math.atan2(-29.5-x,-11-z);walk.girl.heading=walk.dog.heading=h;yard.settle();yard.aim(h)

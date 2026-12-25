@@ -3,13 +3,14 @@
 //   BASE=http://127.0.0.1:4175/ ENGINE=webkit SIZE=390x844 node tests/home-nooks-b.cjs   (debug build)
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('./browser.cjs');
+const {alone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',kind=process.env.ENGINE==='webkit'?webkit:chromium;
 (async()=>{
   const b=await kind.launch(kind===webkit?{}:{args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
   for(const [width,height] of [[1024,768],[390,844],[844,390]].filter(v=>!process.env.SIZE||process.env.SIZE===v.join('x'))){
     const c=await b.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),p=await c.newPage(),errors=[];
     p.on('pageerror',e=>errors.push(e.message));
-    await p.goto(base);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);await p.tap('#free');await p.waitForTimeout(500);
+    await p.goto(base);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);await alone(p,'free');await p.waitForTimeout(500);
     const list=await p.evaluate(()=>liliTest.nooks.rules.list.map((q,i)=>({i,id:q.id,label:q.label,who:q.who})).slice(liliTest.nooks.rules.list.findIndex(q=>q.id==='table')).filter(q=>!q.who||q.who.includes('dog')));
     assert.deepEqual(list.map(q=>q.id),['table','drawer','laundry','chair','picture']);
     for(const n of list){

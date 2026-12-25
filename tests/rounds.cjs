@@ -1,10 +1,11 @@
 const {webkit}=require('./browser.cjs'),assert=require('assert');
+const {alone}=require('./menu.cjs');
 (async()=>{
  const b=await webkit.launch();
  try{
  const p=await b.newPage({viewport:{width:1024,height:768},isMobile:true,hasTouch:true});
  await p.goto('http://127.0.0.1:4175/');
- await p.tap('#start');
+ await alone(p,'start');
  for(let round=0;round<3;round++){
    const result=await p.evaluate(()=>{
      const {world,path,position,tick,status,nav}=liliTest;

@@ -24,6 +24,10 @@ const pencil=draw('<path fill="#ffc83d" d="M12 41 41 12 52 23 23 52 9 55Z"/><pat
 const letter=draw('<path fill="#fffdf2" d="M6 14H58V50H6Z"/><path fill="none" d="M6 15 32 36 58 15"/><path fill="#ff6f7d" d="M32 56C18 47 20 34 27 34q4 0 5 4 1-4 5-4c7 0 9 13-5 22Z"/>');
 const plane=draw('<path fill="#fffdf2" d="M5 30 59 7 46 56 30 42Z"/><path fill="#a9e4fa" d="M59 7 23 39 24 55 33 45Z"/>');
 
+// The four in one row, as small as in the line of a full yard: `q` says when.
+const row=q=>`#lobby section${q} #lobby-seats{flex-wrap:nowrap}#lobby section${q} .lobby-seat{width:23.8%;margin-bottom:0;padding:6px 4px 7px;border-radius:18px}#lobby section${q} .lobby-seat svg{width:50px;height:50px}
+ #lobby section${q} .lobby-seat b{font-size:14.500px;line-height:18px}#lobby section${q} .lobby-seat span{height:30px;padding:0 3px;font-size:14px;line-height:30px}#lobby section${q} .lobby-seat span.long{font-size:11px}
+ #lobby section${q} .lobby-seat[data-state=free] span,#lobby section${q} .lobby-seat[data-state=me] span,#lobby section${q} .lobby-seat[data-state=go] span{padding:0;line-height:25px}#lobby section${q} #lobby-more{margin-top:12px}`;
 const css=`
 #lobby{position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:10px 10px 17px;background:#5a2f2a66;color:#63362c;font:900 20px/1.15 Nunito,'Arial Rounded MT Bold',system-ui,sans-serif;text-align:center;pointer-events:auto}
 @supports(padding:max(1px,2px)){#lobby{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(17px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}}
@@ -89,13 +93,32 @@ const css=`
 #lobby-more button{flex:1 1 auto;height:58px;margin:0 6px;padding:0 14px;border-radius:99px;border:2.5px solid #975139;background:#fff6de;box-shadow:0 3px #a95835;font-size:19px;white-space:nowrap}
 #lobby-more svg{width:36px;height:36px;margin-right:8px}
 #lobby-more em{margin:-3px 9px 0 0;font-style:normal;font-size:32px;line-height:1;color:#2f8f80}
+/* Somebody is in the games for two. It lies over the words and is as large as they are, so nothing moves. */
+#lobby-flat>i{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;font-style:normal;text-align:left}
+#lobby-flat b,#lobby-flat small{display:block;line-height:1.12}#lobby-flat b{font-size:1.1em}#lobby-flat small{font-size:.7em;color:#7b3f20}#lobby-flat i svg{width:38px;height:38px}#lobby-flat i svg+svg{margin-left:-2px}
+#lobby-flat:not([data-who=""])>svg,#lobby-flat:not([data-who=""])>span{visibility:hidden}
+#lobby-flat[data-who=dog] i svg:first-child,#lobby-flat[data-who=cat] i svg+svg,#lobby-flat[data-who=near] i svg+svg{display:none}
+#lobby-flat[data-who=near],#lobby-flat[data-who=both]{border-color:#5aa899;background:#d9f1ea;box-shadow:0 3px #3f8f80}
+#lobby-flat[data-who=cat],#lobby-flat[data-who=dog]{border-color:#984925;background:linear-gradient(#ffe774,#ffb21a);box-shadow:0 3px #bf5824}
+#lobby-flat[data-who=cat] i svg,#lobby-flat[data-who=dog] i svg{animation:lobbyNod .9s ease-in-out alternate infinite}
+@keyframes lobbyNod{0%{transform:translateY(2px)}100%{transform:translateY(-2px)}}
 #lobby-alone{margin:9px auto 0}
 #lobby section.busy button,#lobby section.busy form{pointer-events:none}
 #lobby section.busy .lobby-seat:not([data-state=go]),#lobby section.busy #lobby-more,#lobby section.busy #lobby-tabs,#lobby section.busy #lobby-alone,#lobby section.busy #lobby-me,#lobby section.busy #lobby-close,#lobby section.busy #lobby-ask{opacity:.5}
-#lobby-off{padding:6px 0 10px}
-#lobby-off svg{width:130px;height:130px;margin:0 auto 10px}
-#lobby-off p{max-width:24em;margin:0 auto 20px;font-size:21px;line-height:1.3}
-#lobby-off .lobby-yellow,#lobby-send{min-height:64px;margin:0 auto;padding:0 34px;border-width:3px;font-size:25px;box-shadow:0 0 0 4px #fff8dc,0 5px 0 4px #bf5824,0 10px 17px 3px #65211138,inset 0 3px 1px #fff5b6}
+#lobby section.fresh button{pointer-events:none}
+/* Three games for one: the picture says it, the words are for those who read. */
+#solo{display:flex;justify-content:space-between;margin:2px 0 14px}
+#solo button{flex-direction:column;justify-content:flex-start;width:32%;padding:9px 9px 12px;border-radius:26px;border:3px solid #e39a2b;background:#fff0b8;box-shadow:0 5px #d68a2a}
+#solo #yard-start{border-color:#6ba643;background:#e2f5c8;box-shadow:0 5px #5b9338}#solo #free{border-color:#d98468;background:#ffe3d6;box-shadow:0 5px #c4704f}
+#solo .scene{width:100%;height:142px;border-radius:17px;overflow:hidden}
+#solo b{margin-top:9px;font-size:21px;line-height:25px}
+#solo small{margin-top:5px;padding:0 13px;border-radius:99px;background:#fffbe6;box-shadow:inset 0 0 0 2px #e9bd62;color:#8a4f1d;font-size:16px;line-height:26px;white-space:nowrap}
+#solo.cold .warm,#solo.warm .cold{display:none}
+#lobby section.off #lobby-news{white-space:pre-line}
+/* Somebody waits in the games for two, and in this yard there is nobody: then only that button is yellow. */
+#lobby section.called .lobby-seat[data-state=free]{background:#fffaf0;border-color:#e2bd92;box-shadow:0 5px #d9b388}
+#lobby section.called .lobby-seat[data-state=free] span{background:#fff6de;border-color:#c5895c;box-shadow:0 3px #d9a77c}
+#lobby-send{min-height:64px;margin:0 auto;padding:0 34px;border-width:3px;font-size:25px;box-shadow:0 0 0 4px #fff8dc,0 5px 0 4px #bf5824,0 10px 17px 3px #65211138,inset 0 3px 1px #fff5b6}
 #lobby-invite{display:flex;align-items:center;justify-content:center;padding:14px 0 12px}
 #lobby-qr{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:248px;height:248px;padding:9px;border:3px solid #e4bd93;border-radius:26px;background:#fff}
 #lobby-qr canvas{display:block;width:100%;height:100%}
@@ -115,6 +138,9 @@ const css=`
  #lobby section{width:440px;padding:12px 14px 5px;border-radius:28px}
  #lobby h2{margin-top:50px;font-size:27px;line-height:32px}
  #lobby section.asking h2,#lobby section.off h2,#lobby section.sheet h2{margin:7px 50px 2px;line-height:38px}
+ #solo{display:block;margin-bottom:9px}#solo button{flex-direction:row;flex-wrap:wrap;align-content:center;width:100%;min-height:104px;margin-bottom:13px;padding:7px 6px 7px 150px;border-radius:24px}
+ #solo .scene{position:absolute;left:7px;top:7px;width:138px;height:calc(100% - 14px);border-radius:16px}
+ #solo b{width:100%;margin:0;font-size:18px;line-height:22px}
  #lobby-close{top:10px;right:10px}#lobby-me,#lobby-back{top:10px;left:10px}
  #lobby-news{margin-bottom:10px;font-size:16px;line-height:22px;min-height:22px}
  #lobby-ask{flex-wrap:wrap;margin-bottom:9px;padding:0 8px 7px 14px;border-radius:26px}
@@ -137,7 +163,6 @@ const css=`
  #lobby-more svg{width:31px;height:31px;margin-right:7px}#lobby-more em{font-size:28px}
  #lobby-more #lobby-flat{order:3;flex-basis:80%}
  #lobby-alone{margin-top:2px;font-size:17px}
- #lobby-off p{font-size:19px;margin-bottom:16px}
  #lobby-invite{display:block;padding:12px 0 8px}
  #lobby-qr{width:236px;height:236px;margin:0 auto 20px}
  #lobby-words{width:auto;margin:0}#lobby-words p{margin-top:18px;font-size:18px}#lobby-send{padding:0 24px;font-size:22px}
@@ -146,7 +171,7 @@ const css=`
 @media(max-width:700px) and (max-aspect-ratio:1/1) and (max-height:760px),(max-width:479px) and (max-height:760px){
  #lobby section{padding-top:9px;padding-bottom:1px}
  #lobby h2{margin-top:46px}#lobby-close,#lobby-me,#lobby-back{top:7px}
- /* The question for the name needs the room; the switch is also in the menu. */
+ /* The question for the name needs the room more than the switch does. */
  #lobby-line{min-height:38px;margin-bottom:6px}#lobby-line.told,#lobby section.asking #lobby-line{min-height:22px;margin-bottom:6px}#lobby-line .season>button{height:34px}#lobby section.asking .season:not(.still){display:none}
  #lobby-news{margin-bottom:6px}#lobby-ask{padding-bottom:5px;margin-bottom:7px}#lobby-tabs{margin-bottom:7px}
  #lobby-more button{height:48px;margin:4px 4px 3px}#lobby-alone{margin-top:0}
@@ -156,15 +181,27 @@ const css=`
  .lobby-seat[data-state=free] span,.lobby-seat[data-state=me] span,.lobby-seat[data-state=go] span{line-height:31px}
  #lobby-qr{width:200px;height:200px;margin-bottom:16px}
 }
+/* So the title of a sheet stays in one line between the arrow and the cross. */
+@media(max-width:374px){#lobby section.off h2,#lobby section.sheet h2{font-size:21px}}
 @media(max-width:350px){
  #lobby section{padding-left:10px;padding-right:10px}
  #lobby-me{font-size:16px;max-width:200px}
  #lobby-ask label{font-size:17px}
  #lobby #lobby-tabs.many svg{width:14px;height:14px;margin:4px 0}#lobby #lobby-tabs button{font-size:14px}
- #lobby-news{font-size:14.5px}#lobby section.off h2,#lobby section.sheet h2{font-size:21px}#lobby-off p{font-size:17px}
+ #lobby-news{font-size:14.5px}
+ #solo button{padding-left:130px}#solo .scene{width:116px}#solo b{font-size:17px}#solo small{padding:0 9px;font-size:14px}
  #lobby-more button{font-size:16px}
  #lobby-send{padding:0 12px;font-size:19px}#lobby-send svg{width:30px;height:30px}
 }
+/* A small phone, or Safari with all of its bars: then the last line, the way to play alone, is still seen. */
+@media(max-width:700px) and (max-aspect-ratio:1/1) and (max-height:600px),(max-width:479px) and (max-height:600px){
+ ${row('')}
+}
+@media(max-width:700px) and (max-aspect-ratio:1/1) and (max-height:670px),(max-width:479px) and (max-height:670px){
+ ${row('.asking')}
+}
+@media(max-width:350px) and (max-height:670px){#lobby section .lobby-seat b{font-size:13px}#lobby section .lobby-seat span,#lobby section.asking .lobby-seat span,#lobby section .lobby-seat span.long{padding:0;font-size:12px}}
+@media(max-width:350px) and (max-height:500px){#lobby h2{margin-top:44px;line-height:27px}#lobby-more button{height:43px;margin:3px 3px 2px}#lobby-line{margin-bottom:3px}#lobby-alone{min-height:40px}}
 /* A phone on its side: everything in rows, the name and the cross beside the title. */
 @media(max-height:560px) and (min-width:480px) and (min-aspect-ratio:1/1){
  #lobby{padding-top:6px;padding-bottom:13px}
@@ -183,12 +220,12 @@ const css=`
  .lobby-seat span{height:36px;margin-top:4px;font-size:18px;line-height:36px}.lobby-seat span.long{font-size:13.5px}
  .lobby-seat[data-state=free] span,.lobby-seat[data-state=me] span,.lobby-seat[data-state=go] span{line-height:31px}
  #lobby-foot{display:flex;align-items:center;margin-top:13px}
- #lobby-more{flex:1 1 auto;margin:0 6px 0 -4px}
+ #lobby-more{flex:1 1 auto;margin:0 6px 0 -4px}#lobby section.off #lobby-more{margin-right:-4px}
  #lobby-more button{height:48px;margin:0 4px;padding:0 9px;font-size:16px}
  #lobby-more svg{width:28px;height:28px;margin-right:5px}#lobby-more em{margin-right:6px;font-size:26px}
  #lobby-alone{margin:0;padding:0 8px;font-size:16px}
- #lobby-off{padding:0}#lobby-off svg{width:84px;height:84px;margin-bottom:4px}#lobby-off p{margin-bottom:14px;font-size:18px}
- #lobby-off .lobby-yellow,#lobby-send{min-height:54px;font-size:21px}
+ #solo{margin-bottom:9px}#solo button{padding:6px 6px 8px;border-radius:22px}#solo .scene{height:128px;border-radius:15px}#solo b{margin-top:5px;font-size:19px;line-height:23px}#solo small{margin-top:3px;font-size:14px;line-height:22px}
+ #lobby-send{min-height:54px;font-size:21px}
  #lobby-invite{padding:4px 0 8px 36px}#lobby-qr{width:212px;height:212px}#lobby-words{width:310px;margin-left:22px}#lobby-words p{margin-top:16px;font-size:18px}
 }
 /* The question and the tabs together leave no height: the faces move to the left of the names. */
@@ -200,11 +237,11 @@ const css=`
 @media(max-height:560px) and (max-width:740px) and (min-width:480px) and (min-aspect-ratio:1/1){#lobby-me{max-width:176px}#lobby-more button{margin:0 3px;padding:0 6px;font-size:15px}#lobby-more svg{width:25px;height:25px}#lobby-alone{padding:0 4px;font-size:15px}
  #lobby section.asking .lobby-seat{padding:8px 4px 0 57px}#lobby section.asking .lobby-seat svg{left:4px;width:51px;height:51px;margin-top:-26px}#lobby section.asking .lobby-seat b{font-size:15px}#lobby section.asking .lobby-seat span{padding:0;font-size:15px}#lobby section.asking .lobby-seat span.long{font-size:10.5px}}
 @media(max-height:560px) and (max-width:600px) and (min-width:480px) and (min-aspect-ratio:1/1){
- #lobby-me{max-width:134px}
+ #lobby-me{top:6px;height:40px;max-width:134px;padding:0 9px 0 12px;font-size:15px}#lobby-me svg{width:21px;height:21px;margin-left:6px}
  #lobby section.asking .lobby-seat{padding-left:46px}#lobby section.asking .lobby-seat svg{left:3px;width:42px;height:42px;margin-top:-21px}#lobby section.asking .lobby-seat b,#lobby section.asking .lobby-seat span{font-size:14px}
  #lobby-invite{padding-left:30px}#lobby-qr{width:178px;height:178px}#lobby-words{width:268px;margin-left:18px}#lobby-send{padding:0 14px;font-size:18px}#lobby-send svg{width:30px;height:30px}
 }
-@media(max-height:350px) and (min-width:480px) and (min-aspect-ratio:1/1){#lobby-off svg{width:64px;height:64px}#lobby-off p{margin-bottom:10px}.lobby-seat svg{width:54px;height:54px}#lobby-more svg{display:none}#lobby-more button,#lobby-alone{font-size:14px;padding:0 6px}}
+@media(max-height:350px) and (min-width:480px) and (min-aspect-ratio:1/1){#solo .scene{height:104px}.lobby-seat svg{width:54px;height:54px}#lobby-more svg{display:none}#lobby-more button,#lobby-alone{font-size:14px;padding:0 6px}}
 @media(prefers-reduced-motion:reduce){#lobby *,#lobby section{animation:none!important}}`;
 
 // Drawn here: the link must never travel to a QR service.
@@ -235,7 +272,8 @@ const until=time=>new Date(time).toLocaleString('ru-RU',{day:'numeric',month:'lo
 
 // `onName` is not obligatory: the name was changed while the window is open.
 // `wait`: the line before a full yard, see lobby-wait.js; without it nothing of that is offered.
-export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onName,wait}){
+// `hunt`: how many bones a hunt that waits for the child has found, 0 without one.
+export function makeLobby({sound,home,season,hunt,onPlay,onFlat,onAlone,onClose,onName,wait}){
   document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css+waitCSS}));
   const root=document.createElement('div');
   root.id='lobby';root.hidden=true;
@@ -250,9 +288,8 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
 <button class="lobby-yellow" type="submit">Готово</button><button id="lobby-later" class="lobby-quiet" type="button">Потом</button></form>
 <div id="lobby-tabs" role="group" aria-label="Дворы" hidden></div>
 <div id="lobby-seats"></div>
-<div id="lobby-off" hidden>${face('lili-icon')}<p>Общий двор пока не отвечает.<br>Можно погулять одному!</p><button class="lobby-yellow" type="button">Гулять одному</button></div>
-<div id="lobby-foot"><div id="lobby-more"><button id="lobby-own" type="button"><em aria-hidden="true">+</em>Свой двор</button><button id="lobby-flat" type="button">${face('box-icon')}Догонялки и прятки</button><button id="lobby-call" type="button">${letter}Позвать</button></div>
-<button id="lobby-alone" class="lobby-quiet" type="button">Гулять одному</button></div>
+<div id="lobby-foot"><div id="lobby-more"><button id="lobby-flat" type="button" data-who="">${face('box-icon')}<span>Догонялки и прятки</span><i hidden>${face('winter-icon')}${face('lili-icon')}<span><b></b><small>Догонялки и прятки</small></span></i></button><button id="lobby-call" type="button">${letter}Позвать</button><button id="lobby-own" type="button"><em aria-hidden="true">+</em>Свой двор</button></div>
+<button id="lobby-alone" class="lobby-quiet" type="button">Играть одному</button></div>
 <div id="lobby-invite" hidden><div id="lobby-qr"><canvas width="1" height="1" role="img" aria-label="QR-код со ссылкой" hidden></canvas>${face('paw')}</div>
 <div id="lobby-words"><button id="lobby-send" class="lobby-yellow" type="button">${plane}<span>Отправить ссылку</span></button>
 <p>Ссылка одна на всех. Кто откроет, сразу увидит двор.</p><p id="lobby-until" role="status"></p>
@@ -260,9 +297,12 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
 </section>`;
   document.body.appendChild(root);
   const $=id=>root.querySelector('#lobby-'+id),card=root.firstChild,news=$('news'),field=$('name'),url=root.querySelector('#lobby-words input');
+  // «Играть одному»: the cards themselves stand in the page and in yard-ui.js.
+  const solo=document.getElementById('solo'),bones=solo.querySelector('#hunt');card.insertBefore(solo,$('foot'));
 
   let list=null,mood='wait',rests=false,slow=false,my=null,shown=1,touched=false,own=false,pressing=false,busyNow=false,chosen=null;
-  let notice='',asking=false,sheet=false,direct=false,drift=0,back=null,noticeTimer,slowTimer,pressTimer,copyTimer;
+  let notice='',asking=false,sheet='',direct=false,fresh=false,drift=0,back=null,noticeTimer,slowTimer,pressTimer,copyTimer,freshTimer;
+  // `sheet`: '' the four heroes, 'call' the link for friends, 'solo' what one can play alone.
   // My turn in the line of a yard, {y,n}, see yard-link.js.
   let turn=null;
   let called=cleanName(read('localStorage',nameKey)),later=!!read('sessionStorage',laterKey);
@@ -280,7 +320,7 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
   }
   const press=(el,fn)=>{el.onclick=()=>act(fn)};
   // In an empty yard it is a switch, elsewhere a picture: so it is there now.
-  const sky=seasonSwitch({id:'lobby-season',pick:(s,fresh)=>!busyNow&&season.pick(s,fresh)});$('line').appendChild(sky.root);
+  const sky=seasonSwitch({id:'lobby-season',pick(s,fresh){const ok=!busyNow&&season.pick(s,fresh);render(true);return ok}});$('line').appendChild(sky.root);
   const skyOf=y=>guests(y).length&&list?list[y-1].s?'winter':'summer':season.mine();
   const seats=heroes.map(hero=>{
     const b=document.createElement('button');
@@ -299,7 +339,7 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
   const queue=lobbyLine({card,seat:h=>seats[heroes.findIndex(q=>q.h===h)],press,breath:wait?wait.breath:0,
     join(){if(asking){keepName(field.value);skipAsking();field.blur();asking=false}notice='';wait.join(shown);render(true)},
     talk:n=>{sound.unlock();const ok=wait.talk(n);if(ok)sound.play('pop',n);return ok},home:()=>wait.home(),alone:()=>onAlone(),leave:()=>wait.leave()});
-  card.insertBefore(queue.root,$('off'));
+  card.insertBefore(queue.root,solo);
   // Who waits for this yard; nothing at all where one cannot wait.
   const lineOf=y=>(list&&list[y-1].w||[]).map(q=>({w:q[0],name:q[1],h:q[2]})),mayWait=y=>!!wait&&!!list&&!!list[y-1].w;
   const waits=y=>!!turn&&turn.y===y;
@@ -339,15 +379,32 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
     if(waits(shown)&&guest(shown,h)===null)return 'soon';
     return !list?'soon':guest(shown,h)===null?'free':'taken'
   }
+  // Who is in the games for two, see peep.js. What is drawn counts for a tap.
+  let there='';
+  function drawFlat(){
+    const b=$('flat'),words={cat:'Винтер ждёт!',dog:'Лили ждёт!',near:'Винтер уже тут!',both:'Уже играют!'}[there];
+    if(b.dataset.who===there)return;
+    b.dataset.who=there;hide(b.lastChild,!there);if(there)text(b.querySelector('b'),words);
+    label(b,'Догонялки и прятки'+(there?'. '+words:''))
+  }
+  // He waits for me, and nobody else is in this yard: that comes before the four heroes.
+  const awaited=()=>!!list&&(there==='cat'||there==='dog')&&guests(shown).every(q=>isMe(shown,q.h));
   function headline(){
+    if(sheet==='solo')return ['Во что поиграем?',''];
+    if(mood==='off')return [(rests?'':'Двор не отвечает.\n')+'Поиграй пока тут!',''];
     if(notice)return [notice,'told'];
     if(mood==='wait'&&slow)return ['Ищу связь…','wait'];
     if(!list)return ['',''];
     const here=guests(shown);
     if(waits(shown))return [lineOf(shown).findIndex(q=>q.w===turn.n)?'Подождём вместе!':'Дальше твоя очередь!','on'];
+    if(awaited())return [there==='cat'?'Винтер ждёт тебя!':'Лили ждёт тебя!','on'];
     if(!here.length)return ['Выбери, за кого играть',''];
     if(here.length>1)return ['Сейчас играют '+crowd[here.length],'on'];
-    if(isMe(shown,here[0].h))return ['Пока здесь только ты','on'];
+    if(isMe(shown,here[0].h)){
+      // The friends may be in a yard of their own, and their tab is small.
+      const y=yards.find(i=>i!==shown&&guests(i).length),pal=y&&guest(y,guests(y)[0].h);
+      return [y?guests(y).length>1?'Друзья во дворе '+y:(pal||'Кто-то')+' во дворе '+y:'Пока здесь только ты','on']
+    }
     const name=guest(shown,here[0].h);
     return [name?'Сейчас играет '+name:'Сейчас кто-то играет','on']
   }
@@ -371,11 +428,19 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
     $('tabs').className=count>2?'many':''
   }
   function paint(){
-    const off=mood==='off'&&!sheet,cards=!off&&!sheet,row=cards?lineState(shown):'';
-    card.className=(off?'off ':'')+(row?'queue ':'')+(sheet?'sheet ':'')+(busyNow?'busy ':'')+(cards&&asking?'asking':'');
-    text($('title'),sheet?'Позвать в игру':off?rests?'Двор отдыхает':'Пока нет связи':'Кто играет?');
-    hide($('me'),!cards||asking);hide($('back'),!sheet);hide($('line'),!cards);hide(sky.root,!list);sky.show(skyOf(shown));sky.still(!!guests(shown).length);$('line').className=guests(shown).length||!list?'told':'';hide($('ask'),!cards||!asking);
-    hide($('seats'),!cards);hide($('off'),!off);hide($('foot'),sheet||row==='in');hide($('invite'),!sheet);
+    const off=mood==='off'&&!sheet,cards=!off&&!sheet,alone=off||sheet==='solo',row=cards?lineState(shown):'';
+    card.className=(fresh?'fresh ':'')+(off?'off ':'')+(row?'queue ':'')+(cards&&awaited()?'called ':'')+(sheet?'sheet ':'')+(busyNow?'busy ':'')+(cards&&asking?'asking':'');
+    text($('title'),sheet==='call'?'Позвать в игру':sheet?'Играть одному':off?rests?'Двор отдыхает':'Пока нет связи':'Кто играет?');
+    hide($('me'),!cards||asking);hide($('back'),!sheet);hide($('line'),sheet==='call');hide($('ask'),!cards||!asking);
+    // Alone it is the season I like myself, and it may always be chosen.
+    const air=alone?season.mine():skyOf(shown),others=!alone&&!!guests(shown).length;
+    hide(sky.root,!alone&&!list);sky.show(air);sky.still(others);$('line').className=others||!alone&&!list?'told':'';
+    hide($('seats'),!cards);hide($('foot'),!!sheet||row==='in');hide($('invite'),sheet!=='call');
+    hide(solo,!alone);
+    if(alone){
+      const n=hunt?hunt():0;hide(bones,!n);text(bones,n?'Найдено '+n+' из 5':'');
+      if(solo.className!==(air==='winter'?'cold':'warm'))solo.className=air==='winter'?'cold':'warm'
+    }
     text($('me').firstChild,called?'Ты: '+called:'Твоё имя');
     label($('me'),called?'Ты: '+called+'. Поменять имя':'Написать своё имя');
     if(cards)drawTabs();else hide($('tabs'),true);
@@ -393,7 +458,7 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
         taken:name?', играет '+name:', занято'}[state])
     });
     hide($('own'),off||!list||!guests(shown).length||!emptyYard());
-    hide($('call'),off);hide($('alone'),off)
+    hide($('call'),off);hide($('alone'),off);drawFlat()
   }
   // Somebody came or left while a child was aiming: what appears above the faces
   // grows upwards, the faces stay where they are.
@@ -508,9 +573,13 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
     if(done)said('Скопировано!','Теперь вставь её в сообщение.');else said('Попробовать снова','Не скопировалось. Возьми её отсюда:');
     if(done)url.blur();else{url.focus({preventScroll:true});url.setSelectionRange(0,link.length)}
   }
-  function invite(on){
-    sheet=on;center();render();
-    if(on){url.className='sly';makeLink()}
+  // Children tap twice: what a finger has opened does not answer its second tap. Whoever comes down
+  // in this moment presses nothing, however late he is lifted, see `down` below.
+  // A finger that drums on starts the moment anew: so it does not get through the window into a game.
+  function calm(){fresh=true;clearTimeout(freshTimer);freshTimer=setTimeout(()=>{fresh=false;render(true)},340)}
+  function turnTo(next){
+    sheet=next;calm();center();render();
+    if(next==='call'){url.className='sly';makeLink()}
     card.scrollTop=0;card.focus({preventScroll:true})
   }
 
@@ -524,8 +593,8 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
     const straight=!!(options&&options.invite);
     if(root.hidden)back=document.activeElement;
     root.hidden=false;pressing=touched=own=busyNow=false;chosen=null;notice='';clearTimeout(noticeTimer);
-    searching();seen.fill(false);shown=best();sheet=direct=straight;asking=!called&&!later;field.value='';
-    center();render();card.scrollTop=0;card.focus({preventScroll:true});
+    searching();seen.fill(false);shown=best();direct=straight;sheet=straight?'call':'';asking=!called&&!later;field.value='';
+    calm();center();render();card.scrollTop=0;card.focus({preventScroll:true});
     if(sheet){url.className='sly';makeLink()}
   }
   function close(){
@@ -537,16 +606,17 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
   function leave(){close();if(onClose)onClose()}
 
   press($('close'),leave);
-  press($('back'),()=>{if(direct)leave();else invite(false)});
+  press($('back'),()=>{if(direct)leave();else turnTo('')});
   press($('me'),()=>ask(true));
   press($('later'),()=>{skipAsking();ask(false)});
   press($('own'),()=>{const y=emptyYard();if(y){shown=y;own=true}render(true);card.scrollTop=0});
-  press($('flat'),()=>onFlat());press($('call'),()=>invite(true));
-  press($('alone'),()=>onAlone());press($('off').lastChild,()=>onAlone());
+  press($('flat'),()=>onFlat($('flat').dataset.who));press($('call'),()=>turnTo('call'));
+  // The two other cards belong to main.js.
+  press($('alone'),()=>turnTo('solo'));press(solo.querySelector('#yard-start'),()=>onAlone());
   press($('send'),send);
 
   // Nothing moves and nobody is swapped between touching a face and letting it go.
-  const down=()=>{touched=pressing=true;clearTimeout(pressTimer);pressTimer=setTimeout(lift,3000)};
+  const down=()=>{if(fresh)calm();touched=pressing=true;clearTimeout(pressTimer);pressTimer=setTimeout(lift,3000)};
   // The click comes a moment after the finger is lifted.
   const lift=()=>{clearTimeout(pressTimer);pressTimer=setTimeout(()=>{pressing=false;render(true)},80)};
   for(const name of ['touchstart','mousedown'])root.addEventListener(name,down,{passive:true});
@@ -558,7 +628,7 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
     e.stopPropagation();
     if(e.key==='Escape'){
       if(busyNow||e.isComposing)return;
-      if(sheet&&!direct)invite(false);else if(asking&&called)ask(false);else leave()
+      if(sheet&&!direct)turnTo('');else if(asking&&called)ask(false);else leave()
     }else if(e.key==='Tab'){
       const all=Array.from(card.querySelectorAll('button,input')).filter(el=>el.offsetParent&&!el.disabled&&el.tabIndex>=0);
       // Safari itself skips buttons and would leave the window.
@@ -580,11 +650,14 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
     // `why`: 'rest', the common yard has no strength left for a while. Nothing is broken, and nobody waits.
     state(next,why){
       if(next===mood&&rests===(why==='rest'))return;
-      rests=why==='rest';$('off').querySelector('p').innerHTML=(rests?'Общий двор отдыхает.':'Общий двор пока не отвечает.')+'<br>Можно погулять одному!';
-      mood=next;searching();
+      // The cards for one and the four heroes lie in the same place, and one gives way to the other by itself.
+      if((next==='off')!==(mood==='off'))calm();
+      rests=why==='rest';mood=next;searching();
       if(next==='off'){busyNow=false;chosen=null}
       render(true)
     },
+    // Somebody is in the games for two: 'cat', 'dog', 'near', 'both', or '' for nobody.
+    flat(who){there=who;render(true)},
     mine(place){my=place?{y:place.y,h:place.h}:null;if(my&&!touched)shown=my.y;render(true)},
     // My turn in a line, or null, and why: 'missed', 'full', 'lost', 'rest', or nothing to be said.
     line(next,why){

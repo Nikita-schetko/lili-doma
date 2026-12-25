@@ -1,4 +1,5 @@
 const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 (async()=>{
  const {child}=(await import('../build.mjs')).family(),caught=child?child+', ты поймала все три лапки!':'Ты поймала все три лапки!';
  const b=await webkit.launch();
@@ -7,7 +8,7 @@ const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
    const errors=[];p.on('pageerror',e=>{console.log(e);errors.push(e.message)});
    p.setDefaultTimeout(9000);
    await p.goto('http://127.0.0.1:4175/');
-   await p.tap('#free');
+   await alone(p,'free');
    const place=async()=>{await p.evaluate(()=>{
      const t=liliTest;Object.assign(t.state,{p:{x:4.53,y:.018,z:-3.03},yaw:-.58,heading:-.9,tilt:-.44});t.location();
    });await p.waitForTimeout(1550)};

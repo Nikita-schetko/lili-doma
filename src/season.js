@@ -1,6 +1,6 @@
 // Summer or winter in the yard: what has been chosen, and the little switch with a sun and a
-// snowflake. It stands beside «Гулять во дворе», in the pause of the yard and, for a yard without
-// anybody, in «Кто играет?». outing.js keeps the one season that all of them show.
+// snowflake. It stands in the pause of the yard, over the cards of «Играть одному» and, for a yard
+// without anybody, in «Кто играет?». outing.js keeps the one season that all of them show.
 const key='lili.3d.season',names=['summer','winter'];
 // Until somebody has chosen, the calendar decides.
 export const calendar=(d=new Date())=>{const m=d.getMonth();return m===11||m<2?'winter':'summer'};

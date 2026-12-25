@@ -1,4 +1,5 @@
 const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
+const {alone}=require('./menu.cjs');
 (async()=>{
  const {child}=(await import('../build.mjs')).family(),caught=child?child+', ты поймала все три лапки!':'Ты поймала все три лапки!';
  const b=await webkit.launch();
@@ -10,7 +11,7 @@ const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
    const url='http://127.0.0.1:4175/';
    const key='lili.3d.save.1';
    const read=()=>p.evaluate(k=>localStorage.getItem(k),key);
-   await p.goto(url);await p.tap('#start');await p.tap('#pause');await p.tap('#home');
+   await p.goto(url);await alone(p,'start');await p.tap('#pause');await p.tap('#home');
    const before=await read();assert(before);
    for(const [room,label] of [['kitchen','Кухня'],['playroom','Детская']]){
      await p.goto(url+'?room='+room);await p.waitForSelector('#fetch:visible');
