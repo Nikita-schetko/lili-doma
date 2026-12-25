@@ -668,7 +668,7 @@ function dressSpruce(ctx,tips){
 
 function horizon(winter){
   const pos=[],nor=[],uv=[],col=[],aux=[],idx=[],r=seed(5521);let n=0;
-  // The street side and its cars are a real place now, see front-greenery.js.
+  // The street side and its cars are a place of their own now, see front-greenery.js.
   const taken=(x,z)=>x>-41.2&&x<-36.4&&z>-20.4&&z<36||x>=-36.4&&x<house.long.x0&&z>-23.6&&z<front.school.z0;
   // Nothing grows out of concrete. Asked after the dice are rolled, so that all
   // other trees stay as they are.
