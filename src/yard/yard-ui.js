@@ -368,7 +368,9 @@ export function makeYardUI(click,pickSeason){
       const show=!!g&&!!at&&at.front;
       if(peep.hidden===show)peep.hidden=!show;
       if(!show)return;
-      set('peep',g.seen?'!':'?',v=>{peep.textContent=v;peep.classList.toggle('seen',v==='!')});
+      // `quiet`: nobody looks, but they are still thinking of him. `fill`: how full their alarm is.
+      set('peep',g.quiet?'…':g.seen?'!':'?',v=>{peep.textContent=v;peep.classList.toggle('seen',v==='!')});
+      set('peepFill',Math.round((g.fill||0)*20)*5,v=>{peep.style.backgroundImage=v?'linear-gradient(to top,#ff9d4a '+v+'%,rgba(255,157,74,0) '+v+'%)':''});
       const k=Math.min(1,g.age*6);
       peep.style.transform='translate('+Math.round(Math.max(26,Math.min(innerWidth-26,at.x)))+'px,'+Math.round(Math.max(60,at.y))+'px) scale('+(k*(g.seen?1.2:1)).toFixed(2)+')'
     },
