@@ -184,7 +184,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     Array.from(q.querySelectorAll('.won svg')).forEach((e,i)=>{e.style.animationDelay=i*.18+'s'});
     if(what){q.querySelector('.new').textContent='Тема выучена: '+what.title+(shut.length?'. Выбери «Профи»!':'!');const box=q.querySelector('.pro');
       shut.forEach(g=>{const b=document.createElement('button');b.innerHTML=use('pro-icon');b.appendChild(document.createTextNode(g.title));b.onclick=()=>{play('tap');api.grant(g);box.innerHTML=''};box.appendChild(b)})}
-    learned=null;laugh();speak('Переменка!');mood('hop');purse();tell('end',{clean});
+    learned=null;laugh();speak('Переменка!');mood('hop');purse();tell('end',{clean});if(api.ended)api.ended();
     const box=$('study-answers');box.className='';box.innerHTML='';const a=document.createElement('button'),b=document.createElement('button');a.className='more';a.textContent='Ещё примеры';b.className='go';b.textContent=opt.why&&opt.why!=='more'&&opt.why!=='desk'?'Играть!':'Хватит';
     a.onclick=()=>{play('tap');begin()};b.onclick=()=>{play('tap');close()};box.appendChild(a);box.appendChild(b);b.focus({preventScroll:true})
   }
@@ -224,6 +224,8 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     apply(v){const r=child.apply(v);priced();return r},history:()=>child.history(),
     // Which «Профи» are still shut: [{id,title,icon}] and how one opens. Set by outing.js, see there.
     pros:null,grant(){},
+    // After each lesson: parent-link.js tells the page of the grown up. Set by outing.js.
+    ended:null,
     get task(){return task},get barking(){return barks>=0},answer};
   return api
 }

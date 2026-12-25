@@ -1,4 +1,4 @@
-// Builds public/game.js and lays the pictures of the street beside it.
+// Builds public/game.js and public/parent.js and lays the pictures of the street beside it.
 //   npm run build            as it is published
 //   npm run debug            readable, with window.liliTest
 //   node build.mjs pictures  only the pictures and their shapes, for the tests of Node
@@ -62,6 +62,8 @@ async function make(debug){
     absWorkingDir:root,entryPoints:['src/main.js'],outfile:'public/game.js',bundle:true,minify:!debug,target:'safari11',
     loader:{'.ulaw':'binary'},legalComments:'linked',logLevel:'info',define:{DEBUG:String(debug),FAMILY:JSON.stringify(game)}
   });
+  // The page of the grown up is no part of the game: a small script of its own, without names and numbers.
+  await (await import('esbuild')).build({absWorkingDir:root,entryPoints:['src/parent.js'],outfile:'public/parent.js',bundle:true,minify:!debug,target:'safari11',legalComments:'none',logLevel:'info'});
   const theirs=own.child||album(own).endsWith('/private/street/');
   console.log(theirs?'The game of the family, with .env.family'+(own.far?' and its own far houses':', BUT WITH MADE-UP FAR HOUSES: there is no private/street/far.json'):'The made-up game, without .env.family')
 }
