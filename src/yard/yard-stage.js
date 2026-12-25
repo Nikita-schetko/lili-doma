@@ -474,6 +474,8 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     if(c.sink)m.root.position.y-=c.sink;
     onEarth(m.root,dt);
     feather(m,c,dt,time);
+    // The ninja melts into the snow. Whoever plays him still sees where he is.
+    if(c.ghost!==undefined)fade.haunt(m.root,1-c.ghost*(walk.who==='cat'&&c===walk.cat?.62:.9));
     shade.material.opacity=(.56-Math.min(.34,Math.max(0,c.y+o.y+.8*o.carry-c.floor)*.45))*(c.fun&&c.fun.held>0?1-c.fun.held*c.fun.k:1);
     return true
   }

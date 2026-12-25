@@ -208,6 +208,8 @@ export function makeWinterPlay({walk,nav,season='summer',random=Math.random,emit
     emit('tom-climb',{x:cat.x,z:cat.z});
     girl.goal=dog.goal=null;leave=false;tug=0;loose=false;called=0;tom.load=0;tom.den=place;
     leap({x:place.x,y:place.y,z:place.z},.34,.52);
+    // Ryzhik is too heavy for a bough: down he comes together with the snow, see play/cats.js.
+    const clumsy=walk.skin==='red';let fell=false;
     let mood='away',since=0,want=false,hits=0,still=0,held=0;
     // Lili is trusting: she comes to smell under the tree again and again.
     const crowd=dt=>{
@@ -266,13 +268,13 @@ export function makeWinterPlay({walk,nav,season='summer',random=Math.random,emit
         // presses all the time would chase her off for ever.
         mood='come';hits=9
       }
-      since=0;dog.goal=null;prompt=hits<2?press:off
+      since=0;dog.goal=null;prompt=hits<2?press:off;if(clumsy){prompt=null;leave=fell=true}
     }
     if(hits)rests.denTill=clock+again;
     prompt=null;dog.dip=0;
     leap(under(),.25,.5);emit('tom-down',place);
     for(let first=true;tom.arc;first=false){const dt=yield;if(!first)crowd(dt)}
-    tom.den=null
+    tom.den=null;if(fell&&walk.games){const q=walk.games.find('cats');if(q)q.thud('red')}
   });
 
   // ---- What the button offers

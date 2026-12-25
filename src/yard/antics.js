@@ -20,7 +20,7 @@ export const plain={k:0,hx:0,hy:0,hz:0,neck:0,mouth:0,shut:0,wide:0,puff:0,squas
   hip:0,hipy:0,hipz:0,bend:0,feet:0,ux:0,uy:0,uz:0,vx:0,vy:0,vz:0,toe:0,dangle:0,grip:0,hike:0,groom:0,groomSide:0,groomAt:0,pull:0,yawn:0,whee:0,lash:0};
 // Whoever else wants to act with this body has a layer below the prank: a quiet pose of the walk
 // lies in `body.quiet` (some of these numbers, see mime() in walk.js), the film of a game over it
-// in `body.fun`. Where two meet the one melts into the other, nobody jerks from pose to pose.
+// in `body.fun`. How a cat carries himself on his way lies in `body.gait`, below both. Where two meet the one melts into the other, nobody jerks from pose to pose.
 const asked=new Map(),limb={ax:'aim',ay:'aim',az:'aim',px:'paw',py:'paw',pz:'paw',rx:'right',ry:'right',rz:'right',lx:'left',ly:'left',lz:'left',hh:'hands',hd:'hands',hw:'hands',lefty:'paw',gx:'hug',gy:'hug',gz:'hug',
   hipy:'hip',hipz:'hip',ux:'feet',uy:'feet',uz:'feet',vx:'feet',vy:'feet',vz:'feet',toe:'feet',groomSide:'groom',groomAt:'groom'};
 const on=f=>f&&f.k>0?f:null;
@@ -36,7 +36,7 @@ function melt(own,film,f){
   f.k=1;return f
 }
 export function funOf(o,a){
-  const film=on(o.fun),game=a?on(a.fun):null,quiet=a?on(a.quiet):null;
+  const film=on(o.fun),game=a?on(a.fun):null,quiet=a?on(a.quiet)||on(a.gait):null;
   if(!game&&!quiet)return film||undefined;
   let f=asked.get(a);if(!f)asked.set(a,f=[{},{}]);
   const own=game&&quiet?melt(quiet,game,f[0]):Object.assign(f[0],plain,quiet||game);
@@ -258,7 +258,7 @@ export function makeAntics(w){
     }
     pal=h;
     if(!free(h))return null;
-    const b=w.body(h),all=menu(me,h).concat(w.throws&&w.duel(h,true)?['duel']:[]),list=all.filter(id=>id==='boo'?behind(a,b)&&a.pace<2:id==='bow'?!bow&&w.live(h):id==='belly'?b.pace<.3&&!(h==='dog'&&w.laden&&w.laden()):id==='tail'?!w.open||w.open(b,.95):true);
+    const b=w.body(h),all=menu(me,h).concat(w.throws&&w.duel(h,true)?['duel']:[]),list=all.filter(id=>id==='boo'?!(w.sly&&small(me)&&h==='dog')&&behind(a,b)&&a.pace<2:id==='bow'?!bow&&w.live(h):id==='belly'?b.pace<.3&&!(h==='dog'&&w.laden&&w.laden()):id==='tail'?!w.open||w.open(b,.95):true);
     // The two that need the right moment come first, but not all the time.
     if(list.indexOf('boo')>=0&&time-booed>7)return make('boo');
     if(time-hugged>30&&group())return make('heap');
@@ -454,7 +454,8 @@ export function yardPlace({walk,crew,emit,winter,nav,random}){
   const open=(q,r)=>!nav||[0,1,2,3,4,5,6,7].every(i=>nav.valid(q.x+sin(i*PI/4)*r,q.z+cos(i*PI/4)*r,.12));
   // Snowballs are a game of their own. A yard without it has none.
   let of=null,snow=null;const snowy=()=>{if(walk.games!==of){of=walk.games;snow=of&&of.find('snow')||null;if(snow&&!snow.toss)snow=null}return snow};
-  return {winter,random,get throws(){return !!snowy()},toss:to=>snowy().toss(to),grip:(on,to)=>!!snowy()&&snow.grip(on,to),aiming:()=>!!snowy()&&!!snow.now.aim,target:()=>snowy().target(),duel:(h,ask)=>snowy().duel(h,ask),balls:()=>snowy()?snow.now.balls:none,open,emit,eye:()=>walk.glance,me:crew.me,body:crew.body,here:()=>heroes.filter(out),there:out,live:crew.here,mine:crew.mine,first:()=>crew.host()===crew.me(),
+  // `sly`: here a cat has a «Бу!» of his own for Lili, see play/cats.js.
+  return {winter,random,get sly(){return !!walk.games&&!!walk.games.find&&!!walk.games.find('cats')},get throws(){return !!snowy()},toss:to=>snowy().toss(to),grip:(on,to)=>!!snowy()&&snow.grip(on,to),aiming:()=>!!snowy()&&!!snow.now.aim,target:()=>snowy().target(),duel:(h,ask)=>snowy().duel(h,ask),balls:()=>snowy()?snow.now.balls:none,open,emit,eye:()=>walk.glance,me:crew.me,body:crew.body,here:()=>heroes.filter(out),there:out,live:crew.here,mine:crew.mine,first:()=>crew.host()===crew.me(),
     busy:()=>walk.busy()||!!walk.games&&(walk.games.busy()||walk.games.mute())||walk.over||!!walk.treasure||!out(crew.me()),
     pink:()=>walk.games&&walk.games.pink?walk.games.pink():null,
     // With a cat on her back Lili does not roll over.
