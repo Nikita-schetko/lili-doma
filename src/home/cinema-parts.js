@@ -3,7 +3,7 @@ import {group,box,ball,cyl,torus,rod,bake,texture} from '../kit.js';
 import {cinemaIcons} from './cinema-icons.js';
 import {cinemaGaps,cinemaRecipes} from './cinema-sounds.js';
 import {HOME,HELD,FLOOR,lamp,lens,wall,shelf,cord,huge} from './cinema.js';
-import {paint,films,W,H} from './cinema-shows.js';
+import {paint,films,runaway,W,H} from './cinema-shows.js';
 
 // The cinema in the nursery, see cinema.js: the projector that has come down from its shelf, the blinds and their
 // cord, the picture on the wall, the light in the air. The shadows on the picture are real ones: a second camera
@@ -65,6 +65,17 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     const n2=20,pg=new T.BufferGeometry(),pc=[];for(let i=0;i<n2;i++)pc.push(...[[1,.35,.65],[.3,.8,1],[1,.85,.3],[.55,1,.45]][i%4]);pg.setAttribute('position',new T.BufferAttribute(new Float32Array(n2*3),3));pg.setAttribute('color',new T.Float32BufferAttribute(pc,3));
     spots=glow(new T.Points(pg,new T.PointsMaterial({vertexColors:true,size:.44,map:eye.material.map,transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,opacity:0,toneMapped:false})),61);root.add(spots)
   }
+  // In the show of the mouse one of them has run out of the picture: it tears round it, on the wall.
+  let mouse=null,ran=0,step=-1;
+  function scamper(k,dt){
+    if(!(k>.02)){if(mouse)mouse.visible=false;return}
+    if(!mouse){const q=document.createElement('canvas');q.width=128;q.height=80;const map=new T.CanvasTexture(q);map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter;mouse=glow(new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,toneMapped:false})),62);mouse.can=q;mouse.scale.set(.40,.25,1);root.add(mouse)}
+    // Runs, stops, puts out its tongue, runs. Its feet are always on the edge of the picture.
+    const c=clock%5,go=c<4?1:0,out=.10,w=wall.z1-wall.z0+2*out,h=wall.y1-wall.y0+2*out;ran=(ran+dt*go*1.5)%(2*w+2*h);
+    const e=ran<w?0:ran<w+h?1:ran<2*w+h?2:3,u=ran-[0,w,w+h,2*w+h][e],hop=.02*abs(sin(clock*15))*go,z0=wall.z0-out,z1=wall.z1+.03,y0=wall.y0-out,y1=wall.y1+out;
+    mouse.visible=true;mouse.material.opacity=k;mouse.material.rotation=-e*PI/2;mouse.position.set(wall.x-.02,e===0?y1+hop:e===1?y1-u:e===2?y0-hop:y0+u,e===0?z0+u:e===1?z1+hop:e===2?z1-u:z0-hop);
+    const n=Math.floor(clock*12);if(n!==step){step=n;runaway(mouse.can.getContext('2d'),go?n*1.4:0,!go);mouse.material.map.needsUpdate=true}
+  }
   // The mirror ball of the disco throws its spots all over the room.
   function whirl(k){
     spots.visible=k>.01;if(!spots.visible)return;spots.material.opacity=k;const a=spots.geometry.attributes.position.array,n=a.length/3;
@@ -119,12 +130,12 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     if(want!==wasDim){wasDim=want;tools.dim(want,{seconds:want&&!face?.7:.35})}
     // From other rooms nobody sees it.
     const near=!!me&&me.x>5.2&&me.z<1.9,on=f.on&&near;if(!on&&!screen)return;if(!screen){if(!eye)return;unroll()}
-    bright+=((on?1:0)-bright)*(1-exp(-dt*7));const show=bright>.02&&near;screen.visible=beam.visible=dust.visible=show;if(!show){shade.visible=spots.visible=false;return}
+    bright+=((on?1:0)-bright)*(1-exp(-dt*7));const show=bright>.02&&near;screen.visible=beam.visible=dust.visible=show;if(!show){shade.visible=spots.visible=false;scamper(0,0);return}
     const night=soft(p*1.25-.25);
     screen.material.opacity=bright*(.13+.87*night);beam.material.opacity=bright*(.02+.055*night)*(1+.05*sin(clock*17));dust.material.opacity=face?0:.75*night*bright;
     sheet+=dt;if(sheet-drawn>(lightDevice?.09:.045)||drawn<0){drawn=sheet;paint(can.getContext('2d'),g,tools.own());screen.material.map.needsUpdate=true}
     const a=dust.geometry.attributes.position.array;for(let i=0;i<specks;i++){const s=.12+.86*rand(i,1),u=((rand(i,2)+clock*.014*(1+rand(i,4))+.02*sin(clock*.6+i))%1),v=((rand(i,3)+clock*.010)%1);a[i*3]=lens.x+(wall.x-lens.x)*s;a[i*3+1]=lens.y+(wall.y0+(wall.y1-wall.y0)*v-lens.y)*s;a[i*3+2]=lens.z+(wall.z0+(wall.z1-wall.z0)*u-lens.z)*s}dust.geometry.attributes.position.needsUpdate=true;
-    whirl(films[f.n].id==='disco'?.55*night*bright:0);
+    scamper(films[f.n].id==='mouse'?night*bright*.92:0,dt);whirl(films[f.n].id==='disco'?.55*night*bright:0);
     if(night>.25){shade.material.opacity=.66*night*bright;shadows(g)}else shade.visible=false
   }
   const giggles={girl:1,dog:.9,cat:1.1,red:.95};
@@ -146,7 +157,7 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     else if(what==='finale'){q.play('cinema-fin',d,1);for(const z of [-3.5,-2.6,-1.7])q.burst('stars',wall.x-.2,2.3,z)}
   }
   function clear(){
-    hide(false);awake=0;kick=0;wasDim=0;bright=0;roller(0);if(body)body.visible=books.visible=eye.visible=blot.visible=false;if(screen)screen.visible=shade.visible=beam.visible=dust.visible=false
+    hide(false);awake=0;kick=0;wasDim=0;bright=0;roller(0);if(body)body.visible=books.visible=eye.visible=blot.visible=false;if(screen)screen.visible=shade.visible=beam.visible=dust.visible=false;scamper(0,0)
   }
   return {root,update,event,clear,dispose(){clear();if(target)target.dispose()}}
 }

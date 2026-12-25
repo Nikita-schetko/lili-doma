@@ -80,7 +80,7 @@ export const films=[
     star:(c,x,y,q)=>fish(c,x,y,1,fishes[q.k%5],q,q.dir),
     boom:(c,x,y,a,q)=>{const k=min(1.35,.8+a*2.4),b=max(0,a-.55),e=b*1.4;if(b>1.25)return;puffer(c,x+sin(b*13)*90*e+(x>W/2?-1:1)*e*70,y+cos(b*11)*60*e-90*e*e,b?max(.22,k-b*.9):k,fishes[(q.k+4)%5],q)},
     fin:(c,a,q)=>{parade(5,(i,x,k)=>{const y=330-k*(210+16*sin(q.t*2+i));curve(c,'#fff',2.5,x,y+30,x+6*sin(q.t*3+i),y+80,W/2,250);puffer(c,x,y,.92,fishes[i],q)},a);dog(c,W/2,236-30*soft(a-1.2),1,q.t*6,'#4a5063','#dfe5ee',1)}},
-  {id:'mouse',back:c=>{sky(c,'#ffe3b8','#ffd09a');for(let i=0;i<12;i++)for(let j=0;j<5;j++)oval(c,i*44+(j%2)*22,j*40+12,4,4,'#f6bd84');for(const y of [116,240]){slab(c,'#a8653f',0,y,W,12);slab(c,'#c98253',0,y,W,5)}oval(c,18,232,30,34,'#6a3d2b');oval(c,W-18,108,28,32,'#6a3d2b');cheese(c,W/2,102,.9);cheese(c,W/2+20,226,.9);oval(c,120,98,20,18,'#e2475c');slab(c,'#e2475c',102,86,36,28)},
+  {id:'mouse',back:c=>{sky(c,'#ffe3b8','#ffd09a');for(let i=0;i<12;i++)for(let j=0;j<5;j++)oval(c,i*44+(j%2)*22,j*40+12,4,4,'#f6bd84');for(const y of [116,240]){slab(c,'#a8653f',0,y,W,12);slab(c,'#c98253',0,y,W,5)}oval(c,18,232,30,34,'#6a3d2b');oval(c,W-18,108,28,32,'#6a3d2b');cheese(c,W/2,102,.9);cheese(c,W/2+20,226,.9);slab(c,'#e2475c',102,78,36,38);slab(c,'#fff',102,92,36,8);curve(c,'#e2475c',6,138,84,158,96,138,108)},
     star:(c,x,y,q)=>mouse(c,x,y,1,q,q.dir,q.up?q.t*24:0),
     boom:(c,x,y,a,q)=>{const u=min(1,a/.7);at(c,x,y-70*sin(PI*u),1,u*tau,()=>mouse(c,0,0,1.05,q,1,q.t*20,u>=1?1:0));if(a<.7)cheese(c,x+20,y-120+60*u,.8);if(a>1)for(let i=0;i<3;i++)twinkle(c,x+cos(q.t*5+i*2.1)*44,y-52+sin(q.t*5+i*2.1)*12,8)},
     fin:(c,a,q)=>{for(let i=0;i<5;i++)mouse(c,((a*96-i*88)%640+640)%640-60,214-abs(sin(q.t*6+i))*20,1.05,q,1,q.t*18+i,1);for(let i=0;i<4;i++)cheese(c,60+i*120,60+14*sin(q.t*4+i),.7)}},
@@ -113,6 +113,8 @@ export const films=[
     boom:(c,x,y,a,q)=>{ufo(c,x+(x>W/2?-1:1)*a*a*160,y-a*a*130,1-.2*a,q);const Y=min(232,y+50+a*88);c.strokeStyle='#fff';if(Y<232){oval(c,x,Y-62,42,25,'#ff7fa0');slab(c,'#6a7fc0',x-44,Y-60,0,0);for(const s of [-1,0,1])line(c,'#fff',2,x+s*36,Y-58,x,Y-14)}cow(c,x-6,Y,.74,q,q.t*14)},
     fin:(c,a,q)=>{for(let i=0;i<5;i++){const w=a*1.3+i*tau/5,x=W/2+cos(w)*160,y=112+sin(w*2)*50;cow(c,x-8,y-18,.62,q,0);at(c,x,y,.86,0,()=>{oval(c,0,8,46,14,'#8f9bd6');oval(c,0,5,46,11,'#b9c4f2');for(let j=-2;j<3;j++)oval(c,j*17,8,4,4,(j+floor(q.t*6))%2?'#ffe27a':'#ff7fa0')})}at(c,W/2,238,1.1,0,()=>{oval(c,0,-4,16,18,'#8be36b')});face(c,W/2,230,7,8,q,1);line(c,'#8be36b',7,W/2-14,246,W/2-34,228+8*sin(q.t*9));line(c,'#8be36b',7,W/2+14,246,W/2+34,228+8*cos(q.t*9))}}
 ];
+// The mouse that has run out of the picture.
+export function runaway(c,p,rude){c.clearRect(0,0,128,80);mouse(c,58,46,.98,{t:p*.1,mood:rude?'taunt':''},1,p,0)}
 const tints={girl:'#ff7fa8',dog:'#7fd6ff',cat:'#c9d2e6',red:'#ffb04d'};
 
 // One sheet. `g` is the game, see cinema.js.
