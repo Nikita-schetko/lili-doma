@@ -10,10 +10,10 @@ import {drawTickets} from './study-tickets.js';
 //
 // For the page of the grown up: apply(settings) and history(), see study-rules.js for what is in them.
 const css=`
-#study{position:fixed;left:0;top:0;width:100%;height:100%;z-index:4;display:flex;align-items:center;justify-content:center;background:#36223466;padding:10px;box-sizing:border-box;color:#5f3a30;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#study{position:fixed;left:0;top:0;width:100%;height:100%;z-index:4;display:flex;align-items:center;justify-content:center;background:#36223466;padding:10px;box-sizing:border-box;color:#5f3a30;-webkit-user-select:none;user-select:none;touch-action:manipulation;touch-action:pan-x pan-y}
 #study[hidden]{display:none}
 #study.seat{align-items:flex-end;background:none}#hud.studying>*:not(#play-medal){visibility:hidden}
-#study button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+#study button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation;touch-action:pan-x pan-y}
 #study-book{position:relative;box-sizing:border-box;width:740px;max-width:100%;max-height:100%;margin-top:64px;padding:16px 22px 20px 50px;border-radius:14px 26px 26px 14px;border:3px solid #944b30;background-color:#fffdf4;background-image:linear-gradient(#a9d4ee55 1px,transparent 1px),linear-gradient(90deg,#a9d4ee55 1px,transparent 1px);background-size:24px 24px;box-shadow:0 7px #b66639,0 12px 37px #42211e66;text-align:center}
 #study-book:before{content:"";position:absolute;left:36px;top:0;bottom:0;width:2px;background:#f2a0a0}
 #study-book:after{content:"";position:absolute;left:-9px;top:20px;bottom:20px;width:20px;background-image:radial-gradient(circle at 10px 11px,#6d4334 0,#6d4334 4px,transparent 5px),linear-gradient(transparent 8px,#c9c3bb 8px,#c9c3bb 14px,transparent 14px);background-size:20px 34px;border-radius:9px}
@@ -184,7 +184,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     Array.from(q.querySelectorAll('.won svg')).forEach((e,i)=>{e.style.animationDelay=i*.18+'s'});
     if(what){q.querySelector('.new').textContent='Тема выучена: '+what.title+(shut.length?'. Выбери «Профи»!':'!');const box=q.querySelector('.pro');
       shut.forEach(g=>{const b=document.createElement('button');b.innerHTML=use('pro-icon');b.appendChild(document.createTextNode(g.title));b.onclick=()=>{play('tap');api.grant(g);box.innerHTML=''};box.appendChild(b)})}
-    learned=null;laugh();speak('Переменка!');mood('hop');purse();tell('end',{clean});
+    learned=null;laugh();speak('Переменка!');mood('hop');purse();tell('end',{clean});if(api.ended)api.ended();
     const box=$('study-answers');box.className='';box.innerHTML='';const a=document.createElement('button'),b=document.createElement('button');a.className='more';a.textContent='Ещё примеры';b.className='go';b.textContent=opt.why&&opt.why!=='more'&&opt.why!=='desk'?'Играть!':'Хватит';
     a.onclick=()=>{play('tap');begin()};b.onclick=()=>{play('tap');close()};box.appendChild(a);box.appendChild(b);b.focus({preventScroll:true})
   }
@@ -224,6 +224,8 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     apply(v){const r=child.apply(v);priced();return r},history:()=>child.history(),
     // Which «Профи» are still shut: [{id,title,icon}] and how one opens. Set by outing.js, see there.
     pros:null,grant(){},
+    // After each lesson: parent-link.js tells the page of the grown up. Set by outing.js.
+    ended:null,
     get task(){return task},get barking(){return barks>=0},answer};
   return api
 }

@@ -5,7 +5,7 @@ import {authorized,configured,loginError,privateHeaders,trial,trialPlay,trialRoo
 // No matcher exclusions. Assets, API calls and future routes stay private.
 export const config = {runtime:'nodejs'};
 // What a viewer and the open trial may load. /api/yard is left out on purpose:
-// the shared yard is for the family.
+// the shared yard is for the family. So are parent.html, parent.js, parent.css and /api/parent.
 const viewerPaths = new Set([
   '/', '/index.html', '/game.js', '/game.js.LEGAL.txt', '/style.css', '/races.css', '/icon.png', '/street-summer.jpg', '/street-winter.jpg',
   '/CREDITS.txt', '/LICENSE-three.txt', '/robots.txt', '/fonts/OFL.txt',
@@ -116,7 +116,7 @@ const policy = "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; for
   hash(style) + '; script-src ' + hash(script);
 
 function locked(request,status) {
-  const page=request.method==='GET' && ['/','/index.html'].includes(new URL(request.url).pathname);
+  const page=request.method==='GET' && ['/','/index.html','/parent.html'].includes(new URL(request.url).pathname);
   if (!page) return new Response(null,{status,headers:privateHeaders});
   return new Response(`<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -174,7 +174,12 @@ export default async function middleware(request) {
     if (status) return new Response(null,{status,headers:privateHeaders});
     return next({headers:privateHeaders});
   }
-  if (request.method!=='GET' && request.method!=='HEAD') {
+  // The settings of the grown up are posted too, but only by the family: a viewer or a stranger stops below.
+  const settings = url.pathname==='/api/parent' && request.method==='POST';
+  if (settings) {
+    const status = loginError(request,'/api/parent');
+    if (status) return new Response(null,{status,headers:privateHeaders});
+  } else if (request.method!=='GET' && request.method!=='HEAD') {
     return new Response(null,{status:405,headers:{...privateHeaders,Allow:'GET, HEAD'}});
   }
   const cookies=request.headers.get('cookie');
