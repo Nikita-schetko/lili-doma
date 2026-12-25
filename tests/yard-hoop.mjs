@@ -139,6 +139,16 @@ for(const lag of [[.03,.12],[.2,.8]])for(const crew of [['girl','dog'],['girl','
   const y=post({season:'winter'}),p=y.join('girl','A'),w=p.walk,g=G(p);y.run(.4);put(w.girl,3,-27);put(w.dog,4.4,-26);g.take('girl');y.run(.4);y.move(p,'dog');y.run(.2);assert.equal(g.holder(),'girl');
   assert(until(y,()=>g.core.by!=='girl'||g.core.where==='air',12)>=0,'she keeps it');y.run(8);calm(p,'another hero');say('another hero')
 }
+// ---- The season changes while the ball is in the air: a new yard, a new game, the same players
+{
+  for(const at of [.4,1.2,2.6]){
+    const y=post({season:'summer'}),all=[y.join('girl','A'),y.join('cat','B')];y.run(1.2);put(own(all[0]),1.8,-27,-1.5);put(own(all[1]),3,-25);G(all[0]).take('girl');y.run(.4);G(all[0]).force('swish');y.run(at);
+    // The old walk is stopped, as the page does it, then a new one takes its place.
+    for(const p of all){const at=p.crew.seen;p.walk.stop();const w=p.dress('winter');p.crew.bind(w);if(p.hero==='girl')w.who='girl';else{w.who='girl';w.swap('cat')}}
+    y.run(2);all.forEach(p=>{bare(p,'a new season');calm(p,'a new season')});put(own(all[0]),home.x+.4,home.z+.6);y.run(.6,p=>p===all[0]?{x:-.3,z:-.3}:null);if(!G(all[0]).holder())G(all[0]).fetch();assert(until(y,()=>all.every(p=>G(p).holder()),6)>=0,'no ball in the new yard');assert.equal(G(all[0]).holder(),G(all[1]).holder())
+  }
+  say('another season')
+}
 // ---- stop() at any moment, thumbs that do anything
 {
   for(const who of ['girl','dog','cat'])for(const e of ['swish','dance','bonk','over'])for(const at of [0,.1,.5,1,1.4,2,2.6,3.2]){

@@ -21,6 +21,8 @@ export const hoopMedals=[
 ];
 // What the numbers in tell() are.
 const HOLD=1,SHOT=2,PASS=3,LIE=4,ASK=5,SUM=6,LOAD=7;
+// The board for the strokes hangs on the mesh at the far side, right before whoever comes in.
+export const slate={x:middle.x,y:1.64,z:court.z0-.24};
 export const home={x:middle.x,z:middle.z+.55};
 const run=2.42,star=1.5;
 // How high a hero is, where the ball leaves him, how high he reaches and where he likes to catch.
@@ -184,7 +186,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     const v=levelOf(c),out=judge(c,v,h);
     const ride=puss(h)&&ends[out]==='swish'&&!c.back&&c.d<6.2&&c.d>1.2&&(!my.ridden||random()<.4);if(ride)my.ridden++;
     // Whoever has got it on his own head needs a moment.
-    my.after=ends[out]==='bonk'?2:.5;fire(h,{hoop:c.hoop,back:c.back,out,ride,d:c.d});my.last={d:c.d,back:c.back,n:core.n,out,x:a.x};my.film={t:0,out,hoop:c.hoop,push:0,ride,phase:'fly',joy:false,f:0,e:0}
+    my.after=ends[out]==='bonk'?2:.5;fire(h,{hoop:c.hoop,back:c.back,out,ride,d:c.d});my.last={d:c.d,back:c.back,n:core.n,out,x:a.x};my.film={t:0,out,hoop:c.hoop,push:0,ride,phase:'fly',joy:false,ten:false,f:0,b:0,e:0}
   }
   function quit(){const c=my.charge;my.charge=null;if(c){who[me()].load=0;tell(LOAD,heroes.indexOf(me()),0)}}
 
@@ -545,7 +547,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
       else{
         if(m.t<.26)return last==='aim'?'aim+':'';
         const until=m.ride?core.rider?99:0:p?max(p.ring[1],p.main)+.45:0;
-        if(m.t>until||m.t>6)m.phase=(m.joy||m.push<.3)&&!my.seek?'face':'end';
+        if(m.t>until||m.t>6)m.phase=m.ten&&m.push<.3?'board':(m.joy||m.push<.3)&&!my.seek?'face':'end';
         else{
           if(!m.at)m.at=p&&core.shot?{x:core.shot.x,z:core.shot.z}:{x:a.x,z:a.z};const q=below(o,m.at.x,m.at.z),uz=m.at.z-o.z;
           if(out==='over'){eye.x=o.x+o.dir*4.3;eye.z=o.z+1.3*(uz>0?1:-1);eye.y=1.35;eye.tx=o.x;eye.tz=o.z;eye.ty=2.15}
@@ -554,9 +556,14 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
         }
       }
     }
+    // Ten of them: everybody looks at the board, where a star comes out of the strokes.
+    if(m.phase==='board'){
+      if(m.b>2.1||m.push>.28)m.phase=m.push>.28?'end':'face';
+      else{eye.x=slate.x-.5;eye.z=slate.z+(tall?4.2:3.1);eye.y=1.42;eye.tx=slate.x;eye.tz=slate.z;eye.ty=1.5;return 'board'}
+    }
     if(m.phase==='face'){
       const bonk=out==='bonk';
-      if((bonk?m.t>3.1:m.f>1.25)||m.push>.28||!(m.joy||bonk))m.phase='end';
+      if((bonk?m.t>3.1:m.f>(m.ten?1.9:1.25))||m.push>.28||!(m.joy||bonk))m.phase='end';
       else{
         const side=m.side||(m.side=(a.z-o.z)*o.dir>0?-1:1);stand(m,'face',a.x,a.z,a.heading+.42*side,(small?1.55:2.1)*(tall?1.2:1));eye.y=small?.72:1.18;eye.tx=a.x;eye.tz=a.z;eye.ty=bonk?small?.62:1.12:small?.42:.92;return 'face'
       }
@@ -566,7 +573,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     stand(m,'back',a.x,a.z,a.heading+PI,small?2.3:3.2);eye.y=small?1.1:1.75;eye.tx=a.x;eye.tz=a.z;eye.ty=small?.5:1.05;return 'back'
   }
   function shoot_(dt){
-    const m=my.film;if(m){m.t+=dt;if(m.phase==='face')m.f+=dt;else if(m.phase==='end')m.e+=dt;m.push=my.push>.35?m.push+dt:0;if(core.kind==='shot'&&core.by===me()&&core.done&&core.path&&core.path.goal>=0)m.joy=true}
+    const m=my.film;if(m){m.t+=dt;if(m.phase==='face')m.f+=dt;else if(m.phase==='board')m.b+=dt;else if(m.phase==='end')m.e+=dt;m.push=my.push>.35?m.push+dt:0;if(core.kind==='shot'&&core.by===me()&&core.done&&core.path&&core.path.goal>=0){m.joy=true;if(core.total%10===0)m.ten=true}}
     const cut=framed();if(!cut){lens=null;last='';return}
     if(cut==='aim+')return;
     if(cut!==last||!lens){film++;last=cut;lens={id:'hoop'+film+cut,own:true,melt:true}}
@@ -580,5 +587,5 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     nameless:b=>!!core.rider&&body(core.rider.h)===b,
     // For the picture and the tests.
     body,holder,playing,begin,up,take,pass,ask,snatch,fetch,fire,zone,pick,
-    force(out){const h=me();if(holder()!==h)return false;const a=lead(),p=pick(a);my.after=out==='bonk'?2:.5;quit();fire(h,{hoop:p.hoop,back:p.back,out:ends.indexOf(out),ride:out==='swish'&&puss(h),d:p.d});my.last={d:p.d,back:p.back,n:core.n,out:ends.indexOf(out)};my.film={t:0,out:ends.indexOf(out),hoop:p.hoop,push:0,ride:out==='swish'&&puss(h),phase:'fly',joy:false,f:0,e:0};return true}}
+    force(out){const h=me();if(holder()!==h)return false;const a=lead(),p=pick(a);my.after=out==='bonk'?2:.5;quit();fire(h,{hoop:p.hoop,back:p.back,out:ends.indexOf(out),ride:out==='swish'&&puss(h),d:p.d});my.last={d:p.d,back:p.back,n:core.n,out:ends.indexOf(out)};my.film={t:0,out:ends.indexOf(out),hoop:p.hoop,push:0,ride:out==='swish'&&puss(h),phase:'fly',joy:false,ten:false,f:0,b:0,e:0};return true}}
 }

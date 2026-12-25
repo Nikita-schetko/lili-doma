@@ -2,6 +2,7 @@ import * as T from 'three';
 import {firm,seed} from '../../kit.js';
 import {court,floorY} from '../layout.js';
 import {R,RIM,rings,middle,low} from './hoop-flight.js';
+import {slate} from './hoop.js';
 
 // Basketball: what one sees and hears of it, its pictures and sounds. See shows.js beside it.
 // Two draw calls near the court and none far away: the ball, and one mesh for everything else (both
@@ -62,8 +63,7 @@ function pictures(light){
 }
 const uvOf=(name,u,v,o)=>{const [x,y,w,h]=spots[name];o[0]=(x+1+(w-2)*u)/W;o[1]=(y+1+(h-2)*v)/H;return o};
 
-// Where the board hangs: on the mesh at the far side, right in front of whoever comes in.
-const B={x:middle.x,y:1.64,z:court.z0-.24,w:2.26,h:1.34};
+const B={x:slate.x,y:slate.y,z:slate.z,w:2.26,h:1.34};
 const SECT=16,ROWS=6,PROF=[[.205,0],[.196,-.07],[.176,-.15],[.156,-.24],[.142,-.33],[.139,-.42]];
 const green=new T.Color(0x63e06a),amber=new T.Color(0xffd23f);
 
@@ -129,19 +129,20 @@ export const hoopParts=({season='winter',lightDevice=false,models={}})=>{
     return true
   }
   // Strokes: two bundles of five, the fifth goes across. A new one is drawn, not simply there.
-  let shown=-1,drawn=1,wiped=0;const lean=[.10,-.06,.04,-.10,0,-.05,.08,-.07,.05,0];
+  // Ten strokes hop for a while, then a star is there and the board is clean.
+  const TEN=2.5;let shown=-1,drawn=1,wiped=0;const lean=[.10,-.06,.04,-.10,0,-.05,.08,-.07,.05,0];
   function board(dt,total){
     if(shown<0){shown=total;drawn=1}
-    if(total!==shown){const ten=floor(total/10)>floor(shown/10);if(ten)wiped=2.6;drawn=total===shown+1?0:1;shown=total}
+    if(total!==shown){const ten=floor(total/10)>floor(shown/10);if(ten)wiped=TEN;drawn=total===shown+1?0:1;shown=total}
     else if(drawn>=1&&wiped<=0&&board.done)return false;
     drawn=min(1,drawn+dt/.34);wiped=max(0,wiped-dt);
     const n=wiped>0?10:shown%10,z=B.z+.05,f=parts.marks[0];
     for(let i=0;i<10;i++){
-      const g=floor(i/5),k=i%5,x=B.x-.52+g*.92,last=i===(shown-1)%10,u=i<n?last?smooth(drawn):1:0,hop=wiped>0?1+.12*sin(wiped*9+i):1;
+      const g=floor(i/5),k=i%5,x=B.x-.40+g*.88,last=i===(shown-1)%10,u=i<n?last?smooth(drawn):1:0,hop=wiped>0?1+.12*sin(wiped*9+i):1;
       if(!u){flag(f+i*4,0,-9,z,0,0);continue}
       if(k<4)flag(f+i*4,x+(k-1.5)*.155,B.y-.02+.19*(1-u),z,.062*hop,.19*u*hop,lean[i]);else flag(f+i*4,x-.36*(1-u),B.y-.02,z+.012,.36*u,.15*hop,.05)
     }
-    const s=parts.stars[0],stars=min(8,floor(shown/10));for(let i=0;i<8;i++){const born=wiped>0&&i===stars-1?smooth((2.6-wiped)/.4):1,k=i<stars?.105*born*(1+(born<1?.6*sin(PI*born):0)):0;if(k)flag(s+i*4,B.x-.92+i*.262,B.y-.47,z,k,k,.12*sin(i*7));else flag(s+i*4,0,-9,z,0,0)}
+    const s=parts.stars[0],stars=min(8,floor(shown/10));for(let i=0;i<8;i++){const born=wiped>0&&i===stars-1?smooth((TEN-wiped-1.3)/.45):1,k=i<stars?.105*born*(1+(born<1?1.6*sin(PI*born):0)):0;if(k)flag(s+i*4,B.x-.92+i*.262,B.y-.47,z,k,k,.12*sin(i*7));else flag(s+i*4,0,-9,z,0,0)}
     board.done=drawn>=1&&wiped<=0;return true
   }
   const eye=new T.Vector3(),a3=new T.Vector3(),b3=new T.Vector3(),at=new T.Vector3(),was=new T.Vector3(middle.x,low,middle.z),off=new T.Vector3(),axis=new T.Vector3(),turn=new T.Quaternion(),up=new T.Vector3(0,1,0);
@@ -241,7 +242,7 @@ export const hoopParts=({season='winter',lightDevice=false,models={}})=>{
 };
 
 // ---- Pictures for the buttons, drawn like those of the other games
-const ink='#5f3a30',teal='#19b5c4',sun='#ffc62e',orange='#f5862e',skin='#ffdcc3',hair='#94724d',slate='#6f7a92',mint='#8fd9c0',red='#ef5148';
+const ink='#5f3a30',teal='#19b5c4',sun='#ffc62e',orange='#f5862e',skin='#ffdcc3',hair='#94724d',red='#ef5148';
 const icon=(id,body)=>`<symbol id="${id}-icon" viewBox="0 0 64 64"><g stroke="${ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${body}</g></symbol>`;
 const shape=(d,fill,more='')=>`<path fill="${fill}" d="${d}" ${more}/>`,line=(d,width,color=ink)=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
 const ballAt=(x,y,r,turn=0)=>{const q=n=>Math.round(n*10)/10;return `<g transform="translate(${x} ${y}) rotate(${turn})"><circle r="${r}" fill="${orange}"/><path d="M${-r} 0H${r}M0 ${-r}V${r}M${q(-r*.72)} ${q(-r*.7)}Q${q(-r*.12)} 0 ${q(-r*.72)} ${q(r*.7)}M${q(r*.72)} ${q(-r*.7)}Q${q(r*.12)} 0 ${q(r*.72)} ${q(r*.7)}" fill="none" stroke-width="${q(max(1.6,r*.13))}"/></g>`};
@@ -249,7 +250,7 @@ const ballAt=(x,y,r,turn=0)=>{const q=n=>Math.round(n*10)/10;return `<g transfor
 const basket=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})" stroke-width="${Math.round(30/k)/10}">`+shape('M-22-30H22V-3H-22Z','#fffaf0')+line('M-9-21H9V-8H-9Z',2.6,red)+line('M-12 1-7 19H7L12 1M-4 2 2 19M4 2-2 19',2.2,'#b9a88d')+`<ellipse cx="0" cy="0" rx="14" ry="4.500" fill="none" stroke="${red}" stroke-width="4"/></g>`;
 const star=(x,y,s,fill=sun)=>{let d='';for(let i=0;i<10;i++){const a=i/10*tau-PI/2,r=i%2?s*.46:s;d+=(i?'L':'M')+round((x+cos(a)*r)*10)/10+' '+round((y+sin(a)*r)*10)/10}return shape(d+'Z',fill)};
 const arms=(x,y)=>line(`M${x-9} ${y+22}Q${x-13} ${y+8} ${x-9} ${y-4}M${x+9} ${y+22}Q${x+13} ${y+8} ${x+9} ${y-4}`,7,ink)+line(`M${x-9} ${y+22}Q${x-13} ${y+8} ${x-9} ${y-4}M${x+9} ${y+22}Q${x+13} ${y+8} ${x+9} ${y-4}`,3.6,skin);
-const head=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})" stroke-width="${Math.round(30/k)/10}">`+shape('M-15 14C-18-2-14-17 0-17S18-2 15 14Q8 18 0 18T-15 14Z',hair)+shape('M-10 1C-10-8-5-10 0-10S10-8 10 1C10 9 5 13 0 13S-10 9-10 1Z',skin)+`<circle cx="-4" cy="1" r="1.700" fill="${ink}" stroke="none"/><circle cx="4" cy="1" r="1.700" fill="${ink}" stroke="none"/>`+shape('M-4 5.500Q0 11 4 5.500Z','#e8717a','stroke-width="1.8"')+'</g>';
+const head=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k*.62})" stroke-width="${Math.round(48/k)/10}">`+shape('M-23 26C-28 8-27-27 0-27S28 8 23 26Q17 30 12 24H-12Q-17 30-23 26Z',hair)+shape('M-17 1C-17-14-9-18 0-18S17-14 17 1C17 14 8 22 0 22S-17 14-17 1Z',skin)+shape('M-19 4C-20-12-12-21 2-21-4-15-12-11-19 4ZM19 5C20-10 14-20 1-21 7-14 15-10 19 5Z',hair)+`<g fill="${ink}" stroke="none"><circle cx="-7" cy="3" r="2.800"/><circle cx="7" cy="3" r="2.800"/></g>`+shape('M-6 9Q0 18 6 9Z','#e8717a','stroke-width="3"')+'</g>';
 export const hoopIcons=
   // A ball on its way into the ring.
   icon('hoop',basket(38,40,.98)+ballAt(17,18,12.500,18)+line('M5 36Q7 31 9 34M2 27Q4 24 6 27',2.6,teal))+
@@ -257,7 +258,8 @@ export const hoopIcons=
   icon('hoop-shoot',basket(42,35,.80)+line('M12 34Q14 12 32 11',4,teal)+shape('M29 4 40 11 30 18Z',teal)+ballAt(15,46,13,14))+
   // Over the head, without looking.
   icon('hoop-back',basket(48,28,.60)+line('M20 21Q26 4 40 8',4,teal)+shape('M38 1 47 11 35 14Z',teal)+head(20,45,1.02)+ballAt(17,17,9.500,12))+
-  icon('hoop-pass',ballAt(32,24,14,20)+line('M8 24H12M4 17H11M6 31H12',3,teal)+shape('M52 14 62 24 52 34Z',teal)+line('M49 24H54',4,teal)+shape('M4 58Q6 44 18 45L26 49 23 54 16 53ZM60 58Q58 44 46 45L38 49 41 54 48 53Z',skin))+
+  // From here to somebody who holds up his hands.
+  icon('hoop-pass',arms(48,25)+head(48,46,.82)+ballAt(14,30,12,20)+line('M17 13Q26 4 35 10',4,teal)+shape('M34 3 43 14 30 17Z',teal)+line('M3 47H9M8 53H14',3,teal))+
   icon('hoop-ask',arms(32,26)+head(32,48,.86)+ballAt(32,12,9.500,-10)+line('M10 10 14 15M54 10 50 15M7 22H13M57 22H51',3,teal))+
   icon('hoop-three',ballAt(32,19,12,10)+ballAt(17,42,12,-20)+ballAt(47,42,12,40)+star(32,36,10))+
   icon('hoop-far',basket(47,28,.62)+star(13,50,10)+line('M14 37Q18 9 36 14',3.4,teal)+ballAt(27,15,8,0));
