@@ -7,7 +7,7 @@ import {lying} from './films-lili.js';
 // What a prank adds to a body, and how a model is laid out with it. First turned to
 // where he looks, then tilted: the other way round he would fall over sideways.
 export const calm={y:0,f:0,side:0,pitch:0,roll:0,yaw:0,swat:0,dip:0,shake:0,sit:0,cheer:0,wave:0,crouch:0,pet:0,throw:0,size:1,high:1,low:false,on:false,wet:0,white:0,
-  dx:0,dz:0,pace:0,spray:0,snow:0,dizzy:0,kiss:0,carry:0,touch:[]};
+  dx:0,dz:0,pace:0,spray:0,snow:0,dizzy:0,kiss:0,carry:0,man:0,fount:0,touch:[]};
 export function lay(root,x,y,z,heading,o,size=1){
   root.position.set(x+o.dx+Math.sin(heading)*o.f+Math.cos(heading)*o.side,y+o.y,z+o.dz+Math.cos(heading)*o.f-Math.sin(heading)*o.side);
   root.rotation.set(o.pitch,heading+o.yaw,o.roll,'YXZ');root.scale.set(size*o.size,size*o.size*o.high,size*o.size)
@@ -54,12 +54,12 @@ export function swipe(p,o){
 const {PI,sin,cos,abs,min,max,hypot,atan2}=Math;
 const heroes=['girl','dog','cat','red'];
 // Numbers go over the network: new ones to the end.
-export const kinds=['','sniff','five','clap','lick','tail','shake','boo','hug','belly','heap','ball','splat','bow','brr','rub','carry','drench','paw','treat','roll','beg','peek','spin','dig','snug','give','pour','drink','pat','cover','tumble','dare','kneel','sign','yikes','puzzled'];
-const icons={ball:'snow',clap:'five'};
-const names={sniff:'Понюхаться',five:'Дай пять!',clap:'Хлоп!',lick:'Лизнуть',tail:'За хвост!',shake:'Отряхнуться',boo:'Бу!',hug:'Обнять',belly:'Почесать пузо',heap:'Обнимашки!',ball:'Бросить',bow:'Бантик',rub:'Потереться',carry:'На ручки!'};
+export const kinds=['','sniff','five','clap','lick','tail','shake','boo','hug','belly','heap','ball','splat','bow','brr','rub','carry','drench','paw','treat','roll','beg','peek','spin','dig','snug','give','pour','drink','pat','cover','tumble','dare','kneel','sign','yikes','puzzled','aim','nyah','frosty','haha','scoop','party'];
+const icons={ball:'snow',duel:'snow',clap:'five'};
+const names={sniff:'Понюхаться',five:'Дай пять!',clap:'Хлоп!',lick:'Лизнуть',tail:'За хвост!',shake:'Отряхнуться',boo:'Бу!',hug:'Обнять',belly:'Почесать пузо',heap:'Обнимашки!',ball:'Бросить',bow:'Бантик',rub:'Потереться',carry:'На ручки!',duel:'Снежки!'};
 export const near=1.55,far=8.5;
 const wetFor=10,whiteFor=7,kissFor=9,bowFor=80;
-const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z);
+const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),none=[];
 const cat=h=>h==='cat'||h==='red';
 // Who can do what with whom. «Бу!» needs a back, the bow a second player.
 const menu=(me,to)=>me==='girl'?(to==='dog'?['hug','belly','five','boo','bow']:['carry','belly','five','boo','bow']):
@@ -69,15 +69,19 @@ const menu=(me,to)=>me==='girl'?(to==='dog'?['hug','belly','five','boo','bow']:[
 const close=['sniff','clap','lick','tail','hug','belly','rub','carry','paw','treat','spin','snug','beg','give','pat','tumble','kneel'];
 // Alone on the ground: whoever walks on gets up.
 const solo=['roll','drink','dare','sign'];
+// A snowball is no film: how it flies and whom it hits is in play/snow.js. Here are the button and the films.
+const thrown=['ball','aim','nyah','splat','frosty','haha','scoop','party'],wild={ball:'splash',duel:'splash'},named={duel:'Обрызгать!'};
+// After so many seconds of a film one may do something else.
+const light={five:0,brr:0,drench:1.6,nyah:.3,haha:.5,splat:1.2,ball:.5};
 
 export function makeAntics(w){
   // A test has dice of its own, so that every run of it is the same.
   const chance=w.random||Math.random;
   const acts={},wet={},white={},kissed={},looks={},turning={};
-  let balls=[],bow=null,last='',pal='',pause=0,time=0,shot=-9,raised=null,booed=-99,hugged=-99,films=0,back=null;
+  let bow=null,last='',pal='',pause=0,time=0,raised=null,booed=-99,hugged=-99,films=0,back=null;
   for(const h of heroes)looks[h]={fun:{},touch:[0,1].map(()=>({by:'',k:0,to:'',at:'',n:-1,dy:0,dz:0}))};
   const other=h=>heroes.indexOf(h);
-  const free=h=>!acts[h]||acts[h].kind==='five'||acts[h].kind==='brr'||acts[h].kind==='drench'&&acts[h].t>1.6;
+  const free=h=>!acts[h]||acts[h].t>=(light[acts[h].kind]===undefined?99:light[acts[h].kind]);
   // Behind his back: he looks the other way.
   const behind=(a,b)=>abs(turn(b.heading,atan2(a.x-b.x,a.z-b.z)))>(showing==='boo'?1.2:1.75);
   let showing='';
@@ -100,11 +104,8 @@ export function makeAntics(w){
     }
     if(kind==='five'){raised={h:from,to,at:time}}
     if(kind==='clap')raised=null;
-    if(kind==='ball'){
-      act(from,kind,'a',to,x);
-      if(b)balls.push({from,to,t:-.3,time:.32+.075*gap(a,b),x:a.x,y:a.y+.5,z:a.z,sx:0,sy:0,sz:0,age:0,tone:x});
-      w.emit('antic',{kind,h:from,to,x:a.x,y:a.y,z:a.z});return
-    }
+    // They belong to him alone. Who throws has already said so to the others, see play/snow.js.
+    if(thrown.indexOf(kind)>=0){act(from,kind,'a',to,x);w.emit('antic',{kind,h:from,to,x:a.x,y:a.y,z:a.z});return}
     if(kind==='heap'){
       // Everybody runs up to the middle and looks at the others.
       const all=row(heroes.filter(h=>(x>>other(h))&1&&w.body(h)),from);
@@ -115,8 +116,7 @@ export function makeAntics(w){
     }
     act(from,kind,'a',to,x);
     // A shower hits everybody near: the numbers of the wet ones are the bits of x.
-    // A snowball is reported by the one who was hit: the thrower stays dry.
-    if(b&&kind!=='shake'&&kind!=='splat'){act(to,kind,'b',from,x);turning[to]={to:from,t:kind==='tail'?0:.7}}
+    if(b&&kind!=='shake'){act(to,kind,'b',from,x);turning[to]={to:from,t:kind==='tail'?0:.7}}
     w.emit('antic',{kind,h:from,to,x:a.x,y:a.y,z:a.z})
   }
   // Who sits where in the big hug: the girl in the middle, Lili and a cat at her sides, another one
@@ -181,7 +181,7 @@ export function makeAntics(w){
     else if(kind==='rub'){if(a){cue(h,e,0,.7,b=>show('purr',b,{of:h}));cue(h,e,1,1.5,b=>show('love',b));cue(h,e,2,2.5,b=>show('rub',b))}}
     else if(kind==='heap'){if(h===to){cue(h,e,0,.7,b=>show('love',b));cue(h,e,1,1.7,b=>show('photo',b));cue(h,e,2,2.4,b=>show('love',b))}cue(h,e,h===to?3:0,.6+.13*other(h),b=>show('giggle',b))}
     else if(kind==='splat')cue(h,e,0,0,b=>{white[h]=whiteFor;show('splat',b);show('glass',b,{from:he?{x:he.x,z:he.z}:null})});
-    else if(said[kind])said[kind]({a,h,to,x,at:(n,t,name,more)=>cue(h,e,n,t,b=>{if(name==='kissed')kissed[h]={t:kissFor};else show(name,b,more)})})
+    else if(said[kind])said[kind]({a,h,to,x,at:(n,t,name,more)=>cue(h,e,n,t,b=>{if(name==='kissed')kissed[h]={t:kissFor};else if(name==='white')white[h]=whiteFor;else show(name,b,more)})})
   }
   // The pose on top of what the body does anyway. y, f in metres, angles in radians.
   function look(h){
@@ -244,28 +244,28 @@ export function makeAntics(w){
     if(!a||w.busy()||a.air||pause>0||!free(me))return null;
     const {h,d}=friend();
     if(!h)return null;
-    const make=(id,to=h)=>({id,to,label:names[id],icon:id==='ball'&&!w.winter?'splash':icons[id]||id});
+    const make=(id,to=h)=>({id,to,label:!w.winter&&named[id]||names[id],icon:!w.winter&&wild[id]||icons[id]||id});
     // Somebody holds out his paw to me: that comes first.
     if(raised&&raised.to===me&&time-raised.at<length.five&&w.here().indexOf(raised.h)>=0&&gap(a,w.body(raised.h))<2.4)return Object.assign(make('clap',raised.h),{now:true});
     if(d>near+(pal===h?.4:0)){
       pal='';
-      if(!w.throws||d>far||time-shot<.9)return null;
-      return make('ball')
+      // The finger may stay on this one: see grab().
+      const to=w.throws&&d<=far?w.target():'';
+      return to?Object.assign(make('ball',to),{hold:true}):null
     }
     pal=h;
     if(!free(h))return null;
-    const b=w.body(h),list=menu(me,h).filter(id=>id==='boo'?behind(a,b)&&a.pace<2:id==='bow'?!bow&&w.live(h):id==='belly'?b.pace<.3&&!(h==='dog'&&w.laden&&w.laden()):id==='tail'?!w.open||w.open(b,.95):true);
+    const b=w.body(h),all=menu(me,h).concat(w.throws&&w.duel(h,true)?['duel']:[]),list=all.filter(id=>id==='boo'?behind(a,b)&&a.pace<2:id==='bow'?!bow&&w.live(h):id==='belly'?b.pace<.3&&!(h==='dog'&&w.laden&&w.laden()):id==='tail'?!w.open||w.open(b,.95):true);
     // The two that need the right moment come first, but not all the time.
     if(list.indexOf('boo')>=0&&time-booed>7)return make('boo');
     if(time-hugged>30&&group())return make('heap');
     // The next one after the last: a tap never shows the same prank twice.
-    const all=menu(me,h);
     for(let i=1;i<=all.length;i++){const id=all[(all.indexOf(last)+i)%all.length];if(list.indexOf(id)>=0&&id!=='boo')return make(id)}
     return null
   }
   // A free friend does not only put up with it: now and then he pays it back.
   function answer(kind,from,to){
-    if(from!==w.me()||!to||w.live(to)||!w.mine(to)||['ball','bow','heap','five','clap','splat','brr'].indexOf(kind)>=0||chance()>.45)return;
+    if(from!==w.me()||!to||w.live(to)||!w.mine(to)||['bow','heap','five','clap','brr'].indexOf(kind)>=0||chance()>.45)return;
     const list=(to==='girl'?['carry','hug']:to==='dog'?['lick','lick','sniff']:['rub','lick']).filter(id=>menu(to,from).indexOf(id)>=0&&id!==kind);
     if(list.length)back={kind:list[Math.floor(chance()*list.length)],from:to,to:from,at:time+length[kind]+.35}
   }
@@ -273,14 +273,21 @@ export function makeAntics(w){
   // What the pink button shows, and a finger on it: see steady.js.
   const lit=steady(()=>time,{ripe:()=>w.body(w.me()).pace>.3?0:2.4});
   // Once it says «Бу!» it says so until he has really turned round.
-  const button=()=>{const o=lit.show(offer(),w.me()+(w.busy()?'!':'')+(free(w.me())?'':'.'));showing=o?o.id:'';return o};
+  let grasp=null;
+  const button=()=>{if(grasp&&w.aiming&&w.aiming())return grasp;grasp=null;const o=lit.show(offer(),w.me()+(w.busy()?'!':'')+(free(w.me())?'':'.'));showing=o?o.id:'';return o};
   function use(){lit.free();return begin(offer())}
   const press=()=>{const o=lit.press(offer());return begin(o&&(w.busy()||!free(w.me())||w.here().indexOf(o.to)<0||o.id!=='ball'&&!free(o.to))?null:o)};
+  // The finger stays on the snowball: the longer, the faster it flies. True: it was such a button.
+  function grab(on){
+    if(!on)return grasp&&w.grip?w.grip(false):false;
+    if(grasp&&w.aiming())return true;
+    const o=button();if(!o||!o.hold||!w.grip(true,o.to))return false;grasp=o;return true
+  }
   function begin(o){
     if(!o)return false;
     const me=w.me(),{id,to}=o;
-    // The colour of a water balloon goes along: it is the same on all screens.
-    if(id==='ball'){shot=time;send('ball',me,to,Math.floor(chance()*6));return true}
+    if(id==='ball')return w.toss(to);
+    if(id==='duel'){last=id;pause=.35;return w.duel(to)}
     // An answer comes at once, the paw is already in the air.
     if(id==='clap'){last='five';pause=.35;send('clap',me,to);turning[me]={to,t:.5};return true}
     if(id==='boo')booed=time;else if(id==='heap')hugged=time;else last=id;
@@ -335,17 +342,6 @@ export function makeAntics(w){
       const q=back,a=w.body(q.from),b=w.body(q.to);back=null;
       if(a&&b&&w.mine(q.from)&&!w.live(q.from)&&w.here().indexOf(q.from)>=0&&gap(a,b)<1.35&&free(q.from)&&free(q.to)&&b.pace<.3&&!w.busy())send(q.kind,q.from,q.to,+(chance()<.5))
     }
-    for(let i=0;i<balls.length;){
-      const q=balls[i],a=w.body(q.from),b=w.body(q.to);q.t+=dt;q.age+=dt;
-      if(!b||!a){balls.splice(i,1);continue}
-      if(q.t<0){q.sx=q.x=a.x+sin(a.heading)*.3;q.sz=q.z=a.z+cos(a.heading)*.3;q.sy=q.y=a.y+(q.from==='girl'?1.1:.45);i++;continue}
-      const u=min(1,q.t/q.time),top=q.to==='girl'?.95:.42;
-      q.x=q.sx+(b.x-q.sx)*u;q.z=q.sz+(b.z-q.sz)*u;q.y=q.sy+(b.y+top-q.sy)*u+(.35+q.time*.9)*4*u*(1-u)*.5;
-      if(u<1){i++;continue}
-      balls.splice(i,1);
-      // His owner says whether it has hit him: in a jump it flies past under his paws.
-      if(w.mine(q.to)){if(b.y>.32&&b.air)send('brr',q.to,q.from);else send('splat',q.to,q.from)}
-    }
     // Its wearer has gone, or a message was lost: every screen takes it off by itself.
     if(bow&&(!w.live(bow.h)||time-bow.since>bowFor+4)){bow=null;w.emit('antic-bow',{h:''})}
     if(bow){
@@ -358,7 +354,7 @@ export function makeAntics(w){
     }
   }
   // A friend whom nobody plays stays for the joke, or the tongue would lick the air.
-  const kept=b=>heroes.some(h=>h!==w.me()&&acts[h]&&!acts[h].gone&&acts[h].kind!=='five'&&acts[h].kind!=='ball'&&w.body(h)===b);
+  const kept=b=>heroes.some(h=>h!==w.me()&&acts[h]&&!acts[h].gone&&acts[h].kind!=='five'&&thrown.indexOf(acts[h].kind)<0&&w.body(h)===b);
   // The middle of a film that runs near b and is not his own: he keeps off that stage.
   const boards={x:0,z:0,axis:0};
   function stage(b){
@@ -370,11 +366,11 @@ export function makeAntics(w){
     return null
   }
   function release(){pal='';pause=max(pause,.2)}
-  function reset(){for(const h of heroes)acts[h]=wet[h]=white[h]=kissed[h]=turning[h]=null;balls=[];bow=raised=back=null;last=pal=''}
+  function reset(){for(const h of heroes)acts[h]=wet[h]=white[h]=kissed[h]=turning[h]=null;bow=raised=back=null;last=pal=''}
   // From another player, see signs in crew.js.
   // Two friends pressed at the same moment: on all screens the same one of the two counts.
   function hear(n,from,to,x=0){
-    const kind=kinds[n],one=['clap','ball','splat','brr','bow'];
+    const kind=kinds[n],one=['clap','brr','bow'].concat(thrown);
     if(!kind||!heroes[from])return;
     const e=acts[heroes[to]];
     if(e&&e.t<.6&&to<from&&one.indexOf(kind)<0&&one.indexOf(e.kind)<0&&(e.role==='a'&&e.to===heroes[from]||e.kind==='heap'&&e.to===heroes[to]))return;
@@ -384,7 +380,9 @@ export function makeAntics(w){
   const quit=h=>{const e=acts[h];if(e&&!e.gone)e.gone=1e-3};
   // A game of the yard starts a film by itself, see games.js. Nobody pays that back.
   const act2=(kind,from,to,x)=>{if(kinds.indexOf(kind)>0&&w.there(from)&&(!to||w.there(to))&&free(from)&&(!to||free(to))){start(kind,from,to,x);w.tell(kinds.indexOf(kind),other(from),to?other(to):9,x);return true}return false};
-  return {offer,use,button,press,film:act2,quit,tick,look,view,hear,kept,stage,release,reset,balls:()=>balls,bow:()=>bow?bow.h:'',acting:h=>acts[h]?acts[h].kind:'',waiting:()=>!!raised&&raised.to===w.me()}
+  // On this screen only, `t` seconds after its beginning: the others have heard of it another way.
+  function showing2(kind,from,to='',x=0,t=0){start(kind,from,to,x);if(t&&acts[from]&&acts[from].kind===kind)acts[from].t=t}
+  return {offer,use,button,press,grab,film:act2,show:showing2,quit,tick,look,view,hear,kept,stage,release,reset,balls:()=>w.balls?w.balls():none,free,age:h=>acts[h]?acts[h].t:0,bow:()=>bow?bow.h:'',acting:h=>acts[h]?acts[h].kind:'',waiting:()=>!!raised&&raised.to===w.me()}
 }
 
 // What one hears and sees of it, the same out in the yard and at home. `play(name,at,gain)`
@@ -396,6 +394,7 @@ export const anticShow=({play,burst,hearts,flash,mine,winter,spot=()=>null,glass
   switch(name){
     case 'antic':
       if(d.kind==='ball')play('whoosh',d);
+      else if(thrown.indexOf(d.kind)>=0);
       else if(d.kind==='tail')play('boing',d,.5);
       else if(d.kind==='carry')play('rub',d,.7);
       else if(d.kind==='boo')play(d.h==='girl'?'giggle':'boing',d,.7,voice(d.h));
@@ -446,7 +445,9 @@ export function yardPlace({walk,crew,emit,winter,nav,random}){
   };
   // Whoever is whirled round needs room on all sides.
   const open=(q,r)=>!nav||[0,1,2,3,4,5,6,7].every(i=>nav.valid(q.x+sin(i*PI/4)*r,q.z+cos(i*PI/4)*r,.12));
-  return {winter,random,throws:true,open,emit,eye:()=>walk.glance,me:crew.me,body:crew.body,here:()=>heroes.filter(out),there:out,live:crew.here,mine:crew.mine,first:()=>crew.host()===crew.me(),
+  // Snowballs are a game of their own. A yard without it has none.
+  let of=null,snow=null;const snowy=()=>{if(walk.games!==of){of=walk.games;snow=of&&of.find('snow')||null;if(snow&&!snow.toss)snow=null}return snow};
+  return {winter,random,get throws(){return !!snowy()},toss:to=>snowy().toss(to),grip:(on,to)=>!!snowy()&&snow.grip(on,to),aiming:()=>!!snowy()&&!!snow.now.aim,target:()=>snowy().target(),duel:(h,ask)=>snowy().duel(h,ask),balls:()=>snowy()?snow.now.balls:none,open,emit,eye:()=>walk.glance,me:crew.me,body:crew.body,here:()=>heroes.filter(out),there:out,live:crew.here,mine:crew.mine,first:()=>crew.host()===crew.me(),
     busy:()=>walk.busy()||!!walk.games&&(walk.games.busy()||walk.games.mute())||walk.over||!!walk.treasure||!out(crew.me()),
     // With a cat on her back Lili does not roll over.
     laden:()=>!!(walk.tom&&walk.tom.on||walk.mate&&walk.mate.on),come(p){if(!walk.busy())walk.send(p)},run:o=>walk.prank(o),tell:(...n)=>crew.tell('antic',...n)}
