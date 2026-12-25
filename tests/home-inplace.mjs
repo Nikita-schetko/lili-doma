@@ -187,27 +187,30 @@ if(part!=='tag'){
 if(part!=='tag'){
   // ---- Whoever looks into a nook where somebody sits always finds him: every nook, a played one and a led one in
   // it, a thumb left on the stick (that used to break off the walk to him, and the look ended with nothing).
-  let films=0,looks=0,next='';const slow=[],plain=[];
-  for(let n=0;n<nooks.length;n++)for(let k=0;k<4;k++){
-    const f=flats(),two=k%2?f.join('dog','B'):null,a=f.join(two?'girl':next||'girl','A');f.run(2);put(a,0,-2);if(two)put(two,.6,-2.6);f.run(.3);
-    assert(a.rounds.start('hide'));f.run(1);join(f);const g=a.hide.g;for(let i=0;i<300&&!g.seeker;i++)f.run(1/30);const m=g.seeker,h=m==='girl'?'dog':'girl',s=f.players.find(p=>p.hero===m);
-    // A led friend may be the seeker too: then he goes by himself, that is played above. The next time he is the player.
-    if(!s){next=m;plain.push(n+' led '+m);a.rounds.quit();f.run(.5);continue}
+  let films=0,looks=0,led=0;const slow=[],seen={};
+  for(let i=0;i<nooks.length;i++)for(let k=0;k<4;k++){
+    let n=i;
+    const f=flats(),two=k%2?f.join('dog','B'):null,a=f.join('girl','A');f.run(2);put(a,0,-2);if(two)put(two,.6,-2.6);f.run(.3);
+    const g=a.hide.g,begin=()=>{assert(a.rounds.start('hide'));f.run(1);join(f);for(let i=0;i<300&&!g.seeker;i++)f.run(1/30)};begin();
+    // A led friend may be the seeker, that is played above: let him have his turn, then it is hers.
+    for(let i=0;i<3&&!f.players.some(p=>p.hero===g.seeker);i++){for(let j=0;j<900&&g.phase!=='seek';j++)f.run(1/30);a.rounds.quit();f.run(3);begin()}
+    const m=g.seeker,h=m==='girl'?'dog':'girl',s=f.players.find(p=>p.hero===m);
+    assert(s,'a led friend seeks four times running');
     const own=two?f.players.find(p=>p.hero===h):s,q=nooks[n],e=own.nooks.rules;for(const p of f.players){p.mind=null;p.stick=null}
     if(q.who&&q.who.indexOf(h)<0)continue;
     // Straight into the nook, whatever he had in mind before.
     
     if(two){if(own.nooks.inside(h))e.leave(h);f.run(1.6);const r=q.spots[0];put(own,r.x,r.z,r.h);assert(e.set(n,e.free(n,h)))}
-    for(let i=0;i<700&&!(g.phase==='seek'&&!s.games.busy()&&(!two||s.nooks.inside(h)));i++)f.run(1/30);
-    if(!two){e.leave(h);f.run(1.4);e.enter(h,n,e.free(n,h));f.run(1)}
-    if(g.phase!=='seek'||!s.nooks.inside(h)||s.nooks.rules.act(h).n!==n){plain.push(n+(two?' ':' led ')+h+' '+g.phase);continue}
-    const r=q.spots[0];put(s,r.x,r.z,r.h);f.run(1.5);g.checked[n]=undefined;const o=s.games.button();assert(o&&o.id==='hide-look'+n,'before nook '+n+' the button says '+(o&&o.id));
-    if(k>1)s.stick={x:sin(r.h)*.6,z:cos(r.h)*.6};s.games.press();looks++;let t=0;
+    for(let i=0;i<700&&!(g.phase==='seek'&&!s.games.busy()&&s.nooks.inside(h));i++)f.run(1/30);
+    // A led one sits where he likes, a played one in this very nook.
+    const sits=s.nooks.rules.act(h);if(!two&&sits)n=sits.n;if(g.phase!=='seek'||!s.nooks.inside(h)||sits.n!==n)continue
+    const r=nooks[n].spots[0];put(s,r.x,r.z,r.h);f.run(1.5);g.checked[n]=undefined;const o=s.games.button();assert(o&&o.id==='hide-look'+n,'before nook '+n+' the button says '+(o&&o.id));
+    if(k>1)s.stick={x:sin(r.h)*.6,z:cos(r.h)*.6};s.games.press();looks++;if(two)seen[n]=1;else led++;let t=0;
     while(t<5&&s.hide.hidden(h)){f.run(1/30);t+=1/30;if(t>1)s.stick=null}
     assert(t<5,m+' looks straight at '+h+' in nook '+n+(two?', played':', led')+(k>1?', thumb on the stick':'')+' and does not find');slow.push(t);
-    if(s.events.some(v=>v.what==='found'&&v.nook))films++;f.run(1);for(const p of f.players)assert(!p.hide.hidden(h),p.hero+' does not know that '+h+' is found');next=h
+    if(s.events.some(v=>v.what==='found'&&v.nook))films++;f.run(1);for(const p of f.players)assert(!p.hide.hidden(h),p.hero+' does not know that '+h+' is found')
   }
-  assert(looks>26,'only '+looks+' looks, '+plain.join(', '));console.log('  looked into a taken nook',looks,'times, found every time, at the latest after',Math.max(...slow).toFixed(1)+' s, pulled out',films+', led ones seek themselves',plain.length)
+nooks.forEach((q,n)=>assert(seen[n]||q.who&&q.who.indexOf('dog')<0,'nobody has looked into nook '+n));assert(led>15,'only '+led+' looks at a led friend');console.log('  looked into a taken nook',looks,'times, found every time, at the latest after',Math.max(...slow).toFixed(1)+' s, pulled out',films)
 }
 if(part!=='tag'){
   // ---- One child and Lili: each of them seeks once
