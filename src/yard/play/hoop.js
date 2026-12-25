@@ -326,7 +326,10 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
       if(fetch===h){q.job='fetch';const at=core.where==='air'&&core.path.T-core.t<1.6&&core.y<.4?core.path.end:core;kit.go(b,at,h==='girl'?2.5:3,dt,.3);return}
       if(core.kind==='pass'&&core.where==='air'&&core.to===h){q.job='catch';kit.rest(b,dt);kit.face(b,core,dt,14);return}
       // A place beside the hoop from where one sees everything and stands in nobody's way.
-      if(q.job!=='look'||(q.wait-=dt)<=0||gap(q.at,o)>5){
+      if(five_&&five_.stage<3){
+        // Beside the post, on the side he does not throw from: there one sees them, and nobody stands on a spot.
+        const w=rings[five_.hoop],k=spots[five_.hoop][five_.i].z<w.z?1:-1;q.job='look';q.wait=0;q.at.x=w.x+w.dir*(h==='girl'?-.2:.25);q.at.z=w.z+k*(h==='dog'?1.1:h==='girl'?1.9:h==='cat'?2.6:3.1)
+      }else if(q.job!=='look'||(q.wait-=dt)<=0||gap(q.at,o)>5){
         q.job='look';q.wait=3+random()*4;const s=h==='dog'?1:h==='girl'?-1:h==='cat'?1:-1,far=h==='dog'?1.3:h==='girl'?2.2:2.6;
         q.at.x=o.x+o.dir*(far+random()*.8);q.at.z=o.z+s*(puss(h)?1.35:2.1+random()*.7);if(gap(q.at,a)<1){q.at.z=o.z-s*2.3}
       }
