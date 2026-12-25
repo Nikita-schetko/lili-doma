@@ -10,7 +10,7 @@ const {sin,abs,min,max,exp,sign}=Math;
 export {at,place,sOf,uOf,down};
 export const ease=(x,a=0,b=1)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 // Everybody has a place of his own up there, the cats look through the gaps, and a lane of his own below.
-export const starts={girl:[-23.35,1.4],cat:[-24.3,1.9],dog:[-23.35,2.38],red:[-24.3,2.68]};
+export const starts={girl:[-23.35,1.35],cat:[-24.3,1.78],dog:[-23.35,2.15],red:[-24.3,2.5]};
 export const lanes={girl:2.5,cat:3.25,dog:4.0,red:4.75};
 export const laneAt=(h,s)=>starts[h][1]+(lanes[h]-starts[h][1])*ease(s,-20,-11.5);
 // How far over he may drift when he leans: never into the ring, the heap or the bushes.

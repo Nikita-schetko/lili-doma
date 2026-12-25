@@ -82,7 +82,7 @@ for(const crew of [['girl','dog'],['cat','girl','red'],['girl','dog','cat','red'
   let same=0,seen=0;assert(until(y,()=>{for(const p of ps){fine(p);for(const q of ps)if(q!==p){const a=G(p).run.acts[q.hero],b=G(q).run.acts[q.hero];if(a&&b&&b.stage==='slide'){seen++;if(a.stage===b.stage&&a.o.mode===b.o.mode)same++;assert(gap(body(p,q.hero),body(q,q.hero))<2.4,q.hero+' is somewhere else on the screen of '+p.hero)}}}return ps.every(p=>!Object.keys(G(p).run.acts).length)},34)>=0,'it does not end for all: '+ps.map(p=>Object.keys(G(p).run.acts)));
   assert(same/seen>.85,`${same} of ${seen} the same`);
   const won=ps.map(p=>events(p,'win').map(q=>q.who).join());assert(won.every(w=>w===won[0]&&w),'another winner on every screen: '+won);
-  const best=ps.map(p=>G(p).run.best.who+G(p).run.best.s.toFixed(1));assert(best.every(b=>b===best[0]),'another flag on every screen: '+best);
+  const best=ps.map(p=>G(p).run.best);assert(best.every(b=>b.who===best[0].who&&abs(b.s-best[0].s)<.06),'another flag on every screen: '+JSON.stringify(best));
   y.run(.5);for(const p of ps)grounded(p,crew.join());
   // Whoever comes later sees the flag as well.
   if(crew.length<4){const q=y.join(heroes.find(h=>crew.indexOf(h)<0),'late');y.run(2);assert(G(q).run.best&&G(q).run.best.who===G(ps[0]).run.best.who,'no flag for whoever comes later')}

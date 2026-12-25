@@ -14,7 +14,7 @@ import * as P from './slip-films.js';
 // Every body is moved by its owner, see crew.js, and he says what it does with STATE: at each change and
 // once in 1.2 seconds. The others draw the same pose over the place that comes with the body. Nobody has
 // to wait for anybody: the first press sends off all who sit there, whoever hears nothing goes by himself.
-const {PI,sin,cos,abs,min,max,hypot,atan2,exp,floor,random:dice}=Math;
+const {PI,sin,cos,abs,min,max,hypot,atan2,exp,floor,imul}=Math;
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),heroes=['girl','dog','cat','red'],none=[];
 const GO=1,STATE=2,LAND=3,OFF=4,BEST=5,codes=['run','sit','ready','sit2','back','lie','roll','man','boom'];
 export const slipMedals=[
@@ -23,7 +23,7 @@ export const slipMedals=[
   {id:'slip-boom',name:'Снежный бабах',hint:'Стань снеговиком и бахнись о другого снеговика',icon:'slip-boom'}
 ];
 
-export function makeSlip({walk,nav,season='winter',random=dice,rounds,emit=()=>{},tell=()=>{},taken=()=>false,tickets,pro}){
+export function makeSlip({walk,nav,season='winter',rounds,emit=()=>{},tell=()=>{},taken=()=>false,tickets,pro}){
   if(season!=='winter')return {};
   const {girl,dog,cat}=walk,kit=walk.kit,run={acts:{},best:null,race:null,seed:0,hard:false},my={on:'',t:0,push:{x:0,z:0},stick:0,tug:0,free:true,prizes:[],clean:false,hopped:false};
   const now={aspect:1.33},spare=pose(),work=pose(),spot={x:0,z:0};let time=0,lens=null,serial=0;
@@ -39,6 +39,8 @@ export function makeSlip({walk,nav,season='winter',random=dice,rounds,emit=()=>{
     const a=lead();
     return !my.on&&!act(me())&&!walk.over&&mine(a)&&!a.perch&&!a.air&&a.y<.3&&!walk.treasure&&there(me())&&!taken(a)&&!(walk.tom&&walk.tom.arc&&a===cat)&&!(walk.hunt&&walk.hunt.on)&&!(walk.car&&walk.car.riding())
   }
+  // Dice of its own, see sled.js: nobody else's walk goes another way because somebody slides.
+  let dice=0;const random=()=>{if(!dice)dice=floor(abs(girl.x*7919.3+dog.z*104729.7+time*15485.9))%2147483646+1;dice=(imul(dice,48271)>>>0)%2147483647||1;return dice/2147483647};
   // ---- Up there: who comes along?
   function call(hard=false){
     if(!ready())return false;
@@ -263,7 +265,8 @@ export function makeSlip({walk,nav,season='winter',random=dice,rounds,emit=()=>{
   const G=R.GREEN/2,D=R.RED/2,scale={value:.5,from:.5-G,to:.5+G,warm:[[.5-D,.5-G],[.5+G,.5+D]],hot:[[0,.5-D],[.5+D,1]],icon:'slip-lean'};
   function gauge(){const a=act(me());if(my.on!=='go'||!a||a.stage!=='slide'&&a.stage!=='ready'||a.o.mode!=='sit')return null;scale.value=clamp(.5-.5*a.o.bal,0,1);return scale}
   const dream={id:'slip',icon:'slip',at:R.home,rank:2,say:'Съедем с горки на попе?',quiet:false};
-  function wish(){dream.quiet=!!my.on;dream.rank=my.on||party().length&&ready()?0:2;return dream}
+  // Only for whoever is near: to the hill itself the ring calls, and nobody is fetched from the other end of the yard.
+  function wish(){const d=gap(lead(),R.home);dream.quiet=!!my.on;dream.rank=my.on||d<12&&party().length&&ready()?0:2;return my.on||d<16?dream:null}
   const sign=[{x:0,y:.5,z:0,r:50,tap(){walk.send(R.home,()=>call())}}];
   function things(){if(!ready())return none;const p=R.at(...R.post);sign[0].x=p.x;sign[0].z=p.z;return gap(lead(),p)<15?sign:none}
   function tap(){if(my.on==='after'){my.on='';return false}if(my.on!=='go')return false;press();return true}
