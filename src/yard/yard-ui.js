@@ -318,14 +318,19 @@ export function makeYardUI(click,pickSeason){
   // The big round button barks or meows, as in the game for two (duo-ui.js). Only
   // what was changed here is put back: that game may have a cat of its own.
   const woof=$('woof'),bark=woof.querySelector('svg'),barkIcon=bark.innerHTML,barkLabel=woof.getAttribute('aria-label');
-  let speaks='dog',snowy=true,corner=null;
+  let speaks='dog',lent='',snowy=true,corner=null;
   window.addEventListener('resize',()=>{corner=null});
   // The girl waves when Lili has a voice of her own.
   const voices={cat:['winter-icon','Мяукнуть'],red:['cat-ryzhik','Мяукнуть'],girl:['hand-icon','Помахать'],call:['cmd-call-icon','Позвать Лили']};
   function voice(who){
     if(who===speaks)return;
-    speaks=who;const v=voices[who];hud.classList.toggle('cat',who==='cat'||who==='red');woof.setAttribute('aria-label',v?v[1]:barkLabel);
+    speaks=who;if(lent)return;const v=voices[who];hud.classList.toggle('cat',who==='cat'||who==='red');woof.setAttribute('aria-label',v?v[1]:barkLabel);
     bark.innerHTML=v?`<use href="#${v[0]}" xlink:href="#${v[0]}" width="48" height="48" stroke="none"/>`:barkIcon
+  }
+  // A game has a voice of its own for this button, say the bell of a bicycle: {icon,label}, or null.
+  function speech(q){
+    const id=q?q.icon:'';if(id===lent)return;lent=id;
+    if(q){bark.innerHTML=`<use href="#${id}-icon" xlink:href="#${id}-icon" width="48" height="48" stroke="none"/>`;woof.setAttribute('aria-label',q.label)}else{const who=speaks;speaks='';voice(who)}
   }
   const heroes={girl:['girl-icon','Вести Лили на поводке'],dog:['lili-icon','Играть за Лили'],cat:['winter-icon','Играть за Винтера'],red:['cat-ryzhik','Играть за Рыжика']};
   const cases={girl:'Девочке',dog:'Лили',cat:'Винтеру',red:'Рыжику'};
@@ -339,7 +344,7 @@ export function makeYardUI(click,pickSeason){
   let last={},told='',box=null;
   const set=(key,value,fn)=>{if(last[key]!==value){last[key]=value;fn(value)}};
   return {
-    open(on){ginger=false;pauseSky.rest(false);hud.classList.toggle('yard',on);hud.classList.remove('done');season.hidden=leave.hidden=!on;if(!on){act.hidden=prank.hidden=wish.hidden=third.hidden=crewed.hidden=peep.hidden=plumes.hidden=true;act.classList.remove('hop1','hop2','hop3');tags.textContent='';for(const b of [swap,other])b.classList.remove('taken');last={};voice('dog');glass.clear()}},
+    open(on){ginger=false;pauseSky.rest(false);hud.classList.toggle('yard',on);hud.classList.remove('done');season.hidden=leave.hidden=!on;if(!on){act.hidden=prank.hidden=wish.hidden=third.hidden=crewed.hidden=peep.hidden=plumes.hidden=true;act.classList.remove('hop1','hop2','hop3');tags.textContent='';for(const b of [swap,other])b.classList.remove('taken');last={};speech(null);voice('dog');glass.clear()}},
     door:show=>set('door',show,v=>{door.hidden=!v}),
     season:winter=>{snowy=!!winter;last={};pauseSky.show(winter?'winter':'summer')},
     act:a=>set('act',a?a.id+a.label+(a.face||a.icon)+ginger:'',()=>{
@@ -379,6 +384,7 @@ export function makeYardUI(click,pickSeason){
       plumes.hidden=false;plumes.style.animation='none';void plumes.offsetWidth;plumes.style.animation='';
       plumed=setTimeout(()=>{plumes.hidden=true},2600)
     },
+    speech,
     // Two buttons, and always the two whom nobody leads at the moment.
     swap:who=>set('swap',who,()=>{
       if(who!=='cat')ginger=false;

@@ -1157,7 +1157,7 @@ export function makeOuting({world,sound,s,ui}){
     }
     const doing=mode||walk.car.riding()||walk.antics&&walk.antics.view()?null:walk.button();face.act(doing);face.hop(doing&&doing.hop);
     const peep=mode?null:walk.hunt.glance;face.peep(peep,peep&&yard.project(peep.b.x,peep.b.y+.46,peep.b.z));
-    const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);play.gauge(mode||still?null:walk.games.gauge());
+    const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);play.gauge(mode||still?null:walk.games.gauge());face.speech(mode?null:walk.games.speech());
     if(walk.antics)face.prank(mode||filming?null:walk.antics.button(),walk.antics.waiting());
     const w=walk.wish(),own=feline();
     face.calls(!!w&&!!w.voice&&!mode);
@@ -1238,7 +1238,8 @@ export function makeOuting({world,sound,s,ui}){
     }
     // Cats are hardly heard at all.
     if(feline()&&!walk.tom.on&&!walk.cat.air){pad+=walk.cat.pace*dt;if(pad>.5){pad=0;noises.play(season==='winter'?'crunch':'grass',.22)}}
-    travelled+=g.pace*dt;stepAt+=g.pace*dt;
+    // Her feet are on the ground only when she does not sit on something.
+    travelled+=g.pace*dt;stepAt+=g.fun&&g.fun.hip>.5?0:g.pace*dt;
     if(stepAt>.62){stepAt=0;const near=together()?loud(g):1;if(near>.15)noises.play(season==='winter'?'crunch':paved(g.x,g.z)?'step':'grass',.55*near)}
   }
   // The front door of the flat. The button appears next to the mat.
