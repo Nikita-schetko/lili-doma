@@ -17,7 +17,7 @@ const css=`
 #tunes svg{display:block;pointer-events:none}
 #tunes canvas{display:block;touch-action:none}
 #tunes-top{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;padding:4px 6px}
-#tunes-low{display:flex;align-items:center;justify-content:center;flex:1 1 auto;min-height:74px;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+#tunes-low{display:flex;align-items:center;flex:1 1 auto;min-height:74px;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 #tunes-low .row{display:flex;align-items:center;margin:0 auto;flex:none}
 #tunes button{pointer-events:auto;flex:none;position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0;margin:3px 4px;width:66px;height:58px;min-width:0;min-height:0;border-radius:18px;border:3px solid #7a4fa3;background:#fffdf2;color:#5f3a30;box-shadow:0 3px 0 #7a4fa3;font-weight:bold;font-size:12px;line-height:1.05}
 #tunes button svg{width:46px;height:46px}
@@ -29,7 +29,7 @@ const css=`
 #tunes .dots{display:flex}#tunes .dots i{display:block;width:24px;height:24px;margin:0 3px;border-radius:50%;border:3px solid #fff5dc;background:#2b144066;box-sizing:border-box}#tunes .dots i.y{background:#7fd06a}#tunes .dots i.now{background:#ffe07a;transform:scale(1.2)}
 #tunes .stars{display:flex}#tunes .stars svg{width:50px;height:50px}#tunes .stars svg.no{opacity:.25}
 #tunes .bar{width:200px;height:20px;border-radius:10px;border:3px solid #fff5dc;background:#2b144066;overflow:hidden;margin:0 10px}#tunes .bar i{display:block;height:100%;width:0;background:#7fd06a}
-#tunes.phone #tunes-low{order:3;flex:1 0 100%;min-height:70px}#tunes.phone button{width:58px;height:50px}#tunes.phone button svg{width:38px;height:38px}#tunes.phone button.shut{width:46px;height:46px;margin-left:auto}#tunes.phone button.song{width:68px;height:66px;font-size:11px;margin:2px}#tunes.phone button.go{width:auto;font-size:16px}#tunes.phone .dots i{width:20px;height:20px;margin:0 2px}#tunes.phone .stars svg{width:38px;height:38px}#tunes.phone .bar{width:120px}#tunes.phone .word{font-size:17px;margin:0 6px}
+#tunes.phone #tunes-low{order:3;flex:1 0 100%;min-height:70px}#tunes.phone .row.list{flex-wrap:wrap;justify-content:center;width:100%}#tunes.phone button{width:58px;height:50px}#tunes.phone button svg{width:38px;height:38px}#tunes.phone button.shut{width:46px;height:46px;margin-left:auto}#tunes.phone button.song{width:68px;height:66px;font-size:11px;margin:2px}#tunes.phone button.go{width:auto;font-size:16px}#tunes.phone .dots i{width:20px;height:20px;margin:0 2px}#tunes.phone .stars svg{width:38px;height:38px}#tunes.phone .bar{width:120px}#tunes.phone .word{font-size:17px;margin:0 6px}
 #tunes.wide #tunes-top{padding:0 4px}#tunes.wide button{width:50px;height:42px;margin:2px;border-radius:13px}#tunes.wide button svg{width:32px;height:32px}#tunes.wide button.song{width:62px;height:50px;font-size:9px}#tunes.wide button.song svg{width:30px;height:30px}#tunes.wide button.go{width:auto;font-size:15px}#tunes.wide #tunes-low{min-height:52px}#tunes.wide .stars svg{width:34px;height:34px}
 @media(prefers-reduced-motion:reduce){#tunes button.on{transform:none}}`;
 const {PI,sin,cos,min,max,abs,exp,round,floor}=Math,tau=PI*2;
@@ -100,8 +100,8 @@ export function tunesParts({scene,models,lightDevice,reduced,decor,tools}){
   function layout(){
     const w=window.innerWidth,h=window.innerHeight,wide=h<520&&w>h,phone=!wide&&w<620,key=[w,h,window.devicePixelRatio].join();if(state.size===key)return;state.size=key;
     el.className=wide?'wide':phone?'phone':'';dpr=min(lightDevice?1.25:2,window.devicePixelRatio||1);W=w;
-    if(phone){const lane=round(h*.095),bar=round(h*.185),pad=round(h*.095);H=lane+bar+pad+16;R={lane:[6,4,W-12,lane],bars:[6,lane+8,W-12,bar],drum:[8,lane+bar+14,W/2-12,pad-4],voice:[W/2+4,lane+bar+14,W/2-12,pad-4]}}
-    else{const lane=round(h*(wide?.12:.10)),bar=round(h*(wide?.30:.235)),bw=round(W*.72),pw=W-bw-22;H=lane+bar+14;R={lane:[8,4,W-16,lane],bars:[8,lane+8,bw,bar],drum:[bw+16,lane+8,pw,bar*.55-4],voice:[bw+16,lane+8+bar*.55,pw,bar*.45]}}
+    if(phone){const lane=round(h*.115),bar=round(h*.18),pad=round(h*.095);H=lane+bar+pad+16;R={lane:[6,4,W-12,lane],bars:[6,lane+8,W-12,bar],drum:[8,lane+bar+14,W/2-12,pad-4],voice:[W/2+4,lane+bar+14,W/2-12,pad-4]}}
+    else{const lane=round(h*(wide?.13:.125)),bar=round(h*(wide?.30:.235)),bw=round(W*.72),pw=W-bw-22;H=lane+bar+14;R={lane:[8,4,W-16,lane],bars:[8,lane+8,bw,bar],drum:[bw+16,lane+8,pw,bar*.55-4],voice:[bw+16,lane+8+bar*.55,pw,bar*.45]}}
     can.style.width=W+'px';can.style.height=H+'px';can.width=round(W*dpr);can.height=round(H*dpr);state.cut=max(.3,min(.62,(el.offsetHeight||H)/h))
   }
   const column=k=>{const [x,,w]=R.bars;return x+(k+.5)*w/8},centre=k=>k<8?column(k):(k===DRUM?R.drum[0]+R.drum[2]/2:R.voice[0]+R.voice[2]/2);
@@ -118,7 +118,7 @@ export function tunesParts({scene,models,lightDevice,reduced,decor,tools}){
     else if(d.mode==='tune'&&!t)html=tunes.map(q=>button('pick',q.id,use(q.icon)+q.title,'song')).join('');
     else if(t&&t.phase==='done'){const star=n=>use('strings-star',n<t.stars?'':'no');html='<div class="stars">'+star(0)+star(1)+star(2)+'</div>'+button('again','',use('strings-again'),'','Ещё раз')+(t.fast<2?button('fast','',use('tunes-fast')+'Быстрее!','go'):'')+button('list','',use('strings-list'),'','Другая песенка')}
     else if(t)html=(t.fast?use('tunes-fast').replace('<svg','<svg style="width:40px;height:40px"'):'')+'<div class="bar"><i></i></div>'+button('list','',use('strings-list'),'','Другая песенка');
-    if(state.low!==html){state.low=html;const keep=low.scrollLeft;low.innerHTML='<div class="row">'+html+'</div>';low.scrollLeft=keep;state.fill=-1}
+    if(state.low!==html){state.low=html;const keep=low.scrollLeft;low.innerHTML='<div class="row'+(d.mode==='tune'&&!t?' list':'')+'">'+html+'</div>';low.scrollLeft=keep;state.fill=-1}
     if(t&&t.phase!=='done'){const p=round(t.i/t.notes.length*100);if(state.fill!==p){state.fill=p;const i=low.querySelector('.bar i');if(i)i.style.width=p+'%'}}
   }
   function rounded(c,x,y,w,h,r){r=min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -158,15 +158,15 @@ export function tunesParts({scene,models,lightDevice,reduced,decor,tools}){
       if(shine)ring(x+w/2,y+h*.5,w*.44,l,t)
     }
     // Drum and voice.
-    {const [x,y,w,h]=R.drum,v=max(flash[DRUM],ghost[DRUM]*.5),cx=x+w/2,cy=y+h*.44+v*4,rx=min(w*.44,h*1.05),ry=h*.32;
-      c.fillStyle='#c93a40';c.beginPath();c.moveTo(cx-rx,cy);c.lineTo(cx-rx*.94,cy+h*.30);c.quadraticCurveTo(cx,cy+h*.30+ry*1.1,cx+rx*.94,cy+h*.30);c.lineTo(cx+rx,cy);c.closePath();c.fill();c.lineWidth=2.5;c.strokeStyle='#7a1f24';c.stroke();
-      c.strokeStyle='#fff3dc';c.lineWidth=2.5;c.beginPath();for(let i=0;i<=6;i++){const u=-1+i/3,q=sqrt1(u);c[i?'lineTo':'moveTo'](cx+rx*.97*u,cy+(i%2?h*.30:0)+ry*.95*q)}c.stroke();
+    {const [x,y,w,h]=R.drum,v=max(flash[DRUM],ghost[DRUM]*.5),cx=x+w/2,cy=y+h*.33+v*4,rx=min(w*.44,h*1.05),ry=h*.27,deep=h*.32;
+      c.fillStyle='#c93a40';c.beginPath();c.moveTo(cx+rx,cy);c.lineTo(cx+rx*.94,cy+deep);c.ellipse(cx,cy+deep,rx*.94,ry*.95,0,0,PI);c.lineTo(cx-rx,cy);c.closePath();c.fill();c.lineWidth=2.5;c.strokeStyle='#7a1f24';c.stroke();
+      c.strokeStyle='#fff3dc';c.lineWidth=2.5;c.beginPath();for(let i=0;i<=6;i++){const u=-1+i/3,q=sqrt1(u);c[i?'lineTo':'moveTo'](cx+rx*.93*u,cy+(i%2?deep*.92:0)+ry*.93*q)}c.stroke();
       c.fillStyle='#ffd34d';c.beginPath();c.ellipse(cx,cy,rx*1.03,ry*1.08,0,0,tau);c.fill();c.lineWidth=2;c.strokeStyle='#a56a2c';c.stroke();c.fillStyle=v>.05?'#fffbe0':'#fff3dc';c.beginPath();c.ellipse(cx,cy,rx*.92,ry*.92,0,0,tau);c.fill();
       if(v>.03){c.globalAlpha=v;c.strokeStyle='#e6535a';c.lineWidth=4;c.beginPath();c.ellipse(cx,cy,rx*(1-v*.6),ry*(1-v*.6),0,0,tau);c.stroke();c.globalAlpha=1}
       if(l&&l.key===DRUM)ring(cx,cy,ry*.9,l,t)}
-    {const [x,y,w,h]=R.voice,v=max(flash[VOICE],ghost[VOICE]*.6);c.fillStyle='#ffffff'+(v>.1?'66':'2e');rounded(c,x,y,w,h,18);c.fill();c.lineWidth=2.5;c.strokeStyle='#ffffff88';c.stroke();const r=min(w*.3,h*.38);head(c,x+w/2,y+h*.52,r*(1+.10*v),d.h,v);
-      c.fillStyle='#fffdf2';if(w>r*4.2){c.font='bold '+round(min(22,h*.26))+'px Nunito,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText({girl:'Ля!',dog:'Гав!',cat:'Мяу!',red:'Мяу!'}[d.h],x+w/2+r*1.95,y+h*.52)}
-      if(l&&l.key===VOICE)ring(x+w/2,y+h*.52,r*.95,l,t)}
+    {const [x,y,w,h]=R.voice,v=max(flash[VOICE],ghost[VOICE]*.6);c.fillStyle='#ffffff'+(v>.1?'66':'2e');rounded(c,x,y,w,h,18);c.fill();c.lineWidth=2.5;c.strokeStyle='#ffffff88';c.stroke();const r=min(w*.26,h*.36),says=w>r*4.2,hx=x+w/2-(says?r*.95:0);head(c,hx,y+h*.54,r*(1+.10*v),d.h,v);
+      c.fillStyle='#fffdf2';if(says){c.font='bold '+round(min(22,h*.26))+'px Nunito,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText({girl:'Ля!',dog:'Гав!',cat:'Мяу!',red:'Мяу!'}[d.h],hx+r*2.5,y+h*.54)}
+      if(l&&l.key===VOICE)ring(hx,y+h*.54,r*.95,l,t)}
     // Drops: they fall for three eighths and more, and lie on their bar until somebody comes.
     if(task&&task.phase==='go'){
       const ahead=5.5;for(let i=min(task.notes.length-1,task.i+7);i>=task.i;i--){

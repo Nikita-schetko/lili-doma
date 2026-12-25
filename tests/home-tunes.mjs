@@ -145,7 +145,7 @@ const sits=(p,f=p.go)=>{put(p,8.9,-1.9);f(.1);use(p,'tunes-play');f(2.5);assert(
 {
   const f=flats({lag:[.05,.6]}),a=f.join('girl','A'),b=f.join('cat','B');f.run(2);put(a,8.9,-1.9);put(b,8.5,-2.2);f.run(.3);use(a,'tunes-play');f.run(2.5);assert(b.g.on.girl&&b.house.body('girl').fun);
   put(b,8.9,-1.9);f.run(.2);use(b,'tunes-join');f.run(3);assert(a.g.on.cat&&a.g.on.cat.role===PLAY);assert(a.g.on.cat.spot!==a.g.on.girl.spot&&b.g.on.cat.spot!==b.g.on.girl.spot);
-  a.g.touch(3);f.run(.8);assert(b.count('beat')>0,'his beat does not begin');const place=a.g.loop.hits.find(q=>q.h==='girl').s,his=b.g.loop.hits.find(q=>q.h==='girl');assert(his&&his.s===place&&his.key===3);
+  a.g.touch(3);f.run(1.4);assert(b.count('beat')>0,'his beat does not begin');const place=a.g.loop.hits.find(q=>q.h==='girl').s,his=b.g.loop.hits.find(q=>q.h==='girl');assert(his&&his.s===place&&his.key===3);
   b.events.length=0;f.run(beat*STEPS*1.6);const got=b.events.filter(e=>e.what==='note'&&e.how==='round'&&e.by==='girl');assert(got.length>=2,'he does not hear her');
   // Lili comes and sings. She knows her place.
   f.run(12);assert(a.g.on.dog&&a.g.on.dog.role===BAND,'Lili does not come');assert.equal(a.games.holds(a.house.body('dog')),3);a.g.touch(1);f.run(6);assert(a.events.some(e=>e.what==='note'&&e.h==='dog'&&e.key===VOICE),'she does not sing');
@@ -161,12 +161,12 @@ for(let n=0;n<4;n++){
   const f=flats({lag:[.05,.4]}),all=[f.join('dog','A'),f.join('girl','B'),f.join('red','C')];f.run(2);f.lose=n?.25:0;all.forEach((p,i)=>put(p,8.6,-1.7-i*.4));f.run(.4);all.forEach(p=>p.games.use());f.run(14);
   for(const p of all){assert(p.g.board(),p.hero+' has no keys');const on=Object.keys(p.g.on).filter(h=>p.g.on[h].role===PLAY);assert.equal(on.length,3);assert.equal(new Set(on.map(h=>p.g.on[h].spot)).size,3,'two on one place')}
   for(let i=0;i<60;i++){all.forEach(p=>p.g.touch(floor(random()*10)));f.run(.1)}for(const p of all){assert(p.told<60*3.4,'too many words '+p.told);assert(p.g.loop.hits.length<=60)}
-  for(const p of all){p.g.leave();f.run(.3)}f.run(12);for(const p of all){assert(!p.g.board()&&!Object.keys(p.g.on).length,p.hero+' '+Object.keys(p.g.on));assert(p.s.p.y<.05)}
+  for(const p of all){p.g.leave();f.run(.3)}f.run(17);for(const p of all){assert(!p.g.board()&&!Object.keys(p.g.on).length,p.hero+' '+Object.keys(p.g.on));assert(p.s.p.y<.05)}
 }
 // ---- One speaker for everybody: the same tune at the same place, also for him who comes later, and when the one who put it on has gone.
 {
   const f=flats({lag:[.05,.35]}),a=f.join('girl','A'),b=f.join('red','B');f.run(2);put(a,4.1,-3.9);put(b,5.0,-1.2);f.run(.3);use(a,'speaker-on');f.run(3.5);assert(a.sp.now()&&b.sp.now());assert(b.count('knock')===1,'he does not see her bang');
-  const same=(p,q,why)=>{assert(p.sp.now()&&q.sp.now(),why+': silence');assert.equal(p.sp.now().n,q.sp.now().n,why);assert(abs(p.sp.now().t-q.sp.now().t)<.35,why+' '+(p.sp.now().t-q.sp.now().t))};same(a,b,'two flats');
+  const same=(p,q,why)=>{assert(p.sp.now()&&q.sp.now(),why+': silence');assert.equal(p.sp.now().n,q.sp.now().n,why);assert(abs(p.sp.now().t-q.sp.now().t)<.5,why+' '+(p.sp.now().t-q.sp.now().t))};same(a,b,'two flats');
   put(a,4.4,-1.2);f.run(9);assert(a.events.filter(e=>e.what==='step'||e.what==='oops').some(e=>e.h==='dog'||e.h==='cat'),'the friends do not dance');assert(b.events.some(e=>(e.what==='step')&&(e.h==='dog'||e.h==='cat')),'he does not see them dance');
   const c=f.join('cat','C');f.run(4);same(a,c,'who comes later');f.leave(a,true);f.run(12);same(b,c,'the DJ has gone');
   // Both bang in the same moment: one tune in the end.

@@ -14,7 +14,7 @@ export const speakerMedals=[
   {id:'speaker-star',name:'Звезда танцпола',hint:'Музыка на кухне: станцуй 8 раз подряд в ритм!',icon:'speaker-dance'},
   {id:'speaker-dj',name:'Диджей',hint:'Послушай на кухне пять разных мелодий!',icon:'speaker'}
 ];
-const {sin,cos,abs,min,max,hypot,floor,round,PI}=Math,heroes=['girl','dog','cat','red'],none=[],E=PI/2;
+const {sin,cos,abs,min,max,hypot,atan2,floor,round,PI}=Math,heroes=['girl','dog','cat','red'],none=[],E=PI/2;
 const smooth=x=>{x=max(0,min(1,x));return x*x*(3-2*x)},gap=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 export const list=own.concat(tracks),styleOf=i=>list[i].st||STYLES[i%STYLES.length];
 export const place={x:2.773,y:2.133,z:-3.457},floor_=.018;
@@ -32,7 +32,7 @@ export function fact(i){
 }
 
 export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
-  let live=null,stamp=0,said=0,combo=0,misses=0,fresh=9,heard={},force=false,called=0;
+  let live=null,stamp=0,said=0,combo=0,misses=0,fresh=9,heard={},force=false,called=0,eye=null;
   const acts={},me=()=>w.me(),idx=h=>heroes.indexOf(h),mine=h=>{const b=w.body(h);return !!b&&!w.away(b)},there=b=>!!b&&w.roomOf(b)==='kitchen';
   const pulse=()=>{if(!live)return null;const f=fact(live.n),x=(live.t-f.lead)/f.pulse;return {x,k:x-floor(x),off:abs(x-round(x))*f.pulse,each:f.pulse}};
   const report=()=>{if(live)tell(1,live.n,round(live.t*10),live.stamp,idx(live.by));else tell(1,-1,0,stamp,idx(me()))};
@@ -50,7 +50,7 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
   function begin(h,kind,m=0,good=true,told=true){
     const b=w.body(h);if(!b)return false;const q=acts[h];if(q&&q.kind==='knock'&&kind!=='knock')return false;
     if(q)free(h,q);
-    acts[h]={kind,m,good,t:0,x:b.x,z:b.z,h:b.heading,f:Object.assign({},plain),hit:false,b};
+    acts[h]={kind,m,good,t:0,x:b.x,z:b.z,h:b.heading,to:kind==='dance'&&eye&&mine(h)?atan2(eye.x-b.x,eye.z-b.z)+(h===me()?0:.5*sin(b.x*9)):b.heading,f:Object.assign({},plain),hit:false,b};
     if(told&&mine(h))tell(2,idx(h),kind==='knock'?1:0,m,good?1:0);
     if(kind==='dance')emit(good?'step':'oops',{h,x:b.x,z:b.z,y:b.y+.5,mine:h===me(),m});
     return true
@@ -58,7 +58,7 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
   function free(h,q=acts[h]){if(!q)return;if(q.b.fun===q.f)q.b.fun=null;q.b.tilt=q.b.bank=q.b.tumble=0;if(acts[h]===q)delete acts[h]}
   function end(h){
     const q=acts[h];if(!q)return;const b=w.body(h);free(h,q);
-    if(b&&!w.away(b)){if(q.kind==='knock'){b.x=spot.x;b.z=spot.z}else{b.x=q.x;b.z=q.z}b.y=b.floor=floor_;b.air=false;b.v=0;b.speed=b.pace=0}
+    if(b&&!w.away(b)){if(q.kind==='knock'){b.x=spot.x;b.z=spot.z}else{b.x=q.x;b.z=q.z;b.heading=q.to}b.y=b.floor=floor_;b.air=false;b.v=0;b.speed=b.pace=0}
   }
   function knock(h,q,b){
     const f=q.f,t=q.t,up=smooth(t/.34),back=smooth((t-1.15)/.36),k=up*(1-back),stretch=smooth((t-.36)/.24)*(1-smooth((t-.98)/.16)),bang=t>.66&&t<.95?abs(sin((t-.66)*21)):0,kid=h==='girl';
@@ -68,7 +68,7 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
     if(w.away(b))return;
     b.x=q.x+(spot.x-q.x)*min(1,t*9)*(1-k)+(seat.x-q.x)*k;b.z=q.z+(spot.z-q.z)*min(1,t*9)*(1-k)+(seat.z-q.z)*k;
     b.y=floor_+(seat.y-floor_)*k+.24*(sin(PI*min(1,t/.34))+(t>1.15?sin(PI*min(1,(t-1.15)/.36)):0))+.06*bang;
-    b.floor=k>.5?seat.y:floor_;b.heading=t<1.15?-E-.42:q.h=-E+.9;b.air=false;b.v=0;b.windup=0;b.speed=b.pace=0
+    b.floor=floor_+(seat.y-floor_)*k;b.heading=t<1.15?-E-.42:q.h=-E+.9;b.air=false;b.v=0;b.windup=0;b.speed=b.pace=0
   }
   function dance(h,q,b){
     const f=q.f,u=min(1,q.t/DANCE),k=sin(PI*min(1,u*1.0)),kid=h==='girl',cat=h==='cat'||h==='red';let y=0,yaw=0,bank=0,tumble=0,tilt=0,slide=0;
@@ -91,13 +91,15 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
     }
     b.tilt=tilt;b.bank=bank;b.tumble=tumble;
     if(w.away(b))return;
-    b.heading=q.h+yaw;b.x=q.x+sin(q.h)*slide;b.z=q.z+cos(q.h)*slide;b.y=floor_+y;b.floor=floor_;b.air=false;b.v=0;b.windup=b.impact=0;b.speed=b.pace=0
+    // Whoever dances shows his face: the first move turns him to the one who looks on.
+    let turn=q.to-q.h;turn-=2*PI*round(turn/(2*PI));const base=q.h+turn*smooth(u*2);
+    b.heading=base+yaw;b.x=q.x+sin(q.h)*slide;b.z=q.z+cos(q.h)*slide;b.y=floor_+y;b.floor=floor_;b.air=false;b.v=0;b.windup=b.impact=0;b.speed=b.pace=0
   }
   const dances=b=>!!live&&there(b)&&b.y<.1&&!b.air;
   // My press, now: in time or not.
   function step(){
     const b=w.lead(),p=pulse(),q=acts[me()];if(!p||q&&(q.kind==='knock'||q.t<.42)||!q&&!dances(b))return;
-    if(q){const {x,z,h}=q;end(me());b.x=x;b.z=z;b.heading=h}
+    if(q){const {x,z,to}=q;end(me());b.x=x;b.z=z;b.heading=to}
     const good=p.off<=.15+.03*min(4,misses);fresh=0;
     if(good){combo++;misses=max(0,misses-1)}else{combo=0;misses++}
     const own=liked[me()],m=good?combo%4===0?3:own[(combo-1)%own.length]:0;
@@ -152,7 +154,8 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
   const reach=off=>w.play(k=>go(k,off),{soft:false,name:'speaker'});
   const hint=()=>live&&{id:'speaker-dance',label:'Танцуй!',icon:'speaker-dance',at:w.lead(),range:9,bias:.72,tap:step};
   return {acts,dance:step,get at(){return live},pulse,list,press,
-    now:()=>live,place,combo:()=>combo,
+    // Where one looks from: speaker-parts.js knows the lens.
+    see(p){eye=p},now:()=>live,place,combo:()=>combo,
     // The sound runs by a clock of its own, and nobody hears that the picture follows it. True once: a word has come, the sound has to follow.
     clock(n,t){if(!live)return;if(live.n!==n){if(t<1||t>fact(n).length-2)live.n=n;else return}if(abs(live.t-t)<1.5)live.t=t},
     follow(){const f=force;force=false;return f},
@@ -170,6 +173,8 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
       const p=fresh<5&&pulse();if(!p||!there(w.lead()))return null;
       const each=p.each,near=(.15+.03*min(4,misses))/each;return {value:(p.x+.5)-floor(p.x+.5),from:.5-near,to:.5+near,icon:'speaker-dance'}
     },
+    // One sees who bangs, and what hops up there.
+    view:()=>acts[me()]&&acts[me()].kind==='knock'&&acts[me()].t<KNOCK-.2?{x:4.85,y:1.62,z:-4.25,tx:2.95,ty:1.42,tz:-3.55,fov:54,time:.45}:null,
     things:()=>there(w.lead())?[Object.assign({r:44,tap(){reach(false)}},place)]:none,
     tick,jump(){return !!acts[me()]},
     release(){for(const h of heroes)if(acts[h]&&(h===me()||w.body(h)&&!w.away(w.body(h))))end(h)},

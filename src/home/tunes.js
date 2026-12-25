@@ -70,7 +70,7 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
     const a=q.spot<2?mix(PI/2,face(q.spot,q.key),.45):PI/2+(q.spot===2?.1:.25),ring=exp(-q.hit*7),up=min(1,q.hit*4.5),bob=(1-beatK)*min(1,loop.warm);
     const to=keyAt(q.key),x=b.x,z=b.z,dx=to.x-x,dz=to.z-z,lx=dx*cos(b.heading)-dz*sin(b.heading),lz=dx*sin(b.heading)+dz*cos(b.heading);
     if(kid){
-      sit(f,{seat:.13,lean:.16+.05*ring});f.toe=.2;f.hx=.22-.1*yay;f.hz=.12*sin(time*2.6+q.sway)*bob;f.mouth=.2*bob+.5*yay;f.laugh=.8*yay;f.puff=.3*huh;f.hz+=.15*huh;
+      sit(f,{seat:.13,lean:.16+.05*ring});f.toe=.2;f.hx=.14-.1*yay;f.hy=.34;f.hz=.12*sin(time*2.6+q.sway)*bob;f.mouth=.2*bob+.5*yay;f.laugh=.8*yay;f.puff=.3*huh;f.hz+=.15*huh;
       // Two sticks: the one on the side of the bar strikes, the other one waits.
       const L=q.side>0,sx=max(-.20,min(.20,lx)),rest=.10*bob;f.right=f.left=1;f.grip=.8;
       const hy=.40+.13*up*(1-.5*smooth(q.hit-1)),hz=min(.36,lz-.13);
@@ -78,7 +78,7 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
       if(yay>0){f.ry=mix(f.ry,.82,yay);f.ly=mix(f.ly,.82,yay);f.rx=mix(f.rx,-.18,yay);f.lx=mix(f.lx,.18,yay);f.rz=f.lz=mix(.27,.12,yay)}
     }else{
       const dog=h==='dog',sing=q.key===VOICE?exp(-q.hit*3.2):0;f.sit=1;f.wag=dog?1:.4*bob;f.squash=-.10*bob;f.hz=.14*sin(time*2.6+q.sway)*bob+.34*huh;f.wide=max(.5*ring*(q.key===DRUM?1:0),.6*huh);
-      if(q.role===PLAY&&q.key!==VOICE){const s=q.side;f.paw=1;f.lefty=s>0?1:0;f.px=s*max(.02,min(.13,abs(lx)));f.py=(dog?.22:.19)+(dog?.15:.12)*up*(1-.4*smooth(q.hit-1.2));f.pz=dog?.40:.31;f.hx=.22*(1-.6*smooth(q.hit-1.4));f.tongue=dog?.4*smooth(q.hit-1.4):0}
+      if(q.role===PLAY&&q.key!==VOICE){const s=q.side;f.paw=1;f.lefty=s>0?1:0;f.px=s*max(.02,min(.13,abs(lx)));f.py=(dog?.22:.19)+(dog?.15:.12)*up*(1-.4*smooth(q.hit-1.2));f.pz=dog?.40:.31;f.hx=.10*(1-.6*smooth(q.hit-1.4));f.hy=.38;f.tongue=dog?.4*smooth(q.hit-1.4):0}
       if(sing>0){f.mouth=.95*sing;f.hx=-.42*sing;f.neck=.5*sing;f.shut=dog?0:.8*sing}
       f.whee=.7*yay;f.wag=max(f.wag,yay);f.paw*=1-yay;f.rear=q.spot>1?.9*yay:0;f.sit*=1-f.rear
     }
@@ -235,7 +235,7 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
       q.t+=dt;q.hit+=dt;if(q.out){q.out+=dt;q.k=max(0,q.k-dt/.3);if(q.k<=0){off(h,false);continue}}else q.k=min(1,q.k+dt/.4);
       const own=!w.away(b);
       if(own&&!q.out){if(h!==me()&&(w.live(h)||taken(b)||!some||w.other(b))){off(h);continue}}
-      else if(!own){q.lost=q.k>=1&&hypot(b.x-spots[q.spot].x,b.z-spots[q.spot].z)>.5?q.lost+dt:0;if(time-q.heard>9||q.lost>1.3){free(q);delete on[h];continue}}
+      else if(!own){q.lost=q.k>=1&&hypot(b.x-spots[q.spot].x,b.z-spots[q.spot].z)>.5?q.lost+dt:0;if(time-q.heard>15||q.lost>1.3){free(q);delete on[h];continue}}
       pose(q,b,dt)
     }
     said+=dt;if(said>3.5){said=0;for(const h of heroes)if(on[h]&&!on[h].out&&mine(h))report(h)}
@@ -259,7 +259,7 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
     again(){if(!desk)return;const e=desk.echo,t=desk.task;if(e&&e.phase==='play'){e.phase='show';e.t=0;e.k=-1}else if(t)pick(t.id,t.fast)},
     list(){if(desk){desk.task=null;desk.mode='tune'}},board:()=>desk,clock:()=>time,pro:()=>pro.open('tunes'),
     has:b=>!!on[heroOf(b)],busy:()=>!!my(),tick,
-    offers(){return on[me()]||seatFor(PLAY,me())<0?none:[{id:players().length?'tunes-join':'tunes-play',label:players().length?'Вместе!':'Играть!',icon:'tunes',at:{x:9.36,z:-1.95},range:1.0,bias:-.05,soft:true,scene:walk}]},
+    offers(){return on[me()]||seatFor(PLAY,me())<0?none:[{id:players().length?'tunes-join':'tunes-play',label:players().length?'Вместе!':'Играть!',icon:'tunes',at:{x:9.36,z:-1.95},range:1.25,bias:-.05,soft:true,scene:walk}]},
     prompt:()=>null,nameless:b=>!!desk&&!!on[heroOf(b)],jump(){if(!my())return false;leave();return true},
     tap:()=>!!my(),steer:()=>!!my(),lumps:()=>[{x:9.84,z:-2.02,r:.3}],
     release(){if(my())off(me())},gone(h){if(on[h])off(h,mine(h))},
@@ -272,6 +272,7 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
         // Two on one place: he who is later in the list looks for another one.
         const there=heroes.find(o=>o!==h&&on[o]&&on[o].spot===s&&!on[o].out);
         if(there&&mine(there)&&(on[there].role===BAND||role===PLAY&&idx(there)>idx(h))){const r=on[there].role,q2=on[there],d=there===me()?desk:null;delete on[there];free(q2);const t=seatFor(r,there,s);if(t<0){if(d)closeDesk();on[there]=q2;off(there)}else{const o=begin(there,t,r);if(o){o.mode=q2.mode;o.tune=q2.tune;o.k=.5}report(there)}}
+        else if(there&&mine(there))report(there);
         if(q&&(q.out||q.role!==role||q.spot!==s)){free(q);q=null}if(!q)q=begin(h,s,role);if(q){q.heard=time;q.mode=m;q.tune=tune}
       }else if(n===2){
         const q=on[h];if(!q)return;q.heard=time;const [from_,...list]=v,at=from_/100,k=clocks[h],last=(list[list.length-1]>>5)/100;let shift=k===undefined?1e9:k;
@@ -283,12 +284,12 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
         for(const m of v)if(Number.isInteger(m)&&m>=0&&(m&15)<=VOICE&&(m>>4)<STEPS){const s=m>>4;let n=loop.step+1;while(n%8!==s%8)n++;const o=place(h,s,m&15,n);o.soon=n}
       }else if(n===4){if(v[0]>1&&now.yay<.5){now.yay=2.4;emit(v[0]===3?'feast':'bravo',{stars:0,x:stand.x,z:stand.z,far:true})}if(v[0]===3)loop.rest=9}
     },
-    // The players in the upper half, seen from the wall: their faces, their hands, the bars before them.
+    // The players in the upper half, seen over the arm of the chair: their faces, their hands, the bars before them.
     view(){
-      if(!desk)return null;const a=now.aspect,s=my().spot,many=heroes.some(h=>h!==me()&&on[h]),z=many?-1.86:spots[s].z;
-      if(a<.8)return {x:9.95,y:1.02,z:z-.1,tx:8.9,ty:-.02,tz:z+.02,fov:66};
-      if(a>1.7)return {x:9.95,y:.98,z:-1.98,tx:8.7,ty:-.10,tz:-1.86,fov:58};
-      return {x:9.95,y:1.05,z:-2.0,tx:8.9,ty:.02,tz:-1.86,fov:62}
+      if(!desk)return null;const a=now.aspect;
+      if(a<.8)return {x:9.93,y:1.42,z:-2.86,tx:9.40,ty:-.18,tz:-1.80,fov:66};
+      if(a>1.7)return {x:9.93,y:1.36,z:-2.86,tx:9.30,ty:-.22,tz:-1.80,fov:60};
+      return {x:9.93,y:1.36,z:-2.86,tx:9.32,ty:-.10,tz:-1.80,fov:60}
     },
     menu:()=>[{id:'tunes',title:'Ксилофон',icon:'tunes',at:{x:9.2,z:-1.9},then:start}]
   }

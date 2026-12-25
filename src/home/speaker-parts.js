@@ -54,7 +54,9 @@ export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
   function fly(x,y,z){const n=flying[turn++%flying.length];n.t=0;n.x=x;n.y=y;n.z=z;n.way=(turn%2?1:-1)*(.12+.08*(turn%3));n.s.material.color.copy(tints[turn%5])}
   function hush(){if(box&&box.playing())box.stop(.3);asked=9}
   return {root,
-    update(dt,t,g,w){
+    box:()=>box,
+    update(dt,t,g,w,camera){
+      if(g&&g.see)g.see(camera.position);
       clock+=dt;hop+=dt;const live=g&&g.now&&g.now(),seen=room.visible!==false;
       if(!live||!w){hush();glow=max(0,glow-dt*2)}
       else{
@@ -77,7 +79,7 @@ export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
       if(seen){const k=exp(-hop*5),y=(live?.012*beat:0)+.07*k*abs(sin(hop*13)),r=(live?.05*sin(floor(p?p.x:0)*PI+PI/2)*beat:0)+.25*k*sin(hop*17);
         if(y>1e-4||abs(r)>1e-4){M.makeTranslation(here.x,here.y+y,here.z);m.copy(M);m.multiply(M.makeRotationX(r));m.multiply(M.makeTranslation(-here.x,-here.y,-here.z))}else m.identity()}
       if(p){const x=floor(p.x);if(x!==pulse&&x>=0){pulse=x;if(seen)fly(place.x+.08,place.y+.06,place.z+(x%2?.1:-.1))}}else pulse=-1;
-      spots.visible=glow>.01&&seen&&!reduced;if(spots.visible){spots.material.opacity=glow*(.20+.14*beat);lights(t,beat)}
+      spots.visible=glow>.01&&seen&&!reduced;if(spots.visible){spots.material.opacity=glow*(.34+.16*beat);lights(t,beat)}
       for(const n of flying){if(n.t>1.6){n.s.visible=false;continue}n.t+=dt;const k=n.t/1.6;n.s.visible=k<1&&seen;n.s.position.set(n.x+.35*k,n.y+.45*k,n.z+n.way*k+.05*sin(k*9));n.s.scale.setScalar(.15*min(1,k*6));n.s.material.opacity=min(1,(1-k)*2.4)}
     },
     event(what,d,q){
