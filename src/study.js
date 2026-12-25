@@ -47,12 +47,13 @@ const css=`
 #study-answers button:nth-child(1){background:#ffd2cb}#study-answers button:nth-child(2){background:#cfe9ff}#study-answers button:nth-child(3){background:#fff0ae}#study-answers button:nth-child(4){background:#d6f3bd}
 #study-answers.wide button{font-size:26px}#study-answers button:active{transform:translateY(4px);box-shadow:0 1px 0 #a4603d}
 #study-answers button.yes{background:#a5e07c;border-color:#3b7a35;box-shadow:0 5px 0 #3b7a35;animation:studyPop .4s ease-out}#study-answers button.no{background:#e9dccb;border-color:#b9a78f;box-shadow:0 5px 0 #b9a78f;animation:studyNo .4s}#study-answers.set button:not(.yes):not(.no){opacity:.35}
+#study-answers button.tip{animation:studyPop .6s ease-in-out 3;border-color:#3b7a35}
 @keyframes studyNo{0%,100%{transform:none}25%,75%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
 #study-answers button.go{flex:0 1 auto;min-width:220px;height:70px;font-size:27px;background:linear-gradient(#c9f29b,#8fd763);border-color:#3b7a35;box-shadow:0 5px 0 #3b7a35;color:#24491f}#study-answers button.more{flex:0 1 auto;min-width:180px;height:70px;font-size:24px;background:#fffdf2}
 #study-end h2{margin:4px 0 6px;font-size:34px;color:#b8363e}#study-end .won{display:flex;justify-content:center}#study-end .won svg{width:116px;height:116px;margin:0 -8px;animation:studyWin .7s cubic-bezier(.2,1.6,.5,1) both}
 @keyframes studyWin{0%{transform:translateY(-140px) rotate(-90deg) scale(.4);opacity:0}100%{transform:none;opacity:1}}
 #study-end p{font-size:20px;margin:6px 0;font-weight:bold}#study-end .pro{display:flex;justify-content:center;flex-wrap:wrap}#study-end .pro button{margin:5px;padding:8px 14px;border-radius:20px;border:3px solid #b0791b;background:#fff3c4;font-size:18px;font-weight:bold}#study-end .pro svg{width:52px;height:52px;display:block;margin:0 auto 2px}
-#study-joke{position:relative;height:104px;overflow:hidden;margin:6px 0;border-radius:20px;background:#dff3ff;border:3px solid #8fc4e6}#study-joke svg{position:absolute;width:84px;height:84px;left:50%;margin-left:-42px;bottom:4px}#study-joke b{position:absolute;right:14px;top:8px;font-size:18px;color:#33507a}
+#study-joke{position:relative;height:104px;overflow:hidden;margin:6px 0;border-radius:20px;background:#dff3ff;border:3px solid #8fc4e6}#study-joke svg{position:absolute;width:84px;height:84px;left:50%;margin-left:-42px;bottom:4px}#study-joke b{position:absolute;right:14px;top:8px;font-size:18px;line-height:1.1;color:#33507a;max-width:38%;text-align:right}
 .j-run{animation:jRun 2.4s linear infinite}@keyframes jRun{0%{transform:translateX(-360px)}49%{transform:translateX(360px)}50%{transform:translateX(360px) scaleX(-1)}99%{transform:translateX(-360px) scaleX(-1)}100%{transform:translateX(-360px)}}
 .j-late{animation-delay:.38s}.j-roll{animation:jRoll 1.5s ease-in-out infinite}@keyframes jRoll{0%{transform:none}25%{transform:translateX(70px) rotate(180deg)}50%{transform:translateX(140px) rotate(360deg)}75%{transform:translateX(70px) rotate(180deg)}100%{transform:none}}
 .j-eat{animation:jEat .5s ease-in-out infinite}@keyframes jEat{0%,100%{transform:none}50%{transform:scale(1.12,.84)}}.j-food{animation:jFood 2.2s ease-in infinite}@keyframes jFood{0%{transform:translate(-230px,-10px) scale(.5)}35%{transform:translate(-60px,-24px) scale(.5)}60%,100%{transform:translate(0,8px) scale(0)}}
@@ -129,7 +130,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     const ok=task.options[i]===task.answer,news=child.note(task,ok,task.options[i]);$('study-answers').classList.add('set');
     if(news.learned)learned=news;
     if(ok){
-      b.className='yes';$('study-sum').innerHTML=written(task.text,task.answer);play('found',at,1);speak(praise[serial++%praise.length]);mood('hop');tell('right');
+      b.className='yes';if($('study-cat'))$('study-cat').remove();$('study-sum').innerHTML=written(task.text,task.answer);play('found',at,1);speak(praise[serial++%praise.length]);mood('hop');tell('right');
       at++;marks();wait(()=>at<list.length?show(list[at]):end(),1050);return
     }
     b.className='no';if(!redo)slips++;play('spring',0,.7);speak(oops[serial++%oops.length]);mood('no');tell('wrong');wait(()=>explain(task),950)
@@ -153,8 +154,8 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     };
     lines=()=>{if(i<t.steps.length-1)next()};speak(t.steps.some(s=>s.take)?'Лишнее я съем!':t.steps.some(s=>s.add)?'Раз, два, три…':'Смотри!');next()
   }
-  function cat(){
-    if(locked||root.hidden)return;const red=serial%2,b=document.createElement('button');b.id='study-cat';b.setAttribute('aria-label','Кот');b.innerHTML=use(red?'cat-ryzhik':'winter-icon')+'<b>'+(red?'Я тут полежу.':'Мур-р. Удобно!')+'</b>';
+  function cat(h){
+    if(locked||root.hidden||!task||$('study-cat'))return;const red=typeof h==='string'?h==='red':serial%2,b=document.createElement('button');b.id='study-cat';b.setAttribute('aria-label','Кот');b.innerHTML=use(red?'cat-ryzhik':'winter-icon')+'<b>'+(red?'Я тут полежу.':'Мур-р. Удобно!')+'</b>';
     b.onclick=()=>{play('meow',serial++,.8);b.remove();mood('hop')};$('study-book').appendChild(b);play('meow',serial++,.6);wait(()=>b.remove(),4200)
   }
 
@@ -200,7 +201,9 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
   // The prices of tickets.js follow the settings.
   const priced=()=>{const r=child.rules;tickets.rules({on:r.on,trials:r.trials,hour:r.hour,most:r.most,games:r.games,sums:r.sums,reward:r.reward,perfect:r.perfect})};priced();
   tickets.more=()=>open({why:'more'});
-  api={ready:true,open,close,showing:()=>!root.hidden,pupil:child,games,
+  api={ready:true,open,close,showing:()=>!root.hidden&&!opt.seat,seated:()=>!root.hidden&&!!opt.seat,
+    // At the desk: a cat of another player lies down on the page, somebody whispers which one it is.
+    prank:h=>cat(h),whisper(h){const i=task&&!locked?task.options.indexOf(task.answer):-1,b=i>=0&&$('study-answers').children[i];if(b){b.classList.add('tip');speak((h==='dog'?'Лили':'Друг')+' шепчет: вот этот!')}},pupil:child,games,
     // Settings of the grown up (study-rules.js): from the server, or from his page in this browser.
     apply(v){const r=child.apply(v);priced();return r},history:()=>child.history(),
     // Which «Профи» are still shut: [{id,title,icon}] and how one opens. Set by outing.js, see there.
