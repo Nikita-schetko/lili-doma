@@ -90,8 +90,10 @@ export function beside(tip,s,f,o={x:0,z:0}){const n=sin(tip.h),c=cos(tip.h);o.x=
 export function plan(tip,nav){
   const free=(p,r)=>inside(p.x,p.z)&&nav.valid(p.x,p.z,r),v=clamp(tip.v/TOP,.5,1),p={x:0,z:0};
   tip.girl=null;
-  for(const [s,f] of [[2.05,1.15*v],[1.75,.8*v],[1.5,.2],[1.3,1.2*v],[1.15,0],[1.1,-.6],[.95,.9],[.85,-1.2]]){beside(tip,s,f,p);if(free(p,.30)){tip.girl={x:p.x,z:p.z};tip.s=s;tip.f=f;break}}
-  if(!tip.girl){beside(tip,.6,0,p);tip.girl={x:p.x,z:p.z};tip.s=.6;tip.f=0}
+  for(const [s,f] of [[2.05,1.15*v],[1.75,.8*v],[1.5,.2],[1.3,1.2*v],[1.15,0],[1.1,-.6],[.95,.9],[.85,-1.2]]){beside(tip,s,f,p);if(free(p,.30)){tip.girl={x:p.x,z:p.z};break}}
+  // Between a wall and a bench: the nearest free place, on either side.
+  for(let d=.7;!tip.girl&&d<3;d+=.35)for(let i=0;i<12&&!tip.girl;i++){beside(tip,cos(i*PI/6)*d,sin(i*PI/6)*d,p);if(free(p,.22))tip.girl={x:p.x,z:p.z}}
+  if(!tip.girl)tip.girl={x:tip.x,z:tip.z};
   // Who looks on stands out in the open, she turns her face there, and Lili comes from the other side.
   const out=tip.h+tip.side*PI/2;let best=out,most=-1;
   for(const k of [.0,.45,-.45,.9,-.9,1.35,-1.35,1.8,-1.8,2.4,-2.4,PI]){
@@ -169,7 +171,7 @@ function lili(run,o,e,A){
   o.pace=(g?d*bump(e,.52,LICK[0]-.04)*1.9:0)+3.2*bump(back,.05,.95);
   if(g){
     const l=hold(e,LICK[0],LICK[1],.10,.08),x=tip.girl.x-o.x,z=tip.girl.z-o.z,cs=cos(o.h),sn=sin(o.h),s=tip.hand,ca=cos(tip.face),sa=sin(tip.face),hx=x+ca*.055*s+sa*.10,hz=z-sa*.055*s+ca*.10;
-    f.aim=l;f.ax=cs*hx-sn*hz;f.az=sn*hx+cs*hz;f.ay=CHEEK+.05*sin((e-LICK[0])*11);f.tongue=l;f.lap=.8*sin((e-LICK[0])*22);f.shut=.7*l;f.wag=go(e,1.2,1.4);f.mouth=max(.5*(1-l),.35*l)
+    if(l>0){f.aim=l;f.ax=cs*hx-sn*hz;f.az=sn*hx+cs*hz;f.ay=CHEEK+.05*sin((e-LICK[0])*11)}f.tongue=l;f.lap=.8*sin((e-LICK[0])*22);f.shut=.7*l;f.wag=go(e,1.2,1.4);f.mouth=max(.5*(1-l),.35*l)
   }else f.wag=go(e,1.6,1.8);
 }
 // How high her cheek is when she sits in the snow.

@@ -85,7 +85,7 @@ export function slide(R,L,dt,nav,mine=true){
     else if(l<NEAR&&speed>.02){const q=min(NEAR-l,2.4*dt);p.x-=x/l*q;p.z-=z/l*q}
   };
   pull2();
-  const a={x:p.x,z:p.z},q={x:x0,y:0,z:z0};nav.move(q,p.x-x0,p.z-z0,.27);R.stuck=hypot(q.x-a.x,q.z-a.z);p.x=q.x;p.z=q.z;
+  const q={x:x0,y:0,z:z0};nav.move(q,p.x-x0,p.z-z0,.27);if(!nav.valid(q.x,q.z,.2))nav.move(q,0,0,.27);p.x=q.x;p.z=q.z;
   R.x=p.x;R.z=p.z;R.ux=clamp((p.x-x0)*f,-8,8);R.uz=clamp((p.z-z0)*f,-8,8);
   held(R,L,nav,mine);
   const v=hypot(R.ux,R.uz),to=atan2(L.x-R.x,L.z-R.z);R.run+=v*dt;
@@ -93,7 +93,7 @@ export function slide(R,L,dt,nav,mine=true){
   R.side=R.ux*cos(R.h)-R.uz*sin(R.h);R.out=v>1?abs(turn(R.h,atan2(R.ux,R.uz))):0;
   // What pushes them outwards: the bend that the sledge really takes, and the runners that scrape sideways.
   let rate=0;if(v>.8){const now=atan2(R.ux,R.uz);rate=turn(R.course,now)*f;R.course=now}else R.course=atan2(R.ux||s,R.uz||c);
-  const g=R.y>0?0:-clamp(rate,-4,4)*v/8.6+clamp(R.side,-3,3)*.10;R.load+=(clamp(g,-1.9,1.9)-R.load)*(1-exp(-dt*9));
+  const g=R.y>0?0:-clamp(rate,-4,4)*v/9.4+clamp(R.side,-3,3)*.10;R.load+=(clamp(g,-1.9,1.9)-R.load)*(1-exp(-dt*9));
   // In the air for a moment, and down with a bump.
   if(R.y>0||R.vy>0){R.y+=R.vy*dt-3.9*dt*dt;R.vy-=7.8*dt;if(R.y<=0){R.y=0;R.vy=0;R.land=v}}
 }
@@ -103,7 +103,7 @@ export function overHump(R,was){for(const q of humps){const x=R.x-q.x,z=R.z-q.z;
 
 // ---- The balance, -1…1: +1 and it goes over to its left. `lean` is how far they lean to the left.
 export function sway(R,lean,dt,kind=1){
-  const to=R.load*kind+lean*.72,a=(to-R.bal)*34-R.bv*8.6;R.bv+=a*dt;R.bal+=R.bv*dt;
+  const to=R.load*kind+lean*.72,a=(to-R.bal)*24-R.bv*7.6;R.bv+=a*dt;R.bal+=R.bv*dt;
   if(R.y>0){R.bv*=exp(-dt*6)}
   R.bal=clamp(R.bal,-1.35,1.35);
   // Standing it does not fall over, whatever they do on it.

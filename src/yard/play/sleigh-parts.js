@@ -9,7 +9,7 @@ import {icons,gaps,recipes} from './sleigh-art.js';
 // the bells, the tracks of the runners, the humps and heaps on the way and the snow that flies. At rest
 // it is the sledge and what lies round it; far away nothing of it is drawn.
 export const sleighIcons=icons,sleighGaps=gaps,sleighRecipes=recipes;
-const {PI,sin,cos,abs,min,max,hypot,exp,random}=Math,tau=PI*2;
+const {PI,sin,cos,abs,min,max,hypot,exp,pow,atan2,random}=Math,tau=PI*2;
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,k)=>a+(b-a)*k,smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 const V=(x,y,z)=>new T.Vector3(x,y,z),rgb=c=>new T.Color(c);
 
@@ -66,10 +66,17 @@ function mound(){
 function ramps(){
   const m=sculpt();
   for(const q of humps){
-    const c=cos(q.h),n=sin(q.h),at=(x,z)=>[q.x+c*x+n*z,q.z-n*x+c*z],g=new T.PlaneGeometry(1.7,2.1,10,14).rotateX(-PI/2),p=g.attributes.position;
-    for(let i=0;i<p.count;i++){const x=p.getX(i)/.85,z=p.getZ(i)/1.05,e=smooth(1-abs(x)*1.02)>0?smooth((1-abs(x))*2.6):0,y=.19*e*.5*(1+cos(PI*clamp(z,-1,1)));const [X,Z]=at(x*.85,z*1.05);p.setXYZ(i,X,y-.012,Z)}
-    g.computeVertexNormals();m.add(g,0xffffff,(v,k,o)=>o.lerp(rgb(0xb9d2f0),clamp((1-k.y)*2.2+(v.y<.03?.35:0))),.12);
-    for(const s of [-1,1]){const [X,Z]=at(s*.92,0),u=new T.CylinderGeometry(.012,.014,.62,5).translate(X,.31,Z);m.add(u,0xfff3dc,null,.2);const f=new T.BufferGeometry(),w=.23,a=at(s*.92+.0,w);f.setAttribute('position',new T.Float32BufferAttribute([X,.61,Z,X,.43,Z,a[0],.52,a[1],X,.61,Z,a[0],.52,a[1],X,.43,Z],3));f.setAttribute('normal',new T.Float32BufferAttribute([].concat(...new Array(6).fill([0,.6,0])),3));f.setIndex([0,1,2,3,4,5]);m.add(f,s>0?0xe8503f:0xffc63d,null,0)}
+    const c=cos(q.h),n=sin(q.h),at=(x,z)=>[q.x+c*x+n*z,q.z-n*x+c*z],g=new T.PlaneGeometry(1.8,2.3,18,12).rotateX(-PI/2),p=g.attributes.position,run=[];
+    for(let i=0;i<p.count;i++){
+      // A round heap that somebody has patted flat, with the ruts of all who have jumped here before.
+      let x=p.getX(i),z=p.getZ(i);const a=atan2(z,x),edge=1+.05*sin(a*5+q.x)+.04*sin(a*3+q.z),r=pow(pow(abs(x)/.9,2.6)+pow(abs(z)/1.15,2.6),1/2.6);if(r>1){x/=r;z/=r}x*=edge;z*=edge;
+      const l=min(1,r),rut=abs(abs(x)-.2)<.045?1:0,y=.22*pow(1-l*l,1.25)-.018*rut*(1-l),[X,Z]=at(x,z);run.push(rut*(l<.97?1:0));p.setXYZ(i,X,y-.010,Z)
+    }
+    g.computeVertexNormals();let i=0;m.add(g,0xffffff,(v,k,o)=>{o.lerp(rgb(0x9fc0ea),clamp((1-k.y)*3+(v.y<.02?.30:0)+.40*run[i]));i++},.10);
+    for(const s of [-1,1]){
+      const [X,Z]=at(s*1.02,0),u=new T.CylinderGeometry(.013,.016,.80,5).translate(X,.40,Z);m.add(u,0xfff3dc,null,.2);
+      const f=new T.BufferGeometry(),a=at(s*1.02,.30);f.setAttribute('position',new T.Float32BufferAttribute([X,.79,Z,X,.55,Z,a[0],.67,a[1],X,.79,Z,a[0],.67,a[1],X,.55,Z],3));f.setAttribute('normal',new T.Float32BufferAttribute([].concat(...new Array(6).fill([0,.6,0])),3));f.setIndex([0,1,2,3,4,5]);m.add(f,s>0?0xe8503f:0xffc63d,null,0)
+    }
   }
   return m.merge()
 }
@@ -110,7 +117,7 @@ export function sleighParts({season,lightDevice,models}){
   const jumps=new T.Mesh(ramps(),matt);jumps.name='SleighHumps';jumps.visible=false;jumps.receiveShadow=true;root.add(jumps);
   const all=heaps.length+1,hills=new T.InstancedMesh(mound(),new T.MeshLambertMaterial({vertexColors:true}),all);hills.name='SleighHills';hills.visible=false;hills.frustumCulled=false;hills.receiveShadow=true;root.add(hills);
   const m4=new T.Matrix4(),q4=new T.Quaternion(),up=V(0,1,0),v3=V(0,0,0),s3=V(1,1,1),grown=new Float32Array(all);
-  const hill=(i,x,z,h,a,b,y)=>{m4.compose(v3.set(x,floorY-.012,z),q4.setFromAxisAngle(up,h),s3.set(a,max(.001,y),b));hills.setMatrixAt(i,m4)};
+  const hill=(i,x,z,h,a,b,y)=>{const k=y<.012?1e-4:min(1,.45+y*3);m4.compose(v3.set(x,floorY-.012,z),q4.setFromAxisAngle(up,h),s3.set(a*k,max(1e-4,y),b*k));hills.setMatrixAt(i,m4)};
   // ---- Flying snow: soft points, the bigger ones like steam.
   const M=lightDevice?90:170,fp=new Float32Array(M*3),fc=new Float32Array(M*4),bits=[];for(let i=0;i<M;i++){bits.push({on:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,age:0,life:1,a:1});fp[i*3+1]=-9}
   const fg=new T.BufferGeometry(),fP=new T.BufferAttribute(fp,3).setUsage(T.DynamicDrawUsage),fC=new T.BufferAttribute(fc,4).setUsage(T.DynamicDrawUsage);fg.setAttribute('position',fP);fg.setAttribute('color',fC);
@@ -212,7 +219,7 @@ export function sleighParts({season,lightDevice,models}){
     }
   }
   function film(d,k,x,y,z,who,v){
-    switch(d.what){
+    switch(d.cue){
       case 'over':k.play('sleigh-over',d,1);k.burst('snow',x,.3,z,1.1);crown(24,x,.1,z,1.8,2.2);break;
       case 'yell':k.play('sled-whee',d,.8,{voice:v,n:1});break;
       case 'yip':k.play('gasp',d,.4);break;
