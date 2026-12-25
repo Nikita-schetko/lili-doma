@@ -168,7 +168,7 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   function lay(h){const b=body(h),p=b||proj;let x=p.x,z=p.z;if(b)for(const d of [.38,.2,0]){const u=b.x+sin(b.heading)*d,v=b.z+cos(b.heading)*d;if(nav.valid(u,v,.12)){x=u;z=v;break}}put(FLOOR,x,z)}
 
   // ---- In the light: the stick leads him before the wall, and out again
-  function enter(){now.inn=true;goal=null;still[me()]=0;emit('enter',{})}
+  function enter(){now.inn=true;goal={t:0,x:8.4,z:-2.72};still[me()]=0;emit('enter',{})}
   function leave(){if(!now.inn)return;now.inn=false;left=time;eager=false;goal=null;const b=body(me());if(b&&!w.away(b)&&!b.air)b.y=b.floor=nav.move(b,0,0)}
   function walk(dt,input){
     const b=w.lead(),a=input&&input.a||0,f=input&&input.f||0,n=min(1,hypot(a,f)),h=me();
@@ -275,7 +275,10 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       any=true;const s=sin(time*7)*min(1,b.pace);
       if(girl){both(f,.155,.83,.27);f.flat=.6;f.lean=-.06;f.hz=.05*s}else if(h==='dog'){f.mouth=.22;f.hx=-.16;f.wag=1}else{f.hx=.22;f.bow=.12;f.shut=.25;f.hz=.10*s}
     }else if(!any&&dark()&&area(b,.3)&&(still[h]||0)>(guests[h]?.5:3.2)&&!b.air){
-      any=true;const s=sin(time*1.4+idx(h));if(girl){f.hip=1;f.hipy=.17;f.hipz=-.05;f.bend=.12;f.feet=1;f.ux=-.10;f.vx=.10;f.uy=f.vy=.04;f.uz=f.vz=.42;f.toe=-.4;both(f,.13,.40,.28)}else f.sit=1;f.hx=-.24;f.hz=.10*s;f.wag=.6;f.wide=.3
+      any=true;const s=sin(time*1.4+idx(h)),r=film.t*9+idx(h)*1.3;
+      // To the mirror ball nobody sits still.
+      if(shows[film.n]==='disco'){f.mouth=.35;f.wag=1;f.squash=.14*sin(r*2);f.hz=.22*sin(r);if(girl){f.right=f.left=1;f.rx=-.24;f.lx=.24;f.ry=1.16+.22*sin(r);f.ly=1.16-.22*sin(r);f.rz=f.lz=.12;f.twist=.3*sin(r)}else{f.rear=.85;f.hands=0;f.paw=.6+.4*sin(r);f.px=-.04;f.py=(h==='dog'?.60:.48)+.08*sin(r);f.pz=.20;f.hx=-.15}return true}
+      if(girl){f.hip=1;f.hipy=.17;f.hipz=-.05;f.bend=.12;f.feet=1;f.ux=-.10;f.vx=.10;f.uy=f.vy=.04;f.uz=f.vz=.42;f.toe=-.4;both(f,.13,.40,.28)}else f.sit=1;f.hx=-.24;f.hz=.10*s;f.wag=.6;f.wide=.3
     }
     return any
   }
@@ -292,10 +295,10 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   const aim=(x,y,z,tx,ty,tz,fov,cut=false)=>{shot.x=x;shot.y=y;shot.z=z;shot.tx=tx;shot.ty=ty;shot.tz=tz;shot.fov=fov;shot.cut=cut;return shot};
   function view(){
     const h=me(),b=body(h),wide=now.aspect>=1,d=doing[h];if(!b)return null;
-    if(pulls[h])return wide?aim(7.72,1.42,-3.52,8.72,1.22,-5.25,60):aim(8.00,1.50,-3.30,8.92,1.22,-5.2,74);
+    if(pulls[h])return wide?aim(7.80,1.44,-3.30,8.98,1.04,-5.25,60):aim(8.10,1.52,-3.10,9.10,1.02,-5.2,76);
     if(d&&d.kind==='call'||proj.kind===HELD&&proj.who===h&&proj.t<.5&&proj.from&&proj.from.y>1.5)return wide?aim(4.92,1.55,-4.42,3.15,1.18,-3.62,56):aim(4.90,1.55,-4.42,3.2,1.10,-3.66,76);
     if(now.inn&&film.count>=need&&film.since>2.9&&film.since<4.9)return aim(9.62,1.02,-2.0,b.x-.1,h==='girl'?.86:.42,b.z-.05,wide?54:70,film.since<3.0);
-    if(now.inn||now.glance>0&&nursery(b)&&film.on)return wide?aim(7.04,1.86,-2.56,10,1.16,-2.56,min(66,64+(now.aspect>1.6?-6:0)),film.count>=need&&film.since>=4.9&&film.since<5.0):aim(6.98,1.90,-2.56,10,1.18,-2.56,84,film.count>=need&&film.since>=4.9&&film.since<5.0);
+    if(now.inn||now.glance>0&&nursery(b)&&film.on)return wide?aim(7.04,1.86,-2.56,10,1.16,-2.56,min(66,64+(now.aspect>1.6?-6:0)),film.count>=need&&film.since>=4.9&&film.since<5.0):aim(6.98,1.90,-2.56,10,1.14,-2.56,90,film.count>=need&&film.since>=4.9&&film.since<5.0);
     return null
   }
 
@@ -322,7 +325,7 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     }
     return list
   }
-  const g={bodyOf:body,proj,blind,film,pulls,doing,guests,now,place,actor,out,mark,giant,area,set,dark,live,here,seats};
+  const g={bodyOf:body,skip:()=>next(),proj,blind,film,pulls,doing,guests,now,place,actor,out,mark,giant,area,set,dark,live,here,seats};
   return Object.assign(g,{tick,view,offers,
     has:b=>{const h=heroOf(b);return !!h&&(!!pulls[h]&&(h!==me()||pulls[h].own)||h===me()&&now.inn||!!guests[h]&&h!==me())},
     busy:()=>!!mine2()||now.inn,steer:()=>!!mine2()||now.inn,
