@@ -13,8 +13,10 @@ const events={},log=(p,what)=>p.log.filter(l=>l[0]==='game'&&l[1].game==='swing'
 const place=(p,i,back)=>{const d=F.door(i,back),b=own(p);b.x=d.x;b.z=d.z;b.goal=null;b.way=[]};
 const until=(y,f,most,input)=>{for(let t=0;t<most;t+=.1){if(f())return t;y.run(.1,input)}return -1};
 const seat=p=>G(p).seats[G(p).my.seat],sits=p=>G(p).my.on==='ride'&&seat(p).stage==='on';
-// A child who has understood it: presses when the seat is at the back, and only while it is too low.
-const swingTo=(p,A)=>{const s=seat(p),q=G(p).gauge();if(sits(p)&&q&&q.value>.88&&s.v>-.1&&s.A<A)G(p).press()};
+// A child who has understood it: presses in the green part, and only while it is too low. `when` says
+// how good the push shall be: 3 red, 2 green, 1 orange, 0 nothing.
+const now=p=>{const q=G(p).gauge();return q?F.gradeOf(q.value,seat(p).m):-1};
+const swingTo=(p,A,when=2)=>{const s=seat(p);if(sits(p)&&now(p)===when&&s.A<A&&G(p).now.time-(s.pumpAt||-9)>1.5)G(p).press()};
 // Nobody else about: the friends whom the game leads are far away.
 const alone=p=>{const w=p.walk;for(const h of heroes){const b=G(p).body(h);if(b&&b!==own(p)&&!w.away(b)){b.x=-20;b.z=-4;b.goal=null}}};
 function grounded(p,why){
@@ -64,7 +66,7 @@ for(const season of ['summer','winter'])for(const hero of ['girl','dog','cat']){
   assert(seat(p).A>zone.good,name+': three pushes are not enough: '+seat(p).A);assert(log(p,'note').length>2,name+': no song');
   assert(log(p,'off').every(o=>o.who!==hero),name+' flies off without having done anything');
   // Kept just right the whole tune comes, and the friend beside takes the paw.
-  assert(until(y,()=>medals(p).includes('swing-tune'),60,q=>{swingTo(q,.78)})>=0,name+': the tune does not end');
+  assert(until(y,()=>medals(p).includes('swing-tune'),60,q=>{swingTo(q,9)})>=0,name+': the tune does not end');
   assert(until(y,()=>medals(p).includes('swing-paws'),60,q=>{swingTo(q,.78)})>=0,name+': no paw in paw, '+g.now.claps);
   // The arrow in front, half way up: a long way, and a flag.
   assert(until(y,()=>seat(p).A>.98,20,q=>{swingTo(q,1.02)})>=0);assert(until(y,()=>seat(p).a>.36&&seat(p).v>1.4,6)>=0);assert(p.walk.hop());
@@ -72,7 +74,7 @@ for(const season of ['summer','winter'])for(const hero of ['girl','dog','cat']){
   assert(own(p).z>rig.z+3&&own(p).z<rig.z+7.3);
   assert(until(y,()=>quiet(p),9)>=0,name+': '+JSON.stringify([g.my.on,g.seats.map(s=>s.h+s.stage),Object.keys(g.jobs)]));y.run(1);grounded(p,name);
   // And too high: thrown off, on his feet again with a laugh.
-  place(p,1);y.run(.1);assert(g.sit());const n=log(p,'off').length;assert(until(y,()=>log(p,'off').some((o,i)=>i>=n&&o.who===p.hero&&o.kind===F.THROWN),90,q=>{swingTo(q,9)})>=0,name+' is never thrown off');
+  place(p,1);y.run(.1);assert(g.sit());const n=log(p,'off').length;assert(until(y,()=>log(p,'off').some((o,i)=>i>=n&&o.who===p.hero&&o.kind===F.THROWN),90,q=>{swingTo(q,9,seat(q).A>.9?3:2)})>=0,name+' is never thrown off');
   assert(until(y,()=>!g.my.on||g.my.on==='after',9)>=0);assert(log(p,'film').some(o=>o.cue==='laugh'));until(y,()=>quiet(p),12);y.run(.5);grounded(p,name+' thrown')
 }
 say('every hero with the friends of the game, both seasons');
@@ -100,7 +102,7 @@ say('to sleep, awake, misses, the twist, plop, feet down');
 for(const hero of ['girl','dog','cat']){
   const [y,p]=start(hero),g=G(p);place(p,0,true);for(const h of ['girl','dog'])if(h!==hero){const b=g.body(h);b.x=5.2;b.z=-3.4}y.run(.1);const o=g.offers(own(p)).find(o=>o.id==='swing-push');assert(o,hero+': no button behind the swing');assert(o.tap());
   assert(until(y,()=>g.seats[0].stage==='on',14)>=0,hero+': nobody sits down');
-  assert(until(y,()=>g.seats[0].A>.7,30,()=>{const q=g.gauge();if(q&&q.value>.9&&g.seats[0].v>-.1)g.press()})>=0,hero+' pushes in vain: '+g.seats[0].A);
+  assert(until(y,()=>g.seats[0].A>.7,30,()=>{if(now(p)===2&&g.seats[0].pusher&&g.seats[0].pusher.k>1.5)g.press()})>=0,hero+' pushes in vain: '+g.seats[0].A);
   // And at the wrong time there is nothing but air.
   assert(until(y,()=>log(p,'air').length,12,()=>{const s=g.seats[0];if(s.a>.4*s.A&&s.v>0)g.press()})>=0);y.run(2);assert(until(y,()=>quiet(p),14,()=>({x:0,z:-1}))>=0,hero+' cannot leave');y.run(2);grounded(p,hero+' pushed')
 }
@@ -132,7 +134,7 @@ for(const season of ['summer','winter']){
   // Somebody comes in the middle of it, and sees them sitting.
   const c=y.join('dog','C',-2);y.run(2.5);same(y,'came later');
   place(c,0,true);y.run(.6);assert(G(c).help(0),'the third cannot push');y.run(1.5);for(const p of y.players)assert(G(p).seats[0].pusher&&G(p).seats[0].pusher.h==='dog',p.hero+' does not see who pushes');
-  const up=seat(a).good;assert(until(y,()=>log(c,'shove').length>1,12,p=>{if(p===c){const q=G(p).gauge(),s=G(p).seats[0];if(q&&q.value>.9&&s.v>-.1)G(p).press()}})>=0);y.run(.6);assert(seat(a).good>up,'the push does not arrive');
+  const up=seat(a).good;assert(until(y,()=>log(c,'shove').length>1,12,p=>{if(p===c&&now(p)===2&&seat(p).pusher&&seat(p).pusher.k>1.5)G(p).press()})>=0);y.run(.6);assert(seat(a).good>up,'the push does not arrive');
   // A jump is seen by all, and so is the flag.
   assert(until(y,()=>seat(a).A>.9,20,p=>{if(p===a)swingTo(p,.95)})>=0);assert(until(y,()=>seat(a).a>.35&&seat(a).v>1.2,6)>=0);a.walk.hop();y.run(3.5);
   for(const p of y.players){assert(G(p).flags.girl,p.hero+' sees no flag');assert(G(p).seats[0].h!=='girl')}

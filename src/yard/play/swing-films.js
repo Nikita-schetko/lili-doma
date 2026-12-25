@@ -24,8 +24,21 @@ export const ampOf=(a,v)=>acos(clamp(1-(v*v/2/W2+1-cos(a)),-1,1));
 // The speed that takes it from `a` up to `A`.
 export const speedFor=(a,A)=>sqrt(max(0,2*W2*(cos(a)-cos(A))));
 // How high is high, in radians. Below `low` one falls asleep, from `good` to `fine` it sings, over
-// `high` the ropes go slack at the top, and at `off` he goes on alone.
-export const zone={low:.25,good:.45,fine:1.07,high:1.12,off:1.27,most:1.36};
+// `high` the ropes go slack at the top, and at `off` he goes on alone. `top`: as high as good pushes
+// ever take it, `proud`: from here on it counts as the very top.
+export const zone={low:.25,good:.45,proud:.96,fine:1.13,top:1.12,high:1.17,off:1.27,most:1.36};
+// ---- The rhythm. The mark on the scale goes to and fro as the seat does, at an even pace: 0 is in
+// front, 1 at the very back. Green is just before the back, with orange on both sides of it. The higher
+// it goes the narrower the green part, and at the end a red one grows.
+export const beatOf=s=>abs(atan2(-s.v/W,s.a))/PI;
+// `help` from skill.js, `hard`: «Профи». {from,to: green, near: where the orange begins, hot: the red}.
+export function marks(A,help=1,hard=false,o={}){
+  if(A<.15){o.from=.30;o.near=.18;o.to=o.hot=1;return o}
+  const up=clamp((A-.4)/.7,0,1),red=clamp((A-.52)/.45,0,1);
+  o.hot=1-(hard?.13:.105)*red;o.to=o.hot-.035*up;o.from=o.to-min(.46,(.36-.20*up)*help*(hard?.86:1));o.near=o.from-.10;return o
+}
+// 3 red, 2 green, 1 orange, 0 nothing at all.
+export const gradeOf=(u,m)=>u>m.hot+.004?3:u>=m.from-.012&&u<=m.to+.012?2:u>=m.near?1:0;
 // The yawns before he falls asleep, and how far his eyes are shut. `low`: seconds without a real swing.
 export const yawnAt=low=>max(bump(low,4.3,6.1),bump(low,7.6,9.4));
 export const sleepAt=low=>max(.22*go(low,5.5,7),go(low,9,10.6));
