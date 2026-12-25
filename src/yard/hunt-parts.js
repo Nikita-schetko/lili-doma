@@ -89,6 +89,12 @@ export function huntParts({season}){
     else if(what==='wait')k.play('hunt-no',d,.6);
     else if(what==='hint'){k.play('hunt-psst',d,.7);k.say(d.near?'Ой, близко! Отползи назад.':d.far?'Ползи, пока они клюют!':'Нажми «Прыг!»',2.2)}
     else if(what==='jingle'){k.play('leash',d,.9);k.say('Тс-с, Лили!',1.4)}
+    // Somebody has spoilt it for him.
+    else if(what==='spoil'){k.woof();waves.push({x:d.x,z:d.z,t:0})}
+    else if(what==='hush'){k.play('hunt-psst',d,.8);k.say('Тс-с! Не спугни!',2)}
+    else if(what==='grump'){k.play('hunt-grrr',d,1,{voice:d.n===3?1:0});k.burst('puffs',d.x,.55,d.z,.9);if(d.who===k.own())k.say((d.n===3?'Рыжик':'Винтер')+' обиделся! Помиримся?',3);else if(k.own()===(d.n===3?'red':'cat'))k.say('Мрр-р! Спугнули!',2)}
+    else if(what==='huff')k.play('hunt-hmpf',d,.6);
+    else if(what==='peace'){k.play('purr',d,.9);k.hearts(d.x,.75,d.z);k.burst('feathers',d.x,.6,d.z,.7);if(d.who===k.own()||k.own()===(d.n===3?'red':'cat'))k.say('Мир!',1.8)}
     else if(what==='drive'){k.play('hunt-wuff',d,.9);waves.push({x:d.x,z:d.z,t:0})}
     else if(what==='crumbs')k.play('hunt-crumbs',{x:d.fx,z:d.fz},.8);
     else if(what==='leapt')k.play('swoop',d,.7);
@@ -110,9 +116,12 @@ export function huntParts({season}){
 }
 
 // ---- Sounds, cooked in the kitchen of yard-sounds.js
-export const huntGaps={'hunt-lift':.5,'hunt-coo':.5,'hunt-tug':.12,'hunt-hm':.9,'hunt-tick':.8,'hunt-laugh':1.2,'hunt-whistle':1.6,'hunt-psst':1,'hunt-no':.3,'hunt-wuff':.5,'hunt-crumbs':.3,'hunt-tada':.8};
+export const huntGaps={'hunt-lift':.5,'hunt-coo':.5,'hunt-tug':.12,'hunt-hm':.9,'hunt-tick':.8,'hunt-laugh':1.2,'hunt-whistle':1.6,'hunt-psst':1,'hunt-no':.3,'hunt-wuff':.5,'hunt-crumbs':.3,'hunt-tada':.8,'hunt-grrr':1,'hunt-hmpf':1};
 const rnd=(a,b)=>a+random()*(b-a);
 export const huntRecipes=({tone,puff,throat,chime})=>({
+  // «Мрр-р-р!», more offended than angry: up at the end like a question, and a snort after it.
+  'hunt-grrr'(t,g,{voice}){const k=voice?1.14:1;throat(t+.12,.8,.34*g,{type:'triangle',pitch:[[0,190*k],[.35,265*k],[.8,215*k],[1,300*k]],mouth:[[0,420],[.3,880],[.75,620],[1,980]],rough:.3,rasp:.25,growl:23,hold:.7,attack:.05,q:1.6,top:1900});throat(t+1.14,.26,.24*g,{type:'triangle',pitch:[[0,280*k],[1,190*k]],mouth:[[0,900],[1,480]],rough:.3,growl:26,hold:.5,attack:.02,top:1700});puff(t+1.8,900,.16,.12*g,{to:420,attack:.02})},
+  'hunt-hmpf'(t,g){puff(t,800,.22,.16*g,{to:380,attack:.03});tone(t,240,.2,.07*g,{to:180,type:'triangle',attack:.04})},
   // Two small wings that have to carry a whole cat.
   'hunt-lift'(t,g){for(let i=0;i<15;i++){const v=(1-i*.045)*g;puff(t+i*.085+rnd(0,.008),900+rnd(-90,90),.07,.40*v,{to:420,q:.9,attack:.012});if(i%2)puff(t+i*.085+.02,2300,.04,.06*v,{to:1500,attack:.008})}tone(t,190,1.1,.05*g,{to:330,type:'triangle',attack:.2,trill:12})},
   // «Кру-у-у?!»
@@ -152,6 +161,8 @@ export const huntIcons=[
   icon('hunt-crumbs',shape('M4 4H20L34 11Q44 14 41 20 36 22 30 19L24 18 34 26Q35 31 29 30L16 23 4 20Z',skin)+`<g fill="#e3a85a" stroke-width="2.2">`+[[44,24],[37,31],[49,31],[42,38],[52,40],[46,47],[56,49]].map(([x,y],i)=>`<rect x="${x-3}" y="${y-3}" width="6" height="6" rx="1.6" transform="rotate(${i*27} ${x} ${y})"/>`).join('')+'</g>'+bird(23,45,.62)),
   // Lili from the side with her chest down, and they walk off.
   icon('hunt-drive',put(20,34,.62,shape('M-15-10C-32-12-36 26-17 18L0 4 17 18C36 26 32-12 15-10Z','#6a5c69')+shape('M-19-8Q-26-20-13-20-9-28 0-24 9-28 13-20 26-20 19-8 19 23 0 23T-19-8Z','#d3c9cd')+oval(0,10,12,9,'#f6e9db')+oval(-9,-3,4,4.4,'#342630')+oval(9,-3,4,4.4,'#342630')+oval(0,6,5,3.5,'#342630')+shape('M-5 13Q0 21 5 13Z','#f98083'))+line('M37 26Q40 32 37 38M42 21Q47 31 42 42',3.4,teal)+bird(52,22,.36)+bird(54,45,.36)),
+  // He purrs with his eyes shut, a heart over him and a hand under his chin.
+  icon('hunt-peace',cat(30,37,.92,shut)+shape('M50 22C36 12 41 2 47 3 50 3.500 51 6 51 8 52 5 54 3 57 4 63 6 61 15 50 22Z','#ff7f96')+shape('M4 61 12 50Q18 46 24 50L34 54Q38 58 33 60L20 62Z',skin)),
   // Eyes as big as plates over the grass: not a whisker moves.
   icon('hunt-freeze',cat(32,33,1,wide)+grass),
   // Two paws hold on to two red legs.
