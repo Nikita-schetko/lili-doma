@@ -57,14 +57,15 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   function hearKeep(v){outing.keep.hear(v[0],v[1])}
 
   // ---- What one sees and hears. The models are made with the first stay: the first picture comes sooner.
-  const loud=p=>max(0,min(1,1.15-hypot(p.x-s.p.x,p.z-s.p.z)/9)),light={k:0,to:0,time:.8,windows:false,lamps:false};
+  const loud=p=>max(0,min(1,1.15-hypot(p.x-s.p.x,p.z-s.p.z)/9)),light={k:0,to:0,time:.8,windows:false,lamps:false},dims={};
   let barks=0,meows=0;
   const tools={play(name,at,gain=1,more){const g=(at?loud(at):1)*gain;if(g>.03)pranks.play(name,g,more)},burst:(...v)=>antics.burst(...v),hearts:(x,y,z)=>antics.burst('hearts',x,y,z),
     say,flash:pranks.flash,own:me,loud,medal:id=>medals.give(id),winter:false,
     woof(gain=1){sound.play('bark',barks++,gain);if(s.house)s.house.call('dog')},meow(h='cat',gain=1){sound.play('meow',meows++,gain);if(s.house)s.house.call(h)},
     // The whole flat goes dark, softly: k 0…1, `seconds`. `windows`, `lamps`: these stay bright. Whatever of a game
-    // shall shine in the dark: a transparent material and renderOrder 62, see dim() in stage.js.
-    dim(k,{seconds=.8,windows=false,lamps=false}={}){light.to=max(0,min(1,k));light.time=max(.01,seconds);if(k>0){light.windows=windows;light.lamps=lamps}},
+    // shall shine in the dark: a transparent material and renderOrder 62, see dim() in stage.js. Two games may want it
+    // at once: each says who it is, `by`, and the darker wish counts.
+    dim(k,{seconds=.8,windows=false,lamps=false,by=''}={}){dims[by]=max(0,min(1,k));light.to=0;for(const n in dims)light.to=max(light.to,dims[n]);light.time=max(.01,seconds);if(k>0){light.windows=windows;light.lamps=lamps}},
     // The shadows on the floor stand still. After a piece of furniture has moved: once, never in every frame.
     shadows(){world.renderer.shadowMap.needsUpdate=true}};
   function build(){
@@ -118,7 +119,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     if(!rules&&clean)return;
     const r=rules;if(r)r.close();rules=stay=null;watching=[];shown=null;won=false;
     if(all)for(const p of all)if(p.clear)p.clear();
-    light.k=light.to=0;world.dim(0);shot.k=0;shot.on=false;pairing=null;
+    light.k=light.to=0;for(const n in dims)dims[n]=0;world.dim(0);shot.k=0;shot.on=false;pairing=null;
     if(lent){lent=false;if(!s.house)antics.close()}
     if(!clean){clean=true;last={};ui.clear();face.act(null);face.hop(0);for(const c of ['flat-play','flat-first','flat-act'])hud.classList.remove(c)}
   }
