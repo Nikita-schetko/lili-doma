@@ -135,7 +135,7 @@ export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,too
       const s=g.sleepers[h],b=w.body(h),on=!!s&&!!b&&s.phase==='nap'&&(h===tools.own()||s.slot<2&&!(g.sleepers[tools.own()])),q=bubbles[h]||(on?bubble(h):null);if(!q)continue;
       q.k+=((on?1:0)-q.k)*(1-exp(-dt*6));q.s.visible=q.k>.03;if(!q.s.visible||!b)continue;
       if(on&&time-q.drawn>(lightDevice?.08:.045)){q.drawn=time;dreamt(q,h,g)}
-      const big=(h===tools.own()?.98:.66)*(camera.aspect<1?.66:1)*q.k;q.s.scale.set(big,big*.75,1);q.s.position.set(b.x-.03,b.y+(h==='girl'?1.18:.78)+.015*sin(time*1.7),b.z-.05)
+      const big=(h===tools.own()?.98:.66)*(camera.aspect<1?.66:1)*q.k;q.s.scale.set(big,big*.75,1);q.s.position.set(b.x-.03,b.y+(h==='girl'?1.18:.78)+.015*sin(time*1.7),b.z-.05+(s&&s.slot===1?.30:s&&s.slot===0&&Object.keys(g.sleepers).length>1&&h!==tools.own()?-.30:0))
     }
   }
 

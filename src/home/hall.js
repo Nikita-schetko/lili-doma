@@ -286,7 +286,7 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       return list
     },
     tap(){if(napping(me())){bite();return true}if(umb.own){if(down())flap();return true}return false},
-    menu:()=>[{id:'hall-bed',title:'Сладкий сон',icon:'hall-dream',at:near,off:room4(me())===undefined?'Там уже тесно! Подожди.':'',then(){if(!w.busy())play(toBed,'hall-bed')}},
+    menu:()=>[{id:'hall-bed',title:'Сны Лили',icon:'hall-dream',at:near,off:room4(me())===undefined?'Там уже тесно! Подожди.':'',then(){if(!w.busy())play(toBed,'hall-bed')}},
       {id:'hall-umbrella',title:'Летающий зонтик',icon:'hall-umbrella',at:holder,off:umb.phase&&!umb.own?'Зонтик занят!':'',then(){if(!umb.phase&&!w.busy())play(toUmb,'hall-umbrella')}}],
     jump(){const h=me();if(napping(h)){getUp(h);return true}if(umb.own){if(umb.phase===HAND)shut();else flap();return true}return !!sleepers[h]},
     full:()=>!!toss.held(me())||umb.own,

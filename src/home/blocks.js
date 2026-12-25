@@ -205,7 +205,7 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   const put={id:'blocks-put',label:'Ставь!',icon:'blocks-tower',at:null,hold:throwing},bang={id:'blocks-bang',label:'Бабах!',icon:'blocks-bang',at:null,hop:1,soft:false,scene:charge},cry={id:'blocks-shoo',label:'Кыш!',icon:'blocks-cat',at:null,hop:3,soon:true,tap(){emit('voice',{h:me()});shoo()}};
   const play=(scene,name)=>w.play(scene,{soft:true,name}),wide=()=>g.now.aspect>=1;
   function offers(b){
-    if(!inside(b)&&!toss.held(me())||b.y>.35||w.other(b))return none;const out=toss.offers(b,'Кидай!','blocks-bear');if(toss.held(me()))return out;
+    if(!inside(b)&&!toss.held(me())||b.y>.35||w.other(b))return none;const out=toss.offers(b,'Возьми!','blocks-bear');if(toss.held(me()))return out;
     if(tw.mode===STANDS){
       if(tw.n<most)out.push({id:'blocks-build',label:'Строить!',icon:'blocks-tower',at:{x:tower.x,z:tower.z+.5},range:.95,bias:0,soft:true,scene:toBuild});
       if(tw.n>=3&&time-build.left>.6)out.push(Object.assign({},bang,{at:tower,range:1.7,bias:tw.n>=most?-.4:.42}))

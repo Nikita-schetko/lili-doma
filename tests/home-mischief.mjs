@@ -182,7 +182,7 @@ for(const h of heroes){
   // Slippers: at a head, it is a hat for a while.
   const t=f.players.find(p=>p!==g);put(g,-.42,3.1);put(t,.35,1.6);f.run(1);g.games.w.play(g.h.offers(bodyOf(g)).find(o=>o.id==='toss-take-6').scene,{});f.run(1);assert(g.h.toss.held('girl'));g.s.heading=Math.atan2(.35+.42,1.6-3.1);g.games.use();f.run(1.4);assert.equal(t.count('hit')+g.count('hit'),1,'he is not hit');f.run(6);agree(f,'slippers');assert(!t.h.toss.items.some(o=>o.kind===4),'he wears it for ever');
   // A hat on two heads at once there is not; the light is the same for all.
-  put(g,-.3,4.1);f.run(1);use(g,'hall-hat');f.run(1.5);put(t,-.3,4.0);put(g,.3,1);f.run(.5);use(t,'hall-hat');f.run(2);agree(f,'hats');assert.notEqual(g.h.hat.girl,g.h.hat[t.hero]);t.h.click(0);f.run(1);agree(f,'the light');assert.equal(g.h.lights.bits,1);
+  const wear=p=>p.games.w.play(p.h.offers(bodyOf(p)).find(o=>o.id==='hall-hat').scene,{});put(g,-.3,4.1);f.run(1);wear(g);f.run(1.5);put(g,.3,1);put(t,-.3,4.0);f.run(.5);wear(t);f.run(2);agree(f,'hats');assert.notEqual(g.h.hat.girl,g.h.hat[t.hero]);t.h.click(0);f.run(1);agree(f,'the light');assert.equal(g.h.lights.bits,1);
   // Somebody comes late and sees it all.
   const e=f.join('red','D');f.run(8);agree(f,'one who comes late')
 }

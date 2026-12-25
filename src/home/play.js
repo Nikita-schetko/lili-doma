@@ -103,6 +103,8 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
       if(g.off){say(reasons[g.off]||g.off,2.4);return}
       // The window is still open at this moment, and with it nothing is free.
       ui.hide();if(nooks.busy())nooks.free();
+      // With a toy in the mouth no game would begin, and nobody would know why.
+      if(s.carry)toys.toss();
       if(g.go){g.go();return}
       if(g.at){rules.send(g.at,g.then);say('Бежим! '+g.title,1.6)}
     }})
