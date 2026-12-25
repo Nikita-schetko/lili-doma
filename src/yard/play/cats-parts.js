@@ -10,7 +10,7 @@ import {table,wall,pieces,most,lying,hops} from './cats.js';
 // Far away nothing of it is drawn; near it is three draw calls, four while she watches.
 const {PI,sin,cos,abs,min,max,hypot,random,exp,sqrt}=Math;
 const clamp=x=>x<0?0:x>1?1:x,smooth=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
-const pots=[0xff7f6b,0x4cc0b0,0xffc53d,0x7f9cf0,0xf58fb8,0x7ccf6a],link=.155,g0=9.8;
+const pots=[0xff7f6b,0x4cc0b0,0xffc53d,0x7f9cf0,0xf58fb8,0x7ccf6a],link=.20,g0=9.8;
 export function catsParts({season,models}){
   const winter=season==='winter',root=new T.Group();root.name='Cats';
   const high=(x,z)=>floorY+heightAt(x,z)+(winter?snowAt(x,z):0),paint=new T.MeshLambertMaterial({vertexColors:true});
@@ -49,18 +49,21 @@ export function catsParts({season,models}){
     E.set(cos(q.h)*a*(1-e),r*3*(1-e),-sin(q.h)*a*(1-e));S.set(1,1,1);if(u>=1){const w=t-from-hops*1.15,b=w<.3?.16*sin(w*21)*exp(-w*9):0;S.set(1+b,1-b,1+b)}
   }
   const nose=(h,out)=>{const m=h==='red'?models.red&&models.red():models[h];if(!m||!m.points||!m.points.nose)return false;out.setFromMatrixPosition(m.points.nose.matrixWorld);return true};
-  function sausage(i,a,b){P.addVectors(a,b).multiplyScalar(.5);dir.subVectors(b,a);const l=dir.length()||1;Q.setFromUnitVectors(up,dir.multiplyScalar(1/l));S.set(1,1,1);string.setMatrixAt(i,M.compose(P,Q,S))}
-  function meatOf(T_,dt){
+  function sausage(i,a,b,fat=1){P.addVectors(a,b).multiplyScalar(.5);dir.subVectors(b,a);const l=dir.length()||1;Q.setFromUnitVectors(up,dir.multiplyScalar(1/l));S.set(fat,fat,fat);string.setMatrixAt(i,M.compose(P,Q,S))}
+  function meatOf(T_,dt,cat){
     const r=T_.run,s=T_.snack;let n=0;
     if(r&&r.left&&nose(r.h,v)){
       // Behind him it hops over the ground, link by link.
       v.y-=.03;if(!roped){roped=true;for(let i=0;i<=most;i++)rope[i].copy(v).y-=.02*i}
       rope[0].copy(v);
-      for(let i=1;i<=r.left;i++){const q=rope[i],o=rope[i-1];q.y-=1.5*dt;dir.subVectors(q,o);const l=dir.length();if(l>link||l<link*.8)q.copy(o).addScaledVector(l>1e-4?dir.multiplyScalar(1/l):dir.set(0,-1,0),link);q.y=max(q.y,high(q.x,q.z)+.036);sausage(n++,o,q)}
+      for(let i=1;i<=r.left;i++){const q=rope[i],o=rope[i-1];q.y-=1.5*dt;dir.subVectors(q,o);const l=dir.length();if(l>link||l<link*.8)q.copy(o).addScaledVector(l>1e-4?dir.multiplyScalar(1/l):dir.set(0,-1,0),link);
+        // Round his side, not through him.
+        if(cat){const s=sin(cat.heading),c=cos(cat.heading),x=q.x-cat.x,z=q.z-cat.z,f=x*s+z*c,w=x*c-z*s;if(f>-.34&&f<.30&&abs(w)<.17){const k=(w<0?-.17:.17)-w;q.x+=c*k;q.z-=s*k}}
+        q.y=max(q.y,high(q.x,q.z)+.045);sausage(n++,o,q,1.3)}
     }else roped=false;
     if(s&&s.by&&nose(s.h,rope[0])&&nose(s.by,rope[1])){
       // From both ends towards the middle.
-      const a=v.copy(rope[0]),b=rope[1].clone(),d=a.distanceTo(b),left=max(0,(d-.05)*(1-smooth((s.t-.3)/1.75))),mid=a.clone().add(b).multiplyScalar(.5),k=min(s.n,Math.ceil(left/(link*.8)));dir.subVectors(b,a).normalize();const w=dir.clone();
+      const a=v.copy(rope[0]),b=rope[1].clone(),d=a.distanceTo(b),left=max(0,(d-.05)*(1-smooth((s.t-.3)/1.75))),mid=a.clone().add(b).multiplyScalar(.5),k=min(s.n,Math.ceil(left/.125));dir.subVectors(b,a).normalize();const w=dir.clone();
       for(let i=0;i<k&&n<most;i++){const u0=i/k-.5,u1=(i+1)/k-.5,sag=q=>-.10*(1-4*q*q);const p0=mid.clone().addScaledVector(w,u0*left),p1=mid.clone().addScaledVector(w,u1*left);p0.y+=sag(u0)*left*2;p1.y+=sag(u1)*left*2;sausage(n++,p0,p1)}
     }else if(s&&!s.by&&s.t<1.55&&nose(s.h,v)){const x=cos(v.x)*0;rope[0].set(v.x-.06+x,v.y-.05,v.z);rope[1].set(v.x+.06,v.y-.03,v.z);sausage(n++,rope[0],rope[1])}
     const y=high(table.x,table.z)+h+.078;
@@ -73,7 +76,7 @@ export function catsParts({season,models}){
     const p=camera.position,far=hypot(p.x-table.x,p.z-table.z)>24;
     for(let i=later.length;i--;)if((later[i].t-=dt)<=0)later.splice(i,1)[0].go();
     board.visible=six.visible=!far;
-    if(far&&!T_.run&&!T_.snack)string.visible=false;else meatOf(T_,dt);
+    if(far&&!T_.run&&!T_.snack)string.visible=false;else meatOf(T_,dt,T_.run&&(walk.skin===T_.run.h||walk.skin!=='red'&&T_.run.h==='cat'?walk.cat:walk.mate));
     if(!far){
       // They are only laid anew while they move.
       const key=T_.hit?'':'up'+(game.top()?1:0);
