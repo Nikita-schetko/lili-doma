@@ -36,7 +36,14 @@
 //   menu()         cards for the window «Во что поиграем?»: [{id,title,icon,at?,then?,go?,off?,who?}]. `at`: one
 //                  runs there, `then()` when one has arrived; or `go()` at once. `off`: a short word why not now.
 //                  A round has its card without this.
-//   gauge()        the scale for the right moment, or null: {value 0…1, from, to, icon?, fill?}
+//                  `pro:true` puts a star on the card, `ticket:'bike'` a ticket
+//   gauge()        the scale for the right moment, or null: {value 0…1, from, to, icon?, fill?, warm?, hot?}. `warm` orange,
+//                  `hot` red: [a,b] or a list of such pairs. makeSkill in ../skill.js throws the dice for the green part
+// `make` gets as well:
+//   tickets        .fee('bike',then): the player himself wants to begin something that costs a ticket. then() runs
+//                  at once, or after the sums, see ../tickets.js. Never in the middle of a game
+//   pro            .open('bike'), .grant('bike','Велосипед',icon) after a clean go, .record('bike',seconds,true),
+//                  .best('bike'), see ../pro.js. A shut card says how it opens: `off:'Сначала круг без падений!'`
 // An offer and prompt() may have `hold:{down(),up(seconds)}` instead of `tap`: the finger stays on the
 // yellow button (or on X) and lets go at the right moment. `walk.hold` is {on,t} meanwhile.
 // emit('medal',{id}) hands a medal to whoever sits at this screen: only for his own deed. The medals of
@@ -56,6 +63,8 @@ import {grandPlay} from './grand.js';
 import {makeMudWalk} from './mud.js';
 import {makeSled} from './sled.js';
 import {makeRounds,heroes} from '../rounds.js';
+import {freely} from '../tickets.js';
+import {amateur} from '../pro.js';
 import {rules} from './play/rules.js';
 // The place in this list goes over the network: new games go to the end of play/rules.js.
 export const list=[
@@ -73,7 +82,7 @@ export const list=[
   ['rounds',()=>({})]
 ].concat(rules);
 const none=[],{min,max,hypot,sin,cos}=Math;
-export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},tell=()=>{},games=list}){
+export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},tell=()=>{},games=list,tickets=freely,pro=amateur}){
   // Two games may each want to know of the other whether it has her: whoever is asking is not asked back.
   const asking=games.map(()=>false);
   function taken(i,a){
@@ -86,11 +95,11 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   // ---- The rounds: who is out here and who plays whom, in the words of rounds.js.
   const skin=()=>walk.skin||'cat',myself=()=>walk.me?walk.me():walk.who,bodyOf=h=>h==='girl'?walk.girl:h==='dog'?walk.dog:h===skin()?walk.cat:walk.mate;
   const heroOf=a=>heroes.find(h=>bodyOf(h)===a)||'',seat=games.findIndex(g=>g[0]==='rounds');
-  const rounds=makeRounds({emit:(what,d)=>emit('game',Object.assign({},d,{game:'rounds',what})),tell:(...v)=>{if(seat>=0)tell(seat,...v)},w:{
+  const rounds=makeRounds({tickets,emit:(what,d)=>emit('game',Object.assign({},d,{game:'rounds',what})),tell:(...v)=>{if(seat>=0)tell(seat,...v)},w:{
     me:myself,live:h=>h===myself()||!!walk.crew&&walk.crew.here(h),mine:h=>!walk.away||!walk.away(bodyOf(h)),season:()=>season,random,
     here(h){const j=h===skin()?walk.tom:walk.mate;return h==='girl'||h==='dog'||!!j&&!!j.out},
     stop(){if(walk.see&&walk.see.riding()||walk.busy&&walk.busy())walk.stop()}}});
-  const all=games.map(([name,make],i)=>Object.assign({name},make({walk,nav,season,random,keep,rounds,bodyOf,heroOf,taken:a=>taken(i,a),
+  const all=games.map(([name,make],i)=>Object.assign({name},make({walk,nav,season,random,keep,rounds,tickets,pro,bodyOf,heroOf,taken:a=>taken(i,a),
     emit:(what,d)=>emit('game',Object.assign({},d,{game:name,what})),tell:(...v)=>tell(i,...v)})));
   for(const g of all)if(g.round)rounds.add(g.name,g.round);
   if(seat>=0)all[seat]=Object.assign(all[seat],{hear:rounds.hear,greet:rounds.greet,tick:rounds.tick,offers(lead){
@@ -169,7 +178,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     rounds,only,mute:rounds.mute,drafted:a=>rounds.drafted(heroOf(a)),gauge:()=>first('gauge'),
     // Everything one could play now, the rounds first.
     menu(){
-      const out=rounds.cards.map(c=>{const why=rounds.why(c.name);return {id:'round:'+c.name,title:c.title,icon:c.icon,all:true,off:why,go:()=>rounds.start(c.name)}}).filter(c=>c.off!=='summer'&&c.off!=='winter');
+      const out=rounds.cards.map(c=>{const why=rounds.why(c.name);return {id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.ticket,off:why,go:()=>rounds.start(c.name)}}).filter(c=>c.off!=='summer'&&c.off!=='winter');
       for(const g of all)if(g.menu)for(const c of g.menu()||none)out.push(c);
       return out
     },

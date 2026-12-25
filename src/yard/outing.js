@@ -30,6 +30,9 @@ import {makeSeasonCard} from './season-card.js';
 import {note as noteWalk,bring} from './season-stay.js';
 import {makePlayUI} from '../play-ui.js';
 import {makeMedals} from '../medals.js';
+import {makeTickets} from '../tickets.js';
+import {makePro} from '../pro.js';
+import {makeStudy} from '../study.js';
 import {medals as yardMedals} from './play/rules.js';
 import {medals as flatMedals} from '../home/rules.js';
 import {huntMedals} from './hunt.js';
@@ -86,6 +89,10 @@ export function makeOuting({world,sound,s,ui}){
   // The window «Во что поиграем?», the banner of a round, medals: the flat uses the same ones, see play-ui.js.
   const play=makePlayUI({hud:$('hud'),tap:()=>{sound.unlock();sound.play('tap')},open:()=>{if(active)playroom();else ui.playroom&&ui.playroom()}});
   const medals=makeMedals({all:yardMedals.concat(huntMedals,flatMedals),show(m){play.medal(m);if(!$('sound').classList.contains('off'))noises.setEnabled(true);noises.play('friend')}});
+  // Tickets for the games one could play for ever, the sums that earn them, «Профи»: one of each for the yard and the flat.
+  const tickets=makeTickets(),study=makeStudy({hud:$('hud'),sound,noises,medals,tickets,say:(...v)=>say(...v)});
+  const pro=makePro({show:q=>play.medal({name:q.title?q.title+': профи!':'Профи!',icon:q.icon||'pro',text:'Открылось! Ищи звёздочку'})});
+  tickets.ready=!!study.ready;tickets.ask=(id,then)=>play.ask({title:'Билетики кончились',text:'Решим '+(tickets.rules().sums===5?'пять примеров':'примеры')+'? За них дают билеты!',icon:'ticket',yes:'Решим!',then:()=>study.open({why:id,done:ok=>{if(ok)then()}})});
   const card=makeSeasonCard({hud:$('hud'),reduced,pick(s){sound.unlock();if(vote&&!busy)vote.choose(s)}});
 
   // In small steps: the curtain keeps moving between them.
@@ -106,7 +113,7 @@ export function makeOuting({world,sound,s,ui}){
     if(was)walk.swap('cat');
     if(crew)gather();
     walk.antics=makeAntics(yardPlace({walk,crew:crew||lonely(walk),nav,emit:event,winter:season==='winter'}));
-    walk.games=makeGames({walk,nav,season,keep,emit:event,tell:(...n)=>{if(crew&&!echo)crew.tell('game',...n)}});
+    walk.games=makeGames({walk,nav,season,keep,tickets,pro,emit:event,tell:(...n)=>{if(crew&&!echo)crew.tell('game',...n)}});
     alarm=makeAlarm(walk);
     // The way home, see door.js: what of it belongs to the page.
     doorway().hooks({say,leave:()=>event('leave'),home:()=>goHome(),trail:()=>show(60),run(){sound.play('hint');say('Бежим домой!',1.8)}});
@@ -700,7 +707,7 @@ export function makeOuting({world,sound,s,ui}){
   function playroom(){
     if(busy||mode||!walk||walk.car.riding())return;
     const list=walk.games.menu();
-    play.window(list,{medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick(id){
+    play.window(list,{tickets,medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick(id){
       const g=list.find(q=>q.id===id);if(!g)return;
       if(g.off){say(reasons[g.off]||g.off,2.4);return}
       dismount();if(g.go){g.go();return}
@@ -1272,7 +1279,7 @@ export function makeOuting({world,sound,s,ui}){
     if(mode!=='end')face.card('');
     return true
   }
-  return {showing:()=>play.showing()||active&&(face.showing()||circle.showing()||dash.showing()),play,medals,keep,open,close,frame,click,key,keyup,tap,orbit,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
+  return {showing:()=>play.showing()||active&&(face.showing()||circle.showing()||dash.showing()),play,medals,tickets,pro,study,keep,open,close,frame,click,key,keyup,tap,orbit,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
     // For social.js: news from the server while the yard is open.
     // The same button, sounds and flash for the pranks at home, see home-antics.js.
     // And the names and portraits of the friends for home-visit.js.

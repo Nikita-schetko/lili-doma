@@ -22,7 +22,7 @@ const smooth=x=>x*x*(3-2*x),{hypot,min,max,exp}=Math;
 
 // `outing` lends what the yard has already: the window (play), the medals, the button (face), the sounds (pranks), the marks (keep).
 export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say,go,halt,locate,quiet,paused,shelf}){
-  const $=id=>document.getElementById(id),hud=$('hud'),{play:ui,medals,face,pranks}=outing,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const $=id=>document.getElementById(id),hud=$('hud'),{play:ui,medals,face,pranks,tickets,pro}=outing,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
   const games=list.slice(),parts=shows.slice();
   let rules=null,stay=null,all=null,watching=[],auto=false,lent=false,still=0,moved=0,won=false,shown=null,clean=true,last={};
@@ -97,7 +97,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     halt(true);const list=rules.menu(),toybox=!$('tricks').hidden&&!hud.classList.contains('kid');
     if(toybox)list.push({id:'flat:toys',title:'Шалости',icon:'tricks',go:shelf});
     list.push({id:'flat:out',title:'Гулять во дворе',icon:'outdoors',at:{x:0,z:4.3},then:()=>s.door.out()});
-    ui.window(list,{medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick(id){
+    ui.window(list,{tickets,medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick(id){
       const g=list.find(q=>q.id===id);if(!g||!rules)return;
       if(g.off){say(reasons[g.off]||g.off,2.4);return}
       // The window is still open at this moment, and with it nothing is free.
@@ -111,7 +111,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   function begin(){
     build();watching=[];const h=s.house;
     if(!h){for(const k in slant)slant[k]=0;s.slung=slant}
-    rules=makeHomeGames({host,season:outing.season(),keep,emit:event,tell:(...v)=>{if(h&&s.house===h)h.tell('game',...v)},games});
+    rules=makeHomeGames({host,season:outing.season(),keep,tickets,pro,emit:event,tell:(...v)=>{if(h&&s.house===h)h.tell('game',...v)},games});
     clean=false;hud.classList.add('flat-play')
   }
   function reset(){

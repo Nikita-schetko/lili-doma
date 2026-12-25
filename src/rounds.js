@@ -14,6 +14,7 @@
 //    call(),                     on the screen that calls, just before it is counted who comes along
 //    late:true,                  whoever comes in the middle may still join
 //    pranks:false,               no pink button meanwhile
+//    ticket:'worm',              it costs a ticket, see tickets.js: only whoever calls pays, the guests never
 //    begin(r), phase(r,name,late), tick(r,dt), join(r,h), part(r,h), extra(r,was), end(r),
 //    awards(r)}                  [{hero,title,icon,medal?}], the same on every screen, for all of them
 // `end` comes always, once, also when it was broken off: put everything back there.
@@ -25,6 +26,7 @@
 //   r.share(n) the boss tells everybody a whole number up to 999999, it lies in r.extra.
 // Every screen counts the time by itself, the boss says where we are every 1.2 seconds. Is he gone,
 // the next player is the boss. What belongs to the game alone it says with its own tell().
+import {freely} from './tickets.js';
 export const heroes=['girl','dog','cat','red'];
 export const GATHER=14,END=7;
 const beat=1.2,silent=9,{floor,min,max,abs}=Math;
@@ -32,7 +34,7 @@ const bit=h=>1<<heroes.indexOf(h),crewOf=n=>heroes.filter((h,i)=>n>>i&1),maskOf=
 const hash=(a,b)=>{let x=Math.imul(a+1,2654435761)^Math.imul(b+7,1597334677);x=Math.imul(x^x>>>15,2246822519);x^=x>>>13;return (x>>>0)/4294967296};
 
 // `w`: {me(),here(h),live(h),mine(h),season(),random(),stop()}. here: he is out in this place at all.
-export function makeRounds({w,tell=()=>{},emit=()=>{}}){
+export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
   const cards=[],over=[];
   // An answer to somebody's word goes out with the next step: while one listens nothing may be told.
   let r=null,said=0,time=0,beats=-1,todo=null,hasty=false;
@@ -68,8 +70,9 @@ export function makeRounds({w,tell=()=>{},emit=()=>{}}){
   // ---- Somebody calls
   function start(name){
     if(why(name))return false;
-    const c=card(name),me=w.me();w.stop();if(c.call)c.call();
-    make(c,1+floor(w.random()*9998),me,floor(w.random()*9999),[me].concat(helpers(c)).slice(0,c.max),[],0,0);
+    const c=card(name),me=w.me();if(c.ticket&&!tickets.take(c.ticket)){if(tickets.ask)tickets.ask(c.ticket,()=>start(name));return false}
+    w.stop();if(c.call)c.call();
+    make(c,1+floor(w.random()*9998),me,floor(w.random()*9999),[me].concat(helpers(c)).slice(0,c.max),[],0,0);r.paid=c.ticket;
     say();emit('call',{name,host:me,mine:true});return true
   }
   function open(){return !!r&&!r.in(w.me())&&can(r.card,w.me())&&r.key!=='end'&&(r.at===0||r.card.late)&&r.players().filter(h=>w.live(h)).length<r.card.max}
@@ -109,7 +112,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{}}){
   }
   function tidy(){if(r.begun&&!r.tidy){r.tidy=true;if(r.card.end)r.card.end(r)}}
   function stop(why='off'){
-    if(!r)return;tidy();over.push(r.id);if(over.length>8)over.shift();const {name}=r;r=null;emit('off',{name,why})
+    if(!r)return;tidy();over.push(r.id);if(over.length>8)over.shift();const {name}=r;if(r.paid&&!r.at)tickets.back(r.paid);r=null;emit('off',{name,why})
   }
   function tick(dt){
     time+=dt;if(todo){const f=todo;todo=null;f()}if(!r)return;
@@ -155,7 +158,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{}}){
       // Two have called at the same moment. The one that is further counts, then the first in the row.
       const mine=[r.at?0:1,heroes.indexOf(r.host)],his=[at?0:1,h];
       if(his[0]>mine[0]||his[0]===mine[0]&&his[1]>=mine[1])return;
-      const was=r.in(w.me());over.push(r.id);tidy();r=null;
+      const was=r.in(w.me());over.push(r.id);tidy();if(r.paid&&!r.at)tickets.back(r.paid);r=null;
       make(c,id,host,seed,crewOf(mask&15),crewOf(mask>>4),0,t);emit('call',{name:c.name,host,mine:false});
       // Whoever wanted to play wants to play this one too.
       if(was)todo=join

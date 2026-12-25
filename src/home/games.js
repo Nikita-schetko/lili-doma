@@ -2,7 +2,7 @@
 // described at the head of src/yard/games.js. No page, no three, no sound: Node plays it, see
 // tests/home-games.mjs. The page around it is play.js. What is different here:
 //
-// `make({w,nav,season,random,keep,rounds,emit,tell,taken,bodyOf,heroOf})`. `w` plays the part of `walk`:
+// `make({w,nav,season,random,keep,rounds,tickets,pro,emit,tell,taken,bodyOf,heroOf})`. `w` plays the part of `walk`:
 //   me() / who     my hero: 'girl','dog','cat','red'
 //   body(h)        his body {x,y,z,heading,speed,pace,floor,air,v,…}, all of it may be written. NULL for whoever
 //                  is not there: Lili alone at home has nobody. Ask here(h) first
@@ -34,6 +34,8 @@
 // `has(body)` of my own hero: stick, taps, nooks, toys and pranks keep their hands off him, nothing pulls him to
 // the ground: put him where you want, and in release() let go of him where one can stand.
 import {makeRounds,heroes} from '../rounds.js';
+import {freely} from '../tickets.js';
+import {amateur} from '../pro.js';
 import {prepareJump,leapStep,settle} from '../leap.js';
 import {turn,clamp} from '../navigation.js';
 import {steady} from '../yard/steady.js';
@@ -44,7 +46,7 @@ const {hypot,sin,cos,min,max,atan2,exp}=Math,none=[],run=2.42,ground=.018;
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),ease=(dt,k)=>1-exp(-dt*k),puss=h=>h==='cat'||h==='red';
 
 // `host` is the flat: {me,body,here,live,mine,other(h),free(),nav,room,roomOf,go(p),halt(),film,nooks?}.
-export function makeHomeGames({host,season='winter',random=Math.random,keep,emit=()=>{},tell=()=>{},games=list}){
+export function makeHomeGames({host,season='winter',random=Math.random,keep,emit=()=>{},tell=()=>{},games=list,tickets=freely,pro=amateur}){
   const {nav}=host,me=()=>host.me(),bodyOf=h=>h?host.body(h):null,heroOf=b=>b?heroes.find(h=>host.body(h)===b)||'':'',lead=()=>bodyOf(me());
   let time=0,script=null,inside=null,order=null,insist=0,eased=true,grip=null;
   const aides={},motors={};for(const h of heroes)motors[h]={way:[],goal:null,refresh:0,stuck:0,pace:0,moved:false,at:-9};
@@ -173,9 +175,9 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     const r=rounds.now();if(r&&all[i].name!==r.name&&rounds.drafted(h))return true;
     const was=asking[i];asking[i]=true;try{return all.some((g,k)=>!asking[k]&&g.has&&g.has(b))}finally{asking[i]=was}
   }
-  const rounds=makeRounds({emit:(what,d)=>emit(Object.assign({},d,{game:'rounds',what})),tell:(...v)=>{if(seat>=0)tell(seat,...v)},
+  const rounds=makeRounds({tickets,emit:(what,d)=>emit(Object.assign({},d,{game:'rounds',what})),tell:(...v)=>{if(seat>=0)tell(seat,...v)},
     w:{me,here:h=>host.here(h),live:h=>host.live(h),mine:h=>host.mine(h),season:()=>season,random,stop(){if(script||order||busy())stop()}}});
-  const all=games.map(([name,make],i)=>Object.assign({name},make({w,nav,season,random,keep,rounds,bodyOf,heroOf,taken:b=>taken(i,b),
+  const all=games.map(([name,make],i)=>Object.assign({name},make({w,nav,season,random,keep,rounds,tickets,pro,bodyOf,heroOf,taken:b=>taken(i,b),
     emit:(what,d)=>emit(Object.assign({},d,{game:name,what})),tell:(...v)=>tell(i,...v)})));
   for(const g of all)if(g.round)rounds.add(g.name,g.round);
   if(seat>=0)all[seat]=Object.assign(all[seat],{hear:rounds.hear,greet:rounds.greet,tick:rounds.tick,offers(b){
@@ -272,7 +274,7 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     things(){let out=none;const name=only();for(const g of all)if(g.things&&sole(g,name)){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
     view:()=>first('view'),gauge:()=>first('gauge'),nameless:b=>any('nameless',b),secret:b=>any('secret',b),nooks:()=>any('nooks'),keeps:h=>any('keeps',h),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
     menu(){
-      const out=rounds.cards.map(c=>({id:'round:'+c.name,title:c.title,icon:c.icon,all:true,off:rounds.why(c.name),go:()=>rounds.start(c.name)})).filter(c=>c.off!=='summer'&&c.off!=='winter');
+      const out=rounds.cards.map(c=>({id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.ticket,off:rounds.why(c.name),go:()=>rounds.start(c.name)})).filter(c=>c.off!=='summer'&&c.off!=='winter');
       for(const g of all)if(g.menu)for(const c of g.menu()||none)out.push(c);return out
     },
     greet(h){for(const g of all)if(g.greet)g.greet(h)},

@@ -25,6 +25,8 @@ const css=`
 #play-gauge[hidden]{display:none}
 #play-gauge p{position:absolute;left:6px;right:6px;top:5px;bottom:5px;margin:0;border-radius:99px;overflow:hidden;background:#ffd9a3}
 #play-gauge p u{position:absolute;top:0;bottom:0;background:#7fd06a;border-radius:8px}
+#play-gauge p u.warm{background:#ffb347;border-radius:0}#play-gauge p u.hot{background:#ec5a4f;border-radius:0}#play-gauge p u.good{z-index:1}
+#play-gauge.warm{border-color:#d9731b}#play-gauge.hot{border-color:#c0322b}#play-gauge.hot i svg{animation:playShake .18s linear infinite}@keyframes playShake{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
 #play-gauge p s{position:absolute;top:0;bottom:0;left:0;background:#ff9a3d66}
 #play-gauge i{position:absolute;top:50%;left:0;width:calc(var(--b)*.86);height:calc(var(--b)*.86);min-width:42px;min-height:42px;margin:calc(var(--b)*-.43) 0 0 calc(var(--b)*-.43);will-change:transform}
 #play-gauge i svg{width:100%;height:100%}
@@ -52,6 +54,9 @@ const css=`
 #play-cards button.off{opacity:.45}
 #play-cards button>svg{display:block;width:76px;height:76px;margin:0 auto 5px}
 #play-cards button i{position:absolute;right:-7px;top:-7px;width:38px;height:38px;border-radius:50%;background:#fffdf2;border:2px solid #a4603d}#play-cards button i svg{width:80%;height:80%;margin:10%}
+#play-cards button em{position:absolute;left:-7px;top:-7px;width:36px;height:36px}#play-cards button em svg{width:100%;height:100%}#play-cards button em.ticket{top:auto;bottom:-6px}#play-cards button.pro{border-color:#b0791b;box-shadow:0 4px 0 #b0791b;background:#fff3c4}
+#play-tickets{position:absolute;left:14px;top:12px;min-height:40px;display:flex;align-items:center;font-size:20px;font-weight:bold;color:#7a3a28}#play-tickets svg{width:38px;height:38px;margin-right:4px}
+#play-ask{text-align:center;padding:4px 4px 12px}#play-ask>svg{width:112px;height:112px;display:block;margin:0 auto 6px}#play-ask p{font-size:21px;line-height:1.2;margin:4px 0 14px;color:#5f3a30}#play-ask button{display:inline-block;min-height:56px;min-width:150px;margin:5px;padding:0 22px;border-radius:28px;border:3px solid #a4603d;background:#fffdf2;color:#7a3a28;font-size:20px;font-weight:bold}#play-ask button.yes{background:linear-gradient(#c9f29b,#8fd763);border-color:#3b7a35;color:#24491f}
 #play-medals{display:flex;flex-wrap:wrap;justify-content:center;margin:-4px}
 #play-medals button{width:104px;margin:4px;padding:8px 2px 4px;background:none;border:0;box-shadow:none;color:#5f3a30;font-size:13px;line-height:1.1;white-space:normal;display:block}
 #play-medals .coin{width:62px;height:62px;margin:0 auto 6px}
@@ -73,7 +78,7 @@ const css=`
  #play-cards button{width:112px;min-height:104px;font-size:14px}#play-cards button>svg{width:52px;height:52px}#play-sheet h2{font-size:22px;margin-bottom:6px}
 }
 @media(prefers-reduced-motion:reduce){#play-open.new,#play-round em.soon,#play-gauge.good i svg,#play-medal,#play-awards,#play-count{animation:none!important}}`;
-export const playIcons=`<symbol id="play-icon" viewBox="0 0 64 64"><g stroke="#5f3a30" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="33" r="25" fill="#fff"/><path fill="#ff7a6b" d="M32 33 24 9.300A25 25 0 0 1 40 9.300Z"/><path fill="#58cabb" d="M32 33 52 18A25 25 0 0 1 56.800 36Z"/><path fill="#ffcf4d" d="M32 33 50 50.300A25 25 0 0 1 33 58Z"/><path fill="#8fb6ff" d="M32 33 17 53A25 25 0 0 1 7.500 38Z"/><path fill="#c79bf0" d="M32 33 8 26A25 25 0 0 1 17 13Z"/><circle cx="32" cy="33" r="6.500" fill="#fff5dc"/></g></symbol>`;
+export const playIcons=`<symbol id="pro-icon" viewBox="0 0 64 64"><path d="M32 5l8 17 19 2.500-14 13 3.700 19L32 47.500 15.300 56.500 19 37.500 5 24.500 24 22z" fill="#ffd23f" stroke="#8a4b12" stroke-width="3.500" stroke-linejoin="round"/><path d="M32 14l5 11" stroke="#fff6cf" stroke-width="4" stroke-linecap="round"/></symbol><symbol id="ticket-icon" viewBox="0 0 64 64"><g transform="rotate(-14 32 32)" stroke="#7a3a28" stroke-width="3" stroke-linejoin="round"><path d="M6 18h52v9a5 5 0 0 0 0 10v9H6v-9a5 5 0 0 0 0-10z" fill="#ff9d8a"/><path d="M42 19v26" stroke-dasharray="4 4" fill="none"/><path d="M24 40c-6-4-8-7-6.500-10 1.500-2.500 5-2 6.500.800 1.500-2.800 5-3.300 6.500-.800 1.500 3-.500 6-6.500 10z" fill="#fff6cf" stroke-width="2"/></g></symbol><symbol id="play-icon" viewBox="0 0 64 64"><g stroke="#5f3a30" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="33" r="25" fill="#fff"/><path fill="#ff7a6b" d="M32 33 24 9.300A25 25 0 0 1 40 9.300Z"/><path fill="#58cabb" d="M32 33 52 18A25 25 0 0 1 56.800 36Z"/><path fill="#ffcf4d" d="M32 33 50 50.300A25 25 0 0 1 33 58Z"/><path fill="#8fb6ff" d="M32 33 17 53A25 25 0 0 1 7.500 38Z"/><path fill="#c79bf0" d="M32 33 8 26A25 25 0 0 1 17 13Z"/><circle cx="32" cy="33" r="6.500" fill="#fff5dc"/></g></symbol>`;
 const faces={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'},names={girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Рыжик'};
 
 // `hud` is where the buttons live, `tap()` the sound of a finger.
@@ -86,7 +91,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
   const make=(tag,id,html='',at=hud)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;e.hidden=true;at.appendChild(e);return e};
   const button=make('button','play-open',use('play-icon'));button.className='round';button.setAttribute('aria-label','Во что поиграем?');button.title='Во что поиграем? (G)';
   const banner=make('div','play-round',use('play-icon')+'<div><b></b><span></span></div><i></i><em></em><button id="play-quit" aria-label="Больше не играть">×</button>');
-  const gauge=make('div','play-gauge','<p><s></s><u></u></p><i>'+use('paw')+'</i>'),medal=make('div','play-medal'),awards=make('div','play-awards');
+  const gauge=make('div','play-gauge','<p><s></s></p><i>'+use('paw')+'</i>'),medal=make('div','play-medal'),awards=make('div','play-awards');
   const window_=make('div','play-window','<section id="play-sheet" role="dialog" aria-modal="true" aria-label="Во что поиграем?"></section>',document.body);
   let last={},quit=null,timer=0,queue=[],count=null,later=0;
   const set=(k,v,f)=>{if(last[k]!==v){last[k]=v;f(v)}};
@@ -98,22 +103,31 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
   function next(){
     clearTimeout(timer);const q=queue.shift();if(!q){medal.hidden=true;return}
     medal.innerHTML='<span class="coin">'+use(known(q.icon))+'</span><div><b></b><small></small></div>';
-    medal.querySelector('b').textContent=q.name;medal.querySelector('small').textContent=q.first?'Новая медалька!':'Медалька: уже '+q.count;
+    medal.querySelector('b').textContent=q.name;medal.querySelector('small').textContent=q.text?q.text:q.first?'Новая медалька!':'Медалька: уже '+q.count;
     medal.hidden=false;medal.style.animation='none';void medal.offsetWidth;medal.style.animation='';timer=setTimeout(next,2700)
   }
   return {
     use:(id)=>use(known(id)),
     button(show){set('button',!!show,v=>{button.hidden=!v})},
     hint(){button.classList.remove('new');void button.offsetWidth;button.classList.add('new')},
-    // {value 0…1, from, to: the green part, icon?, fill?}; null: away with it.
+    // {value 0…1, from, to: the green part, icon?, fill?, warm?, hot?}; null: away with it. `warm` orange and
+    // `hot` red: [a,b] or a list of such pairs; the green part lies over them.
     gauge(g){
       set('gauge',!!g,v=>{gauge.hidden=!v});if(!g)return;
       const v=Math.max(0,Math.min(1,g.value)),w=gauge.clientWidth||200;
-      set('zone',g.from+' '+g.to,()=>{const u=gauge.querySelector('u');u.style.left=g.from*100+'%';u.style.width=(g.to-g.from)*100+'%'});
+      const parts=[],pairs=q=>!q?[]:Array.isArray(q[0])?q:[q],inside=q=>pairs(q).some(e=>v>=e[0]&&v<=e[1]);
+      for(const e of pairs(g.warm))parts.push(['warm',e[0],e[1]]);for(const e of pairs(g.hot))parts.push(['hot',e[0],e[1]]);
+      if(g.to>g.from)parts.push(['good',g.from,g.to]);
+      set('zone',parts.map(e=>e[0]+e[1].toFixed(3)+' '+e[2].toFixed(3)).join(),()=>{
+        const p=gauge.querySelector('p');for(const u of Array.from(p.querySelectorAll('u')))p.removeChild(u);
+        for(const e of parts){const u=document.createElement('u');u.className=e[0];u.style.left=e[1]*100+'%';u.style.width=Math.max(0,e[2]-e[1])*100+'%';p.appendChild(u)}
+      });
+      const good=v>=g.from&&v<=g.to,hot=!good&&inside(g.hot);
+      set('hot',hot,on=>gauge.classList.toggle('hot',on));set('warm',!good&&!hot&&inside(g.warm),on=>gauge.classList.toggle('warm',on));
       set('mark',g.icon||'paw',id=>pointIcon(gauge.querySelector('i use'),known(id)));
       set('fill',g.fill?Math.round(v*100):0,n=>{gauge.querySelector('s').style.width=n+'%'});
       gauge.querySelector('i').style.transform='translateX('+Math.round(v*w)+'px)';
-      set('good',v>=g.from&&v<=g.to,on=>gauge.classList.toggle('good',on))
+      set('good',good,on=>gauge.classList.toggle('good',on))
     },
     // view() of rounds.js, or null.
     round(v,onQuit){
@@ -141,22 +155,31 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
       awards.style.animation='none';void awards.offsetWidth;awards.style.animation='';awards.timer=setTimeout(()=>{awards.hidden=true},6200)
     },
     medal(m){queue.push(m);if(queue.length>3)queue.shift();if(medal.hidden)next()},
-    // list: [{id,title,icon,all,off,who}], pick(id), medals: list() of medals.js, told(hint).
-    window(list,{pick,medals,told}){
+    // list: [{id,title,icon,all,off,who,pro,ticket}], pick(id), medals: list() of medals.js, told(hint),
+    // tickets: those of tickets.js.
+    window(list,{pick,medals,told,tickets}){
       const sheet=$('play-sheet');
       const page=tab=>{
         sheet.innerHTML='<button id="play-close" aria-label="Закрыть">×</button><h2></h2><div id="play-tabs"><button class="'+(tab?'':'on')+'">Игры</button><button class="'+(tab?'on':'')+'">Медальки</button></div><div id="'+(tab?'play-medals':'play-cards')+'"></div>';
         sheet.scrollTop=0;sheet.querySelector('h2').textContent=tab?'Мои медальки':'Во что поиграем?';$('play-close').onclick=()=>{tap();hide()};
         const [a,b]=Array.from($('play-tabs').children);a.onclick=()=>{tap();page(0)};b.onclick=()=>{tap();page(1)};
-        const box=sheet.lastChild;
+        const box=sheet.lastChild,paid=!!(tickets&&tickets.ready);
+        if(paid){const n=document.createElement('div');n.id='play-tickets';n.innerHTML=use('ticket-icon')+'<span></span>';n.lastChild.textContent=tickets.count();n.setAttribute('aria-label','Билетов: '+tickets.count());sheet.appendChild(n)}
         if(tab)medals().forEach(m=>{const q=document.createElement('button');q.innerHTML='<span class="coin'+(m.count?'':' no')+'">'+use(known(m.icon))+(m.count>1?'<em>'+m.count+'</em>':'')+'</span><span></span>';q.lastChild.textContent=m.name;q.setAttribute('aria-label',m.name+'. '+m.hint);q.onclick=()=>{tap();told(m)};box.appendChild(q)});
         else list.forEach(g=>{
-          const q=document.createElement('button');q.className=(g.all?'all':'')+(g.off?' off':'');
-          q.innerHTML=use(known(g.icon))+(g.who?'<i>'+use(faces[g.who])+'</i>':'')+'<span></span>';q.lastChild.textContent=g.title;q.setAttribute('aria-label',g.title);
-          q.onclick=()=>{tap();if(pick(g.id)!==false)hide()};box.appendChild(q)
+          const q=document.createElement('button');q.className=(g.all?'all':'')+(g.pro?' pro':'')+(g.off?' off':'');
+          q.innerHTML=use(known(g.icon))+(g.who?'<i>'+use(faces[g.who])+'</i>':'')+(g.pro?'<em>'+use('pro-icon')+'</em>':'')+(paid&&g.ticket&&tickets.asks(g.ticket)?'<em class="ticket">'+use('ticket-icon')+'</em>':'')+'<span></span>';q.lastChild.textContent=g.title;q.setAttribute('aria-label',g.title);
+          q.onclick=()=>{tap();const top=sheet.firstChild;if(pick(g.id)!==false&&sheet.firstChild===top)hide()};box.appendChild(q)
         })
       };
       page(0);window_.hidden=false;last.window=1;const c=$('play-close');if(c)c.focus({preventScroll:true})
+    },
+    // A question with one picture: yes or no. No tickets left: «Решим пять примеров?»
+    ask({title,text,icon,yes='Давай!',no='Потом',then=()=>{}}){
+      const sheet=$('play-sheet');sheet.innerHTML='<div id="play-ask"><h2></h2>'+use(known(icon))+'<p></p><button class="no"></button><button class="yes"></button></div>';
+      sheet.querySelector('h2').textContent=title;sheet.querySelector('p').textContent=text;
+      const a=sheet.querySelector('.no'),b=sheet.querySelector('.yes');a.textContent=no;b.textContent=yes;
+      a.onclick=()=>{tap();hide()};b.onclick=()=>{tap();hide();then()};window_.hidden=false;b.focus({preventScroll:true})
     },
     hide,showing:()=>!window_.hidden,
     clear(){last={};quit=null;queue=[];clearTimeout(timer);clearTimeout(awards.timer);hud.classList.remove('rounding');for(const e of [button,banner,gauge,medal,awards,window_])e.hidden=true;this.count('')}
