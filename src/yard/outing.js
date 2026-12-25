@@ -1115,7 +1115,7 @@ export function makeOuting({world,sound,s,ui}){
         const a=mode?0:input.a,f=mode?0:input.f,out=doorway().facing(),yaw=out!==null?yard.follow.basis(a,f,out):doorway().busy()?yard.follow.basis(0,0):yard.follow.basis(a,f);
         const x=Math.cos(yaw)*a+Math.sin(yaw)*f,z=Math.sin(yaw)*a-Math.cos(yaw)*f;
         const ox=lead.x,oz=lead.z;
-        walk.lens=yard.camera.position;walk.tick(dt/n,{x,z});
+        walk.lens=yard.camera.position;walk.tick(dt/n,{x,z,a});
         if(gaze>0){
           gaze=x||z||walk.busy()||walk.ordered()?0:gaze-dt/n;
           lead.heading+=turn(lead.heading,Math.atan2(front.kadjar.x-lead.x,front.kadjar.z-lead.z))*(1-Math.exp(-dt/n*10))
