@@ -14,6 +14,7 @@ const css=`
 #hud.flat-play #yard-act:not([hidden]){display:flex}
 #hud.flat-first #play-object,#hud.flat-first #go-out,#hud.flat-first #toss{display:none!important}
 #hud.flat-play #play-open{z-index:1}
+#hud.flat-play.rounding #wash-join{display:none!important}
 #hud.flat-play.in-nook #play-open,#hud.flat-play.washing #yard-act,#hud.flat-play.washing #play-round,#hud.flat-play.washing #play-gauge{display:none}
 @media(max-width:590px) and (orientation:portrait){#hud.flat-first #tricks #toybox,#hud.flat-play.flat-act #tricks #toybox{display:none}#hud.flat-play #yard-act{max-width:62vw;overflow:hidden;text-overflow:ellipsis}}`;
 const titles={girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Рыжик'},reasons={busy:'Сейчас уже играем!',few:'Нужны друзья! Позови их.',girl:'Это для Девочки!',dog:'Это для Лили!',cat:'Это для кота!',who:'Это не для тебя: смени героя!'};

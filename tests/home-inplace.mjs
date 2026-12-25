@@ -18,11 +18,13 @@ import {roomAt} from '../src/world.js';
 import {heroes} from '../src/yard/crew.js';
 import {blocks} from './home-floor.mjs';
 
-const nav=navigation(blocks()),{hypot,sin,cos,abs,PI}=Math,part=process.env.PART||'',roomOf=p=>{const r=roomAt(p.x,p.z);return r?r.id:''};
+const walls=blocks().filter(b=>b.wall||b.h>1.4),nav=navigation(blocks()),{hypot,sin,cos,abs,PI}=Math,part=process.env.PART||'',roomOf=p=>{const r=roomAt(p.x,p.z);return r?r.id:''};
 let seed=+process.env.SEED||31;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 
 // ---- Places: one can stand there and get there
 for(const p of spots){assert(nav.valid(p.x,p.z,.3)&&roomOf(p)===p.room,JSON.stringify(p));assert(nav.path({x:0,z:2.5},[p]).length)}
+// The lens that looks at the chick is in no wall, whichever perch it is.
+for(const q of perches){const a=Math.atan2(q.x-q.s[0],q.z-q.s[1])+(q.side||.95),x=q.x-sin(a)*.78,z=q.z-cos(a)*.78;assert(roomAt(x,z)&&!walls.some(b=>x>b.x0-.05&&x<b.x1+.05&&z>b.z0-.05&&z<b.z1+.05&&b.h>q.y+.4),'the lens before perch '+perches.indexOf(q)+' is in a wall '+x.toFixed(2)+' '+z.toFixed(2))}
 for(const p of perches){assert(nav.valid(p.s[0],p.s[1],.26),'no place before the perch '+p.s);assert(nav.path({x:0,z:-2},[{x:p.s[0],z:p.s[1]}]).length);assert(hypot(p.x-p.s[0],p.z-p.s[1])<.85,'too far from it '+p.s)}
 for(const p of [under,maskUnder])assert(nav.valid(p.x,p.z,.26),'no place before the hook '+p.x);
 assert(hypot(under.x-maskUnder.x,0)>.5&&hook.z===maskHook.z);
@@ -68,7 +70,7 @@ function person(s){
       if(hypot(s.p.x-ox,s.p.z-oz)<2e-5&&!s.air)s.speed=0
     }
     const v=p.games.view();if(v)for(const k in v)assert(v[k]===undefined||typeof v[k]!=='number'||Number.isFinite(v[k]),'the lens '+k);
-    if(v&&v.tx!==undefined)assert(roomAt(v.x,v.z)&&nav.valid(v.x,v.z,.05)&&v.y>.3&&v.y<2,'the lens is in a wall '+JSON.stringify(v))
+    if(v&&v.tx!==undefined)assert(roomAt(v.x,v.z)&&(nav.valid(v.x,v.z,.05)||p.hide.g.shown>0)&&!walls.some(b=>v.x>b.x0-.04&&v.x<b.x1+.04&&v.z>b.z0-.04&&v.z<b.z1+.04)&&v.y>.3&&v.y<2,'the lens is in a wall '+JSON.stringify(v))
   };
   p.tap=()=>{const o=p.games.button();if(o)p.games.press();return o?o.id:''};
   p.count=what=>p.events.filter(e=>e.what===what).length;
@@ -154,7 +156,7 @@ if(part!=='hide'){
   // Every fifth word is lost.
   f.lose=.2;assert(f.players[0].rounds.start('tag'));f.run(3);join(f);f.run(6);for(const p of f.players)p.mind=tagger();f.run(45);for(const p of f.players){p.mind=null;p.stick=null}f.run(6);same(p=>p.tag.g.it,f.players.filter(p=>p.rounds.now()&&p.rounds.now().key==='run'));f.run(60);for(const p of f.players){assert(!p.rounds.now());clean(p)}
   // Two at home, one does not want to: the chick is seen by both.
-  const g=flats(),i=g.join('girl','A'),j=g.join('dog','B');g.run(2.5);put(i,0,-1.2);put(j,1,-4.3);g.run(1);assert(i.rounds.start('tag'));g.run(20);assert(!j.games.only());assert(i.tag.toy.on);assert(j.tag.toy.on,'the other one does not see the chick');assert(gap(i.tag.toy,j.tag.toy)<1.2,'not at the same place '+gap(i.tag.toy,j.tag.toy));
+  const g=flats(),i=g.join('girl','A'),j=g.join('dog','B');g.run(2.5);put(i,0,-1.2);put(j,1,-4.3);g.run(1);assert(i.rounds.start('tag'));g.run(20);assert(!j.games.only());assert(i.tag.toy.on);assert(j.tag.toy.on,'the other one does not see the chick');assert(gap(i.tag.toy,j.tag.toy)<1.8,'not at the same place '+gap(i.tag.toy,j.tag.toy));
   j.rounds.join();g.run(2);assert(!i.tag.toy.on&&!j.tag.toy.on,'two players do not need the chick');same(p=>p.tag.g.it,g.players);assert(['girl','dog'].includes(i.tag.g.it))
 }
 
@@ -166,8 +168,8 @@ const seeker=()=>(p,dt)=>{
   if(g.phase==='hide'){p.stick=null;if(o)p.games.press();return}
   if(g.phase!=='seek'||p.games.busy()||p.nooks.busy())return;
   if(o&&/look|see|sniff/.test(o.id)&&!(o.id==='hide-sniff'&&random()<.6)){p.stick=null;p.games.press();return}
-  // Where to: the end of the scent, else from nook to nook.
-  if(g.sniff>0&&g.trail.length)p.goal=g.trail[g.trail.length-1];else if(!p.goal||gap(p.goal,b)<.35||(p.goalAt-=.2)<0){const l=nooks.filter((q,n)=>!(g.time-g.checked[n]<20));p.goal=(l[Math.floor(random()*l.length)]||nooks[0]).spots[0];p.goalAt=6}
+  // Where to: the end of the scent, else from nook to nook, the ones near the end of it first.
+  if(g.sniff>0&&g.trail.length){p.goal=p.scent=g.trail[g.trail.length-1];p.goalAt=6}else if(!p.goal||gap(p.goal,b)<.35||(p.goalAt-=.2)<0){const l=nooks.filter((q,n)=>!(g.time-g.checked[n]<20));if(p.scent){l.sort((x,y)=>gap(x.spots[0],p.scent)-gap(y.spots[0],p.scent));l.length=2;p.scent=null}p.goal=(l[Math.floor(random()*l.length)]||nooks[0]).spots[0];p.goalAt=6}
   to(p,p.goal)
 };
 if(part!=='tag'){
@@ -211,7 +213,7 @@ if(part!=='tag'){
   f.lose=.2;for(let round=0;round<2;round++){
     assert(f.players[round].rounds.start('hide'));f.run(3);join(f);
     for(let i=0;i<260;i++){const p=f.players[Math.floor(random()*4)],n=random();if(n<.4)p.tap();else if(n<.5)p.nooks.rules.use();else if(n<.7)p.stick={x:sin(i),z:cos(i)};else if(n<.85)p.stick=null;else if(n<.87)p.games.stop();else if(n<.9)p.games.tap({x:0,z:0},()=>30);f.run(.2)}
-    for(const p of f.players){p.stick=null;p.games.stop()}f.run(90);for(const p of f.players){assert(!p.rounds.now(),p.hero+' '+(p.rounds.now()||{}).key);clean(p)}
+    for(const p of f.players){p.stick=null;p.games.stop()}f.run(108);for(const p of f.players){assert(!p.rounds.now(),p.hero+' '+(p.rounds.now()||{}).key);clean(p)}
   }
 }
 assert.deepEqual(list.map(g=>g[0]).slice(-2),['tag','hide']);

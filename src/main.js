@@ -357,8 +357,9 @@ function startGame(){
    if(moved<.00002&&!s.air)s.speed=0;
    const r=roomAt(p.x,p.z);if(r&&r.id!==s.room)location();
    // Not behind the curtain of the yard: whoever is called there would win at home and never arrive.
-   if(s.mode==='play'&&!outing.busy())checkItems();
-   if(s.mode==='free'||s.basket){
+   // In the middle of a round nobody picks up bones or toys on the run.
+   if(s.mode==='play'&&!outing.busy()&&!games.only())checkItems();
+   if((s.mode==='free'||s.basket)&&!games.only()){
      toys.tick(dt);
      if(!kitchenHint&&s.room==='kitchen'&&s.speed===0&&!route.length&&time>tipUntil&&!ball.position()&&!toys.light.active()){
        kitchenHint=true;announce('Нажми на проектор над диваном!',3.2);

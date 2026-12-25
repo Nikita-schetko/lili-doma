@@ -68,7 +68,7 @@ export function facing(nav,b,r=1.6){
 export function aside(nav,a,b,{r=1.5,y=.72,ty=.3,fov=50}={}){
   const m={x:(a.x+b.x)/2,z:(a.z+b.z)/2},line=atan2(b.x-a.x,b.z-a.z);let best=null,most=-9;
   for(let i=0;i<16;i++){
-    const w=line+i*PI/8;let d=.3;while(d<r&&nav.valid(m.x+sin(w)*d,m.z+cos(w)*d,.13))d+=.1;
+    const w=line+i*PI/8;let d=.3;while(d<r&&nav.valid(m.x+sin(w)*(d+.1),m.z+cos(w)*(d+.1),.13))d+=.1;
     const n=d/r*2+abs(sin(w-line))*1.3-.12*abs(turn(a.heading+PI,w));if(n>most){most=n;best=[w,d]}
   }
   const [w,d]=best,up=1-d/r;return {x:m.x+sin(w)*d,y:y+.7*up,z:m.z+cos(w)*d,tx:m.x,ty,tz:m.z,fov:fov+22*up,time:.45,follow:3}

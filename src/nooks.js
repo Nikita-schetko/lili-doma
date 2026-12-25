@@ -419,7 +419,7 @@ export function makeNooks(w,list=all){
   }
   return {tick,look,offer,button,press,use,steer,knock,hear,tap,call,go,reset,again,enter,leave,find,seek,
     // For home/hide.js: what is near me, a free place, off to it (for so many seconds), pull him out, a rustle, «?» and «!».
-    near,free,set,seize,who,beside:(v,h)=>inside(v)?beside(acts[v],h):null,pull(h,v){const how=draw();if(!find(h,v,how))return false;w.tell(1,no(h),no(v),how);return true},
+    near,free,set,who,beside:(v,h)=>inside(v)?beside(acts[v],h):null,pull(h,v){const how=draw();if(!find(h,v,how))return false;w.tell(1,no(h),no(v),how);return true},
     stir(h,to){if(inside(h))poke(acts[h],to,true)},ask(h,found){w.emit('nook-ask',{h,found});w.tell(3,no(h),+found)},
     // Whom I lead just now: home-crew.js keeps its hands off him.
     held:b=>heroes.some(h=>(acts[h]||finds[h]||script[h])&&w.here(h)&&w.body(h)===b),
