@@ -2,32 +2,40 @@
 // Redis. In the middle of a round one tablet goes offline for 15 s and for 60 s, the Wi-Fi of one hangs for 8 s and for 20 s
 // without a word (everything comes in a heap), the host cuts all lines, a server is started anew, Redis does not answer. Ten seconds after the line is back both are in the same round, see each other and walk.
 // It starts everything by itself and stops it again. Debug build, real time, about six minutes, by parts.
-//   PORT=4340 PART=15,60,hang,cut,server,redis SHOTS=/folder node tests/yard-storm.cjs
+//   PORT=4340 PART=15,60,hang,cut,change,server,redis SHOTS=/folder node tests/yard-storm.cjs
 const {chromium}=require('./browser.cjs'),assert=require('node:assert/strict'),{spawn,spawnSync}=require('node:child_process'),{mkdtempSync,rmSync}=require('node:fs'),{tmpdir}=require('node:os'),{join}=require('node:path'),net=require('node:net');
-const port=+process.env.PORT||4340,shots=process.env.SHOTS,parts=(process.env.PART||'15,60,hang,cut,server,redis').split(','),root=join(__dirname,'..');
+const port=+process.env.PORT||4340,shots=process.env.SHOTS,parts=(process.env.PART||'15,60,hang,cut,change,server,redis').split(','),root=join(__dirname,'..');
 const home=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join(''),wait=ms=>new Promise(r=>setTimeout(r,ms)),say=(...v)=>console.log(((Date.now()-began)/1000).toFixed(0)+' s',...v),began=Date.now();
 const kids=new Set();
 function start(command,args,options,ready){
   const child=spawn(command,args,Object.assign({stdio:['ignore','pipe','pipe']},options));kids.add(child);child.once('exit',()=>kids.delete(child));
   return new Promise((yes,no)=>{const t=setTimeout(()=>no(new Error(command+' does not start')),15000);child.once('error',no);for(const s of [child.stdout,child.stderr])s.on('data',d=>{if(ready.test(String(d))){clearTimeout(t);yes(child)}})})
 }
-const both=spawnSync('redis-server',['--version']).status===0,redisPort=port+20;
-const server=n=>start(process.execPath,['server.mjs'],{cwd:root,env:Object.assign({PATH:process.env.PATH,HOST:'127.0.0.1',PORT:String(port+n)},both?{REDIS_URL:'redis://127.0.0.1:'+redisPort}:{})},/Listening/);
+const both=spawnSync('redis-server',['--version']).status===0,ports=[port];let redisPort=0;
+// Only the first one is given. The others are any that are free: the next numbers may be somebody else's.
+const free=()=>new Promise((yes,no)=>{const q=net.createServer().once('error',no).listen(0,'127.0.0.1',()=>{const n=q.address().port;q.close(()=>yes(n))})});
+// Whatever happens, nothing of it goes on running.
+process.on('exit',()=>{for(const c of kids)c.kill('SIGKILL')});for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>process.exit(1));
+const server=n=>start(process.execPath,['server.mjs'],{cwd:root,env:Object.assign({PATH:process.env.PATH,HOST:'127.0.0.1',PORT:String(ports[n])},both?{REDIS_URL:'redis://127.0.0.1:'+redisPort}:{})},/Listening/);
 // Between the page and its server: a Wi-Fi that hangs. Nobody hears that it does, and afterwards all comes at once.
 const wifi={hangs:false,lines:new Set(),
-  open(from,to){return new Promise(done=>{wifi.server=net.createServer(a=>{const b=net.connect(to,'127.0.0.1'),q=[a,b];wifi.lines.add(q);a.on('error',()=>b.destroy());b.on('error',()=>a.destroy());a.on('close',()=>{b.destroy();wifi.lines.delete(q)});b.on('close',()=>a.destroy());
-    a.on('data',d=>b.write(d));b.on('data',d=>a.write(d));if(wifi.hangs){a.pause();b.pause()}}).listen(from,'127.0.0.1',done)})},
+  open(from,to){return new Promise((done,no)=>{wifi.server=net.createServer(a=>{const b=net.connect(to,'127.0.0.1'),q=[a,b];wifi.lines.add(q);a.on('error',()=>b.destroy());b.on('error',()=>a.destroy());a.on('close',()=>{b.destroy();wifi.lines.delete(q)});b.on('close',()=>a.destroy());
+    a.on('data',d=>b.write(d));b.on('data',d=>a.write(d));if(wifi.hangs){a.pause();b.pause()}}).once('error',no).listen(from,'127.0.0.1',done)})},
   hang(on){wifi.hangs=on;for(const l of wifi.lines)for(const s of l)if(on)s.pause();else s.resume()},cut(){for(const [a,b] of wifi.lines){a.destroy();b.destroy()}}};
 const stop=child=>new Promise(r=>{child.once('exit',r);child.kill('SIGTERM');setTimeout(()=>child.kill('SIGKILL'),4000).unref()});
 (async()=>{
   const folder=mkdtempSync(join(tmpdir(),'lili-storm-'));let browser,step='start',redis;const errors=[],pages=[];
   try{
+    ports.push(await free(),await free());redisPort=await free();
     if(both)redis=await start('redis-server',['--bind','127.0.0.1','--port',String(redisPort),'--save','','--appendonly','no'],{cwd:folder,env:{PATH:process.env.PATH}},/ready to accept/i);else say('no redis-server here: both of them on one server');
-    const servers=[await server(0)];if(both)servers.push(await server(1));await wifi.open(port+2,port+(both?1:0));
+    const servers=[await server(0)];if(both)servers.push(await server(1));await wifi.open(ports[2],ports[both?1:0]);
     browser=await chromium.launch({args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
     async function guest(name,n,h){
       const context=await browser.newContext({viewport:{width:900,height:600},deviceScaleFactor:1,isMobile:true,hasTouch:true}),p=await context.newPage();p.who=name;p.n=n;p.context_=context;
-      p.on('pageerror',e=>errors.push(name+': '+(e.stack||e.message)));p.setDefaultTimeout(20000);await p.goto(`http://127.0.0.1:${port+(n?2:0)}/#yard=${home}`);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);
+      p.on('pageerror',e=>errors.push(name+': '+(e.stack||e.message)));p.setDefaultTimeout(20000);p.lines=0;p.on('websocket',()=>p.lines++);
+      // A page takes a new line before the host cuts the old one after 300 s. For this part it does so every 40 s.
+      if(parts.includes('change'))await p.route(/game\.js/,async route=>{const a=await route.fetch(),text=await a.text(),quick=text.replace(/\b(24e4|240000)\b/,'4e4');if(quick===text)throw new Error('no 240 s in game.js');await route.fulfill({response:a,body:quick})});
+      await p.goto(`http://127.0.0.1:${ports[n?2:0]}/#yard=${home}`);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);
       if(!await p.evaluate(()=>liliTest.social.showing()))await p.tap('#duo');
       if(await p.locator('#lobby-ask').isVisible()){await p.fill('#lobby-name',name);await p.tap('#lobby-ask .lobby-yellow')}
       await p.waitForFunction(i=>document.querySelectorAll('.lobby-seat')[i].dataset.state==='free',[2,0,1,3][h]);await p.locator('#lobby-seats .lobby-seat').nth([2,0,1,3][h]).tap();
@@ -71,6 +79,11 @@ const stop=child=>new Promise(r=>{child.once('exit',r);child.kill('SIGTERM');set
     if(parts.includes('cut')){
       step='the host cuts the line four times';const name=await round(girl,dog);say(step+', round',name);for(let i=0;i<4;i++){await roam(4000);wifi.cut()}
       const back=Date.now();await wait(400);for(const p of pages)await p.waitForFunction(()=>liliTest.outing.debug().crew.view().some(q=>q.live&&!q.me),null,{timeout:12000});await roam(Math.max(0,8500-(Date.now()-back)));await same(step);await walks(step)
+    }
+    if(parts.includes('change')){
+      step='a new line beside the old one';const name=await round(girl,dog);say(step+', round',name);const was=pages.map(p=>p.lines);let blind=0;
+      for(let i=0;i<50;i++){await roam(500);const [a,b]=await Promise.all(pages.map(look));if(!a.live.length||!b.live.length||!a.round!==!b.round||a.round&&a.round.host!==b.round.host)blind++}
+      say('new lines:',pages.map((p,i)=>p.lines-was[i]).join(),'looks without the other:',blind);assert(pages.every((p,i)=>p.lines>was[i]),'nobody has changed his line');assert(!blind,'they lose each other '+blind+' times');await same(step);await walks(step)
     }
     if(parts.includes('server')){
       step='the server starts anew';const name=await round(girl,dog);say(step+', round',name);await roam(2500);await stop(servers[0]);await roam(3000);servers[0]=await server(0);const back=Date.now();
