@@ -359,7 +359,7 @@ function startGame(){
    // Not behind the curtain of the yard: whoever is called there would win at home and never arrive.
    // In the middle of a round nobody picks up bones or toys on the run.
    if(s.mode==='play'&&!outing.busy()&&!games.only())checkItems();
-   if((s.mode==='free'||s.basket)&&!games.only()){
+   if((s.mode==='free'||s.basket)&&!games.only()&&!games.full()){
      toys.tick(dt);
      if(!kitchenHint&&s.room==='kitchen'&&s.speed===0&&!route.length&&time>tipUntil&&!ball.position()&&!toys.light.active()){
        kitchenHint=true;announce('Нажми на проектор над диваном!',3.2);
@@ -374,11 +374,13 @@ function startGame(){
    }
  }
  const down=(...keys)=>keys.some(k=>pressed.has(k))?1:0;
+ // The stick half way for whoever has only keys: with Shift one creeps. In the games for two Shift is something else.
+ const creep=()=>s.mode!=='chase'&&down('ShiftLeft','ShiftRight')?.5:1;
  function drive(dt){
    if(modal||s.mode==='watch'||s.mode==='menu'||s.mode==='win'||s.mode==='chase'&&!chase.moving())return;
    if(fun.wash.busy()){s.speed=0;return}
-   const a=down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+joy.x;
-   const f=down('ArrowUp','KeyW')-down('ArrowDown','KeyS')-joy.y;
+   const a=(down('ArrowRight','KeyD')-down('ArrowLeft','KeyA'))*creep()+joy.x;
+   const f=(down('ArrowUp','KeyW')-down('ArrowDown','KeyS'))*creep()-joy.y;
    const yaw=down('KeyE')-down('KeyQ');
    if(yaw){toys.unpan();follow.orbit(yaw*dt*2.4)}
    // In a nook the stick wriggles, and only a long push leads out.
@@ -434,8 +436,8 @@ function startGame(){
    outing.door();
    if(s.mode==='yard'){
      if(antics.on())antics.close();
-     outing.frame(dt,{a:down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+joy.x,
-       f:down('ArrowUp','KeyW')-down('ArrowDown','KeyS')-joy.y,yaw:down('KeyE')-down('KeyQ'),drag:!!drag});
+     outing.frame(dt,{a:(down('ArrowRight','KeyD')-down('ArrowLeft','KeyA'))*creep()+joy.x,
+       f:(down('ArrowUp','KeyW')-down('ArrowDown','KeyS'))*creep()-joy.y,yaw:down('KeyE')-down('KeyQ'),drag:!!drag});
      world.street.ahead(dt);
      if(time>tipUntil&&$('tip').textContent)$('tip').textContent='';
      return
@@ -444,7 +446,7 @@ function startGame(){
    leisure();
    if(antics.on()&&!chase.visiting()&&!nooks.films()&&!games.films())antics.close();
    antics.frame(modal?0:dt,!!modal);nooks.tick(modal?0:dt);
-   games.frame(dt,down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+joy.x,down('ArrowUp','KeyW')-down('ArrowDown','KeyS')-joy.y);
+   games.frame(dt,(down('ArrowRight','KeyD')-down('ArrowLeft','KeyA'))*creep()+joy.x,(down('ArrowUp','KeyW')-down('ArrowDown','KeyS'))*creep()-joy.y);
    const viewing=s.mode==='watch';
    const live=viewing&&spectator.frame(dt,!!drag);
    const active=!modal&&!document.hidden&&(s.mode==='play'||s.mode==='free'||s.mode==='chase'&&chase.active());

@@ -4,6 +4,8 @@ import {floorY} from '../layout.js';
 import {DECK,HALF,bankOf,humps,heaps} from './sleigh-run.js';
 import {pitch} from './sleigh-films.js';
 import {icons,gaps,recipes} from './sleigh-art.js';
+import {wayParts} from './sleigh-way-parts.js';
+import {heightAt,gradeAt,raise} from '../terrain.js';
 
 // What one sees and hears of «Санки», see sleigh.js: the wooden sledge, the ropes and the harness with
 // the bells, the tracks of the runners, the humps and heaps on the way and the snow that flies. At rest
@@ -70,12 +72,12 @@ function ramps(){
     for(let i=0;i<p.count;i++){
       // A round heap that somebody has patted flat, with the ruts of all who have jumped here before.
       let x=p.getX(i),z=p.getZ(i);const a=atan2(z,x),edge=1+.05*sin(a*5+q.x)+.04*sin(a*3+q.z),r=pow(pow(abs(x)/.9,2.6)+pow(abs(z)/1.15,2.6),1/2.6);if(r>1){x/=r;z/=r}x*=edge;z*=edge;
-      const l=min(1,r),rut=abs(abs(x)-.2)<.045?1:0,y=.22*pow(1-l*l,1.25)-.018*rut*(1-l),[X,Z]=at(x,z);run.push(rut*(l<.97?1:0));p.setXYZ(i,X,y-.010,Z)
+      const l=min(1,r),rut=abs(abs(x)-.2)<.045?1:0,y=(q.big?.40:.22)*pow(1-l*l,1.25)-.018*rut*(1-l),[X,Z]=at(x,z);run.push(rut*(l<.97?1:0));p.setXYZ(i,X,y-.010+heightAt(X,Z),Z)
     }
-    g.computeVertexNormals();let i=0;m.add(g,0xffffff,(v,k,o)=>{o.lerp(rgb(0x9fc0ea),clamp((1-k.y)*3+(v.y<.02?.30:0)+.40*run[i]));i++},.10);
+    g.computeVertexNormals();let i=0;m.add(g,0xffffff,(v,k,o)=>{o.lerp(rgb(0x9fc0ea),clamp((1-k.y)*3+(v.y-heightAt(v.x,v.z)<.02?.30:0)+.40*run[i]));i++},.10);
     for(const s of [-1,1]){
-      const [X,Z]=at(s*1.02,0),u=new T.CylinderGeometry(.013,.016,.80,5).translate(X,.40,Z);m.add(u,0xfff3dc,null,.2);
-      const f=new T.BufferGeometry(),a=at(s*1.02,.30);f.setAttribute('position',new T.Float32BufferAttribute([X,.79,Z,X,.55,Z,a[0],.67,a[1],X,.79,Z,a[0],.67,a[1],X,.55,Z],3));f.setAttribute('normal',new T.Float32BufferAttribute([].concat(...new Array(6).fill([0,.6,0])),3));f.setIndex([0,1,2,3,4,5]);m.add(f,s>0?0xe8503f:0xffc63d,null,0)
+      const [X,Z]=at(s*1.02,0),H=heightAt(X,Z),u=new T.CylinderGeometry(.013,.016,.80,5).translate(X,.40+H,Z);m.add(u,0xfff3dc,null,.2);
+      const f=new T.BufferGeometry(),a=at(s*1.02,.30);f.setAttribute('position',new T.Float32BufferAttribute([X,.79+H,Z,X,.55+H,Z,a[0],.67+H,a[1],X,.79+H,Z,a[0],.67+H,a[1],X,.55+H,Z],3));f.setAttribute('normal',new T.Float32BufferAttribute([].concat(...new Array(6).fill([0,.6,0])),3));f.setIndex([0,1,2,3,4,5]);m.add(f,s>0?0xe8503f:0xffc63d,null,0)
     }
   }
   return m.merge()
@@ -87,6 +89,7 @@ export function sleighParts({season,lightDevice,models}){
   const root=new T.Group();root.name='Sleigh';
   const matt=new T.MeshLambertMaterial({vertexColors:true}),body=new T.Mesh(sledge(),matt);body.name='SleighBody';body.receiveShadow=true;body.rotation.order='YXZ';root.add(body);
   const belt=new T.Mesh(harness(),matt);belt.name='SleighHarness';belt.visible=false;
+  const lane=wayParts();root.add(lane.root);
   // ---- Ropes: two traces from her breast to the runners, two reins to the hands.
   const N=10,ROPES=4,SIDES=3,rp=new Float32Array(ROPES*(N+1)*SIDES*3),rn=new Float32Array(rp.length),rc=new Float32Array(rp.length),ri=[];
   for(let k=0;k<ROPES;k++){const c=rgb(k<2?0xb5743c:0xe23b3b);for(let i=0;i<=N;i++)for(let j=0;j<SIDES;j++){const o=(k*(N+1)+i)*SIDES+j;rc[o*3]=c.r;rc[o*3+1]=c.g;rc[o*3+2]=c.b;if(i<N){const a=o,b=(k*(N+1)+i)*SIDES+(j+1)%SIDES;ri.push(a,b,a+SIDES,b,b+SIDES,a+SIDES)}}}
@@ -107,45 +110,48 @@ export function sleighParts({season,lightDevice,models}){
   const gg=new T.BufferGeometry(),gP=new T.BufferAttribute(gp,3).setUsage(T.DynamicDrawUsage),gC=new T.BufferAttribute(gc,4).setUsage(T.DynamicDrawUsage);gg.setAttribute('position',gP);gg.setAttribute('color',gC);gg.setIndex(gi);
   const sheet=new T.Mesh(gg,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));sheet.name='SleighGround';sheet.frustumCulled=false;sheet.renderOrder=1;root.add(sheet);
   // Every 16 cm a new pair of marks. `age` lets them go after a while, the oldest place is used again.
-  const marks=[];for(let i=0;i<LEN;i++)marks.push({x:0,z:0,h:0,k:0,cut:true,age:99});let head=0,tail=0,lx=1e9,lz=1e9,fading=0;
-  function mark(x,z,h,k,cut){const q=marks[head];q.x=x;q.z=z;q.h=h;q.k=k;q.cut=cut;q.age=0;head=(head+1)%LEN;tail=min(LEN-1,tail+1);marks[head].cut=true;marks[head].k=0}
+  const marks=[];for(let i=0;i<LEN;i++)marks.push({x:0,y:0,z:0,h:0,k:0,cut:true,age:99});let head=0,tail=0,lx=1e9,lz=1e9,fading=0;
+  function mark(x,z,h,k,cut){const q=marks[head];q.x=x;q.z=z;q.y=heightAt(x,z);q.y+=q.y?.02:0;q.h=h;q.k=k;q.cut=cut;q.age=0;head=(head+1)%LEN;tail=min(LEN-1,tail+1);marks[head].cut=true;marks[head].k=0}
   function lay(i){
     const q=marks[i],c=cos(q.h),n=sin(q.h),a=q.k*clamp((44-q.age)/16)*(q.cut?0:1);
-    for(let s=0;s<2;s++){const X=q.x+c*(s?1:-1)*HALF,Z=q.z-n*(s?1:-1)*HALF;for(let j=0;j<3;j++){const o=tv+(s*LEN+i)*3+j,w=(j-1)*.030;gp[o*3]=X+c*w;gp[o*3+1]=floorY+.010;gp[o*3+2]=Z-n*w;gc[o*4]=.60;gc[o*4+1]=.70;gc[o*4+2]=.86;gc[o*4+3]=j===1?.80*a:0}}
+    for(let s=0;s<2;s++){const X=q.x+c*(s?1:-1)*HALF,Z=q.z-n*(s?1:-1)*HALF;for(let j=0;j<3;j++){const o=tv+(s*LEN+i)*3+j,w=(j-1)*.030;gp[o*3]=X+c*w;gp[o*3+1]=q.y+floorY+.010;gp[o*3+2]=Z-n*w;gc[o*4]=.60;gc[o*4+1]=.70;gc[o*4+2]=.86;gc[o*4+3]=j===1?.80*a:0}}
   }
   // ---- The snow heaps and the humps, one mesh for all, drawn only while somebody drives.
   const jumps=new T.Mesh(ramps(),matt);jumps.name='SleighHumps';jumps.visible=false;jumps.receiveShadow=true;root.add(jumps);
   const all=heaps.length+1,hills=new T.InstancedMesh(mound(),new T.MeshLambertMaterial({vertexColors:true}),all);hills.name='SleighHills';hills.visible=false;hills.frustumCulled=false;hills.receiveShadow=true;root.add(hills);
   const m4=new T.Matrix4(),q4=new T.Quaternion(),up=V(0,1,0),v3=V(0,0,0),s3=V(1,1,1),grown=new Float32Array(all);
-  const hill=(i,x,z,h,a,b,y)=>{const k=y<.012?1e-4:min(1,.45+y*3);m4.compose(v3.set(x,floorY-.012,z),q4.setFromAxisAngle(up,h),s3.set(a*k,max(1e-4,y),b*k));hills.setMatrixAt(i,m4)};
+  const hill=(i,x,z,h,a,b,y)=>{const k=y<.012?1e-4:min(1,.45+y*3);m4.compose(v3.set(x,floorY-.012+heightAt(x,z),z),q4.setFromAxisAngle(up,h),s3.set(a*k,max(1e-4,y),b*k));hills.setMatrixAt(i,m4)};
   // ---- Flying snow: soft points, the bigger ones like steam.
   const M=lightDevice?90:170,fp=new Float32Array(M*3),fc=new Float32Array(M*4),bits=[];for(let i=0;i<M;i++){bits.push({on:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,age:0,life:1,a:1});fp[i*3+1]=-9}
   const fg=new T.BufferGeometry(),fP=new T.BufferAttribute(fp,3).setUsage(T.DynamicDrawUsage),fC=new T.BufferAttribute(fc,4).setUsage(T.DynamicDrawUsage);fg.setAttribute('position',fP);fg.setAttribute('color',fC);
   const map=flake(),spray=new T.Points(fg,new T.PointsMaterial({map,vertexColors:true,transparent:true,depthWrite:false,size:.115,sizeAttenuation:true}));spray.name='SleighSpray';spray.frustumCulled=false;spray.visible=false;spray.renderOrder=3;root.add(spray);
   let next=0,flying=0;
-  function toss(x,y,z,vx,vy,vz,life=.7,a=.95){const b=bits[next];next=(next+1)%M;b.on=true;b.x=x;b.y=y;b.z=z;b.vx=vx;b.vy=vy;b.vz=vz;b.age=0;b.life=life*(.7+.6*random());b.a=a;flying=max(flying,b.life+.05)}
+  function toss(x,y,z,vx,vy,vz,life=.7,a=.95){const b=bits[next];next=(next+1)%M;b.on=true;b.x=x;b.y=y+heightAt(x,z);b.z=z;b.vx=vx;b.vy=vy;b.vz=vz;b.age=0;b.life=life*(.7+.6*random());b.a=a;flying=max(flying,b.life+.05)}
   function crown(n,x,y,z,out,high,vx=0,vz=0){for(let i=0;i<n;i++){const a=(i+random())/n*tau,v=out*(.4+.8*random());toss(x+cos(a)*.12,y+.05*random(),z+sin(a)*.12,cos(a)*v+vx,high*(.4+.8*random()),sin(a)*v+vz,.75)}}
   function drift(dt){
     if(!(flying>0)){if(spray.visible)spray.visible=false;return}
     flying-=dt;spray.visible=true;const d=exp(-dt*1.3);
-    for(let i=0;i<M;i++){const b=bits[i];if(b.on){b.age+=dt;b.vx*=d;b.vz*=d;b.vy-=5.2*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;if(b.y<.03){b.y=.03;b.vx*=.4;b.vz*=.4;b.vy=0}if(b.age>=b.life){b.on=false;b.y=-9}}fp[i*3]=b.x;fp[i*3+1]=b.y;fp[i*3+2]=b.z;fc[i*4]=fc[i*4+1]=1;fc[i*4+2]=1;fc[i*4+3]=b.on?b.a*(1-(b.age/b.life)*(b.age/b.life)):0}
+    for(let i=0;i<M;i++){const b=bits[i];if(b.on){b.age+=dt;b.vx*=d;b.vz*=d;b.vy-=5.2*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;const low=.03+heightAt(b.x,b.z);if(b.y<low){b.y=low;b.vx*=.4;b.vz*=.4;b.vy=0}if(b.age>=b.life){b.on=false;b.y=-9}}fp[i*3]=b.x;fp[i*3+1]=b.y;fp[i*3+2]=b.z;fc[i*4]=fc[i*4+1]=1;fc[i*4+2]=1;fc[i*4+3]=b.on?b.a*(1-(b.age/b.life)*(b.age/b.life)):0}
     fP.needsUpdate=fC.needsUpdate=true
   }
 
   // ---- Every frame
   const at=V(0,0,0),nose=[V(0,0,0),V(0,0,0)],hand=V(0,0,0);let eye={x:0,z:0},ran=false,worn=null,due=0,still='';
   const roll=(x,y,o)=>{const b=o.b,s=b>0?-1:1,a=abs(b),c=cos(o.h),n=sin(o.h),X=x*cos(b)-y*sin(b)+s*HALF*(1-cos(a));o.out.set(o.x+c*X+n*o.z,o.y+y*cos(b)+x*sin(b)+HALF*sin(a),o.zz-n*X+c*o.z);return o.out};
-  function strand(k,A,B,sag,ground,R=.011){for(let i=0;i<=N;i++){const u=i/N,q=pts[i];q[0]=mix(A.x,B.x,u);q[2]=mix(A.z,B.z,u);q[1]=max(ground,mix(A.y,B.y,u)-4*sag*u*(1-u))}thread(k,R)}
+  function strand(k,A,B,sag,ground,R=.011){for(let i=0;i<=N;i++){const u=i/N,q=pts[i];q[0]=mix(A.x,B.x,u);q[2]=mix(A.z,B.z,u);q[1]=max(ground+(hang.h?heightAt(q[0],q[2]):0),mix(A.y,B.y,u)-4*sag*u*(1-u))}thread(k,R)}
+  // The hill under the sledge: whatever hangs on it goes up with it, see raise() in terrain.js.
+  const hang={h:0,x:0,z:0,X:0,Z:0},high=v=>{v.y+=hang.h+hang.x*(v.x-hang.X)+hang.z*(v.z-hang.Z);return v};
   const from={x:0,y:0,zz:0,z:0,h:0,b:0,out:at},A=V(0,0,0),B=V(0,0,0);
   function update(dt,t,game,walk,camera){
-    if(!game||!walk)return;const run=game.run,S=run.team;
-    const far=camera?hypot(camera.position.x-S.x,camera.position.z-S.z):0,near=far<38;root.visible=near||run.on||flying>0;if(!root.visible)return;
+    if(!game||!walk)return;const run=game.run,S=run.team;lane.update(dt,t,game,walk,camera?camera.position:S);
+    const far=camera?hypot(camera.position.x-S.x,camera.position.z-S.z):0,near=far<38;root.visible=near||run.on||flying>0||!!run.sign;if(!root.visible)return;
     body.visible=near;ropes.visible=far<20;sheet.visible=far<26||run.on;eye=camera?camera.position:S;
     // The sledge itself: over on one runner it turns about that one.
     const tip=run.tip,b=tip?tip.over||0:bankOf(S),s=b>0?-1:1,a=abs(b),c=cos(S.h),n=sin(S.h),x=s*HALF*(1-cos(a)),jolt=S.jolt||0;
-    body.position.set(S.x+c*x,S.y+floorY-.006+HALF*sin(a)-.012*jolt*sin(t*46),S.z-n*x);body.rotation.set(pitch(S)+.012*jolt*sin(t*39),S.h,b);
+    body.position.set(S.x+c*x,S.y+floorY-.006+HALF*sin(a)-.012*jolt*sin(t*46),S.z-n*x);body.rotation.set(pitch(S)+.012*jolt*sin(t*39),S.h,b);raise(body,1);
+    {const g=gradeAt(S.x,S.z);hang.h=heightAt(S.x,S.z);hang.x=g.x;hang.z=g.z;hang.X=S.x;hang.Z=S.z}
     // The shade stays on the ground, it gets smaller and paler as the sledge goes up.
-    {const k=1/(1+S.y*1.5),w=.36+.12*min(1,a),l=.86;gp[0]=S.x+c*x*2;gp[1]=floorY+.013;gp[2]=S.z-n*x*2;for(let i=0;i<RIM;i++){const q=i/RIM*tau,X=sin(q)*w+x*2,Z=cos(q)*l+.03;for(const [o,f] of [[0,.55],[RIM,1.06]]){const m=1+i+o;gp[m*3]=S.x+c*X*f+n*Z*f;gp[m*3+1]=floorY+.013;gp[m*3+2]=S.z-n*X*f+c*Z*f;}}for(let i=0;i<=RIM;i++)gc[i*4+3]=(i?.27:.34)*k}
+    {const k=1/(1+S.y*1.5),w=.36+.12*min(1,a),l=.86;gp[0]=S.x+c*x*2;gp[1]=floorY+.013+heightAt(gp[0],S.z-n*x*2);gp[2]=S.z-n*x*2;for(let i=0;i<RIM;i++){const q=i/RIM*tau,X=sin(q)*w+x*2,Z=cos(q)*l+.03;for(const [o,f] of [[0,.55],[RIM,1.06]]){const m=1+i+o;gp[m*3]=S.x+c*X*f+n*Z*f;gp[m*3+2]=S.z-n*X*f+c*Z*f;gp[m*3+1]=floorY+.013+(hang.h?heightAt(gp[m*3],gp[m*3+2])+.02:0);}}for(let i=0;i<=RIM;i++)gc[i*4+3]=(i?.27:.34)*k}
     if(dt>0){
       // Tracks, only where the runners touch the snow.
       const v=hypot(S.ux,S.uz),d=hypot(S.x-lx,S.z-lz),air=S.y>.02||!!tip;
@@ -163,7 +169,7 @@ export function sleighParts({season,lightDevice,models}){
     if(on&&!worn){worn=dog.root.getObjectByName('Spine');if(worn)worn.add(belt)}else if(!on&&worn){worn.remove(belt);worn=null}
     belt.visible=on;const key=on||run.on?'':[S.x,S.z,S.h].map(v=>v.toFixed(2)).join();if(key&&key===still)return;still=key;
     const c=cos(S.h),n=sin(S.h),b=run.tip?run.tip.over||0:bankOf(S);from.x=S.x;from.y=S.y+floorY;from.zz=S.z;from.h=S.h;from.b=b;
-    for(let k=0;k<2;k++){const s=k?1:-1;from.z=.745;nose[k].copy(roll(s*.15,.285,from))}
+    for(let k=0;k<2;k++){const s=k?1:-1;from.z=.745;high(nose[k].copy(roll(s*.15,.285,from)))}
     const e=on&&worn?worn.matrixWorld.elements:null;
     const side=(x,y,z,o)=>o.set(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]);
     const palms=models.girl&&models.girl.points&&models.girl.points.palm,holds=run.acts.girl&&run.acts.girl.stage==='on'&&!run.tip&&on&&palms;
@@ -176,8 +182,8 @@ export function sleighParts({season,lightDevice,models}){
         if(holds){hand.setFromMatrixPosition(palms[k].matrixWorld);strand(2+k,A,hand,.05+slack*.25+.01*sin(t*11+k*2),floorY+.02,.0085)}else{B.copy(nose[k]);B.y+=.02;strand(2+k,A,B,.10+slack*.4,floorY+.02,.0085)}
       }else{
         // As somebody has dropped them: two loops before the nose, the reins over the boards.
-        for(let i=0;i<=N;i++){const u=i/N,w=max(0,(u-.35)/.65)*4.6,l=.34*min(1,u/.35)+.15*sin(w)*(k?1:.8),v=s*(.15-.02*u)+s*.13*(1-cos(w))*(k?.6:1),q=pts[i];q[0]=nose[k].x+n*l+c*(v-s*.15);q[2]=nose[k].z+c*l-n*(v-s*.15);q[1]=max(floorY+.014,nose[k].y*(1-min(1,u*3.4))+.014)}thread(k,.0115);
-        for(let i=0;i<=N;i++){const u=i/N,q=pts[i],z=.735-.55*u,X=s*(.15-.10*u)+.04*sin(u*9+k);from.z=z;const p=roll(X,DECK+(u<.12?.05:.012),from);q[0]=p.x;q[1]=p.y;q[2]=p.z}thread(2+k,.0085)
+        for(let i=0;i<=N;i++){const u=i/N,w=max(0,(u-.35)/.65)*4.6,l=.34*min(1,u/.35)+.15*sin(w)*(k?1:.8),v=s*(.15-.02*u)+s*.13*(1-cos(w))*(k?.6:1),q=pts[i];q[0]=nose[k].x+n*l+c*(v-s*.15);q[2]=nose[k].z+c*l-n*(v-s*.15);{const e=heightAt(q[0],q[2]);q[1]=max(floorY+.014+e,e+(nose[k].y-hang.h)*(1-min(1,u*3.4))+.014)}}thread(k,.0115);
+        for(let i=0;i<=N;i++){const u=i/N,q=pts[i],z=.735-.55*u,X=s*(.15-.10*u)+.04*sin(u*9+k);from.z=z;const p=high(roll(X,DECK+(u<.12?.05:.012),from));q[0]=p.x;q[1]=p.y;q[2]=p.z}thread(2+k,.0085)
       }
     }
     rP.needsUpdate=rN.needsUpdate=true
@@ -215,6 +221,22 @@ export function sleighParts({season,lightDevice,models}){
       case 'puff':k.play('sleigh-puff',d,1);k.burst('snow',x,.35,z,1.2);crown(26,x,.12,z,1.9,2.9);if(k.glass&&k.loud(d)>.55)k.glass(.35);k.play('giggle',d,.5,{voice:0});break;
       case 'thud':k.play('sleigh-thud',d,clamp(d.k/4));crown(8,x,.1,z,.9,1.1);break;
       case 'drift':k.play('sleigh-drift',d,.9);break;
+      case 'gate':k.play('sleigh-gate',d,1,{n:d.n});crown(14,x,.9,z,1.1,1.6);if(d.n<d.all&&k.loud(d)>.3&&d.n!==5)k.hearts(x,1.5,z);break;
+      case 'gold':k.play('sleigh-gate',d,1,{n:d.n+2});k.hearts(x,.9,z);if(k.loud(d)>.3)k.say('Медаль! '+d.n+' из 8',1.2);break;
+      case 'lap':k.play('sleigh-lap',d,1,{good:d.clean});crown(30,x,.3,z,2,3);
+        if(k.loud(d)>.25)k.say(d.gold?'Золотые санки! Все медали, и вовремя!':d.pro?(!d.clean?'Ещё разок! Теперь без кувырков!':d.got<8?'Чистый круг! Медалей '+d.got+' из 8. Ещё разок!':'Все медали! Чуть-чуть быстрее, и золото твоё!'):d.clean?'Круг без падений! Вот это упряжка!':'Круг готов! А без кувырков сможем?',3.6);break;
+      case 'dive':k.play('sled-whee',d,.9,{voice:0,n:0});k.play('sleigh-hup',d,1,{fast:1});if(k.loud(d)>.25)k.say('Держись крепче! Поехали с горы!',1.9);break;
+      case 'squirrel':if(k.woof)k.woof();if(k.loud(d)>.25)k.say('Ой, белка! Держись!',1.4);break;
+      case 'kerb':k.play('sleigh-whoa',d,.7);k.play('gasp',d,.5);crown(16,x,.1,z,1.3,1.4);if(k.loud(d)>.25)k.say('На дорогу нельзя! Там машины.',2.4);break;
+      case 'whoa':k.play('sleigh-whoa',d,clamp(.3+d.k/5));crown(6+Math.round(d.k*4),x,.06,z,1.3,1.3);break;
+      case 'squeal':k.play('sleigh-squeal',d,.4+.6*d.k,{k:d.k});break;
+      case 'tired':k.play('sled-gulp',d,.8);if(own)k.say('Ой! Руки устали!',1.3);break;
+      case 'toss':k.play('sleigh-toss',d,.8);break;
+      case 'flop':k.play('sleigh-soft',d,.7);crown(9,x,.05,z,.8,1.1);break;
+      case 'man':k.play('sleigh-puff',d,d.big?1:.8);crown(d.big?34:20,x,.35,z,2,2.8);k.burst('snow',x,.4,z,d.big?1.4:.9);k.play('giggle',d,.6,{voice:0});break;
+      case 'who':k.play('sleigh-soft',d,1);k.burst('snow',x,y,z,.9);crown(12,x,y,z,1,1.2);if(d.man){k.play('gasp',d,.6);if(k.loud(d)>.2)k.say('Ой! Кто это?',1.9)}else k.play('brr',d,.6);break;
+      case 'hit':k.play('sleigh-soft',d,1);k.burst('snow',x,y,z,.8);k.play('giggle',d,.6,{voice:voiceOf[d.by]||0});break;
+      case 'back':k.play('slide-flump',d,.7);k.burst('snow',x,y,z,1.1);crown(16,x,y,z,1.2,1.4);if(k.glass&&k.loud(d)>.5)k.glass(.4);if(k.loud(d)>.25)k.say('Ой! Нам тоже прилетело!',1.6);break;
       case 'film':film(d,k,x,y,z,who,v)
     }
   }
@@ -238,6 +260,6 @@ export function sleighParts({season,lightDevice,models}){
       case 'sit':k.play('sleigh-knock',d,.6,{n:v&1})
     }
   }
-  function clear(){if(worn){worn.remove(belt);worn=null}belt.visible=false;still='';tail=0;flying=0;for(const b of bits)b.on=false;for(const q of marks){q.k=0;q.cut=true}spray.visible=hills.visible=jumps.visible=false}
-  return {root,update,event,clear,dispose(){clear();body.geometry.dispose();belt.geometry.dispose();jumps.geometry.dispose();for(const o of [ropes,sheet,hills,spray]){o.geometry.dispose();o.material.dispose()}matt.dispose();map.dispose()}}
+  function clear(){lane.clear();if(worn){worn.remove(belt);worn=null}belt.visible=false;still='';tail=0;flying=0;for(const b of bits)b.on=false;for(const q of marks){q.k=0;q.cut=true}spray.visible=hills.visible=jumps.visible=false}
+  return {root,update,event,clear,dispose(){clear();lane.dispose();body.geometry.dispose();belt.geometry.dispose();jumps.geometry.dispose();for(const o of [ropes,sheet,hills,spray]){o.geometry.dispose();o.material.dispose()}matt.dispose();map.dispose()}}
 }
