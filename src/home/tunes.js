@@ -67,7 +67,7 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
   function pose(q,b,dt){
     const f=q.f,h=q.h,p=spots[q.spot],e=smooth(q.k),kid=!paws(h),yay=smooth(now.yay*2.5),huh=smooth(now.huh*3),beatK=looping()&&loop.warm>.05?abs(sin(PI*(loop.t/beat/2))):0;
     for(const n in plain)f[n]=0;f.k=e;
-    const a=q.spot<2?mix(PI/2,face(q.spot,q.key),.45):PI/2+(q.spot===2?.1:.25),ring=exp(-q.hit*7),up=min(1,q.hit*4.5),bob=(1-beatK)*min(1,loop.warm);
+    const a=q.spot<2?mix(PI/2,face(q.spot,q.key),.45*(1-yay)):PI/2+(q.spot===2?.1:.25),ring=exp(-q.hit*7),up=min(1,q.hit*4.5),bob=(1-beatK)*min(1,loop.warm);
     const to=keyAt(q.key),x=b.x,z=b.z,dx=to.x-x,dz=to.z-z,lx=dx*cos(b.heading)-dz*sin(b.heading),lz=dx*sin(b.heading)+dz*cos(b.heading);
     if(kid){
       sit(f,{seat:.13,lean:.16+.05*ring});f.toe=.2;f.hx=.14-.1*yay;f.hy=.34;f.hz=.12*sin(time*2.6+q.sway)*bob;f.mouth=.2*bob+.5*yay;f.laugh=.8*yay;f.puff=.3*huh;f.hz+=.15*huh;
@@ -81,6 +81,7 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
       if(q.role===PLAY&&q.key!==VOICE){const s=q.side;f.paw=1;f.lefty=s>0?1:0;f.px=s*max(.02,min(.13,abs(lx)));f.py=(dog?.22:.19)+(dog?.15:.12)*up*(1-.4*smooth(q.hit-1.2));f.pz=dog?.40:.31;f.hx=.10*(1-.6*smooth(q.hit-1.4));f.hy=.38;f.tongue=dog?.4*smooth(q.hit-1.4):0}
       if(sing>0){f.mouth=.95*sing;f.hx=-.42*sing;f.neck=.5*sing;f.shut=dog?0:.8*sing}
       const boo=exp(-q.boo*2.6);if(boo>.03){f.wide=max(f.wide,boo);f.arch=boo;f.paw*=1-boo;f.puff=.6*boo}
+      if(yay>0){f.hx=mix(f.hx,-.34,yay);f.hy=mix(f.hy,.38,yay)}
       f.whee=.7*yay;f.wag=max(f.wag,yay);f.paw*=1-yay;f.rear=q.spot>1?.9*yay:0;f.sit*=1-f.rear
     }
     b.fun=f;q.body=b;
@@ -264,7 +265,9 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
     list(){if(desk){desk.task=null;desk.mode='tune'}},board:()=>desk,clock:()=>time,pro:()=>pro.open('tunes'),
     has:b=>!!on[heroOf(b)],busy:()=>!!my(),tick,
     offers(){return on[me()]||seatFor(PLAY,me())<0?none:[{id:players().length?'tunes-join':'tunes-play',label:players().length?'Вместе!':'Играть!',icon:'tunes',at:{x:9.36,z:-1.95},range:1.25,bias:-.05,soft:true,scene:walk}]},
-    prompt:()=>null,nameless:b=>!!desk&&!!on[heroOf(b)],jump(){if(!my())return false;leave();return true},
+    prompt:()=>null,nameless:b=>!!desk&&!!on[heroOf(b)],
+    // The space bar of a computer is the drum. Only the cross leads away.
+    jump(){if(!my())return false;touch(DRUM);return true},
     tap:()=>!!my(),steer:()=>!!my(),lumps:()=>[{x:9.84,z:-2.02,r:.3}],
     release(){if(my())off(me())},gone(h){if(on[h])off(h,mine(h))},
     greet(){for(const h of heroes)if(on[h]&&!on[h].out&&mine(h))report(h)},

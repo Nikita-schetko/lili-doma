@@ -1,4 +1,3 @@
-import {dog,cat} from '../jukebox-sound.js';
 // The sounds of the toy glockenspiel, counted once and played by the brush `sample` of yard-sounds.js. A steel bar that
 // is struck in the middle and lies on two strings: the keynote, and far above it two overtones that die at once.
 export const rate=24000;
@@ -13,14 +12,16 @@ export function steel(p){
   for(let i=0;i<n;i++)a[i]*=.9/top;return a
 }
 const made={},bar=p=>made[p]||(made[p]=steel(p)),voices={};
-// The voices of the band in jukebox-sound.js: a mew of one clean note, a bark that sings. The girl calls «ля!», made here.
+// The voices of the band in jukebox-sound.js: a mew of one clean note, a bark that sings. They come with the page (`lend`),
+// Node knows no recordings. The girl calls «ля!», made here.
+let band=null;export const lend=b=>{band=b};
 function la(p){
   const f=hertz(p),n=Math.floor(rate*.34),a=new Float32Array(n);let top=0;
   for(let i=0;i<n;i++){const t=i/rate,w=TAU*f*(t+.0016*sin(TAU*5.5*t));let y=0;for(let h=1;h*f<4200;h++){const k=h*f,form=exp(-pow((k-780)/260,2))+.6*exp(-pow((k-1250)/300,2))+.22*exp(-pow((k-2900)/500,2))+.05;y+=form*sin(w*h)}
     a[i]=y*min(1,t/.03)*min(1,(n-i)/(rate*.12));top=max(top,abs(a[i]))}
   for(let i=0;i<n;i++)a[i]*=.8/top;return a
 }
-export const voice=(who,p)=>voices[who+p]||(voices[who+p]=who==='dog'?dog(p):who==='girl'?la(p):cat());
+export const voice=(who,p)=>voices[who+p]||(voices[who+p]=who==='girl'||!band?la(p):who==='dog'?band.dog(p):band.cat());
 export const tunesGaps={'tunes-bar':.02,'tunes-drum':.03,'tunes-voice':.05,'tunes-bass':.05,'tunes-hat':.03,'tunes-chord':.05,'tunes-spark':.05,'tunes-tick':.1,'tunes-oops':.4,'tunes-star':.3,'tunes-feast':1,'tunes-sit':.3};
 // `note`: how high, `n`: thousandths of a second until its moment.
 export function tunesRecipes({tone,puff,chime,sample}){

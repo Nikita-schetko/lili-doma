@@ -11,12 +11,17 @@ import {makeHousehold,paces} from '../src/home-crew.js';
 import {makeHomeGames} from '../src/home/games.js';
 import {makeTunes,tunesMedals,tunes,spots,keyAt,modes,STEPS,PLAY,BAND,DRUM,VOICE,beat,five,scale} from '../src/home/tunes.js';
 import {read,tones} from '../src/home/tunes-songs.js';
+import {steel,hertz,rate,tunesGaps,tunesRecipes} from '../src/home/tunes-sound.js';
+import {speakerIcons,speakerGaps,speakerRecipes} from '../src/home/speaker-parts.js';
 import {tunesIcons} from '../src/home/tunes-icons.js';
 import {stringsIcons} from '../src/home/strings-icons.js';
 import {makeSpeaker,speakerMedals,list,fact,styleOf,spot,dancers,moves} from '../src/home/speaker.js';
 import {tracks} from '../src/home/speaker-songs.js';
 import {check,arrange,STYLES} from '../src/jukebox.js';
-import {score} from '../build.mjs';
+import {score,family} from '../build.mjs';
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {roomAt} from '../src/world.js';
 import {heroes} from '../src/yard/crew.js';
 import {blocks} from './home-floor.mjs';
@@ -35,12 +40,25 @@ for(const t of tunes){
 }
 assert.deepEqual(five.map(n=>n%12).filter(n=>![0,2,4,7,9].includes(n)),[]);
 for(const m of tunesMedals)assert(tunesIcons.includes('id="'+m.icon+'-icon"'),m.icon);
+for(const m of speakerMedals)assert(speakerIcons.includes('id="'+m.icon+'-icon"'),m.icon);
+// How high a bar really sounds: the strongest tone in the middle of its ringing.
+for(const p of [...new Set(five.concat(scale))].map(n=>n+72)){
+  const a=steel(p),from=2400,n=6000;let top=0,best=0;for(const v of a){assert(Number.isFinite(v));top=Math.max(top,abs(v))}assert(top>.85&&top<=.91);
+  for(let c=-90;c<=90;c+=5){const w=2*Math.PI*hertz(p+c/100)/rate;let x=0,y=0;for(let i=0;i<n;i++){x+=a[from+i]*Math.cos(w*i);y+=a[from+i]*Math.sin(w*i)}const e=x*x+y*y;if(e>best){best=e;top=c}}
+  assert(abs(top)<=5,p+' is '+top+' cents out of tune')
+}
+{
+  let made=0;const fine=(...v)=>{made++;assert(v.every(n=>Number.isFinite(n)&&n>0),v)},kitchen={tone:(t,h,d,g)=>fine(t,h,d,g),puff:(t,h,d,g)=>fine(t,h,d,g),chime:(t,h,d,g)=>fine(t,h,d,g),sample(t,data,r,g){fine(t,r,g);assert(r>=22050&&data.length>4000);return ()=>{}}};
+  for(const [recipes,gaps] of [[tunesRecipes(kitchen),tunesGaps],[speakerRecipes(kitchen),speakerGaps]]){assert.deepEqual(Object.keys(recipes).sort(),Object.keys(gaps).sort());for(const id in recipes)for(let i=0;i<4;i++)recipes[id](1,1,{note:60+i*7,voice:i,n:i*30})}assert(made>120)
+}
 // ---- The ten of the speaker, and those of a family
 assert.equal(tracks.length,10);for(const t of tracks){const c=check(t);assert.deepEqual(c.wrong,[]);assert(STYLES.includes(t.st));assert(c.seconds>=25&&c.seconds<=45,c.seconds);assert(arrange(t,t.st).notes.length>50)}
 assert(new Set(tracks.map(t=>t.st)).size===4);
 {
   const own=score([Object.assign({title:'a secret',from:'somewhere',n:'no'},tracks[1])]);assert(!/secret|somewhere|"n":"no"/.test(JSON.stringify(own)),'the title of a family song goes into the game');assert.equal(own[0].st,'paws');assert.deepEqual(check(own[0]).wrong,[]);
   assert.throws(()=>score([{bpm:9}]),/song 1/);assert.throws(()=>score([Object.assign({},tracks[0],{st:'opera'})]),/st has/);assert.throws(()=>score({}),/list/);
+  const dir=mkdtempSync(join(tmpdir(),'lili-songs-')),here=process.env.MADE_UP;delete process.env.MADE_UP;mkdirSync(join(dir,'private/music'),{recursive:true});writeFileSync(join(dir,'.env.family'),'CHILD_NAME=Соня\n');
+  try{assert.equal(family(join(dir,'.env.family')).songs,undefined);writeFileSync(join(dir,'private/music/songs.json'),JSON.stringify([Object.assign({title:'a secret'},tracks[4])]));const got=family(join(dir,'.env.family'));assert.equal(got.songs.length,1);assert(!/secret/.test(JSON.stringify(got)))}finally{rmSync(dir,{recursive:true,force:true});if(here!==undefined)process.env.MADE_UP=here}
   for(const f of ['src/home/speaker-songs.js','src/home/speaker.js'])assert(!/title/.test(readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/title:'(Другая музыка|Выключить музыку|Музыка)'/g,'')),f)
 }
 for(let i=0;i<list.length;i++){const f=fact(i);assert(f.pulse>=.5&&f.pulse<=1.4,i+' has a pulse of '+f.pulse);assert(STYLES.includes(styleOf(i)))}
@@ -123,7 +141,7 @@ const sits=(p,f=p.go)=>{put(p,8.9,-1.9);f(.1);use(p,'tunes-play');f(2.5);assert(
     const q=g.board().task;assert.equal(q.phase,'done',t.id);assert.equal(q.i,all.length);assert.equal(q.stars,3,t.id+' '+q.ok+'/'+all.length)
   }
   assert(p.medal('tunes-star')>=1);g.pick('lamb',2);p.go(9);let q=g.board().task;assert.equal(q.i,0);assert(q.at<=.4,'the song runs away');g.touch((q.notes[0].key+3)%8);assert.equal(q.i,0);g.touch(q.notes[0].key);assert.equal(q.i,1);assert.equal(q.ok,0,'late is not in the beat');const far=g.board().task;far.at=far.notes[1].at-3;g.touch(far.notes[1].key);assert.equal(far.i,1,'far too early counts');
-  g.list();assert(!g.board().task);p.games.jump();p.go(1);assert(!g.board()&&!g.on.dog&&s.p.y<.03&&!s.fun&&nav.valid(s.p.x,s.p.z,.2));p.stick={x:-1,z:0};const x=s.p.x;p.go(.5);p.stick=null;assert(s.p.x<x-.3,'she cannot walk');
+  g.list();assert(!g.board().task);const struck=g.now.struck;p.games.jump();assert(g.board()&&g.now.struck===struck+1,'the space bar is no drum');g.leave();p.go(1);assert(!g.board()&&!g.on.dog&&s.p.y<.03&&!s.fun&&nav.valid(s.p.x,s.p.z,.2));p.stick={x:-1,z:0};const x=s.p.x;p.go(.5);p.stick=null;assert(s.p.x<x-.3,'she cannot walk');
   // The menu in the middle.
   sits(p);g.touch(1);p.games.close();p.go(.5);assert(s.p.y<.03&&!s.fun&&nav.valid(s.p.x,s.p.z,.2));
   // The bunk's ladder and the way through the room stay free.

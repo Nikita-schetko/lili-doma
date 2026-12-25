@@ -3,7 +3,7 @@ import {group,box,cyl,ball,torus,bake,texture} from '../kit.js';
 import {tunes,spots,stand,keyAt,beat,STEPS,DRUM,VOICE} from './tunes.js';
 import {tones} from './tunes-songs.js';
 import {tunesIcons} from './tunes-icons.js';
-import {tunesGaps,tunesRecipes} from './tunes-sound.js';
+import {tunesGaps,tunesRecipes,lend} from './tunes-sound.js';
 
 // The glockenspiel, see tunes.js: the toy at the wall of the nursery, the sticks in her hands, notes that fly, and the big
 // coloured keys on the screen. The keys are one canvas: bars, drum, paw, and over them the round or the falling drops.
@@ -29,7 +29,7 @@ const css=`
 #tunes .dots{display:flex}#tunes .dots i{display:block;width:24px;height:24px;margin:0 3px;border-radius:50%;border:3px solid #fff5dc;background:#2b144066;box-sizing:border-box}#tunes .dots i.y{background:#7fd06a}#tunes .dots i.now{background:#ffe07a;transform:scale(1.2)}
 #tunes .stars{display:flex}#tunes .stars svg{width:50px;height:50px}#tunes .stars svg.no{opacity:.25}
 #tunes .bar{width:200px;height:20px;border-radius:10px;border:3px solid #fff5dc;background:#2b144066;overflow:hidden;margin:0 10px}#tunes .bar i{display:block;height:100%;width:0;background:#7fd06a}
-#tunes.phone #tunes-low{order:3;flex:1 0 100%;min-height:70px}#tunes.phone .row.list{flex-wrap:wrap;justify-content:center;width:100%}#tunes.phone button{width:58px;height:50px}#tunes.phone button svg{width:38px;height:38px}#tunes.phone button.shut{width:46px;height:46px;margin-left:auto}#tunes.phone button.song{width:68px;height:66px;font-size:11px;margin:2px}#tunes.phone button.go{width:auto;font-size:16px}#tunes.phone .dots i{width:20px;height:20px;margin:0 2px}#tunes.phone .stars svg{width:38px;height:38px}#tunes.phone .bar{width:120px}#tunes.phone .word{font-size:17px;margin:0 6px}
+#tunes.phone #tunes-low{order:3;flex:1 0 100%;min-height:70px}#tunes.phone .row.list{flex-wrap:wrap;justify-content:center;width:100%}#tunes.phone button{width:58px;height:50px}#tunes.phone button svg{width:38px;height:38px}#tunes.phone button.shut{width:46px;height:46px;margin-left:auto}#tunes.phone button.song{width:68px;height:66px;font-size:11px;margin:2px}#tunes.phone button.go{width:auto;font-size:15px;padding:0 8px 0 2px}#tunes.phone button.go svg{margin-right:2px}#tunes.phone .dots i{width:20px;height:20px;margin:0 2px}#tunes.phone .stars svg{width:32px;height:32px}#tunes.phone .bar{width:120px}#tunes.phone .word{font-size:17px;margin:0 6px}
 #tunes.wide #tunes-top{padding:0 4px}#tunes.wide button{width:50px;height:42px;margin:2px;border-radius:13px}#tunes.wide button svg{width:32px;height:32px}#tunes.wide button.song{width:62px;height:50px;font-size:9px}#tunes.wide button.song svg{width:30px;height:30px}#tunes.wide button.go{width:auto;font-size:15px}#tunes.wide #tunes-low{min-height:52px}#tunes.wide .stars svg{width:34px;height:34px}
 @media(prefers-reduced-motion:reduce){#tunes button.on{transform:none}}`;
 const {PI,sin,cos,min,max,abs,exp,round,floor}=Math,tau=PI*2;
@@ -38,7 +38,7 @@ const use=(id,cls)=>`<svg viewBox="0 0 64 64" aria-hidden="true"${cls?' class="'
 const button=(what,v,inner,cls='',name='')=>`<button data-do="${what}" data-v="${v}"${cls?' class="'+cls+'"':''}${name?' aria-label="'+name+'"':''}>${inner}</button>`;
 
 export function tunesParts({scene,models,lightDevice,reduced,decor,tools}){
-  const room=decor('playroom');
+  const room=decor('playroom');if(tools.band)lend(tools.band);
   // ---- The toy. The frame is one mesh, the eight bars one more.
   const root=group(scene,0,0,0);root.name='Tunes';const frame=group(root),wood=0xe8b06a,edge=0xc98a4b,mid=(keyAt(0).z+keyAt(7).z)/2;
   for(const s of [-1,1]){const r=box(frame,wood,stand.x+s*.085,.175,mid,.028,.05,.50,.008);r.rotation.y=-s*.10}
@@ -74,6 +74,7 @@ export function tunesParts({scene,models,lightDevice,reduced,decor,tools}){
   function fly(key,h,w){const b=key===VOICE&&w&&w.body(h),p=b?{x:b.x+.12,y:b.y+(h==='girl'?.75:.55),z:b.z}:Object.assign({},keyAt(min(key,DRUM))),n=flying[turn++%flying.length];n.t=0;n.x=p.x-(b?0:.08);n.y=p.y+.05;n.z=p.z;n.way=(turn%2?1:-1)*(.08+.05*(turn%3));n.m.material.color.set(colours[key])}
 
   // ---- The page
+  const keys=matchMedia('(hover:hover) and (pointer:fine)').matches;
   let el,top,low,can,ctx,W=0,H=0,dpr=1,R=null,state={},game=null,flat=null,clock=0,drawn=0,later=[],sparks=[],face=null,faceOf='';
   const flash=[0,0,0,0,0,0,0,0,0,0],ghost=[0,0,0,0,0,0,0,0,0,0];
   function build(){
@@ -89,7 +90,7 @@ export function tunesParts({scene,models,lightDevice,reduced,decor,tools}){
     can.addEventListener('touchstart',e=>{e.preventDefault();each(e,press)},{passive:false});can.addEventListener('touchmove',e=>{e.preventDefault();each(e,move)},{passive:false});
     for(const n of ['touchend','touchcancel'])can.addEventListener(n,e=>{e.preventDefault();each(e,up)},{passive:false});
     can.addEventListener('mousedown',e=>{e.preventDefault();press('m',e.clientX,e.clientY)});window.addEventListener('mousemove',e=>{if('m' in down)move('m',e.clientX,e.clientY)});window.addEventListener('mouseup',()=>up('m'));
-    // On a computer: 1…8 the bars, 9 or the space bar the drum, 0 the voice.
+    // On a computer: 1…8 the bars, 9 or the space bar (see jump) the drum, 0 the voice.
     window.addEventListener('keydown',e=>{if(!game||!game.board()||el.hidden||e.repeat||!/^Digit\d$/.test(e.code)||/INPUT/.test(e.target.tagName))return;const n=+e.code[5];game.touch(n===0?VOICE:n-1)})
   }
   function act(what,v){
@@ -155,6 +156,7 @@ export function tunesParts({scene,models,lightDevice,reduced,decor,tools}){
       c.globalAlpha=.34;c.fillStyle='#fff';rounded(c,x+w*.14,y+h*.05,w*.16,h*.90,w*.08);c.fill();c.globalAlpha=1;
       if(v>.02||gh>.02){c.globalAlpha=min(.8,max(v*.8,gh*.5));c.fillStyle='#fffbe0';rounded(c,x,y,w,h,w*.24);c.fill();c.globalAlpha=1}
       for(const yy of [.115+.0125*k,.87-.0125*k]){c.beginPath();c.arc(x+w/2,by+bh*yy+v*bh*.025,w*.10,0,tau);c.fillStyle='#fff3dc';c.fill();c.lineWidth=2;c.strokeStyle=dark[k];c.stroke()}
+      if(keys){c.font='bold '+round(min(20,w*.34))+'px Nunito,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=dark[k];c.fillText(k+1,x+w/2,y+h*.68)}
       if(shine)ring(x+w/2,y+h*.5,w*.44,l,t)
     }
     // Drum and voice.

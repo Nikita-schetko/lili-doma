@@ -1,6 +1,5 @@
 import * as T from 'three';
 import {texture} from '../kit.js';
-import {makeJukebox} from '../jukebox-sound.js';
 import {styleOf,place} from './speaker.js';
 
 // The blue speaker, see speaker.js: its music, how it hops on the shelf, coloured lights that wander over the kitchen, notes.
@@ -29,9 +28,9 @@ export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
   let wire=null,box=null,asked=9,vol=-1,clock=0,hop=9,glow=0,lost=0;
   function player(){
     const q=tools.wire&&tools.wire();if(!q){wire=null;return null}
-    if(!box)box=makeJukebox({context:()=>wire&&wire.ctx,out:()=>wire&&wire.out});
+    if(!box)box=tools.band.makeJukebox({context:()=>wire&&wire.ctx,out:()=>wire&&wire.out});
     // Muted and back again: the yard's sounds have a new pipe then, and the music has to flow into it.
-    if(wire&&wire.out!==q.out&&box.playing()){box.stop(.02);box=makeJukebox({context:()=>wire&&wire.ctx,out:()=>wire&&wire.out})}
+    if(wire&&wire.out!==q.out&&box.playing()){box.stop(.02);box=tools.band.makeJukebox({context:()=>wire&&wire.ctx,out:()=>wire&&wire.out})}
     wire=q;return box
   }
   // ---- Spots of light: one mesh, soft circles on the floor and the walls. They drift, nothing flashes.
