@@ -70,6 +70,8 @@ const thumb=style=>{let t=0,next=0,left=0,gx=0,gz=0;return p=>{
 // Everybody stays in his own half and out of the walls; nobody has more than four balls.
 function sane(p,why){
   const n=battle(p).now;if(!n.on||n.phase!=='fight')return;
+  // Round a snowman that is ready both teams dance together, and then they need a moment to come home.
+  if(n.party>0)p.steady=6;
   for(const h in n.teams){
     const b=body(p,h),s=n.teams[h];assert(n.ammo[h]>=0&&n.ammo[h]<=load,why+' '+h+' has '+n.ammo[h]);if(p.walk.away(b)||n.late)continue;
     if(p.steady>9){assert(s?b.x>field.mid+.1:b.x<field.mid-.1,why+': '+h+' is over the line at '+b.x.toFixed(2));assert(b.z<field.z1+.7&&b.z>field.z0-.7&&b.x>field.x0-.7&&b.x<field.x1+.7,why+': '+h+' has left the field '+b.x.toFixed(1)+' '+b.z.toFixed(1))}
@@ -85,7 +87,7 @@ for(const season of ['winter','summer'])for(const who of ['girl','dog','cat'])fo
   // Whoever hides all the time is nearly safe, but the team still has its fun.
   assert(n.stats[who].got<13,why+': hit '+n.stats[who].got+' times');if(style==='idle')assert(hid>1500,why+': she does not duck behind the wall');else assert(n.stats[who].hits>=3,why+': only '+n.stats[who].hits+' hits');
   assert(told(a,'battle','grow').length+told(a,'battle','ready').length>=4,why+': the snowmen do not grow');assert(told(a,'battle','wall').length>2,why+': no wall was hit');
-  y.run(8);assert(card(a).key==='cheer'||card(a).key==='end',card(a).key);y.run(6);assert(card(a)&&card(a).list.length===card(a).players.length&&card(a).list.every(q=>q.title),why+': somebody has no title');
+  y.run(10);assert(card(a).key==='cheer'||card(a).key==='end',card(a).key);y.run(7);assert(card(a)&&card(a).list.length===card(a).players.length&&card(a).list.every(q=>q.title),why+': somebody has no title');
   y.run(12,()=>null,1/12);assert.equal(card(a),null);quiet(a,why)
 }
 // ---- Together on a slow post: the same teams, the same snowmen, 1:1, 1:2 with a friend, 2:2

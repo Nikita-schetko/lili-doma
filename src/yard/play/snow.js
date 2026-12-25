@@ -281,11 +281,12 @@ export function makeSnow({walk,nav,season='winter',random=Math.random,emit=()=>{
     }else if(op===3){if(o&&!mine(h))laugh(h,o,v[0])}
     else if(op===4){if(o&&!mine(h)&&antics())antics().show('aim',h,o)}
   }
-  // My own two seconds as a snowman, seen from before: everybody shall see that face.
+  // My own two seconds as a snowman, seen from before: everybody shall see that face. In a battle
+  // there is a wall before him, so he turns round to the lens, see battle.js.
   const eye={x:0,z:0,yaw:0,far:0,high:0,y:.5,id:''};let faced=0;
   function view(aspect=1.33){
-    const h=me();if(!frozen(h)||antics().age(h)<.12)return null;
-    const b=body(h),first=eye.id!=='frosty';if(first||antics().age(h)<.3){eye.id='frosty';const l=walk.lens,to=l?atan2(l.x-b.x,l.z-b.z):b.heading;faced=b.heading+clamp(turn(b.heading,to),-.6,.6)}
+    const h=me();if(!frozen(h)||antics().age(h)<.12){eye.id='';return null}
+    const b=body(h),first=eye.id!=='frosty';if(first||!now.arena&&antics().age(h)<.3){eye.id='frosty';const l=walk.lens,to=l?atan2(l.x-b.x,l.z-b.z):b.heading;faced=now.arena?to:b.heading+clamp(turn(b.heading,to),-.6,.6)}
     eye.x=b.x;eye.z=b.z;eye.yaw=-faced;eye.far=h==='girl'?2.35:h==='dog'?2.0:1.75;eye.high=h==='girl'?1.15:.85;eye.y=h==='girl'?.78:h==='dog'?.46:.36;return eye
   }
   function release2(){now.aim=null;for(const h in duels)calm(h);for(const h in windup)delete windup[h]}

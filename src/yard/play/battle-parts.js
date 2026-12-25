@@ -99,7 +99,7 @@ export function battleParts({season,models,lightDevice}){
       const k=m.full?parts:floor(m.units*parts/10),dance=(n.party>0&&m.full)||n.cheer,hop=(dance?.16*abs(sin(time*2.15*PI)):0)+.10*m.jolt*abs(sin(time*20));if(m.age<1.4||m.jolt>0)moving=true;
       if(g>.4)man(m,k,m.age,m.x,m.z,(n.cheer||dance)?PI/2+(n.team===1?0:PI)+.5*sin(time*2.15*PI/2)*(m.side?-1:1):m.side?PI/2:-PI/2,1,m.side,hop,dance?1:0);
       // Those that were ready before stand small in a row beside the heap.
-      for(let i=0;i<min(4,m.done);i++){const p=piles[m.side];man(m,parts,9,p.x+(m.side?.35:-.35),p.z+1.0+i*.52,m.side?-PI/2:PI/2,.40*spring(i===m.done-1&&n.party>0?(4.6-n.party)*.8:2),m.side)}
+      for(let i=0;i<min(4,m.done);i++){const p=piles[m.side];man(m,parts,9,p.x+(m.side?.35:-.35),p.z+1.0+i*.52,m.side?-PI/2:PI/2,.40*spring(i===m.done-1&&n.party>0?(6-n.party)*.8:2),m.side)}
     }
     for(const s of [0,1]){heap(piles[s],s,g,n.pile[s]);if(n.pile[s]>0)moving=true}
     B.end();return moving
