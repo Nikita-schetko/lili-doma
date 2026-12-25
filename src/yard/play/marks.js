@@ -39,7 +39,7 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
   // ---- Flags
   function flag(p,i,n,quiet){
     const f=now.flags[p],was=f.i;if(!f)return;if(was===i){f.n=max(f.n,n);return}
-    f.i=i;f.n=n;f.at=quiet?-9:time;if(!quiet)emit('flag',{p,who:heroes[i]||'',was:heroes[was]||'',x:posts[p].x,z:posts[p].z,own:kids[i]===own(),lost:playing()&&kids[was]===own(),game:now.on})
+    f.i=i;f.n=n;f.at=quiet?-9:time;f.met=null;if(!quiet)emit('flag',{p,who:heroes[i]||'',was:heroes[was]||'',x:posts[p].x,z:posts[p].z,own:kids[i]===own(),lost:playing()&&kids[was]===own(),game:now.on})
   }
   const pack=(from,n)=>{let v=0;for(let k=0;k<n;k++)v+=(now.flags[from+k]?now.flags[from+k].i+1:0)*pow(5,k);return v},digit=(v,k)=>floor(v/pow(5,k))%5-1;
   function land(c){
@@ -120,7 +120,7 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
   }
   const words=[null,['Хозяин двора','marks-crown'],['Главный водохлёб','marks-drink'],['Гав под руку','marks-boo'],['Чужое перекрасил','marks-go'],['Быстрые лапки','marks'],['Нюхач двора','marks']];
   const awards=r=>heroes.filter(h=>r.in(h)).map(h=>{
-    const c=kids[heroes.indexOf(h)],k=verdict(r.extra||judge(kids.filter(q=>q.on),tests,6),c.i),w=words[k]||words[6],n=score(c.i),t=k===1&&c.i<2?'Хозяйка двора':h==='girl'&&k!==1?['','','Полная корзинка','Ку-ку под руку','Чужое перевязала','Быстрые бантики','Бантик на память'][k]||w[0]:w[0];
+    const c=kids[heroes.indexOf(h)],k=verdict(r.extra||judge(kids.filter(q=>q.on),tests,6),c.i),w=words[k]||words[6],n=score(c.i),t=k===1&&c.i<2?'Хозяйка двора':h==='girl'&&k!==1?['','','Полная корзинка','Ку-ку под руку','Чужое перевязала','Быстрые бантики','Бантик на память'][k]||w[0]:k===4&&c.i===1?'Чужое перекрасила':w[0];
     return {hero:h,title:t+': '+n,icon:h==='girl'&&k!==1&&k!==3?'marks-bow':w[1]}});
   function label(){
     if(now.key==='ready')return 'Чьих флажков больше — тот хозяин!';const w=kids[now.winner];if(now.key==='best')return w?(w===own()?'Двор твой!':'Двор теперь: '+names[w.hero]+'!'):'Ничья!';
@@ -170,6 +170,25 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
     kit.rest(b,dt);if((a.sniff+=dt)>1.15){answer=null;if(gap(b,a.at)<1)lift(c,a.p)}
   }
 
+  // ---- A neighbour's dog passes by a flag before the house: he stops, reads it with his nose and answers. Every screen walks
+  // the neighbours by itself, so nothing is told.
+  let round_=0;
+  function passing(dt){
+    if((round_-=dt)>0)return;round_=.5;const g=walk.guests;if(!g||!g.dogs||!g.kit||g.playing&&g.playing()||walk.busy&&walk.busy())return;
+    for(const d of g.dogs)if(!d.act&&!d.hold&&!d.chum&&!d.sleep&&!d.mind&&!d.shy)for(let p=count;p<posts.length;p++){
+      const f=now.flags[p];if(f.i<0||time-f.at<2.5||f.met&&f.met[d.id]||gap(d,posts[p])>2.8)continue;
+      (f.met||(f.met={}))[d.id]=true;d.act=reads(d,p,g.kit);return
+    }
+  }
+  function* reads(d,p,k){
+    const q=posts[p],m=d.master&&!d.master.sit?d.master:null,a=atan2(d.x-q.x,d.z-q.z),to={x:q.x+sin(a)*(q.r+.42),z:q.z+cos(a)*(q.r+.42)},rest=dt=>{if(m){k.still(m,dt);k.face(m,q,dt,3)}};d.sit=d.look=0;
+    for(let t=0;t<3.5&&gap(d,to)>.12;){const dt=yield;t+=dt;d.wag=.8;k.stride(d,to,.9,dt,.14);if(m&&gap(m,d)>1.3)k.stride(m,to,.8,dt,.2);else rest(dt)}
+    say2('reads',d,p);for(let t=0;t<1.7;){const dt=yield;t+=dt;k.still(d,dt);k.face(d,q,dt,8);d.sniff=1;d.wag=1;rest(dt)}
+    d.sniff=0;d.bark=1;say2('answers',d,p);if(now.flags[p].i>=0)now.flags[p].at=time;for(let t=0;t<1.2;){const dt=yield;t+=dt;k.still(d,dt);d.play=1;d.wag=1;d.bark=max(0,d.bark-dt/.32);rest(dt)}
+    d.play=0;d.bark=0
+  }
+  const say2=(what,d,p)=>emit(what,{id:d.id,name:d.name,breed:d.breed,x:d.x,z:d.z,own:kids[now.flags[p].i]===own(),near:gap(lead(),d)<13});
+
   // ---- Faces and limbs
   function wear(c,dt){
     const b=c.body,f=c.face.begin(),girl=c.i===0,dog=c.i===1,t=c.t,m=c.moodT;let on=0,rate=16;
@@ -208,7 +227,7 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
         if(r.boss()&&time-told>1.2){told=time;tell(STATE,pack(0,7),pack(7,7),clock())}
         for(const c of kids)if(bot(c))think(c,dt)
       }else for(const c of kids)if(c.on&&mine(c)){pace(c.body,0,dt,14);c.body.heading+=turn(c.body.heading,c.seat.h)*min(1,dt*10);if(gap(c.body,c.seat)>.5)put(walk,c.body,c.seat,floorY)}
-    }else if(answer)answering(dt);
+    }else{if(answer)answering(dt);passing(dt)}
     if(greeted&&!now.on&&time>told){greeted=false;if(now.flags.some(f=>f.i>=0)&&(!walk.crew||!walk.crew.host||walk.crew.host()===me())){const v=[];for(let p=0;p<posts.length;p+=7)v.push(pack(p,7));tell(ALL,...v)}}
     for(const c of kids){c.moodT+=dt;if(c.act)film(c,dt);if(c.body&&(c.act||c.on||c.worn||c.moodT<1.3))wear(c,dt)}
   }

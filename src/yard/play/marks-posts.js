@@ -1,4 +1,4 @@
-import {props,trees,bushes} from '../layout.js';
+import {props,trees,bushes,front} from '../layout.js';
 
 // What can be marked in the yard, see marks.js: lamp posts, trees, bins and bushes, taken from layout.js. The place in
 // this list goes over the network. The first fourteen stand all round the middle of the yard: they count in the round.
@@ -12,7 +12,10 @@ export const count=first.length;
 const known=q=>first.some(p=>hypot(p.x-q.x,p.z-q.z)<.05),inner=q=>q.z>-22.6||q.x<-6.7;
 export const posts=first.concat(
   props.filter(p=>(p.kind==='lamp'||p.kind==='bin')&&!known(p)).map(p=>p.kind==='lamp'?lamp(p.x,p.z):bin(p.x,p.z)),
-  trees.filter(p=>!known(p)&&inner(p)).map(p=>tree(p.x,p.z)),bushes.filter(p=>!known(p)).map(p=>bush(p.x,p.z)));
+  trees.filter(p=>!known(p)&&inner(p)).map(p=>tree(p.x,p.z)),bushes.filter(p=>!known(p)).map(p=>bush(p.x,p.z)),
+  // Before the house, where the neighbours walk their dogs: they come by and answer. More than 49 in all do not fit into one word.
+  front.props.concat(front.trees).filter(p=>[[-24.9,-9.4],[-24.9,6.4],[-24.9,15.2],[-24.9,22.2],[-21.2,44.3],[-8.4,44.7],[-13.6,51.9],[-10.8,54.6],[-15.2,56.8],[-23.5,64.9],[-13.2,65]].some(q=>hypot(q[0]-p.x,q[1]-p.z)<.05))
+    .map(p=>({kind:p.kind==='lamp'||p.kind==='bin'?p.kind:'tree',x:p.x,z:p.z,r:p.kind==='bin'?.21:p.kind==='lamp'?.10:.14,y:p.kind==='bin'?.70:.60})));
 // Bowls of water and baskets of ribbons, on the paths: only there while the round goes on.
 export const wells=[{x:-5.3,z:-9.7},{x:3.1,z:-4.6},{x:-6.1,z:5.2},{x:3.1,z:12.4}];
 // The basket stands so far beside the bowl.

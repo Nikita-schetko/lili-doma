@@ -130,6 +130,8 @@ export function marksParts({season='summer',models={}}={}){
       case 'shine':if(d.mine){k.play('marks-gold',d,.8);k.say('Золотой столб!',1.4)}break;
       case 'gold':k.play('marks-gold',d,1);k.burst('stars',d.x,1.3,d.z,1.5);if(d.own)k.say('Сразу три флажка!',1.8);break;
       case 'sniff':k.play('sniffs',d,.7);break;
+      case 'reads':k.play('sniffs',d,.6);break;
+      case 'answers':k.play('bark-'+d.breed,d,.8);k.hearts(d.x,.55,d.z);if(d.own&&d.near)k.say(d.name+': «Гав! Привет!»',1.8);break;
       case 'best':k.play('marks-win',d,1);k.burst('stars',d.x,y+.4,d.z,1.4);break;
       case 'join':k.burst('puffs',d.x,.1,d.z,1.2);break
     }

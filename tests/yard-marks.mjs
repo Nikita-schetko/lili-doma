@@ -16,7 +16,7 @@ const clean=(p,why)=>{
 const until=(y,key,limit,brain=idle,P=y.players)=>{for(let i=0;i<limit*5&&!P.every(p=>R(p).now()&&R(p).now().key===key);i++)y.run(.2,brain);for(const p of P)assert.equal(R(p).now()&&R(p).now().key,key,p.hero)};
 // ---- The places
 {
-  assert.equal(count,14);assert(posts.length<=42);for(const [i,p] of posts.entries())assert(!posts.some((q,k)=>k!==i&&gap(p,q)<.6),'two posts in one place '+i);
+  assert.equal(count,14);assert(posts.length<=49,'they do not fit into one word: '+posts.length);for(const [i,p] of posts.entries())assert(!posts.some((q,k)=>k!==i&&gap(p,q)<.6),'two posts in one place '+i);
   for(const p of posts)for(const h of ['girl','dog','cat'])for(let a=0;a<6;a++){const s=stance(nav,p,{x:p.x+Math.sin(a)*1.5,z:p.z+Math.cos(a)*1.5,heading:a},h);assert(s&&nav.valid(s.x,s.z,.19),'no room at '+p.x+' '+p.z);assert(gap(s,p)<p.r+.7&&gap(s,p)>p.r+.2)}
   for(const w of wells)for(let a=0;a<6.2;a+=.7)assert(nav.valid(w.x+Math.sin(a)*.5,w.z+Math.cos(a)*.5,.22),'the bowl stands badly '+w.x+' '+w.z);
   for(let x=-2;x<=2;x+=.5)assert(nav.valid(row.x+x*.75,row.z,.24),'no room for the row '+x);for(const m of marksMedals)assert(m.hint&&m.name.split(' ').length<=3);
@@ -70,5 +70,10 @@ for(const [who,season] of [['girl','summer'],['dog','winter'],['cat','summer'],[
 {
   reseed(9);const y=post(),a=y.join('girl','A');y.run(1);R(a).start('marks');until(y,'run',20);y.run(8,p=>child(p));const n=G(a).now.flags.filter(f=>f.i>=0).length;assert(n>0);R(a).quit();y.run(1.2);clean(a,'broken off');assert(R(a).start('potato'));y.run(9);assert(a.walk.games.find('potato').now.on);R(a).quit();y.run(9);
   const b=y.join('cat','B');y.run(6);assert(G(b).now.flags.filter(f=>f.i>=0).length>=n-1,'the guest sees no flags')
+}
+// ---- Before the house a neighbour's dog reads the flag and answers, and walks on afterwards
+{
+  reseed(3);const y=post(),a=y.join('dog','A'),w=a.walk,g=G(a),p=posts.findIndex(q=>q.x===-24.9&&q.z===6.4);assert(p>=count);y.run(1);for(const b of [w.dog,w.girl]){b.x=-24;b.z=14}w.girl.z=15;const puf=w.guests.find('puf');puf.x=puf.master.x=-26.5;puf.z=2;puf.master.z=1;
+  g.now.flags[p].i=1;let seen=0;for(let i=0;i<400&&!seen;i++){y.run(.2);seen=events(a,'answers').length}assert(seen,'he passes by');y.run(3);assert(!puf.act&&!puf.play,'he stands there for good');assert(puf.master.speed>=0&&gap(puf,puf.master)<2.2);const z=puf.master.z;y.run(6);assert(Math.abs(puf.master.z-z)>.5,'they do not walk on')
 }
 console.log('PASS · «Чей двор?»: '+log.join('; '));
