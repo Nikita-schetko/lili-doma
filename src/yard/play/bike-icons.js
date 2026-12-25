@@ -1,5 +1,5 @@
 // Pictures for the bicycle, see bike.js, drawn like those in antic-icons.js: one big shape, a story second.
-const ink='#5f3a30',red='#ee4d68',sun='#ffc62e',teal='#19b5c4',tyre='#4a5266',wicker='#e3b473',milk='#f8efe0',grey='#77727f',leaf='#8cc152',skin='#ffdcc3',hair='#a5815a',shirt='#8fd0c4';
+const ink='#5f3a30',red='#ee4d68',sun='#ffc62e',teal='#19b5c4',tyre='#4a5266',wicker='#e3b473';
 const icon=(id,body)=>`<symbol id="${id}-icon" viewBox="0 0 64 64"><g stroke="${ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${body}</g></symbol>`;
 const shape=(d,fill,more='')=>`<path fill="${fill}" d="${d}" ${more}/>`;
 const line=(d,width=3,color=ink)=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
@@ -10,7 +10,6 @@ const tyred=(x,y)=>dot(x,y,11,'#fff',`stroke="${tyre}" stroke-width="6"`)+dot(x,
 const cycle=()=>tyred(15,48)+tyred(49,48)+line('M15 48 26 40M42 24 49 48',7.5)+line('M42 24 49 48',4,'#fff')+line('M15 48 27 45',7)+line('M15 48 27 45',3.500,red)+line('M41 25Q34 40 25 40V32',9.500)+line('M41 25Q34 40 25 40V32',5.500,red)+shape('M14 28Q21 23 33 27 29 33 16 32Z',tyre)+line('M42 24 40 11 31 8',7)+line('M42 24 40 11 33 8.700',3.500,'#fff')+line('M34 9 29 7.500',5.500,red)+line('M27 45 32 50',4,tyre)+line('M29 51H36',4,red);
 const star=(x,y,q)=>{const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,l=i%2?q*.5:q;p.push((x+Math.cos(a)*l).toFixed(1)+' '+(y+Math.sin(a)*l).toFixed(1))}return shape('M'+p.join('L')+'Z',sun)+dot(x-q*.19,y,1.8,ink,'stroke="none"')+dot(x+q*.19,y,1.8,ink,'stroke="none"')+line(`M${x-q*.18} ${y+q*.22}Q${x} ${y+q*.42} ${x+q*.18} ${y+q*.22}`,2)};
 const pad=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" stroke-width="4">`+shape('M-11 8Q-10-3 0-3T11 8Q9 15 0 12-9 15-11 8Z','#ff9a3d')+dot(-13,-6,4.500,'#ff9a3d')+dot(-5,-13,4.500,'#ff9a3d')+dot(5,-13,4.500,'#ff9a3d')+dot(13,-6,4.500,'#ff9a3d')+'</g>';
-const wind=line('M3 12H15M6 20H13',3,teal);
 const note=(x,y,c=ink)=>line(`M${x} ${y}V${y-14}L${x+8} ${y-16}V${y-3}`,2.6,c)+`<ellipse cx="${x-2.500}" cy="${y}" rx="3.400" ry="2.600" fill="${c}" stroke="none"/><ellipse cx="${x+5.500}" cy="${y-3}" rx="3.400" ry="2.600" fill="${c}" stroke="none"/>`;
 const ball=(x,y,r)=>dot(x,y,r,'#d6f3ff',`stroke="${teal}" stroke-width="2.600"`)+line(`M${x-r*.55} ${y-r*.1}Q${x-r*.5} ${y-r*.55} ${x-r*.05} ${y-r*.6}`,2.400,'#ff9ac2');
 export const bikeIcons=

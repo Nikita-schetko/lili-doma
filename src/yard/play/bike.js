@@ -197,8 +197,10 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   // `sway` −1…1, 1 is to her left. Returns whether she fell.
   function balance(r,dt,err,push){
     if(r.sp<.05&&!r.veer){r.sway*=exp(-dt*5);r.tip=max(0,r.tip-2*dt);r.pull=0;r.good=0;return false}
-    if((r.gust-=dt)<=0){r.gust=.8+.9*random();r.lean=random()<.7?-r.lean:r.lean}
-    const side=clamp(1.25*sin(err),-1,1)*(abs(err)>PI/2?2-abs(err)/PI*2:1)*push,most=(.27+.18*clamp(r.good/4))*(r.soft?1.35:1)/skill.help;
+    if((r.gust-=dt)<=0){r.gust=.8+.9*random();r.lean=random()<.7?-r.lean:r.lean;
+      // A stone in the way, now and then: so that one never quite gets used to it.
+      if(r.sp>.7&&r.good>.8&&random()<.4){r.sway=clamp(r.sway+.32*r.lean,-1,1);r.land=max(r.land,.2);emit('jolt',{x:b.x,z:b.z,h:b.h})}}
+    const side=clamp(1.25*sin(err),-1,1)*(abs(err)>PI/2?2-abs(err)/PI*2:1)*push,most=(.27+.22*clamp(r.good/4))*(r.soft?1.35:1)/skill.help;
     r.pull+=(r.lean*most-r.pull)*ease(dt,4);r.sway=clamp(r.sway+(.8*r.sway+r.pull+1.9*side-.3*r.w)*r.sp*dt,-1,1);
     const was=r.tip,off=abs(r.sway)>steady.green;r.tip=off?r.tip+dt:max(0,r.tip-1.5*dt);r.good=r.sp>.7&&!off?r.good+dt:off?0:r.good;
     if(r.good>=gale&&!r.gale){r.gale=true;r.mirth=1;skill.done(true);emit('gale',{x:b.x,z:b.z});if(pilot())emit('medal',{id:'bike-gale'})}
@@ -267,7 +269,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   function lay(r,o,dt){
     const j=r.jump,u=j&&j.trick?clamp(j.tt/j.long):0,air=r.air?clamp(-r.vy*.09,-.24,.24):0;
     b.tilt=-o+(o>.05?0:(r.slope||0)+air);b.rise=max(0,-P.bike.rear*sin(o));
-    const lean=r.v<.35&&!r.push&&!r.air?-.085:-clamp(atan(r.v*r.w/9.8)*1.2,-.5,.5);const reel=(r.sway||0)*(.42+.05*sin(time*17));b.bank+=((r.skid?lean*.4:lean)-reel-b.bank)*ease(dt,r.air?3:9);
+    const lean=r.v<.35&&!r.push&&!r.air?-.085:-clamp(atan(r.v*r.w/9.8)*1.2,-.5,.5);const reel=(r.sway||0)*(.52+.06*sin(time*17));b.bank+=((r.skid?lean*.4:lean)-reel-b.bank)*ease(dt,r.air?3:9);
     const s=clamp(r.w*.5/max(.8,r.v),-.6,.6)+(r.v<1.4&&r.v>.05?.10*sin(time*9)*(1-r.v/1.4):0)+(r.air?0:.55*(r.sway||0)+.07*(r.sp||0)*sin(time*15));b.steer+=((r.skid?-r.w*.25:s)-b.steer)*ease(dt,10);
     b.roll+=r.v/P.bike.wheel*dt;if(b.roll>1e3)b.roll%=2*PI;b.tumble=j&&j.trick===3?-smooth(u):0;b.whirl=j&&j.trick===2?2*PI*smooth(u):0
   }
@@ -417,6 +419,8 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   }
   function cheer(paws){ring.goal=paws?6:4.5;ring.paws=paws;ring.n=N;ring.got.forEach((_,i)=>{ring.got[i]=true});if(run.ride)run.ride.mirth=1}
   // «Профи»: from the nearest star once round, three beats and off.
+  // She has never got on: her ticket comes back.
+  function unpaid(){if(my.race>0)tickets.back('pro');my.race=-99}
   function launch(){
     const r=run.ride;if(!r||!own())return;wipe();const i=next();my.race=-99;my.goal=null;act(RACE,i);race(i)
   }
@@ -531,7 +535,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
         else if(r.stage==='mount'){r.t+=dt;if(r.t>=F.MOUNT){r.stage='go';r.t=0;emit('sit',{x:b.x,z:b.z})}lay(r,0,dt)}
         else if(r.stage==='off'){r.t+=dt;if(r.t>=F.OFF){run.ride=null;bare(girl);ground(girl,r.to);over();r=null}}
         else if(r.stage==='go'){
-          let x=my.push.x,z=my.push.z,p=my.on==='ride'?push:0;if(p>.12)my.goal=null;if(my.on==='ride'&&time-my.race<25)launch();
+          let x=my.push.x,z=my.push.z,p=my.on==='ride'?push:0;if(p>.12)my.goal=null;if(my.on==='ride'&&my.race>0)launch();
           if(p<=.12&&my.goal&&my.on==='ride'){const q=finger(r,dt);x=q.x;z=q.z;p=q.push}
           else if(r.tour){const q=follow(r,dt,r.tour);x=q.x;z=q.z;p=q.push}
           r=run.ride;if(r&&r.stage==='go'){roll(r,dt,x,z,p);if(r.jump&&r.jump.auto&&r.jump.t>r.jump.auto&&!r.jump.trick)trick(r,1,false)}
@@ -541,6 +545,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     }
     if(run.call)trot(dt);
     if(r&&r.leaves>0)r.leaves-=dt;if(r&&r.frog>0)r.frog-=dt;
+    if(my.race>0&&time-my.race>45)unpaid();
     toys(dt);aside(dt);racer(dt);sprint(dt);dress();
     if(my.on&&run.ride)walk.roams=roams=true;else if(roams)walk.roams=roams=false;
     solid(dt);shoot(dt)
@@ -594,7 +599,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   }
   // «Race me!»: she rides a lap, and whoever has asked runs beside her.
   function ask(){
-    if(!ready()||!parked())return false;const h=me();emit('ask',{x:lead().x,z:lead().z,who:h});
+    const h=me();if(h==='girl'||!ready()||!parked())return false;emit('ask',{x:lead().x,z:lead().z,who:h});
     if(own()){if(!tour(h))emit('busy',{})}else tell(6,heroes.indexOf(h));return true
   }
   function prompt(){
@@ -603,7 +608,10 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     my.slow=!r.fast&&!r.push&&!r.air&&r.v<(my.slow?.6:.3);return my.slow?down:gust
   }
   const dream={id:'bike',icon:'bike',at:b,rank:2,say:'Покатаемся на велосипеде!',quiet:false};
-  function wish(){if(!my.on&&(me()!=='girl'||run.ride))return null;dream.quiet=!!my.on;dream.rank=my.on?0:2;return dream}
+  const chase={id:'bike-race',icon:'bike',at:b,rank:0,say:'Догоняй велосипед!'};
+  function wish(){
+    const t=run.ride&&run.ride.tour;if(t&&t.by===me()&&run.ride.stage==='go')return chase;
+    if(!my.on&&(me()!=='girl'||run.ride))return null;dream.quiet=!!my.on;dream.rank=my.on?0:2;return dream}
   const touch=[{x:0,y:.55,z:0,r:54,tap:reach}];
   function reach(){
     if(!ready())return false;const h=me(),go=()=>pay(h==='girl'?mount:ask);
@@ -622,7 +630,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     if(!ready())return;if(walk.busy())walk.stop();if(!P.inYard(girl.x,girl.z)||!call())walk.send(F.on({x:b.x,z:b.z,h:b.h},.7,0,0,{}),mount)
   }
   const card={id:'bike',title:'Велосипед',icon:'bike',who:'girl',ticket:'bike',go(){if(me()==='girl')pay(fetchIt);else reach()}};
-  const hard={id:'bike-pro',title:'Звёздный круг',icon:'bike-pro',who:'girl',pro:true,ticket:'pro',go(){tickets.fee('pro',()=>{const r=run.ride;if(!r||my.on!=='ride')fetchIt();my.race=time})}},cards=[card,hard];
+  const hard={id:'bike-pro',title:'Звёздный круг',icon:'bike-pro',who:'girl',pro:true,ticket:'pro',go(){tickets.fee('pro',()=>{const r=run.ride;if(!r||my.on!=='ride')fetchIt();my.race=max(time,.01)})}},cards=[card,hard];
   function menu(){
     const h=me(),not=h!=='girl'&&(live('girl')||run.ride)?'girl':'';card.off=my.on||!ready()?'busy':not;
     hard.off=h!=='girl'?'girl':!pro.open('bike')?'Сначала круг без падений!':my.on==='ride'&&!ring.pro||ready()?'':'busy';return cards
@@ -637,7 +645,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   // Whatever was going on is over: down on the ground, no trace left.
   function release(){
     if(run.ride&&own())end();
-    if(run.dog&&wearing(dog))dog.fun=null;run.dog=false;if(roams)walk.roams=roams=false;my.on='';my.goal=null;my.want=0;my.race=-99;view=null;scene='';backFor=0
+    if(run.dog&&wearing(dog))dog.fun=null;run.dog=false;if(roams)walk.roams=roams=false;my.on='';my.goal=null;my.want=0;unpaid();view=null;scene='';backFor=0
   }
   const has=a=>a===girl?!!run.ride:a===dog&&run.dog;
   // Round it, and round the ramps as long as they are there.

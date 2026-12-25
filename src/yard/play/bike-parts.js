@@ -146,7 +146,7 @@ export function bikeParts({season,lightDevice=false,reduced=false,models}){
   }
   // The stars of the lap. In «Профи» only the next one is big, the one after it can be seen, and three paws
   // over her head say how much time there is: they go out one after the other.
-  const lit=[1,.60,.16],dark=[.62,.60,.66];
+  const lit=[1,.38,.05],dark=[.62,.60,.66];
   function drawStars(t,g,game,b,r){
     const l=game.ring,aim=game.next(),here=!!r&&(r.stage==='go'||r.stage==='mount'),size=.20;
     if(!l.goal)P.stars.forEach((q,i)=>{
@@ -162,7 +162,9 @@ export function bikeParts({season,lightDevice=false,reduced=false,models}){
     }
     if(!r)return;const up=1.62+(b.y||0);
     if(l.count>0){const n=3-Math.ceil(l.count/.75)+1;for(let i=0;i<3;i++)card('paw',b.x+right.x*(i-1)*.34,floorY+up+.12,b.z+right.z*(i-1)*.34,.15*(i===n-1?1.35:1),0,...(i<n?lit:dark),i<n?1:.45)}
-    else if(l.goal>0&&l.paws){const u=6-l.goal;for(let i=0;i<3;i++){const on=i<l.paws,k=spring(clamp((u-.25-.28*i)*2.2,0,1.2));card('paw',b.x+right.x*(i-1)*.46,floorY+up+.20+(on?.05*abs(sin(t*4+i)):0),b.z+right.z*(i-1)*.46,(on?.22:.14)*k,.12*sin(t*3+i),...(on?lit:dark),on?1:.4)}}
+    else if(l.goal>0&&l.paws){const u=6-l.goal;for(let i=0;i<3;i++){
+      // Two beside her shoulders, the third one above her: the medal at the top hides none of the first.
+      const on=i<l.paws,o=[-.70,.70,0][i],k=spring(clamp((u-.25-.28*i)*2.2,0,1.2));card('paw',b.x+right.x*o,floorY+up+(i<2?-.50:.16)+(on?.05*abs(sin(t*4+i)):0),b.z+right.z*o,(on?.22:.14)*k,.12*sin(t*3+i),...(on?lit:dark),on?1:.4)}}
     else if(l.pro&&r.stage!=='slide'&&r.stage!=='crash'&&r.stage!=='topple'){const n=l.t<=P.paws[0]&&!l.falls?3:l.t<=P.paws[1]?2:1,warn=n>1&&(P.paws[n===3?0:1]-l.t)<5;for(let i=0;i<3;i++){const on=i<n;card('paw',b.x+right.x*(i-1)*.20,floorY+up,b.z+right.z*(i-1)*.20,.085*(on&&warn&&i===n-1?1+.25*sin(t*12):1),0,...(on?lit:dark),on?1:.4)}}
   }
   function drawDucks(t,b,now,game,on){
@@ -209,6 +211,7 @@ export function bikeParts({season,lightDevice=false,reduced=false,models}){
       case 'star':{const c=[1,.80,.22];play('bike-star',p,1,{n:d.n});spark(p.x,p.y+floorY,p.z,7,1.15,c);if(d.left===5&&mine())tools.say('Ещё пять!',1.6);break}
       case 'fast':play('bike-fast',p,.8);burst('puffs',p.x,.08,p.z,.8);if(told.fast<2&&mine()){told.fast++;tools.say('Держи равновесие!',2)}break;
       case 'veer':play('bike-veer',p,1);play('gasp',p,.6);burst('puffs',p.x,.08,p.z,.9);if(told.tip<3&&mine()){told.tip++;tools.say('Рули в другую сторону!',1.8)}break;
+      case 'jolt':play('bike-drop',p,.9);burst('puffs',p.x+sin(p.h)*.4,.05,p.z+cos(p.h)*.4,.6);break;
       case 'gale':play('bike-stunt',p,.9);burst('stars',p.x,1.4,p.z,1.2);break;
       case 'chalk':play('bike-chalk',p,d.soft?.5:1);if(!d.soft)burst('stars',p.x,.7,p.z,.5);break;
       case 'ready':if(mine())tools.say(d.first?'Звезда за звездой, как можно быстрее!':'На старт!',2.2);break;

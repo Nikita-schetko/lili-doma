@@ -25,25 +25,25 @@ function mudguard(m,c,z,from,to,r=.212,w=.052){
 }
 function wheel(m){
   // Thick and small: a tyre with a tread, a red rim, six stout red spokes.
-  const R=B.wheel;m.add(new T.TorusGeometry(R-.032,.032,7,22).rotateY(PI/2),TYRE);
-  for(let i=0;i<22;i++){const a=(i+.5)/22*2*PI;for(const s of [-1,1])m.add(new T.BoxGeometry(.020,.010,.016).rotateZ(-s*.55).translate(s*.019,R-.0035,0).rotateX(a),INK)}
-  m.add(new T.TorusGeometry(R-.066,.0135,5,20).rotateY(PI/2),RED);
+  const R=B.wheel;m.add(new T.TorusGeometry(R-.032,.032,6,18).rotateY(PI/2),TYRE);
+  // The tread: three sides of each lump are enough, the rest is in the rubber.
+  for(let i=0;i<18;i++){const a=(i+.5)/18*2*PI,s=i%2?1:-1,g=new T.CylinderGeometry(.007,.013,.012,4,1,true).rotateY(PI/4).scale(1.9,1,.9);m.add(g.rotateZ(-s*.42).translate(s*.012,R-.004,0).rotateX(a),INK)}
+  m.add(new T.TorusGeometry(R-.066,.0135,4,16).rotateY(PI/2),RED);
   for(let i=0;i<6;i++){const a=i/6*2*PI;m.add(new T.BoxGeometry(.017,R-.078,.026).translate(0,(R-.078)/2,0).rotateX(a),i%2?RED:DEEP)}
-  m.add(new T.CylinderGeometry(.027,.027,.050,10).rotateZ(PI/2),INK);for(const s of [-1,1])m.add(new T.CylinderGeometry(.012,.012,.012,8).rotateZ(PI/2).translate(s*.030,0,0),STEEL)
+  m.add(new T.CylinderGeometry(.027,.027,.050,8).rotateZ(PI/2),INK);for(const s of [-1,1])m.add(new T.CylinderGeometry(.012,.012,.012,5).rotateZ(PI/2).translate(s*.030,0,0),STEEL)
 }
 function fork(m){
   const z=v=>v-B.axle,f=z(B.front);
   // Two white legs that bend forward, joined by a crown.
-  for(const s of [-1,1]){pipe(m,WHITE,[[s*.047,B.wheel,f],[s*.050,.29,f-.022],[s*.050,.385,z(.415)],[s*.030,.435,z(.375)]],.0165,8,7);egg(m,PALE,s*.047,B.wheel,f,.020,.024,.024,8,5)}
-  egg(m,WHITE,0,.432,z(.375),.056,.024,.032,10,6);
+  for(const s of [-1,1]){pipe(m,WHITE,[[s*.047,B.wheel,f],[s*.050,.29,f-.022],[s*.050,.385,z(.415)],[s*.030,.435,z(.375)]],.0165,6,6);egg(m,PALE,s*.047,B.wheel,f,.020,.024,.024,6,4)}
+  egg(m,WHITE,0,.432,z(.375),.056,.024,.032,8,4);
   // The round reflector.
   m.add(new T.CylinderGeometry(.037,.037,.014,14).rotateX(PI/2).translate(0,.512,z(.418)),INK);m.add(new T.CylinderGeometry(.030,.030,.012,14).rotateX(PI/2).translate(0,.512,z(.425)),0xeaf3f8);egg(m,0xffffff,-.009,.521,z(.431),.009,.007,.004,5,3);
   // The black stem, and from it a white bar that goes up high and out to both sides.
   rod(m,INK,[0,.555,z(.342)],[0,.640,z(.330)],.0185,9);box(m,INK,0,.640,z(.345),.060,.042,.058);
-  pipe(m,WHITE,[[-.214,.786,z(.330)],[-.165,.784,z(.350)],[-.118,.768,z(.368)],[-.070,.690,z(.366)],[-.032,.644,z(.358)],[.032,.644,z(.358)],[.070,.690,z(.366)],[.118,.768,z(.368)],[.165,.784,z(.350)],[.214,.786,z(.330)]],.0135,22,7);
+  pipe(m,WHITE,[[-.214,.786,z(.330)],[-.165,.784,z(.350)],[-.118,.768,z(.368)],[-.070,.690,z(.366)],[-.032,.644,z(.358)],[.032,.644,z(.358)],[.070,.690,z(.366)],[.118,.768,z(.368)],[.165,.784,z(.350)],[.214,.786,z(.330)]],.0135,16,6);
   for(const s of [-1,1]){
-    pipe(m,RED,[[s*.132,.777,z(.363)],[s*.170,.785,z(.349)],[s*.222,.786,z(.326)]],.0205,4,8);egg(m,DEEP,s*.224,.786,z(.325),.010,.025,.025,8,5);
-    m.add(new T.TorusGeometry(.021,.0045,4,10).rotateY(PI/2-s*.3).translate(s*.134,.778,z(.362)),DEEP)
+    pipe(m,RED,[[s*.132,.777,z(.363)],[s*.170,.785,z(.349)],[s*.222,.786,z(.326)]],.0205,3,7);egg(m,DEEP,s*.224,.786,z(.325),.010,.025,.025,7,4)
   }
   // A little bell, for the round button.
   m.add(new T.SphereGeometry(.024,9,4,0,2*PI,0,PI/2).translate(.088,.742,z(.385)),STEEL);m.add(new T.CylinderGeometry(.024,.022,.008,9).translate(.088,.740,z(.385)),INK);rod(m,INK,[.088,.745,z(.39)],[.112,.752,z(.40)],.004,4)
@@ -51,33 +51,33 @@ function fork(m){
 function frame(m,whole){
   const {y,z}=B.crank;
   // One thick beam, low between her knees, a second one below it, and between them a dark gap.
-  const beam=(c,points,r,flat)=>{const g=new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>V(...p))),9,r,8);g.scale(flat,1,1);m.add(g,c)};
+  const beam=(c,points,r,flat)=>{const g=new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>V(...p))),7,r,7);g.scale(flat,1,1);m.add(g,c)};
   beam(RED,[[0,.545,.340],[0,.455,.290],[0,.355,.170],[0,.300,.045],[0,.305,-.045]],.034,.74);
   beam(RED,[[0,.455,.330],[0,.345,.250],[0,.245,.185],[0,y+.005,z-.01]],.027,.80);
   beam(DEEP,[[0,.40,.300],[0,.31,.215],[0,.262,.140]],.011,.9);
   // The head of the frame, white rings on both ends.
   rod(m,RED,[0,.440,.368],[0,.565,.341],.033,10);for(const [a,b] of [[.434,.4405],[.562,.569]])rod(m,WHITE,[0,a,.3695],[0,b,.3405+.029*(a<.5)],.0345,10);
   // Behind: a red heart of the frame round the crank, two arms to the hind wheel.
-  egg(m,RED,0,.262,.020,.036,.078,.105,10,7);egg(m,DEEP,0,y,z-.005,.042,.046,.046,10,6);
-  for(const s of [-1,1]){pipe(m,RED,[[s*.022,.285,-.02],[s*.050,.262,-.13],[s*.052,B.wheel,B.rear]],.0165,7,6);pipe(m,RED,[[s*.024,y,z-.04],[s*.050,.198,-.10],[s*.052,B.wheel,B.rear]],.0125,6,5);egg(m,INK,s*.055,B.wheel,B.rear,.012,.020,.020,7,4)}
+  egg(m,RED,0,.262,.020,.036,.078,.105,8,6);egg(m,DEEP,0,y,z-.005,.042,.046,.046,8,5);
+  for(const s of [-1,1]){pipe(m,RED,[[s*.022,.285,-.02],[s*.050,.262,-.13],[s*.052,B.wheel,B.rear]],.0165,5,5);pipe(m,RED,[[s*.024,y,z-.04],[s*.050,.198,-.10],[s*.052,B.wheel,B.rear]],.0125,4,4);egg(m,INK,s*.055,B.wheel,B.rear,.012,.020,.020,7,4)}
   rod(m,RED,[0,.28,-.030],[0,.405,-.036],.0235,9);rod(m,INK,[0,.400,-.036],[0,.412,-.036],.028,9);rod(m,STEEL,[0,.40,-.036],[0,B.saddle-.012,-.040],.013,8);
   // Saddle: black and low, broad behind, narrow in front.
-  egg(m,INK,0,B.saddle+.006,-.062,.074,.027,.066,12,7);egg(m,INK,0,B.saddle+.006,.024,.031,.021,.080,10,6);egg(m,0x4a4d58,0,B.saddle+.016,-.055,.052,.020,.050,10,5);
+  egg(m,INK,0,B.saddle+.006,-.062,.074,.027,.066,10,5);egg(m,INK,0,B.saddle+.006,.024,.031,.021,.080,8,5);egg(m,0x4a4d58,0,B.saddle+.016,-.055,.052,.020,.050,8,3);
   // The white tail over the hind wheel, a seat for ducks, with a red light at its end.
   mudguard(m,WHITE,B.rear,.78,2.62,B.guard,.074);mudguard(m,PALE,B.rear,.80,2.60,B.guard-.010,.070);for(const s of [-1,1])rod(m,PALE,[s*.056,B.wheel,B.rear],[s*.034,B.wheel+B.guard*.80,B.rear-.140],.0055,5);
   egg(m,0xff4a3a,0,B.wheel+sin(2.62)*B.guard+.012,B.rear+cos(2.62)*B.guard-.010,.022,.018,.012,8,5);
   // Chain guard, on her right: black, with a red line.
-  box(m,INK,-.050,.205,-.070,.014,.058,.36);egg(m,INK,-.050,y,z,.011,.064,.064,12,5);egg(m,INK,-.050,B.wheel+.004,B.rear,.010,.040,.040,9,4);box(m,RED,-.0585,.208,-.070,.003,.012,.30);
+  box(m,INK,-.050,.205,-.070,.014,.058,.36);egg(m,INK,-.050,y,z,.011,.064,.064,10,4);egg(m,INK,-.050,B.wheel+.004,B.rear,.010,.040,.040,9,4);box(m,RED,-.0585,.208,-.070,.003,.012,.30);
   // The stand is only down when nobody rides.
   if(whole){rod(m,INK,[.040,.185,-.06],[.158,.012,-.095],.0095,6);egg(m,TYRE,.160,.012,-.096,.020,.011,.020,6,3)}
 }
 function crank(m){
-  const {r,half}=B.crank;m.add(new T.CylinderGeometry(.040,.040,.008,14).rotateZ(PI/2).translate(-.060,0,0),STEEL);
+  const {r,half}=B.crank;m.add(new T.CylinderGeometry(.040,.040,.008,10).rotateZ(PI/2).translate(-.060,0,0),STEEL);
   for(const s of [-1,1]){const y=s<0?r:-r;rod(m,INK,[s*.050,0,0],[s*.062,y,0],.0105,6);box(m,RED,s*(half+.018),y,0,.070,.020,.066);for(const q of [-1,1])box(m,DEEP,s*(half+.018),y,q*.030,.072,.026,.010);box(m,WHITE,s*(half+.018),y,.0355,.036,.011,.004)}
 }
 // A stick of chalk as high as a cat, one shape for all four of them: the colour comes from outside.
 export function chalkShape(){
-  const m=sculpt(),{r,high}=chalk;m.add(new T.CylinderGeometry(r*.82,r,high-.10,12).translate(0,(high-.10)/2,0),0xffffff);m.add(new T.CylinderGeometry(r*.34,r*.80,.10,12).translate(0,high-.05,0),0xf2f2f2);
+  const m=sculpt(),{r,high}=chalk;m.add(new T.CylinderGeometry(r*.82,r,high-.10,10).translate(0,(high-.10)/2,0),0xffffff);m.add(new T.CylinderGeometry(r*.34,r*.80,.10,12).translate(0,high-.05,0),0xf2f2f2);
   // It is wrapped in paper with a wavy edge, and it smiles.
   m.add(new T.CylinderGeometry(r*.905,r*1.03,.24,12).translate(0,.155,0),0xfff6e4);for(const k of [.036,.274])m.add(new T.CylinderGeometry(r*1.05-k*.06,r*1.05-k*.06,.016,12).translate(0,k,0),0x9a8f86);
   for(const h of [0,PI])for(const s of [-1,1]){const g=new T.SphereGeometry(1,7,5).scale(.013,.018,.007).translate(s*.034,.40,r*.90);m.add(g.rotateY(h),0x2d2430)}
@@ -88,7 +88,9 @@ export function chalkShape(){
 export function frogShape(){
   const m=sculpt(),G=0x74c23f,L=0xb9e37a;egg(m,G,0,.040,0,.062,.040,.062,12,7);egg(m,L,0,.028,.020,.050,.030,.048,9,6);
   for(const s of [-1,1]){egg(m,G,s*.030,.080,.026,.021,.022,.021,9,6);egg(m,0xffffff,s*.031,.084,.040,.0135,.0145,.010,8,5);egg(m,0x26231f,s*.031,.084,.049,.0065,.009,.004,6,4);egg(m,G,s*.056,.016,-.012,.030,.014,.034,7,5);egg(m,0x5da82f,s*.050,.006,.040,.020,.006,.024,6,4)}
-  pipe(m,0x3f6b1f,[[-.030,.046,.057],[-.012,.038,.0635],[.012,.038,.0635],[.030,.046,.057]],.0035,5,4);egg(m,0xff9aa8,-.040,.046,.045,.009,.007,.005,5,3);egg(m,0xff9aa8,.040,.046,.045,.009,.007,.005,5,3);return m.merge()
+  pipe(m,0x3f6b1f,[[-.030,.046,.057],[-.012,.038,.0635],[.012,.038,.0635],[.030,.046,.057]],.0035,5,4);egg(m,0xff9aa8,-.040,.046,.045,.009,.007,.005,5,3);egg(m,0xff9aa8,.040,.046,.045,.009,.007,.005,5,3);
+  // It sits in her hair, not on top of it.
+  return m.merge().translate(0,-.022,0)
 }
 export function duckShape(){
   const m=sculpt(),Y=0xffd83a,O=0xff8a2a;
