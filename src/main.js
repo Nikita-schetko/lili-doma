@@ -116,7 +116,7 @@ function startGame(){
  const nooks=s.nooks=makeHomeNooks({s,world,nav,antics,show:outing.pranks.show,play:outing.pranks.play,sound,go:navigate,stop:()=>{route=[];walkingTo='';s.speed=0},
    paused:()=>!!modal,practice:()=>chase.training(),
    // The balloon, the guitar, the tub: the other half of the pair is waited for there.
-   called:b=>b===s.other&&(!party.girl()||fun.wash.waiting())&&!!fun.companionMusic(b),busy:()=>!!modal||!!s.activity||fun.busy()||!!(s.wash&&s.wash.focus)||toys.busy()||!!s.carry||s.projecting||s.door.busy()||games.busy()||!!games.only()});
+   called:b=>b===s.other&&(!party.girl()||fun.wash.waiting())&&!!fun.companionMusic(b),busy:()=>!!modal||!!s.activity||fun.busy()||!!(s.wash&&s.wash.focus)||toys.busy()||!!s.carry||s.projecting||s.door.busy()||games.busy()||!!games.only()&&!games.nooks()});
  // The friends in the flat of the common yard, up to four.
  const party=makeHomeVisit({s,nav,world,sound,fun,face:outing.face,noise:outing.pranks.play,antics:()=>antics,say:announce,sit:social.sit,occupied:toys.occupied,
    run(a,text){pursue(a,text)},map:{roomOf:a=>roomAt(a.x,a.z),project:world.project,sees:world.sees}});

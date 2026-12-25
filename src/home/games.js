@@ -26,6 +26,10 @@
 //                  a last word. His body may be null now, or mine to lead: take him off whatever he sat on
 //   speed()        a factor for the pace of my own hero while the stick leads him
 //   steer(a,f,dt)  true: the game wants the raw stick itself, my hero stays where the game puts him
+//   nooks()        true: in the middle of this round the hiding places of nooks.js are open. They are `w.nooks`,
+//                  null in a test without them. The pink button only leads out of them then
+//   keeps(h)       a friend whom the game leads stays in his nook until the game calls nooks.leave(h)
+//   secret(b)      nobody may read on the screen where he is: not on the map, and nobody is led to him
 // An offer counts only in the room where I am, unless it is `far:true` or less than .9 m away.
 // `has(body)` of my own hero: stick, taps, nooks, toys and pranks keep their hands off him, nothing pulls him to
 // the ground: put him where you want, and in release() let go of him where one can stand.
@@ -39,7 +43,7 @@ export const list=[['rounds',()=>({})]].concat(rules);
 const {hypot,sin,cos,min,max,atan2,exp}=Math,none=[],run=2.42,ground=.018;
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),ease=(dt,k)=>1-exp(-dt*k),puss=h=>h==='cat'||h==='red';
 
-// `host` is the flat: {me,body,here,live,mine,other(h),free(),nav,room,roomOf,go(p),halt(),film}.
+// `host` is the flat: {me,body,here,live,mine,other(h),free(),nav,room,roomOf,go(p),halt(),film,nooks?}.
 export function makeHomeGames({host,season='winter',random=Math.random,keep,emit=()=>{},tell=()=>{},games=list}){
   const {nav}=host,me=()=>host.me(),bodyOf=h=>h?host.body(h):null,heroOf=b=>b?heroes.find(h=>host.body(h)===b)||'':'',lead=()=>bodyOf(me());
   let time=0,script=null,inside=null,order=null,insist=0,eased=true,grip=null;
@@ -161,7 +165,7 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   const w={me,get who(){return me()},body:bodyOf,here:h=>host.here(h),live:h=>host.live(h),lead,away,other,given:b=>given(heroOf(b)),
     alone:b=>!!b&&b!==lead()&&host.mine(heroOf(b))&&host.here(heroOf(b)),
     nav,get time(){return time},random,room:()=>host.room(),roomOf:p=>host.roomOf(p),hold,kit,mime,leap,play,stop,busy:()=>!!script,aide,send,
-    ordered:()=>order,film:(kind,a,b='',x=0)=>host.film(kind,a,b,x)};
+    nooks:host.nooks||null,ordered:()=>order,film:(kind,a,b='',x=0)=>host.film(kind,a,b,x)};
   // Two games may each want to know of the other whether it has him: whoever is asking is not asked back.
   const asking=games.map(()=>false),seat=games.findIndex(g=>g[0]==='rounds');
   function taken(i,b){
@@ -266,7 +270,7 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     jump:()=>any('jump')||drives(),voice:()=>any('voice',me()),
     tap:(p,px)=>all.some(g=>g.tap&&(!g.busy||g.busy()||g.name===only())&&g.tap(p,px)),
     things(){let out=none;const name=only();for(const g of all)if(g.things&&sole(g,name)){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
-    view:()=>first('view'),gauge:()=>first('gauge'),nameless:b=>any('nameless',b),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
+    view:()=>first('view'),gauge:()=>first('gauge'),nameless:b=>any('nameless',b),secret:b=>any('secret',b),nooks:()=>any('nooks'),keeps:h=>any('keeps',h),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
     menu(){
       const out=rounds.cards.map(c=>({id:'round:'+c.name,title:c.title,icon:c.icon,all:true,off:rounds.why(c.name),go:()=>rounds.start(c.name)})).filter(c=>c.off!=='summer'&&c.off!=='winter');
       for(const g of all)if(g.menu)for(const c of g.menu()||none)out.push(c);return out

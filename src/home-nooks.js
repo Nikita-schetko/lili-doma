@@ -19,6 +19,8 @@ export function makeHomeNooks({s,world,nav,antics,show,play,sound,go,stop,busy,p
     live:h=>s.house?h===s.house.hero||s.house.crew.here(h):alone()||h===s.role||!practice(),
     mine:h=>s.house?s.house.crew.mine(h):alone()||live()&&(h===s.role||practice()),
     taken:h=>{const b=w.body(h);return !!s.antics&&s.antics.held(b)||!!s.door&&s.door.holds(b)||!!s.house&&!!s.mud&&!!s.mud.holds&&s.mud.holds(b)||!!s.house&&!!s.games&&s.games.holds(b)>0||!!(s.house||duo())&&(s.activity>0||called(b))},
+    // In a round of hide and seek, see home/hide.js.
+    keeps:h=>!!s.games&&s.games.keeps(h),
     room:()=>s.room,busy:()=>busy()||!!s.antics&&!!antics.antics.acting(w.me()),
     go(p){auto=true;go(p);auto=false},stop(){auto=true;stop();auto=false},
     // In the walk for two there is one word on the line, see `nook` in api/duo.js.
@@ -56,9 +58,10 @@ export function makeHomeNooks({s,world,nav,antics,show,play,sound,go,stop,busy,p
   }
 
   // ---- The button is that of the pranks: whoever has more to say just now gets it.
-  let clean=true;
+  // In such a round the yellow button leads into the nooks, the pink one only out of them.
+  let clean=true;const given=()=>!!s.games&&s.games.nooks()&&!rules.busy();
   function button(prank,call){
-    if(paused()||!w.me()){if(!clean){clean=true;show(null)}if(s.house)show(null);return}
+    if(paused()||!w.me()||given()){if(!clean){clean=true;show(null)}if(s.house)show(null);return}
     const o=rules.button(prank,call);clean=!o;show(o,o&&!o.prank?o.id==='nook-find':call)
   }
   function tick(dt){
@@ -68,7 +71,7 @@ export function makeHomeNooks({s,world,nav,antics,show,play,sound,go,stop,busy,p
   }
   function hit(x,y){return (px,py,pz,r)=>{const v=world.project(px,py,pz);return v.front&&Math.hypot(v.x-x,v.y-y)<Math.max(30,Math.min(120,r*innerHeight/v.far))&&world.sees(px,py,pz-(0))}}
   function reset(){rules.reset();stage.reset();if(lent){lent=false;antics.close()}got={};solo.nook=0;if(!clean){clean=true;show(null)}}
-  return {rules,tick,reset,button,again:rules.again,press:rules.press,steer:rules.steer,knock:rules.knock,call:rules.call,
+  return {rules,tick,reset,button,again:rules.again,press:()=>!given()&&rules.press(),steer:rules.steer,knock:rules.knock,call:rules.call,
     free(){if(!auto)rules.go()},films:()=>lent,
     tap:(x,y,only)=>rules.tap(hit(x,y),only),
     hear:v=>rules.hear(v[0],v[1],v[2],v[3]),

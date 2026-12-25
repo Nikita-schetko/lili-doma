@@ -106,6 +106,7 @@ export function makeHomeVisit({s,nav,world,sound,fun,face,noise,antics,say,run,s
   function visit(h){
     const a=house.body(h);
     if(!house.here(h))return;
+    if(s.games&&s.games.secret(a)){say('Тс-с! Это прятки.',1.6);return}
     const o=gap(a,s.p)<1.5&&antics().offer();
     if(o&&o.to===h){antics().use();sound.play('tap');return}
     run(a,'Бегу к '+(house.crew.live(h)&&house.crew.name(h)?'игроку '+house.crew.name(h):whom[h])+'!')
@@ -170,7 +171,8 @@ export function makeHomeVisit({s,nav,world,sound,fun,face,noise,antics,say,run,s
     }
   }
   // Everybody who is at home, for the map. I am the last, so that my face lies on top.
-  const list=()=>house.present().map(h=>({hero:h,x:house.body(h).x,z:house.body(h).z,icon:faces[h],name:titles[h],me:h===house.hero})).sort((a,b)=>a.me-b.me);
+  // Not whoever has hidden in a round, see home/hide.js.
+  const list=()=>house.present().filter(h=>h===house.hero||!(s.games&&s.games.secret(house.body(h)))).map(h=>({hero:h,x:house.body(h).x,z:house.body(h).z,icon:faces[h],name:titles[h],me:h===house.hero})).sort((a,b)=>a.me-b.me);
   return {open,close,frame,speak,hop,tap,portrait,list,visit,news,hero:()=>house.hero,house:()=>house,practice:()=>!!house&&house.practice(),
     seats(all){if(house)house.seats(all)},take(h,m){if(house)house.take(h,m)},
     girl:()=>!!house&&house.hero==='girl',
