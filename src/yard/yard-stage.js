@@ -340,7 +340,7 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
   // A scene at the car, in the words of the meetings.
   function scenic(f){
     if(!f)return null;
-    return Object.assign(shot1,{x:f.x,z:f.z,yaw:f.yaw,far:f.far,free:f.free,film:f.id||f,y:f.y,high:f.high,soft:!!f.soft,own:!!f.own,melt:!!f.melt,side:f.side})
+    return Object.assign(shot1,{x:f.x,z:f.z,yaw:f.yaw,far:f.far,free:f.free,film:f.id||f,y:f.y,high:f.high,soft:!!f.soft,own:!!f.own,melt:!!f.melt,side:f.side,sky:!!f.sky})
   }
   function board(on,car,lead,nav){
     drive.on=on;drive.k=0;drive.swing=drive.rest=0;
@@ -792,7 +792,7 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     // In the leap it steps back: the birds are all around him. A parade needs room as well.
     wider+=((walk.hunt&&!shot?walk.hunt.phase==='leap'?1:walk.hunt.parade()?1.5:0:0)-wider)*(1-Math.exp(-dt*5));if(wider<.004)wider=0;
     // To the far side of the pair the film cuts, or the lens would fly through a car.
-    if(shot&&shot.film!==cutAt){cutAt=shot.film;if(shot.soft&&shot===shot1){follow.reset()}else if(shot===shot1||Math.abs(turn(view.yaw,shot.yaw))>1.7){view.yaw=shot.yaw;near=1;fresh=true}}
+    if(shot&&shot.film!==cutAt){cutAt=shot.film;if(shot.soft&&shot===shot1){follow.reset()}else if(shot===shot1||Math.abs(turn(view.yaw,shot.yaw))>1.7){view.yaw=shot.yaw;near=1;fresh=true;if(shot.sky)walking.reset()}}
     near+=((shot?1:0)-near)*(1-Math.exp(-dt*(shot?2.6:3.4)));if(near<.004&&!shot)near=0;
     if(shot&&!shot.free)view.yaw+=turn(view.yaw,shot.yaw)*(1-Math.exp(-dt*2.8));
     const mix=(a,b)=>a+(b-a)*near;
@@ -842,7 +842,7 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     // Over a bush that hides the cat the lens looks from higher up.
     bush+=((small&&!film&&shrub(dx,dz,dist)?.95:0)-bush)*(1-Math.exp(-dt*4));
     lift+=((small&&!cat&&!up?.68:small?.95:1.02)*(1-.62*intimate)-.40*stalked+view.tilt*1.9+tight*1.25+bush-lift)*(1-Math.exp(-dt*10));
-    const height=Math.min(Math.max(.32,near&&seen.high?mix(eye+lift,seen.high+tight*.8+view.tilt):eye+lift),ceiling(focusX+dx*back,focusZ+dz*back,1.4,lead.floor||0));
+    const height=Math.min(Math.max(.32,near&&seen.high?mix(eye+lift,seen.high+tight*.8+view.tilt):eye+lift),near&&seen.sky?99:ceiling(focusX+dx*back,focusZ+dz*back,1.4,lead.floor||0));
     if(mode==='end'){
       // Face to face for the last picture. The card takes the right side of a
       // wide screen and the lower half of a tall one.
