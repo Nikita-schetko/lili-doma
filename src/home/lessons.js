@@ -17,7 +17,7 @@ export const page={x:6.60,z:-4.057,y:.775};
 export const moods=['','right','wrong','eat','again','end'],SIGH=2.1,LIE=5.2;
 const ground=.018,soft=x=>{x=x<0?0:x>1?1:x;return x*x*(3-2*x)},turn=(a,b)=>atan2(sin(b-a),cos(b-a)),puss=h=>h==='cat'||h==='red';
 export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>false}){
-  const now={who:'',t:0,mood:'',mt:9,open:false,from:null,f:Object.assign({},plain),k:0},lie={who:'',t:9,from:null,f:Object.assign({},plain)};
+  const now={who:'',t:0,mood:'',mt:9,open:false,from:null,f:Object.assign({},plain),k:0,far:0,say:0},lie={who:'',t:9,from:null,f:Object.assign({},plain)};
   let asked=0,called=false,time=0,quiet=0;
   const me=()=>w.me(),mine=()=>!!now.who&&now.who===me(),own=h=>{const b=w.body(h);return !!b&&!w.away(b)},idx=h=>heroes.indexOf(h);
   const wipe=f=>{for(const n in f)f[n]=0;return f};
@@ -25,7 +25,7 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
   function stand(b,p=at){if(!b||w.away(b))return;b.x=p.x;b.z=p.z;b.y=b.floor=ground;b.air=false;b.pace=b.speed=0}
   function sit(h,t=0){
     const b=w.body(h);if(!b)return;if(now.who&&now.who!==h)off(now.who);
-    Object.assign(now,{who:h,t,mood:'',mt:9,open:false,from:{x:b.x,z:b.z,y:b.y,heading:b.heading},f:Object.assign({},plain),k:0});emit('sit',{h,x:seat.x,z:seat.z,mine:h===me()})
+    Object.assign(now,{who:h,t,mood:'',mt:9,open:false,from:{x:b.x,z:b.z,y:b.y,heading:b.heading},f:Object.assign({},plain),k:0,far:0,say:3});emit('sit',{h,x:seat.x,z:seat.z,mine:h===me()})
   }
   // Up and beside the chair, whenever it is and whoever says so.
   function off(h){
@@ -74,7 +74,9 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
           const u=soft(now.t/.5),q=now.from,up=h==='girl'?ground:seat.y,hop=now.mt<1.1&&now.mood!=='wrong'&&(now.mood==='right'||now.mood==='end')?.07*abs(sin(now.mt*PI*2)):0;
           b.x=q.x+(seat.x-q.x)*u;b.z=q.z+(seat.z-q.z)*u;b.y=q.y+(up-q.y)*u+.30*sin(PI*min(1,now.t/.5))+hop;b.heading+=turn(b.heading,seat.heading)*(1-exp(-dt*12));b.floor=b.y;b.air=false;b.pace=b.speed=0;
           if(h===me()&&now.t>SIGH&&!now.open){now.open=true;emit('open')}
-        }
+          // His word may be lost: once more after a while.
+          if(h===me()&&now.t>now.say){now.say=now.t+12;tell(1,idx(h),min(99,now.t))}
+        }else{now.far=now.t>1.5&&hypot(b.x-seat.x,b.z-seat.z)>.6?now.far+dt:0;if(now.far>.8)off(h)}
       }
     }
     if(lie.who){
@@ -100,7 +102,7 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
     tick,jump(){if(lie.who&&lie.who===me()){rise();return true}if(!mine())return false;leave();return true},
     release(){if(mine())leave();if(lie.who&&own(lie.who))rise()},
     gone(h){if(h===now.who)off(h);if(h===lie.who)rise()},
-    greet(){if(mine())tell(1,idx(now.who),min(9,now.t))},
+    greet(){if(mine())tell(1,idx(now.who),min(99,now.t))},
     hear(from,n,i,v=0){const h=heroes[i];if(!h||h===me())return;
       // Two sat down at the same moment: the first in the row stays.
       if(n===1){if(now.who===h)return;if(mine()){if(idx(me())<i)return;off(me())}sit(h,v)}
@@ -108,7 +110,8 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
     nameless:b=>mine()&&b===w.body(now.who),
     view(){
       if(!mine())return null;const u=min(1,now.t/1.2),tall=now.who==='girl';
-      return {x:6.43,y:(tall?1.52:1.62)-.08*u,z:-3.04,tx:7.10,ty:tall?.80:.92,tz:-3.98,fov:tall?62:66,time:.7,follow:4}
+      // In the gap between the desk and the wardrobe.
+      return {x:6.39,y:(tall?1.54:1.64)-.08*u,z:-3.225,tx:7.10,ty:tall?.82:.94,tz:-4.02,fov:tall?68:72,time:.7,follow:4}
     },
     menu:()=>[now.who&&now.who!==me()?{id:'lessons',title:'Уроки',icon:'study',go:()=>emit('book')}:// As a scene and not with `at`: on her way she would pick up a toy and forget the lessons.
       {id:'lessons',title:'Уроки',icon:'study',go:()=>{if(!w.play(go,{soft:true,name:'lessons-go'}))emit('book')}}]}

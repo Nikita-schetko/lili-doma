@@ -31,7 +31,7 @@ function person(s){
       const x=v?v.x:0,z=v?v.z:0,n=Math.min(1,hypot(x,z)),ox=s.p.x,oz=s.p.z;s.speed=n;if(n>.015)s.heading=Math.atan2(x,z);
       leapStep(s,s.p,dt/2,cat);const w=dt/2*driveScale(s,cat)*paces[me()]*p.games.speed();s.floor=nav.move(s.p,x*w,z*w);settle(s,s.p);if(hypot(s.p.x-ox,s.p.z-oz)<2e-5&&!s.air)s.speed=0
     }
-    const v=p.games.view();if(v){for(const k in v)assert(typeof v[k]!=='number'||Number.isFinite(v[k]),k);assert.equal(roomOf(v),'playroom','the lens is outside '+JSON.stringify(v))}
+    const v=p.games.view();if(v){for(const k in v)assert(typeof v[k]!=='number'||Number.isFinite(v[k]),k);assert(roomOf(v)==='playroom'&&nav.valid(v.x,v.z,.05),'the lens is in the furniture '+JSON.stringify(v))}
   };
   p.tap=()=>{const o=p.games.button();if(o)p.games.press();return o?o.id:''};p.count=w=>p.events.filter(e=>e.game==='lessons'&&e.what===w).length;return p
 }
@@ -70,5 +70,9 @@ for(const lose of [0,.2]){ // ---- The girl, Lili led by the game sits beside he
 { // ---- Whoever does sums goes without a word; two sit down at the same moment
   const f=flats(),a=f.join('girl','A',{x:8.1,z:-3.9}),c=f.join('cat','C',{x:8.1,z:-3.6});f.run(1.5);c.games.send(at);f.run(2.5);c.tap();f.run(3);assert.equal(a.desk.now.who,'cat');f.leave(c,true);f.run(3);assert.equal(a.desk.now.who,'','the chair stays taken');clean(a,'gone without a word');
   const d=f.join('red','D',{x:8.1,z:-3.5});f.run(1.5);for(const p of [a,d]){p.games.send(at);}f.run(2.5);a.games.w.play(function*(){},{});const s=[a,d].map(p=>p.tap());f.run(4);assert(s.includes('lessons-go'));assert.equal(a.desk.now.who,d.desk.now.who,'each sees somebody else on the chair');for(const p of [a,d])p.games.stop();f.run(1.5);for(const p of [a,d])clean(p,p.hero)
+}
+{ // ---- His good-bye is lost, and his hallo: it comes right by itself
+  const f=flats(),a=f.join('girl','A',{x:8.1,z:-3.9}),c=f.join('cat','C',{x:8.1,z:-3.4});f.run(1.5);f.lose=1;a.games.send(at);f.run(2.5);a.tap();f.run(1.5);assert.equal(c.desk.now.who,'');f.lose=0;f.run(4);assert.equal(c.desk.now.who,'girl','nobody told him');
+  f.lose=1;a.desk.leave();f.run(.5);f.lose=0;a.games.send({x:8.4,z:-3});f.run(4);assert.equal(c.desk.now.who,'','she sits there for ever');clean(c,'the lost good-bye');clean(a,'her own')
 }
 console.log('PASS · lessons at the desk: alone, with Lili beside, a cat on the page, a whisper, gone, two at once, stopped');
