@@ -3,7 +3,7 @@
 // for other players over a good line and a bad one, everything broken off at any moment, and
 // thumbs that know no pause.
 import assert from 'node:assert/strict';
-import {post,nav,gap,random,to} from './yard-post.mjs';
+import {post,nav,gap,random,to,onto,free} from './yard-post.mjs';
 import * as L from '../src/yard/layout.js';
 import {plain,kinds} from '../src/yard/antics.js';
 import {girlFilms,girlLong,girlSaid,lasts} from '../src/yard/films-girl.js';
@@ -20,7 +20,7 @@ function sane(p,why){
   const w=p.walk;
   for(const h of ['girl','dog'])if(p.crew.mine(h)){
     const a=w[h];if(w.car.out()||a.perch||w.see&&w.see.has(a))continue;
-    assert(a.y>=0&&(h==='dog'||a.y<.1),h+' floats '+a.y.toFixed(2)+' '+why);if(a.y<.1)assert(nav.valid(a.x,a.z,.12),h+' is inside something '+why+' '+[a.x,a.z])
+    assert(a.y>=0&&(h==='dog'||a.y<.1||onto(w,a)&&a.y<3),h+' floats '+a.y.toFixed(2)+' '+why);if(a.y<.1)assert(free(w,a,.12),h+' is inside something '+why+' '+[a.x,a.z])
   }
   for(const a of [w.girl,w.dog])for(const f of [a.fun,a.quiet])if(f)for(const n in f)assert(Number.isFinite(+f[n]),'fun.'+n+' '+why);
   for(const a of w.guests.everyone){

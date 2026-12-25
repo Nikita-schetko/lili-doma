@@ -98,9 +98,13 @@ export function beside(tip,s,f,o={x:0,z:0}){const n=sin(tip.h),c=cos(tip.h);o.x=
 export function plan(tip,nav){
   const free=(p,r)=>inside(p.x,p.z)&&nav.valid(p.x,p.z,r),v=clamp(tip.v/TOP,.5,1),p={x:0,z:0};
   tip.girl=null;
-  for(const [s,f] of [[2.05,1.15*v],[1.75,.8*v],[1.5,.2],[1.3,1.2*v],[1.15,0],[1.1,-.6],[.95,.9],[.85,-1.2]]){beside(tip,s,f,p);if(free(p,.30)){tip.girl={x:p.x,z:p.z};break}}
-  // Between a wall and a bench: the nearest free place, on either side.
-  for(let d=.7;!tip.girl&&d<3;d+=.35)for(let i=0;i<12&&!tip.girl;i++){beside(tip,cos(i*PI/6)*d,sin(i*PI/6)*d,p);if(free(p,.22))tip.girl={x:p.x,z:p.z}}
+  // She slides on over the snow for the last part of it: there no bush may stand either, unless there is no other way.
+  const way0=(p,strict)=>!strict||[.55,.7,.85].every(k=>nav.valid(mix(tip.x,p.x,k),mix(tip.z,p.z,k),.2));
+  for(const strict of [true,false]){
+    if(!tip.girl)for(const [s,f] of [[2.05,1.15*v],[1.75,.8*v],[1.5,.2],[1.3,1.2*v],[1.15,0],[1.1,-.6],[.95,.9],[.85,-1.2]]){beside(tip,s,f,p);if(free(p,.30)&&way0(p,strict)){tip.girl={x:p.x,z:p.z};break}}
+    // Between a wall and a bench: the nearest free place, on either side.
+    for(let d=.7;!tip.girl&&d<3;d+=.35)for(let i=0;i<12&&!tip.girl;i++){beside(tip,cos(i*PI/6)*d,sin(i*PI/6)*d,p);if(free(p,.22)&&way0(p,strict))tip.girl={x:p.x,z:p.z}}
+  }
   if(!tip.girl)tip.girl={x:tip.x,z:tip.z};
   // Who looks on stands out in the open, she turns her face there, and Lili comes from the other side.
   const out=tip.h+tip.side*PI/2;let best=out,most=-1;

@@ -102,3 +102,15 @@ function check(p){
 export const to=(a,b,f=1)=>{const x=b.x-a.x,z=b.z-a.z,l=Math.hypot(x,z);return l<.3?null:{x:x/l*f,z:z/l*f}};
 export const body=(p,h)=>p.crew.body(h);
 
+
+// ---- What a check may say of a body, whatever else goes on in the yard.
+// Some games put one onto something, or right against it: there he may be up in the air, and this one thing
+// does not count as a wall. Only as long as the game says that it has him: the step after that he stands free.
+const own={spin:'carousel',swing:'swing',gym:'bars',climb:'ladder',sleigh:''};
+export const onto=(w,a)=>{const g=w.games&&w.games.all.find(g=>g.name in own&&g.has&&g.has(a));return g?g.name:''};
+// In «Прятки» one sits in the middle of a bush, see yard-seek.mjs.
+const hidden=(w,a)=>{const s=w.games&&w.games.find('seek'),q=s&&s.now.on&&s.now.st[['girl','dog'].find(h=>w[h]===a)];return !!q&&(q.mode==='place'||!!q.pop)};
+export function free(w,a,r){
+  if(nav.valid(a.x,a.z,r)||hidden(w,a))return true;const but=own[onto(w,a)];
+  return !!but&&nav.blocks.every(b=>b.id===but||!(a.x>b.x0-r&&a.x<b.x1+r&&a.z>b.z0-r&&a.z<b.z1+r))&&nav.rounds.every(c=>c.id===but||Math.hypot(a.x-c.x,a.z-c.z)>=c.r+r)
+}

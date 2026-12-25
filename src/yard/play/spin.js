@@ -314,7 +314,7 @@ export function makeSpin(given){
   }
 
   // ---- What the button says
-  const go={id:'spin',label:'Карусель!',icon:'spin-ride',at:{x:0,z:0},range:1.7,bias:-1.7,hop:1,tap:sit},aid={id:'spin-push',label:'Крути!',icon:'spin-push',at:{x:0,z:0},range:1.8,bias:-2.4,hop:1,tap:push},middle={id:'',label:'',icon:'',at:null,hop:0,tap:press};
+  const go={id:'spin',ride:true,label:'Карусель!',icon:'spin-ride',at:{x:0,z:0},range:1.7,bias:-1.7,hop:1,tap:sit},aid={id:'spin-push',ride:true,label:'Крути!',icon:'spin-push',at:{x:0,z:0},range:1.8,bias:-2.4,hop:1,tap:push},middle={id:'',label:'',icon:'',at:null,hop:0,tap:press};
   const others=()=>crowd().filter(h=>h!==me()&&on[h].i<4&&!on[h].rail&&live(h)).length;
   function offers(a){
     if(!ready()||dizzy[me()]&&dizzy[me()].t<1.2||gap(a,hub)>2.6)return none;const p=door(a),out=[];

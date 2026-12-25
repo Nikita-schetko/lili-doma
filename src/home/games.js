@@ -198,7 +198,8 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   function action(){
     stock=[];const b=lead();if(!b)return null;
     const soft=first('whisper');if(soft)return soft;
-    if(amid())return first('prompt');
+    // In the middle of a game that has no button of its own just now, a call of the others is one.
+    if(amid())return first('prompt')||(rounds.open()?all[seat].offers(b)[0]:null);
     if(!host.free())return null;
     const name=only(),room=host.room();
     for(const g of all)if(g.offers&&sole(g,name))for(const o of g.offers(b)||none){

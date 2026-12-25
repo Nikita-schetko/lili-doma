@@ -37,8 +37,9 @@ const sane=({walk,friends},why)=>{
   }
   // Only the fields of the contract, all of them numbers in their range, and nothing without a scene.
   if(f){
-    assert(walk.busy(),'he goes on acting '+why);
-    for(const k in f)assert(k in plain&&Number.isFinite(f[k])&&(/^[aphgrl]?[xyz]$|^h[xyzhd]$/.test(k)?Math.abs(f[k])<3:f[k]>=(/^(neck|squash|lap|kick|lean|turnaway|rub)$/.test(k)?-1.001:-1e-6)&&f[k]<=1.001),'fun.'+k+'='+f[k]+' '+why)
+    // Or with a prank of his own idea, while somebody else is played, or as long as a game holds him, see cats.js.
+    assert(walk.busy()||walk.aide.busy('cat')||walk.games.has(c),'he goes on acting '+why);
+    for(const k in f)assert(k in plain&&Number.isFinite(f[k])&&(/^[aphgrl]?[xyz]$|^h[xyzhd]$|^groom(At|Side)$/.test(k)?Math.abs(f[k])<3:f[k]>=(/^(neck|squash|lap|kick|lean|turnaway|rub)$/.test(k)?-1.001:-1e-6)&&f[k]<=1.001),'fun.'+k+'='+f[k]+' '+why)
   }
 };
 // Follows one resident until they are friends. Presses whatever the button says.
