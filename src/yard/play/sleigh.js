@@ -570,7 +570,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   function hopped(){run.jumped=time;run.later=.30;if(mine(dog)&&leap(.85))emit('jump',{x:dog.x,z:dog.z})}
 
   // ---- What the button says
-  const at={x:0,z:0},go={id:'sleigh-go',label:'Запрягай!',icon:'sleigh',at,range:2.7,bias:-.4,tap:call};
+  const at={x:0,z:0},go={id:'sleigh-go',ride:true,label:'Запрягай!',icon:'sleigh',at,range:2.7,bias:-.4,tap:call};
   function offers(){
     if(!ready())return none;at.x=team.x;at.z=team.z;const d=gap(lead(),team);
     if(!run.on){// Right beside it, and only if nothing else is going on: whoever builds a snowman goes on with that.
