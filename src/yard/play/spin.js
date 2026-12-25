@@ -298,10 +298,11 @@ export function makeSpin(given){
   function shoot(dt){
     const h=me(),q=on[h],b=lead();let x=hub.x,z=hub.z,y=.70,far=3.1,high=1.75,yaw=eye.yaw,id='';
     if((my.on==='ride'||my.on==='push')&&q&&q.stage!=='go'){
-      const w=F.angle(disc.a,q.i),me2=PI/2-w,u=F.smooth((disc.w-1.4)/1.2);id='spin';
+      // At a rail one runs towards the lens, on this side of the disc: a cat would be hidden behind it.
+      const w=F.angle(disc.a,q.i),me2=q.i>3?-PI/2-w-1.05:PI/2-w,u=F.smooth((disc.w-1.4)/1.2);id='spin';
       if(!eye.id)yaw=me2;else{const most=F.mix(1.7,.32,u)*dt,d=turn(eye.yaw,me2);yaw=eye.yaw+(u>.6?.32*dt:clamp(d*min(1,dt*3),-most,most))}
       // Closer to my own face as long as there is time to look into it.
-      const p=F.spot(w,.30*(1-u));x=p.x;z=p.z;far=F.mix(2.7,3.5,u)+(q.i>3?.5:0);high=F.mix(1.35,1.9,u)
+      const p=F.spot(w,(q.i>3?.55:.30)*(1-u));x=p.x;z=p.z;far=F.mix(2.6,3.0,u)+(q.i>3?.4:0);high=F.mix(1.3,1.6,u)
     }else if(air[h]&&air[h].kind!==F.STEP){
       const f=air[h],u=f.t/f.T,to=atan2(-sin(f.dir),cos(f.dir));id='spin';const l=to+.75,r=to-.75;yaw=eye.id?eye.yaw+clamp(turn(eye.yaw,abs(turn(eye.yaw,l))<abs(turn(eye.yaw,r))?l:r)*min(1,dt*2.4),-3*dt,3*dt):l;
       x=b.x;z=b.z;y=u<1?.55:h==='girl'?.6:.38;far=u<.8?3.3:2.4;high=u<.8?1.4:1

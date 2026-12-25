@@ -24,7 +24,7 @@ export const inward=w=>atan2(-cos(w),sin(w));
 export const HOP=.5,WOOZY=3.4;
 
 // How much each of them is a flag already: 0 he sits, 1 he only holds on with his hands.
-export const flag=q=>smooth((.62-q.grip)/.42);
+export const flag=q=>smooth((.80-q.grip)/.42);
 // `q` is the place with all that goes on there, see spin.js: h, i, t, grip, kick, miss, dizzy. `d` is the
 // carousel: a, w (how fast), joy, wild.
 export function seated(q,d,o){
@@ -47,7 +47,7 @@ export function seated(q,d,o){
     sweet(q,d,o,joy,max(wild,fly),t);return o
   }
   R=mix(hub.chair,hub.wheel+(girl?1.20:.62),u);Y=mix(girl?0:hub.seat,girl?.44:.52,u);tau=mix(0,PI*.47,u)+.06*shake*u;
-  const p=spot(w,R);o.x=p.x;o.z=p.z;o.y=Y+.03*u*sin(t*23);o.tilt=tau-.10*joy*out;
+  const p=spot(w,R);o.x=p.x;o.z=p.z;o.y=Y+.03*u*sin(t*23);o.tilt=tau-(.10*joy+.24*wild)*out;
   const [y,z]=handle(R,Y,o.tilt,hub.wheel-.01,hub.top+.01);
   if(girl){
     // Knees up on the small chair, both hands on the wheel. One foot goes out to push.

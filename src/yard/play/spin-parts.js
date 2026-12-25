@@ -40,8 +40,8 @@ export function spinParts({season='summer'}){
     // In a bow over the pole, always towards the lens.
     R.set(1,0,0).applyQuaternion(camera.quaternion);
     for(let i=0;i<N;i++){
-      const u=i-(N-1)/2,part=jolly>0?1:min(1,max(0,d.lit-i)),full=part>=1;pop[i]=full?pop[i]+dt:0;const s=shown*(.85+.45*part+.7*(full?exp(-pop[i]*5)*cos(pop[i]*13):0)+(jolly>0?.25*sin(t*11+i):0));
-      Q.copy(camera.quaternion).multiply(turn.setFromAxisAngle(Z,-.10*u+(full?.12*sin(t*4+i):0)));P.set(hub.x+R.x*u*.27,1.66-.035*u*u,hub.z+R.z*u*.27);stars.setMatrixAt(i,M.compose(P,Q,S.set(s,s,s)));stars.setColorAt(i,tint.copy(dull).lerp(gold,part))
+      const u=i-(N-1)/2,part=jolly>0?1:min(1,max(0,d.lit-i)),full=part>=1;pop[i]=full?pop[i]+dt:0;const s=shown*(1.15+.5*part+.7*(full?exp(-pop[i]*5)*cos(pop[i]*13):0)+(jolly>0?.25*sin(t*11+i):0));
+      Q.copy(camera.quaternion).multiply(turn.setFromAxisAngle(Z,-.10*u+(full?.12*sin(t*4+i):0)));P.set(hub.x+R.x*u*.31,1.72-.035*u*u,hub.z+R.z*u*.31);stars.setMatrixAt(i,M.compose(P,Q,S.set(s,s,s)));stars.setColorAt(i,tint.copy(dull).lerp(gold,part))
     }
     stars.instanceMatrix.needsUpdate=stars.instanceColor.needsUpdate=true
   }

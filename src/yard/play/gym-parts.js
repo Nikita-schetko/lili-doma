@@ -31,7 +31,7 @@ export function gymParts({season='summer',models={}}){
     for(const s of [-1,1]){Q.setFromAxisAngle(Z,arm(m,s));arms.setMatrixAt(s<0?0:1,M.compose(P.set(rig.x+rig.ax,rig.ay,rig.z+s*rig.side),Q,S))}arms.instanceMatrix.needsUpdate=true;
     const a=game.who(0),q=a&&game.on[a],on=!!q&&q.stage==='on'&&m.rep>0&&!game.who(1);if(m.rep!==was){was=m.rep;pop=0}pop+=dt;show+=((on?1:0)-show)*(1-exp(-dt*7));
     bubble.visible=show>.03&&m.rep>0;
-    if(bubble.visible){write(m.rep);const b=a&&game.body(a);if(b)bubble.position.set(b.x+.02,b.y+(a==='girl'?1.62:.98),b.z);const s=.36*show*(1+.35*exp(-pop*7)*cos(pop*16));bubble.scale.set(s,s,1)}
+    if(bubble.visible){write(m.rep);const b=a&&game.body(a);if(b)bubble.position.set(b.x+.02,b.y+(a==='girl'?1.90:1.12),b.z);const s=.36*show*(1+.35*exp(-pop*7)*cos(pop*16));bubble.scale.set(s,s,1)}
     // Heat goes away slowly, also on the way home.
     const girl=game.on.girl,hot=girl&&girl.stage==='on'?max(m.heat,.55*girl.kick*(girl.duel?1:0),girl.duel?.7:0):0;red+=(hot-red)*(1-exp(-dt*(hot>red?1.4:.35)));blush.opacity=.62*red;for(const c of cheeks)c.visible=red>.03;
     // Drops fly from the brow of whoever works hard.
