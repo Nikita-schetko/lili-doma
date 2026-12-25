@@ -22,7 +22,7 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,pa
   // It pops up within a quarter of a second, and it may hop.
   const there=async(p,id='yard-act')=>{let why='?';for(let i=0;i<12&&why;i++){if(i)await wait(120);why=await free(p,id)}assert.equal(why,'')};
   // The yellow button shows this picture, for some frames already (a fresh one still counts as the one before, see steady.js): press it.
-  const press=async(p,icon)=>{await until(p,i=>{const e=document.getElementById('yard-act'),ok=!e.hidden&&e.innerHTML.indexOf('#'+i+'-icon')>=0,w=window.seenFor&&window.seenFor.i===i?window.seenFor:window.seenFor={i,n:0};w.n=ok?w.n+1:0;if(w.n>16){window.seenFor=null;return true}return false},'no button '+icon,icon);await there(p);
+  const press=async(p,icon)=>{await until(p,i=>{const e=document.getElementById('yard-act'),ok=!e.hidden&&e.innerHTML.indexOf('#'+i+'-icon')>=0,w=window.seenFor&&window.seenFor.i===i?window.seenFor:window.seenFor={i,n:0};w.n=ok?w.n+1:0;if(w.n<2)w.t=performance.now();if(w.n>16&&performance.now()-w.t>450){window.seenFor=null;return true}return false},'no button '+icon,icon);await there(p);
     // By place, not p.tap(): that one waits until the button stands still, and this one hops.
     const b=await p.locator('#yard-act').boundingBox();await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)};
   const go=async(p,n)=>{for(let i=0;i<8;i++){const at=await p.evaluate(()=>{const g=liliTest.games.rules.find('bunk'),q=g.riders[liliTest.games.rules.w.me()];return q?q.p:-1});if(at===n)break;await p.keyboard.down(at<n?'ArrowRight':'ArrowLeft');await wait(260);await p.keyboard.up(at<n?'ArrowRight':'ArrowLeft');await wait(430)}await act(p,await p.evaluate(()=>liliTest.games.rules.w.me()),'up')};
