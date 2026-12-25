@@ -459,26 +459,28 @@ export function makeActor({root,body,head,eyes,squint,jaw,tongue,lick,ears,tail,
     const grip=hands*(1-cling);
     if(grip>0){
       const y=f.hh+.024,z=f.hd;P.set(S);
-      for(const s of both){const d=s?1:-1;foot(2+s,d*.052,y,z,.16+.35*held,-.05*d,0,.10*d)}
+      for(const s of both){const d=s?1:-1;foot(2+s,d*(f.hw||.052),y,z,.16+.35*held,-.05*d,0,.10*d)}
       const t=S[n+2*each+1],r=S[n+3*each+1];
       for(let a=n+2*each;a<S.length;a++)S[a]+=(P[a]-S[a])*grip;
       // On the way up they go over the edge, not through it.
       const over=.05*sin(PI*grip)*(1-held);S[n+2*each+1]+=max(0,y-t)*over*3;S[n+3*each+1]+=max(0,y-r)*over*3
     }
+    // Which paw is up: the right one, or with `lefty` the other.
+    const high5=f.lefty?3:2;
     if(paw>0){
       // Pad ahead, the toes up. The pad has to be at the point, not the wrist.
-      const a=n+2*each,tilt=-1.36,c=cos(tilt),s=sin(tilt);
+      const a=n+high5*each,tilt=-1.36,c=cos(tilt),s=sin(tilt);
       const wy=f.py-(-.0215*c-.012*s),wz=f.pz-(-.0215*s+.012*c);
       S[a]=mix(S[a],f.px,paw);S[a+1]=mix(S[a+1],wy,paw);S[a+2]=mix(S[a+2],wz,paw);S[a+3]=mix(S[a+3],tilt,paw);S[a+4]*=1-paw;S[a+5]*=1-paw;S[a+6]=mix(S[a+6],-.10,paw);
       // The head and the chest make room for it.
-      S[RZ]-=.09*paw;S[HY]-=.10*paw;S[HR]-=.10*paw;S[X]+=.012*paw
+      const o=f.lefty?-1:1;S[RZ]-=.09*paw*o;S[HY]-=.10*paw*o;S[HR]-=.10*paw*o;S[X]+=.012*paw*o
     }
 
     let stepped=0;
     // A point right under his chin: he takes a step back, to be seen licking and not nodding.
     if(aim>0&&!back.k){
       const close=.24+.05*rear-f.az,step=aim*(close<=0?0:min(.16,close*close/(close+.05)));
-      stepped=step;S[Z]-=step;S[n+2]-=step;S[n+each+2]-=step;S[n+2*each+2]-=step*(1-max(grip,paw));S[n+3*each+2]-=step*(1-grip)
+      stepped=step;S[Z]-=step;S[n+2]-=step;S[n+each+2]-=step;S[n+high5*each+2]-=step*(1-max(grip,paw));S[n+(5-high5)*each+2]-=step*(1-grip)
     }
 
     // ---- 3. Bring the hands and the mouth to their points: neck first, then the trunk leans in.
@@ -492,7 +494,7 @@ export function makeActor({root,body,head,eyes,squint,jaw,tongue,lick,ears,tail,
       frame();
       if(need){
         for(let i=2;i<4;i++){
-          const g=i===2?max(paw,grip):grip;if(!g)continue;
+          const g=i===high5?max(paw,grip):grip;if(!g)continue;
           const a=n+i*each,leg=legs[i];place(hip,leg.x,0,leg.z).sub(leg.from).add(leg.home);
           v.set(S[a]-hip.x,S[a+1]-hip.y,S[a+2]-hip.z);const d=v.length(),far=.272,close=.12;
           if(d<close){S[Z]-=(close-d)*g*.9;frame()}
@@ -523,11 +525,11 @@ export function makeActor({root,body,head,eyes,squint,jaw,tongue,lick,ears,tail,
     }
     frame();skull();
     // Paws that hold on to nothing go where the chest goes.
-    if(need&&loose>0){place(v,0,0,.137).sub(was).multiplyScalar(loose);for(let a=n+2*each;a<S.length;a+=each){const f=a===n+2*each?1-paw:1;S[a]+=v.x*f;S[a+1]+=v.y*f;S[a+2]+=v.z*f}}
+    if(need&&loose>0){place(v,0,0,.137).sub(was).multiplyScalar(loose);for(let a=n+2*each;a<S.length;a+=each){const f=a===n+high5*each?1-paw:1;S[a]+=v.x*f;S[a+1]+=v.y*f;S[a+2]+=v.z*f}}
     // A forepaw that no longer reaches the ground is not left hanging: he tucks it up.
     if(need)for(let i=2;i<4;i++){
       const a=n+i*each,leg=legs[i];place(hip,leg.x,0,leg.z);
-      const over=smooth((hip.y-S[a+1]-.292)/.05)*(1-loose)*(1-grip)*(1-max(cling,back.k))*(i===2?1-paw:1);
+      const over=smooth((hip.y-S[a+1]-.292)/.05)*(1-loose)*(1-grip)*(1-max(cling,back.k))*(i===high5?1-paw:1);
       if(over>0){S[a+1]=mix(S[a+1],hip.y-.125,over);S[a+2]=mix(S[a+2],hip.z+.120,over);S[a+3]=mix(S[a+3],1.15,over)}
     }
     if(aim>0){h0.x+=nx;h0.y+=ny;h0.z+=nz}

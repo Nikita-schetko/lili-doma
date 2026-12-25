@@ -967,7 +967,7 @@ export function makeLili(msaa=true,lightDevice=false){
           waisted(v2.set(side*.055,-.155,.215));outside(v2);go(rear*(1-grab),v2.x,v2.y,v2.z,.10,1.0,0,-side*.2)
         }
         go(flat,side*(.185+.015*sin(time*17+side)),.034,.330,-1.32,.10,side*.42,-side*.55);
-        go(grab,side*.056,(f.hh||0)+.026,(f.hd||0)-.018,-.75,.05,0,-side*.15);
+        go(grab,side*(f.hw||.056),(f.hh||0)+.026,(f.hd||0)-.018,-.75,.05,0,-side*.15);
       }else{
         go(sit,side*.112,.031,.004,-1.24,0,side*.42,side*.72);
         go(rear,side*.074,.030,-.10+.5*(trunk.z-z0),-.34,0,side*.12,side*.15);
@@ -979,7 +979,7 @@ export function makeLili(msaa=true,lightDevice=false){
       if(fore)waisted(v3.set(x,-.05*sit-.03*max(grab,high)*(1-sit),z+.012*sit+.03*max(grab,high)));else v3.set(x,0,z);
       side3.set(cos(step.splay),0,-sin(step.splay));
       v2.copy(side3).applyQuaternion(fore?cq:bq);side3.lerp(v2,k).normalize();v2.copy(side3);
-      if(high&&fore&&side<0){
+      if(high&&fore&&side===(f.lefty?1:-1)){
         // High five: the pad looks ahead, the wrist is bent back, the elbow stays low.
         v1.set(f.px||0,f.py||0,f.pz||0);const s=.7*atan2(v1.x-x,max(.05,v1.z));
         // Or it is laid into a hand: then the pad looks down.
