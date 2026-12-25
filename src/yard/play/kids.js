@@ -358,9 +358,9 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     if(!booed[k.i]){booed[k.i]=true;const n=booed.filter(Boolean).length;emit('booed',{n,x:k.x,z:k.z});if(n===3)emit('medal',{id:'kids-boo'})}
   }
   const hello={girl:'Дай пять!',dog:'Лизнуть!',cat:'Потереться',red:'Потереться'};
-  const offers_=[],mk=(id,label,icon,tap)=>({id,label,icon,at:null,range:1.9,bias:-1.5,tap:()=>tap(kids[pick.i])}),pick={i:0};
+  const offers_=[],mk=(id,label,icon,tap)=>({id,label,icon,at:null,range:1.9,bias:-1,tap:()=>tap(kids[pick.i])}),pick={i:0};
   const oBoo=mk('kids-boo','Бу!','kids-boo',boo),oHi=mk('kids-hi','','kids-five',k=>{greet(k);watch(k,2)}),oPeace=mk('kids-peace','Мириться!','kids-heart',k=>{act(k,PEACE,me());watch(k,2.4)}),oTag=mk('kids-tag','Салки!','kids-tag',()=>rounds&&rounds.start('kids'));
-  oBoo.bias=-2.3;oBoo.range=1.95;oBoo.hop=2;oBoo.soon=true;oPeace.range=2.4;oPeace.bias=-2;oPeace.hop=1;oTag.range=2.6;oTag.hop=2;oTag.bias=-1.4;
+  oBoo.bias=-2.3;oBoo.range=1.95;oBoo.hop=1;oBoo.soon=true;oPeace.range=2.4;oPeace.bias=-2;oPeace.hop=1;oTag.range=2.6;oTag.hop=1;oTag.bias=-1.4;
   const oGrab={id:'kids-grab',label:'Хватай!',icon:'kids-grab',at:null,range:3,bias:-50,hop:3,soon:true,tap(){tag.grab=.34;tag.rest=1.3;const a=lead();core.films[me()]={code:TICKLE+91,t:0,k:kids[pick.i]};emit('grab',{x:a.x,z:a.z})}};
   const oScare={id:'kids-scare',label:'Бу!',icon:'kids-boo',at:null,range:3,bias:-50,hop:1,soon:true,tap(){const k=kids[pick.i];tag.rest=4.5;tell(SCARE,k.i);scare(k,me())}};
   function scare(k,h){k.puff=1.7;k.quick=0;k.t=0;core.films[h]={code:BOO,t:0,k};cue(k,'shriek');k.scared=core.time}
@@ -380,8 +380,9 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     else if(unseen(k)&&gap(a,k)<1.95)o=oBoo;
     else if(core.time-k.fond<16&&rounds&&!rounds.why('kids'))o=oTag;
     else{o=oHi;o.label=hello[h];o.icon=h==='girl'?'kids-five':h==='dog'?'kids-lick':'kids-rub'}
-    // A cat sees pigeons everywhere: whoever stands right beside him comes first.
-    if(o.base===undefined)o.base=o.bias;o.bias=o.base-(cat(h)&&gap(a,k)<1.7?1.4:0);
+    // A cat sees pigeons everywhere: whoever stands right beside him comes first. The small one is always
+    // about: he must not take the button from the errands.
+    if(o.base===undefined)o.base=o.bias;o.bias=o.base-(cat(h)&&k!==tiny&&gap(a,k)<1.7?1.9:0)+(k===tiny&&o!==oPeace?2.2:0);
     o.at=k;offers_.push(o);return offers_
   }
   // A close look from the side, only for whoever did it.
