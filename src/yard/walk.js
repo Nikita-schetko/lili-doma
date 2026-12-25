@@ -165,7 +165,7 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
     }
     const n=Math.hypot(x,z);
     a.moved=true;
-    a.pace+=((n>1e-5?speed:0)-a.pace)*ease(dt,speed>a.pace?9:14);
+    a.pace+=((n>1e-5?speed:0)-a.pace)*ease(dt,speed>a.pace?a.zip||9:14);
     if(n>1e-5){
       a.heading+=turn(a.heading,Math.atan2(x,z))*ease(dt,15);
       // Uphill it is slower, downhill a little faster, see terrain.js.
@@ -606,7 +606,7 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
     if(push>.02||script)idle=0;else idle+=dt;
     if(lasting&&((lastFor-=dt)<0||push>.02||order||script))lasting=null;
     if(!held(lead)){
-      if(push>.02){order=after=null;lead.goal=null;step(lead,input.x/push*2,input.z/push*2,run*Math.min(1,push)*(state.bag?.92:1)*(state.dash||1),dt)}
+      if(push>.02){order=after=null;lead.goal=null;step(lead,input.x/push*2,input.z/push*2,run*Math.min(1,push)*(state.bag?.92:1)*(state.dash||1)*(lead.top||1),dt)}
       else if(order){
         // Somebody stands on that very spot: near enough, or she would run there for ever.
         const left=gap(lead,order);
