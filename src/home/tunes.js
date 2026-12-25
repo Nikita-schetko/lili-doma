@@ -42,7 +42,7 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
   const free=q=>{if(q.body&&q.body.fun===q.f)q.body.fun=null};
   function begin(h,spot,role){
     const b=w.body(h),p=spots[spot];if(!b||!p)return null;
-    const q=on[h]={h,spot,role,mode:0,tune:-1,t:0,k:0,out:0,hit:9,key:3,side:1,heard:time,lost:0,from:{x:b.x,y:b.y,z:b.z,heading:b.heading},f:Object.assign({},plain),sway:idx(h)*1.3};
+    const q=on[h]={h,spot,role,mode:0,tune:-1,t:0,k:0,out:0,hit:9,boo:9,key:3,side:1,heard:time,lost:0,from:{x:b.x,y:b.y,z:b.z,heading:b.heading},f:Object.assign({},plain),sway:idx(h)*1.3};
     if(role===PLAY)emit('sit',{h,x:p.x,z:p.z});return q
   }
   const report=h=>{const q=on[h];tell(1,idx(h),q&&!q.out?q.spot:-1,q?q.role:0,q?q.mode:0,q?q.tune:-1)};
@@ -80,12 +80,13 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
       const dog=h==='dog',sing=q.key===VOICE?exp(-q.hit*3.2):0;f.sit=1;f.wag=dog?1:.4*bob;f.squash=-.10*bob;f.hz=.14*sin(time*2.6+q.sway)*bob+.34*huh;f.wide=max(.5*ring*(q.key===DRUM?1:0),.6*huh);
       if(q.role===PLAY&&q.key!==VOICE){const s=q.side;f.paw=1;f.lefty=s>0?1:0;f.px=s*max(.02,min(.13,abs(lx)));f.py=(dog?.22:.19)+(dog?.15:.12)*up*(1-.4*smooth(q.hit-1.2));f.pz=dog?.40:.31;f.hx=.10*(1-.6*smooth(q.hit-1.4));f.hy=.38;f.tongue=dog?.4*smooth(q.hit-1.4):0}
       if(sing>0){f.mouth=.95*sing;f.hx=-.42*sing;f.neck=.5*sing;f.shut=dog?0:.8*sing}
+      const boo=exp(-q.boo*2.6);if(boo>.03){f.wide=max(f.wide,boo);f.arch=boo;f.paw*=1-boo;f.puff=.6*boo}
       f.whee=.7*yay;f.wag=max(f.wag,yay);f.paw*=1-yay;f.rear=q.spot>1?.9*yay:0;f.sit*=1-f.rear
     }
     b.fun=f;q.body=b;
     if(w.away(b))return;
     const cat=h==='cat'||h==='red',from=q.from,px=p.x+(q.spot<2&&cat?.09:0);let turn=a-from.heading;turn-=2*PI*round(turn/(2*PI));
-    const goal=from.heading+turn*e;b.x=mix(from.x,px,e);b.z=mix(from.z,p.z,e);b.y=ground+(q.k<1?.08*sin(PI*e):0)+.10*yay*abs(sin(time*8+q.sway));
+    const goal=from.heading+turn*e;b.x=mix(from.x,px,e);b.z=mix(from.z,p.z,e);b.y=ground+(q.k<1?.08*sin(PI*e):0)+.10*yay*abs(sin(time*8+q.sway))+(q.boo<.42?.24*sin(PI*q.boo/.42):0);
     let d=goal-b.heading;d-=2*PI*round(d/(2*PI));b.heading+=d*(q.k<1?1:1-exp(-dt*9));if(yay>0&&q.spot>1)b.heading+=yay*sin(time*7+q.sway)*.06;
     b.floor=ground;b.tilt=b.bank=b.tumble=0;b.air=false;b.v=0;b.windup=b.impact=0;b.speed=b.pace=0
   }
@@ -102,7 +103,8 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
     now.struck++;
     emit('note',{h:teacher?teacher.h:h,by:h,key,p:pitch(key,h,loop.step,how),how,at,gain:how==='round'&&desk&&desk.mode!=='loop'?gain*.3:gain,age,mine:h===me()&&how===''});
     // A drum right beside his ear.
-    if(key===DRUM&&how===''||how==='far'&&key===DRUM)for(const c of ['cat','red'])if(c!==h&&on[c]&&on[c].hit>1.2&&on[c].role===BAND)on[c].hit=0
+    // A drum right beside his ear: every cat jumps, once in a while.
+    if(key===DRUM&&how!=='round'&&how!=='show')for(const c of ['cat','red'])if(c!==h&&on[c]&&on[c].boo>3.5){on[c].boo=0;emit('boo',{h:c,x:spots[on[c].spot].x,z:spots[on[c].spot].z})}
   }
   const later=(at,h,key,how,gain=1)=>queue.push({at,h,key,how,gain}),hush=()=>{for(let i=queue.length;i--;)if(queue[i].h===me())queue.splice(i,1)};
 
@@ -216,6 +218,8 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
   function light(){
     if(!desk)return null;const e=desk.echo,t=desk.task;
     if(e)return e.light>=0&&!desk.blind?{key:e.light,show:true}:e.phase==='play'&&e.wrong>1?{key:e.list[e.i],faint:true}:null;
+    // Nobody has struck anything yet: a soft light goes over the bars, «here!».
+    if(desk.mode==='loop'&&!loop.hits.length&&(my()||loop).t>1.2)return {key:floor(time*1.6)%9,faint:true};
     if(t&&t.phase==='go'){const n=t.notes[t.i];return {key:n.key,wait:t.at>=n.at,soon:max(0,min(1,(n.at-t.at)/3))}}
     return null
   }
@@ -232,7 +236,7 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
     for(const h of heroes){
       const q=on[h];if(!q)continue;const b=w.body(h);
       if(!b){free(q);delete on[h];if(desk&&desk.h===h)desk=null;continue}
-      q.t+=dt;q.hit+=dt;if(q.out){q.out+=dt;q.k=max(0,q.k-dt/.3);if(q.k<=0){off(h,false);continue}}else q.k=min(1,q.k+dt/.4);
+      q.t+=dt;q.hit+=dt;q.boo+=dt;if(q.out){q.out+=dt;q.k=max(0,q.k-dt/.3);if(q.k<=0){off(h,false);continue}}else q.k=min(1,q.k+dt/.4);
       const own=!w.away(b);
       if(own&&!q.out){if(h!==me()&&(w.live(h)||taken(b)||!some||w.other(b))){off(h);continue}}
       else if(!own){q.lost=q.k>=1&&hypot(b.x-spots[q.spot].x,b.z-spots[q.spot].z)>.5?q.lost+dt:0;if(time-q.heard>15||q.lost>1.3){free(q);delete on[h];continue}}
@@ -287,9 +291,9 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
     // The players in the upper half, seen over the arm of the chair: their faces, their hands, the bars before them.
     view(){
       if(!desk)return null;const a=now.aspect;
-      if(a<.8)return {x:9.93,y:1.42,z:-2.86,tx:9.40,ty:-.18,tz:-1.80,fov:66};
-      if(a>1.7)return {x:9.93,y:1.36,z:-2.86,tx:9.30,ty:-.22,tz:-1.80,fov:60};
-      return {x:9.93,y:1.36,z:-2.86,tx:9.32,ty:-.10,tz:-1.80,fov:60}
+      if(a<.8)return {x:9.93,y:1.42,z:-2.86,tx:9.40,ty:-.08,tz:-1.80,fov:66};
+      if(a>1.7)return {x:9.93,y:1.36,z:-2.86,tx:9.30,ty:-.14,tz:-1.80,fov:60};
+      return {x:9.93,y:1.36,z:-2.86,tx:9.32,ty:.02,tz:-1.80,fov:62}
     },
     menu:()=>[{id:'tunes',title:'Ксилофон',icon:'tunes',at:{x:9.2,z:-1.9},then:start}]
   }

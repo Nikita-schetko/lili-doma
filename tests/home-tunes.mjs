@@ -41,7 +41,7 @@ assert(new Set(tracks.map(t=>t.st)).size===4);
 {
   const own=score([Object.assign({title:'a secret',from:'somewhere',n:'no'},tracks[1])]);assert(!/secret|somewhere|"n":"no"/.test(JSON.stringify(own)),'the title of a family song goes into the game');assert.equal(own[0].st,'paws');assert.deepEqual(check(own[0]).wrong,[]);
   assert.throws(()=>score([{bpm:9}]),/song 1/);assert.throws(()=>score([Object.assign({},tracks[0],{st:'opera'})]),/st has/);assert.throws(()=>score({}),/list/);
-  for(const f of ['src/home/speaker-songs.js','src/home/speaker.js'])assert(!/title/.test(readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/title:'Музыка'/,'')),f)
+  for(const f of ['src/home/speaker-songs.js','src/home/speaker.js'])assert(!/title/.test(readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/title:'(Другая музыка|Выключить музыку|Музыка)'/g,'')),f)
 }
 for(let i=0;i<list.length;i++){const f=fact(i);assert(f.pulse>=.5&&f.pulse<=1.4,i+' has a pulse of '+f.pulse);assert(STYLES.includes(styleOf(i)))}
 for(const p of spots)assert(nav.valid(p.x,p.z,.252),'nobody can stand at '+p.x);for(const p of dancers.concat(spot))assert(nav.valid(p.x,p.z,.252),'nobody can dance at '+p.x+' '+p.z);assert.equal(moves.length,6);
@@ -131,8 +131,8 @@ const sits=(p,f=p.go)=>{put(p,8.9,-1.9);f(.1);use(p,'tunes-play');f(2.5);assert(
 }
 // ---- Lili alone in the kitchen: a bang, the next one, a long bang. Dancing in time, and out of it.
 {
-  const p=alone(),g=p.sp,s=p.s;put(p,4.1,-3.9);p.go(.1);assert.equal(p.games.action().id,'speaker-on');p.games.use();p.go(3.4);assert.equal(p.count('knock'),1);assert.equal(g.now().n,0);assert(s.p.y<.03&&!s.fun&&gap(s.p,spot)<.2,'she stays on the sofa');
-  p.go(.3);assert.equal(p.games.action().id,'speaker-next');p.games.grab(true);p.go(.1);p.games.grab(false);p.go(3);assert.equal(g.now().n,1);p.games.grab(true);p.go(.9);assert(p.games.gauge());p.games.grab(false);p.go(3);assert.equal(g.now(),null,'a long one does not switch it off');assert.equal(p.count('off'),1);
+  const p=alone(),g=p.sp,s=p.s;put(p,4.1,-3.9);p.go(.1);assert.equal(p.games.action().id,'speaker-on');p.games.use();p.go(3.4);assert.equal(p.count('knock'),1);assert.equal(g.now().n,0);assert(s.p.y<.03&&!g.acts.dog&&gap(s.p,spot)<.2,'she stays on the sofa');assert(s.fun&&s.fun.k>0,'she does not sway');
+  p.go(.3);assert.equal(p.games.action().id,'speaker-next');p.games.grab(true);p.go(.1);p.games.grab(false);p.go(3);assert.equal(g.now().n,1);p.games.grab(true);p.go(.9);assert(p.games.gauge());p.games.grab(false);p.go(3);assert.equal(g.now(),null,'a long one does not switch it off');assert.equal(p.count('off'),1);assert(!s.fun,'she sways without music');
   assert.equal(p.games.action().id,'speaker-on');p.games.use();p.go(3.4);put(p,4.6,-1.6);p.go(.2);assert.equal(p.games.action().id,'speaker-dance');
   const until=(f,why)=>{for(let i=0;i<200;i++){if(f())return;p.go(1/60,1/60)}assert(0,why)};p.events.length=0;
   for(let i=0;i<9;i++){until(()=>g.pulse().off<.03&&!(g.acts.dog&&g.acts.dog.t<.45),'no pulse');p.games.use();assert(g.acts.dog&&g.acts.dog.good,'in time and not good');p.go(.2)}

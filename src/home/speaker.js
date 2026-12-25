@@ -33,7 +33,7 @@ export function fact(i){
 
 export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
   let live=null,stamp=0,said=0,combo=0,misses=0,fresh=9,heard={},force=false,called=0,eye=null;
-  const acts={},me=()=>w.me(),idx=h=>heroes.indexOf(h),mine=h=>{const b=w.body(h);return !!b&&!w.away(b)},there=b=>!!b&&w.roomOf(b)==='kitchen';
+  const acts={},groove={},me=()=>w.me(),idx=h=>heroes.indexOf(h),mine=h=>{const b=w.body(h);return !!b&&!w.away(b)},there=b=>!!b&&w.roomOf(b)==='kitchen';
   const pulse=()=>{if(!live)return null;const f=fact(live.n),x=(live.t-f.lead)/f.pulse;return {x,k:x-floor(x),off:abs(x-round(x))*f.pulse,each:f.pulse}};
   const report=()=>{if(live)tell(1,live.n,round(live.t*10),live.stamp,idx(live.by));else tell(1,-1,0,stamp,idx(me()))};
   function set(n,t,by,s){
@@ -49,12 +49,13 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
   // ---- What a body does: a film of its own for every hero, the same on all screens. Only its owner moves it.
   function begin(h,kind,m=0,good=true,told=true){
     const b=w.body(h);if(!b)return false;const q=acts[h];if(q&&q.kind==='knock'&&kind!=='knock')return false;
-    if(q)free(h,q);
+    if(q)free(h,q);calm(h);
     acts[h]={kind,m,good,t:0,x:b.x,z:b.z,h:b.heading,to:kind==='dance'&&eye&&mine(h)?atan2(eye.x-b.x,eye.z-b.z)+(h===me()?0:.5*sin(b.x*9)):b.heading,f:Object.assign({},plain),hit:false,b};
     if(told&&mine(h))tell(2,idx(h),kind==='knock'?1:0,m,good?1:0);
     if(kind==='dance')emit(good?'step':'oops',{h,x:b.x,z:b.z,y:b.y+.5,mine:h===me(),m});
     return true
   }
+  function calm(h){const q=groove[h],b=w.body(h);if(q){if(b&&b.fun===q)b.fun=null;delete groove[h]}}
   function free(h,q=acts[h]){if(!q)return;if(q.b.fun===q.f)q.b.fun=null;q.b.tilt=q.b.bank=q.b.tumble=0;if(acts[h]===q)delete acts[h]}
   function end(h){
     const q=acts[h];if(!q)return;const b=w.body(h);free(h,q);
@@ -146,14 +147,25 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
       if(q.kind==='knock'&&!q.hit&&q.t>.72){q.hit=true;emit('knock',place);if(h===me()&&mine(h))press(q.m===1?'off':'next')}
       if(q.t>=(q.kind==='knock'?KNOCK:DANCE))end(h)
     }
+    for(const h of heroes)sway(h,dt)
+  }
+  // Whoever only stands in the kitchen while there is music sways with it, a little. Every screen does it by itself.
+  function sway(h,dt){
+    const b=w.body(h),p=pulse();let q=groove[h];
+    const yes=p&&b&&!acts[h]&&there(b)&&b.y<.1&&!b.air&&b.speed<.06&&(!b.fun||q&&b.fun===q)&&!w.other(b)&&(w.away(b)||!taken(b));
+    if(!yes&&!q)return;if(!q)q=groove[h]=Object.assign({},plain);
+    q.k=max(0,min(1,q.k+(yes?dt*2.2:-dt*5)));if(!b||q.k<=0||b.fun&&b.fun!==q){if(b&&b.fun===q)b.fun=null;delete groove[h];return}
+    b.fun=q;if(!p)return;const a=sin(PI*p.x+idx(h)),d=1-abs(sin(PI*p.x));q.squash=-.07*d;q.hz=.16*a;q.wag=1;
+    if(h==='girl'){q.right=q.left=.8;q.rx=-.17-.03*a;q.lx=.17-.03*a;q.ry=.80+.05*a;q.ly=.80-.05*a;q.rz=q.lz=.16;q.mouth=.2}else if(h==='dog')q.tongue=.4;else q.shut=.7
   }
   function* go(k,off){
     const b=w.lead();yield* k.bring(b,spot,2.3,.1,8);if(gap(b,spot)>.6)return;
     yield* k.look(b,place,.1);begin(me(),'knock',off?1:0);while(acts[me()])yield
   }
   const reach=off=>w.play(k=>go(k,off),{soft:false,name:'speaker'});
-  const hint=()=>live&&{id:'speaker-dance',label:'Танцуй!',icon:'speaker-dance',at:w.lead(),range:9,bias:.72,tap:step};
-  return {acts,dance:step,get at(){return live},pulse,list,press,
+  // As if it lay a step away: whatever stands nearer than that has the button first.
+  const hint=()=>({id:'speaker-dance',label:'Танцуй!',icon:'speaker-dance',at:{x:w.lead().x-.8,z:w.lead().z},range:9,bias:-.08,far:true,tap:step});
+  return {acts,film:begin,dance:step,get at(){return live},pulse,list,press,
     // Where one looks from: speaker-parts.js knows the lens.
     see(p){eye=p},now:()=>live,place,combo:()=>combo,
     // The sound runs by a clock of its own, and nobody hears that the picture follows it. True once: a word has come, the sound has to follow.
@@ -177,8 +189,8 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
     view:()=>acts[me()]&&acts[me()].kind==='knock'&&acts[me()].t<KNOCK-.2?{x:4.85,y:1.62,z:-4.25,tx:2.95,ty:1.42,tz:-3.55,fov:54,time:.45}:null,
     things:()=>there(w.lead())?[Object.assign({r:44,tap(){reach(false)}},place)]:none,
     tick,jump(){return !!acts[me()]},
-    release(){for(const h of heroes)if(acts[h]&&(h===me()||w.body(h)&&!w.away(w.body(h))))end(h)},
-    gone(h){if(acts[h])free(h)},
+    release(){for(const h of heroes){calm(h);if(acts[h]&&(h===me()||w.body(h)&&!w.away(w.body(h))))end(h)}},
+    gone(h){calm(h);if(acts[h])free(h)},
     greet(){if(live&&(live.by===me()||!w.live(live.by)))report()},
     hear(from,n,...v){
       if(n===1){
@@ -191,6 +203,7 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
       }else if(n===2){const h=heroes[v[0]];if(h&&!mine(h))begin(h,v[1]?'knock':'dance',v[2]|0,!!v[3],false)}
       else if(n===3&&heroes[v[0]])party(heroes[v[0]])
     },
-    menu:()=>[{id:'speaker',title:'Музыка',icon:'speaker',at:spot,then:()=>reach(false)}]
+    menu:()=>live?[{id:'speaker',title:'Другая музыка',icon:'speaker-next',at:spot,then:()=>reach(false)},{id:'speaker-off',title:'Выключить музыку',icon:'speaker-off',at:spot,then:()=>reach(true)}]:
+      [{id:'speaker',title:'Музыка',icon:'speaker',at:spot,then:()=>reach(false)}]
   }
 }

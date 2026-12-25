@@ -125,12 +125,12 @@ export function tunesParts({scene,models,lightDevice,reduced,decor,tools}){
   const tint={girl:'#ff9cc6',dog:'#e2a35c',cat:'#9aa4b8',red:'#ff9a4a'};
   // The head of whoever plays, on the pad of his voice.
   function head(c,x,y,r,h,open){
-    const fur={girl:'#ffd9bd',dog:'#c98a4b',cat:'#8d97a8',red:'#f0913f'}[h],ear={girl:'#7a4a2f',dog:'#8a5a30',cat:'#6d7788',red:'#c96a22'}[h];c.lineWidth=max(2,r*.08);c.strokeStyle='#5f3a30';c.lineJoin='round';
+    const fur={girl:'#ffd9bd',dog:'#a9a9b0',cat:'#f3ebe0',red:'#f0913f'}[h],ear={girl:'#9a6b45',dog:'#4c4c54',cat:'#8a7d80',red:'#c96a22'}[h];c.lineWidth=max(2,r*.08);c.strokeStyle='#5f3a30';c.lineJoin='round';
     c.fillStyle=ear;
     if(h==='girl'){c.beginPath();c.arc(x,y-r*.08,r*1.06,0,tau);c.fill();c.stroke()}
     else for(const s of [-1,1]){c.beginPath();if(h==='dog'){c.ellipse(x+s*r*.92,y+r*.1,r*.3,r*.62,-s*.25,0,tau)}else{c.moveTo(x+s*r*.25,y-r*.75);c.lineTo(x+s*r*.85,y-r*1.25);c.lineTo(x+s*r*.95,y-r*.3);c.closePath()}c.fill();c.stroke()}
     c.fillStyle=fur;c.beginPath();c.arc(x,y,r*.92,0,tau);c.fill();c.stroke();if(h==='girl'){c.fillStyle=ear;c.beginPath();c.arc(x,y-r*.02,r*.92,PI*1.08,PI*1.92);c.closePath();c.fill()}
-    else{c.fillStyle='#fff3dc';c.beginPath();c.ellipse(x,y+r*.42,r*.48,r*.36,0,0,tau);c.fill()}
+    else{if(h==='dog')for(const [dx,dy,q] of [[-.5,-.72,.36],[.5,-.72,.36],[-.2,-.98,.38],[.24,-.96,.38],[0,-.68,.42]]){c.fillStyle='#f4f2ef';c.beginPath();c.arc(x+dx*r,y+dy*r,q*r,0,tau);c.fill()}c.fillStyle=h==='cat'?'#b9a9a6':h==='dog'?'#d6d6da':'#fff3dc';c.beginPath();c.ellipse(x,y+r*.42,r*.48,r*.36,0,0,tau);c.fill()}
     c.fillStyle='#3b2420';for(const s of [-1,1]){c.beginPath();c.arc(x+s*r*.36,y-r*.08,r*.1,0,tau);c.fill()}if(h!=='girl'){c.beginPath();c.ellipse(x,y+r*.22,r*.14,r*.1,0,0,tau);c.fill()}
     c.fillStyle='#a8323a';c.beginPath();c.ellipse(x,y+r*.52,r*(.16+.06*open),r*(.05+.24*open),0,0,tau);c.fill()
   }
@@ -192,6 +192,8 @@ export function tunesParts({scene,models,lightDevice,reduced,decor,tools}){
     else if(d.key<8)tools.play('tunes-bar',p,d.gain,{note:d.p,n});else if(d.key===DRUM)tools.play('tunes-drum',p,d.gain*.9,{n});else tools.play('tunes-voice',p,d.gain*.85,{note:d.p,voice:who[d.by],n})
   }
   return {root,
+    // For the test: the middle of a key on the canvas.
+    where:k=>k<8?[centre(k),R.bars[1]+R.bars[3]*.5]:(r=>[r[0]+r[2]/2,r[1]+r[3]/2])(k===DRUM?R.drum:R.voice),
     update(dt,t,g,w,camera){
       clock+=dt;game=g;flat=w;root.visible=room.visible!==false;
       for(let k=0;k<10;k++){hit[k]+=dt;flash[k]*=exp(-dt*7);ghost[k]*=exp(-dt*6)}
@@ -216,6 +218,7 @@ export function tunesParts({scene,models,lightDevice,reduced,decor,tools}){
       else if(what==='star'){q.play('tunes-star',null,1);q.burst('stars',9.4,.95,stand.z,.6)}
       else if(what==='bravo'){q.play('tunes-star',d.far?d:null,1);q.hearts(9.3,1.0,stand.z)}
       else if(what==='feast'){q.play('tunes-feast',d.far?d:null,1);q.hearts(9.2,1.0,-1.7);q.burst('stars',9.3,.9,-2.1,.9);if(!d.far)q.say('Вот это оркестр!',2)}
+      else if(what==='boo'){if(d.h==='cat'||d.h==='red')q.play('boing',d,.7);q.burst('stars',d.x,.7,d.z,.35)}
       else if(what==='sit')q.play('tunes-sit',d,1)
     },
     clear(){game=null;later.length=0;show(false);sticks.visible=false;for(const n of flying){n.t=9;n.m.visible=false}for(let k=0;k<10;k++)hit[k]=9;lay(0)},dispose(){}}
