@@ -55,6 +55,7 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
     return q
   }
   // The pose goes, also from a body that is not here just now.
+  const crowd=h=>heroes.some(o=>o!==h&&on[o]&&!on[o].out&&on[o].role===BASS);
   const free=q=>{if(q.body&&q.body.fun===q.f)q.body.fun=null};
   const sits=h=>paws(h)?1.84:1.58;
   const report=(h,to)=>{const q=on[h];tell(1,idx(h),q&&!q.out?q.spot:-1,q?q.role:0,q?q.mode:0,q?q.tune:-1,q?q.bar:0)};
@@ -73,16 +74,17 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
     if(told)tell(1,idx(h),-1,0,0,-1,0)
   }
   function down(q){
-    const p=spots[q.spot],x=p.rug?p.x:front;
+    // Whoever leaves a friend alone with the guitar steps aside, or he would stand in the picture.
+    const aside=q.role===LEAD&&crowd(q.h),p=aside?{x:.95,z:-1.62}:spots[q.spot],x=p.rug||aside?p.x:front;
     for(let d=0;d<1.6;d+=.08)for(let i=0;i<(d?12:1);i++){const a=i*PI/6,o={x:x-abs(sin(a))*d,z:p.z+cos(a)*d};if(w.nav.valid(o.x,o.z,.252))return o}
     return {x:0,z:-1.3}
   }
   // The usual way: he gets up, that takes a moment.
-  function leave(h=me()){const q=on[h];if(!q||q.out)return;q.out=1e-6;q.from=Object.assign({},down(q),{y:ground,heading:-PI/2});if(h===me())closeDesk();tell(1,idx(h),-1,0,0,-1,0);if(q.role===LEAD)emit('back',{h,x:1.6,z:-2.2})}
+  function leave(h=me()){const q=on[h];if(!q||q.out)return;q.out=1e-6;q.slow=q.role===LEAD&&crowd(h)?.62:.32;q.from=Object.assign({},down(q),{y:ground,heading:-PI/2});if(h===me())closeDesk();tell(1,idx(h),-1,0,0,-1,0);if(q.role===LEAD)emit('back',{h,x:1.6,z:-2.2})}
 
   // ---- What the bodies do
   function pose(q,b,dt){
-    const f=q.f,h=q.h,p=spots[q.spot],e=smooth(q.k),kid=!paws(h),beat=now.beat||0,ring=exp(-q.hit*5),leader=lead(),plays=q.role!==EAR;
+    const f=q.f,h=q.h,p=spots[q.spot],e=smooth(q.k),kid=!paws(h),beat=now.beat||0,ring=exp(-q.hit*5),leader=lead(),plays=q.role!==EAR||q.teach>0;
     for(const n in plain)f[n]=0;
     f.k=e;const swing=sin(time*2.3+q.sway),stir=min(1,(now.warm||0));
     if(kid){
@@ -117,11 +119,13 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
   // ---- A string sounds. `how`: '' a finger, 'show' the teacher, 'song' the melody over a bass, 'own' a saved one.
   function ring(h,c,how='',gain=1,told=true){
     const q=on[h],p=q?spots[q.spot]:spots[0];
-    if(q){q.hit=0;q.c=c;}
+    // While something is shown it is Lili who shows it, if she sits there.
+    const L=how==='show'&&h!=='dog'&&on.dog&&on.dog.role===EAR?on.dog:q;if(L){L.hit=0;L.c=c;if(L!==q)L.teach=1.1}
     now.warm=min(1,(now.warm||0)+.22);now.notes++;
     emit('pluck',{h,c,how,x:1.5,z:p.z,mine:h===me(),gain});
     if(now.notes%11===0&&on.red&&on.red.k>.9&&on.red.role!==LEAD&&howl>6){howl=0;emit('howl',{h:'red',x:1.6,z:spots[on.red.spot].z})}
-    if(h===me()){duo[0]++}else duo[1]++;
+    if(now.notes%5===0&&on.dog&&on.dog.role===EAR&&on.dog.k>.9)emit('tail',{x:1.7,z:spots[on.dog.spot].z});
+    if(h===me())duo[0]++;else duo[1]++;
     if(duo[0]>=10&&duo[1]>=10&&duo[0]<900&&my()&&heroes.some(x=>x!==me()&&on[x]&&on[x].role!==EAR&&w.live(x))){duo[0]=900;emit('medal',{id:'strings-duo'})}
     if(told&&mine(h)&&how!=='show'){if(!out.length){outAt=time;base=floor(time*100)%600000}out.push(min(400,floor((time-outAt)*100))*32+c);if(out.length>=5)flush(h)}
   }
@@ -283,8 +287,8 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
     for(const h of heroes){
       const q=on[h];if(!q)continue;const b=w.body(h);
       if(!b){free(q);delete on[h];if(desk&&desk.h===h)desk=null;continue}
-      q.t+=dt;q.hit+=dt;
-      if(q.out){q.out+=dt;q.k=max(0,q.k-dt/.32);if(q.k<=0){off(h,false);continue}}
+      q.t+=dt;q.hit+=dt;q.teach=max(0,(q.teach||0)-dt);
+      if(q.out){q.out+=dt;q.k=max(0,q.k-dt/(q.slow||.32));if(q.k<=0){off(h,false);continue}}
       else q.k=min(1,q.k+dt/.42);
       const own=!w.away(b);
       if(own&&!q.out){
@@ -356,7 +360,7 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
         if(mine(h))return;
         if(!(s>=0)){const q=on[h];if(q&&!q.out){q.out=1e-6;if(q.role===LEAD)emit('back',{h,x:1.6,z:-2.2})}return}
         // Two take the guitar in the same moment: the first in the list has it, the other one plays along.
-        if(role===LEAD){const l=lead();if(l&&l!==h){if(idx(l)<idx(h))return;if(l===me()){off(me());sat=true;emit('late',{})}else off(l,mine(l))}}
+        if(role===LEAD){const l=lead();if(l&&l!==h){if(idx(l)<idx(h)){if(l===me())report(l);return}if(l===me()){off(me());sat=true;emit('late',{})}else off(l,mine(l))}}
         let q=on[h];if(q&&(q.out||q.role!==role||q.spot!==s)){free(q);q=null}if(!q)q=begin(h,s,role);
         if(q){q.heard=time;q.mode=m;q.tune=tune;q.bar=max(0,bar|0)}
       }else if(n===2){

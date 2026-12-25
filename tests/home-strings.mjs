@@ -163,7 +163,7 @@ function follow(p,f,{limit=900,wrong=0}={}){let n=0;for(;n<limit&&p.g.board().ta
   g.strum(0);f.run(.4);assert.deepEqual(list(),['A2','E3','A3','C4','E4'].map(pitch),'A minor');assert.equal(g.touch(5,4),-1);assert.equal(a.count('thud'),1);n=a.events.length;for(let s=4;s>=0;s--)g.touch(s,2,s<4);assert.deepEqual(list(),['B2','E3','A3','C4','E4'].map(pitch),'one finger is one note, a slide is the chord');
   n=a.events.length;g.strum(1);f.run(.4);assert.deepEqual(list(),['D3','A3','D4','F4'].map(pitch));n=a.events.length;g.strum(2);f.run(.4);assert.deepEqual(list(),['E2','B2','E3','G#3','B3','E4'].map(pitch));n=a.events.length;g.strum(3);f.run(.4);assert.deepEqual(list(),['C3','E3','G3','C4','E4'].map(pitch));g.strum(-1);assert.equal(g.touch(4,4),code(4,0));
   f.run(8);assert(g.on.dog&&g.on.dog.role===EAR&&a.house.body('dog').y>.5,'Lili does not listen');assert.equal(a.games.holds(a.house.body('dog')),3);
-  g.mode('echo');let e=g.board().echo;assert.equal(e.list.length,2);assert.equal(g.touch(0,0),null,'he shows, she waits');f.run(3);e=g.board().echo;assert.equal(e.phase,'play');
+  g.mode('echo');let e=g.board().echo;assert.equal(e.list.length,2);f.run(.9);assert(g.on.dog.teach>0,'Lili does not show it');assert.equal(g.touch(0,0),null,'he shows, she waits');f.run(3);e=g.board().echo;assert.equal(e.phase,'play');
   g.touch((string(e.list[0])+1)%6,0);assert.equal(e.phase,'oops');f.run(4.5);assert(e.slow&&e.phase==='play'&&e.i===0);const first=e.list.slice();
   for(let k=2;k<=6;k++){e=g.board().echo;assert.equal(e.n,k);assert.deepEqual(e.list.slice(0,2),first,'it does not grow');for(const c of e.list){g.touch(string(c),fret(c));f.run(.1)}assert.equal(e.phase,'good');f.run(2.2+.7*(k+2))}
   assert.equal(a.medal('strings-ear'),1);assert(a.best['strings-echo']>=6);
@@ -185,7 +185,7 @@ function follow(p,f,{limit=900,wrong=0}={}){let n=0;for(;n<limit&&p.g.board().ta
   f.run(2);assert.deepEqual(b.events.filter(e=>e.what==='pluck'&&e.h==='girl').map(e=>e.c),read(tunes.find(t=>t.id==='jacques')).notes.map(n=>n.c),'a note is lost or in the wrong place');
   const steps=hear.slice(8).map((v,i)=>v-hear[i+7]),odd=steps.filter(v=>abs(v-12)>4).length;assert(odd<=3,'the beat is gone: '+steps);assert(a.count('pluck',e=>e.h==='cat')>=12);assert(a.medal('strings-duo')===1&&b.medal('strings-duo')===1);
   // Another game begins beside them: she plays on, the free friend goes.
-  assert(a.g.on.dog,'Lili does not sit with them');const c=f.join('red','C');f.run(2.5);assert(c.g.on.girl&&c.g.on.cat,'who comes later does not see them');put(c,0,-1.3);f.run(.2);assert(c.rounds.start('other'));f.run(5);assert(a.g.board()&&b.g.board(),'somebody else began a game and the guitar is gone');f.run(16);assert(!c.rounds.now());
+  assert(a.g.on.dog,'Lili does not sit with them');assert(a.count('tail')>2);const c=f.join('red','C');f.run(2.5);assert(c.g.on.girl&&c.g.on.cat,'who comes later does not see them');put(c,0,-1.3);f.run(.2);assert(c.rounds.start('other'));f.run(5);assert(a.g.board()&&b.g.board(),'somebody else began a game and the guitar is gone');f.run(16);assert(!c.rounds.now());
   // He becomes somebody else, she vanishes without a word: all the others are free again.
   b.games.close();f.run(2);assert(!a.g.on.cat);put(b,.7,-2.8);f.run(.2);use(b,'strings-join');f.run(2.5);assert(a.g.on.cat);f.leave(a,true);f.run(5);assert(!b.g.on.girl&&b.g.lead()==='cat'&&b.g.board().role===LEAD&&c.g.lead()==='cat','nobody takes the guitar over');b.g.leave();f.run(4);assert(!b.g.on.cat&&!b.g.board(),'he sits there for ever');for(const p of f.players)for(const h of heroes){const q=p.house.body(h);if(p.house.here(h))assert(q.y<.6&&!(q.fun&&q.fun.k>0),p.hero+' '+h+' is left behind '+JSON.stringify([q.y,q.fun&&q.fun.k,p.g.on,p.house.crew.mine(h),f.players.map(x=>[x.hero,Object.keys(x.g.on)])]))}
   f.run(1);put(b,.9,-2.6);f.run(.2);use(b,'strings-take');f.run(2);assert.equal(b.g.lead(),'cat')
@@ -195,7 +195,8 @@ for(let round_=0;round_<4;round_++){
   const f=flats({lag:[.05,.4]}),all=[f.join('dog','A'),f.join('girl','B'),f.join('red','C')];f.run(2);f.lose=round_?.25:0;all.forEach((p,i)=>put(p,.7,-2.3-i*.45));f.run(.4);all.forEach(p=>p.games.use());f.run(13);
   const leads=all.map(p=>p.g.lead());assert(leads.every(l=>l===leads[0]&&l),'two guitars: '+leads);for(const p of all){assert(p.g.board(),p.hero+' has no neck');assert.equal(p.g.board().role===LEAD,p.hero===leads[0])}
   assert.equal(new Set(all.map(p=>p.g.on[p.hero].spot)).size>=2,true);
-  for(let i=0;i<60;i++){all.forEach(p=>p.g.touch(floor(random()*6),floor(random()*5)));f.run(.1)}for(const p of all)assert(p.told<60*3,'too many words '+p.told);
+  for(let i=0;i<60;i++){all.forEach(p=>p.g.touch(floor(random()*6),floor(random()*5)));f.run(.1)}assert(all[0].count('howl')>0,'Ryzhik does not sing');for(const p of all)assert(p.told<60*3,'too many words '+p.told);
+  for(const p of all.slice().sort((a,b)=>(b.hero===leads[0])-(a.hero===leads[0]))){p.g.leave();f.run(.3)}f.run(12);
   for(const p of all){assert(!p.g.board()&&!Object.keys(p.g.on).length,p.hero+' '+Object.keys(p.g.on));assert(p.s.p.y<.05)}
 }
 console.log('PASS · the guitar: '+tunes.length+' tunes twice over, 24 places in tune, paws and fingers, two on one guitar, lost words')

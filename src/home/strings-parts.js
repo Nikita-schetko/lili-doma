@@ -38,9 +38,9 @@ const css=`
 #strings-low .song{position:relative;display:flex;flex:none}#strings-low .song{margin:0 22px 0 4px}#strings #strings-low .song button.mini{width:34px;height:34px;border-radius:50%;margin:0;position:absolute;right:-19px;top:0;font-size:18px}#strings #strings-low .song button.mini.no{top:auto;bottom:0}#strings #strings-low .song button.mini svg{width:24px;height:24px}
 #strings.phone #strings-top button{width:56px;height:50px;margin:2px}#strings.phone #strings-top button svg{width:40px;height:40px}#strings.phone #strings-top button.small{width:44px;height:44px}#strings.phone #strings-top button.small svg{width:30px;height:30px}
 #strings.phone #strings-low button{width:70px;height:68px;margin:3px}#strings.phone #strings-low button.chord{width:62px;height:70px;flex-direction:column;font-size:15px}#strings.phone #strings-low button.chord svg{width:32px;height:40px;margin:0}#strings.phone #strings-low button.go{width:auto;font-size:14px;padding:0 8px}#strings.phone #strings-low button.go svg{width:36px;height:36px}
-#strings.phone #strings-low .bar{width:110px;margin:0 6px}#strings.phone #strings-low .word{font-size:16px;margin:0 5px}#strings.phone #strings-low .dots i{width:20px;height:20px;margin:0 2px}#strings.phone #strings-low .stars svg{width:36px;height:36px}
+#strings.phone #strings-low .bar{width:110px;margin:0 6px}#strings.phone #strings-low .word{font-size:16px;margin:0 5px}#strings.phone #strings-low .dots i{width:20px;height:20px;margin:0 2px}#strings.phone #strings-low .stars svg{width:27px;height:27px}#strings.phone #strings-low .done button{width:56px}#strings.phone #strings-low .done button.go{width:auto;min-width:0;padding:0 7px}#strings.phone #strings-low .done button.go svg{width:30px;height:30px;margin-right:3px}#strings.phone #strings-low .names .word{display:none}#strings.phone #strings-low .names button{width:43px;height:56px;margin:2px;border-radius:13px}#strings.phone #strings-low .names button svg{width:34px;height:34px}#strings.phone #strings-low button{font-size:11px}
 #strings.wide{flex-direction:row;padding:0;align-items:stretch}#strings.wide #strings-top{flex-direction:column;width:58px;padding:0}#strings.wide #strings-top u{display:none}#strings.wide #strings-top button,#strings.wide #strings-top button.small{width:50px;height:40px;margin:2px;border-radius:14px}#strings.wide #strings-top button svg,#strings.wide #strings-top button.small svg{width:32px;height:32px}
-#strings.wide #strings-low{width:128px;min-height:0;overflow-x:hidden;overflow-y:auto;padding:0;align-items:flex-start}#strings.wide #strings-low .row{flex-wrap:wrap;justify-content:center;width:124px;margin:auto}#strings.wide #strings-low button{width:56px;height:62px;margin:2px;font-size:10px}#strings.wide #strings-low button svg{width:34px;height:34px}#strings.wide #strings-low button.go{width:112px;height:44px;font-size:13px}#strings.wide #strings-low .word{white-space:normal;text-align:center;font-size:15px}#strings.wide #strings-low .bar{width:96px}#strings.wide #strings-low .dots{flex-wrap:wrap;justify-content:center}
+#strings.wide #strings-low{width:128px;min-height:0;overflow-x:hidden;overflow-y:auto;padding:0;align-items:flex-start}#strings.wide #strings-low .row{flex-wrap:wrap;justify-content:center;width:124px;margin:auto}#strings.wide #strings-low button{width:56px;height:62px;margin:2px;font-size:10px}#strings.wide #strings-low button svg{width:34px;height:34px}#strings.wide #strings-low button.go{width:112px;height:44px;font-size:13px}#strings.wide #strings-low .word{white-space:normal;text-align:center;font-size:15px}#strings.wide #strings-low .bar{width:96px}#strings.wide #strings-low .stars svg{width:36px;height:36px}#strings.wide{background:#6b3825}#strings-low .foot{transition:transform .09s}#strings.wide #strings-low .dots{flex-wrap:wrap;justify-content:center}
 @media(prefers-reduced-motion:reduce){#strings button.on{transform:none}}`;
 const {PI,sin,cos,min,max,abs,exp,round,floor}=Math,tau=PI*2,smooth=x=>{x=max(0,min(1,x));return x*x*(3-2*x)};
 // One colour for each string, the same on the neck, in the cards and in the notes that fly.
@@ -133,19 +133,20 @@ export function stringsParts({scene,models,lightDevice,reduced,find,tools}){
     const d=g.board(),lead=d.role===LEAD,tabs=lead?[['free','strings-hands','Побренчать'],['echo','strings-ear','Повтори'],['tune','strings-song','Мелодия'],['own','strings-own','Моя мелодия']]:[];
     const head=d.role+d.mode;
     if(state.top!==head){state.top=head;top.innerHTML=tabs.map(([m,i,n])=>b('mode',m,use(i),d.mode===m?'on':'',n)).join('')+(lead?'':'<span class="word" style="color:#fff5dc;font-weight:bold;font-size:18px;margin-left:8px">Играем вместе!</span>')+'<u></u>'+b('flip','',use('strings-flip'),'small','Перевернуть струны')+b('off','','×','small shut','Положить гитару')}
-    let html='';const e=d.echo,t=d.task,r=d.rec;
+    let html='',cls='';const e=d.echo,t=d.task,r=d.rec;
     if(!lead)html='<span class="word">'+(g.light()?'Держи бас!':'Подыграй!')+'</span>';
     else if(d.mode==='free'){if(d.paws)html='<span class="word">Лапой по струнам!</span>';else html=chords.map((c,i)=>`<button data-do="chord" data-v="${i}" class="chord${d.chord===i?' on':''}" style="background:${tint[c.id]}" aria-label="Аккорд ${c.id}">${c.title}${diagram(c)}</button>`).join('')+b('chord',-1,use('strings-open'),d.chord<0?'on':'','Без аккорда')}
     else if(e){const listen=e.phase==='show'||e.phase==='wait';html=`<span class="word">${listen?'Слушай!':e.phase==='good'?'Ура!':e.phase==='oops'?'Послушай ещё!':'Теперь ты!'}</span><div class="dots">`+e.list.map((c,i)=>`<i class="${!listen&&i<e.i?'y':!listen&&i===e.i&&e.phase==='play'?'now':listen&&i===e.k?'now':''}"></i>`).join('')+'</div>'+b('again','',use('strings-ear'),'','Ещё раз послушать')}
     else if(d.mode==='tune'&&!t)html=tunes.map(q=>b('tune',q.id,use('strings-'+q.id)+q.title+(g.have.learned[q.id]?'<b>'+use('strings-star')+'</b>':''))).join('');
     else if(t&&t.phase==='done'){
-      const own=/^own/.test(t.id),star=n=>use('strings-star',n<t.stars?'':'no');html='<div class="stars">'+star(0)+star(1)+star(2)+'</div>'+b('again','',use('strings-again'),'','Ещё раз')+
+      const own=/^own/.test(t.id),star=n=>use('strings-star',n<t.stars?'':'no');cls='done';html='<div class="stars">'+star(0)+star(1)+star(2)+'</div>'+b('again','',use('strings-again'),'','Ещё раз')+
         (own?'':t.kind===0?b('foot',t.id,use('strings-foot')+'Под топот!','go'):g.have.learned[t.id]?b('heart',t.id,use('strings-heart')+'По памяти!','go'):'')+b('list','',use('strings-list'),'','Другая мелодия')
-    }else if(t)html=(t.kind===2?use('strings-heart').replace('<svg','<svg style="width:46px;height:46px"'):t.kind===1?use('strings-foot').replace('<svg','<svg style="width:46px;height:46px"'):'')+'<div class="bar"><i></i></div>'+b('again','',use('strings-again'),'','Сначала')+b('list','',use('strings-list'),'','Другая мелодия');
-    else if(r&&r.name)html='<span class="word">Как назовём?</span>'+pictures.map((p,i)=>b('name',i,use('strings-p-'+p),'',p)).join('');
+    }else if(t)html=(t.kind===2?use('strings-heart').replace('<svg','<svg style="width:46px;height:46px"'):t.kind===1?use('strings-foot').replace('<svg','<svg class="foot" style="width:46px;height:46px"'):'')+'<div class="bar"><i></i></div>'+b('again','',use('strings-again'),'','Сначала')+b('list','',use('strings-list'),'','Другая мелодия');
+    else if(r&&r.name){cls='names';html='<span class="word">Как назовём?</span>'+pictures.map((p,i)=>b('name',i,use('strings-p-'+p),'',p)).join('')}
     else if(r&&r.on)html=b('rec','',use('strings-stop'),'','Стоп')+'<span class="word">Играй!</span><div class="bar"><i style="background:#ee4b45"></i></div>';
     else html=b('rec','',use('strings-rec')+'Запись','','Записать мелодию')+(g.have.own.length?'':'<span class="word">Сыграй свою!</span>')+g.have.own.map((s,i)=>`<div class="song">${b('play',i,use('strings-p-'+pictures[s.pic]),d.playing===i?'on':'','Сыграть')}${b('tune','own:'+i,use('strings-song'),'mini','Учить')}${b('drop',i,trash===i?'?':'×','mini no'+(trash===i?' on':''),'Убрать')}</div>`).join('');
-    if(state.low!==html){state.low=html;const keep=low.scrollLeft;low.innerHTML=html?'<div class="row">'+html+'</div>':'';low.scrollLeft=keep}
+    if(state.low!==html){state.low=html;const keep=low.scrollLeft;low.innerHTML=html?'<div class="row '+cls+'">'+html+'</div>':'';low.scrollLeft=keep}
+    const foot=t&&t.kind===1&&low.querySelector('.foot');if(foot){const down=g.now.foot<.15;if(state.foot!==down){state.foot=down;foot.style.transform=down?'translateY(7px) scale(1.2)':''}}
     const fill=t&&t.phase!=='done'?t.i/t.steps.length:r&&r.on?r.t/longest:-1;if(fill>=0){const i=low.querySelector('.bar i');if(i)i.style.width=round(fill*100)+'%'}
   }
 
@@ -190,7 +191,7 @@ export function stringsParts({scene,models,lightDevice,reduced,find,tools}){
     tags(c,q);
     const r=rows*.43,dot=(x,y,text,fill,edge,k=1,alpha=1)=>{c.globalAlpha=alpha;c.beginPath();c.arc(x,y,r*k,0,tau);c.fillStyle=fill;c.fill();c.lineWidth=3.5;c.strokeStyle=edge;c.stroke();if(text!==''){c.fillStyle='#4a1e1a';c.font='bold '+round(rows*.52*k)+'px Nunito,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y+1)}c.globalAlpha=1};
     // The hand of a chord.
-    if(d.chord>=0){const ch=chords[d.chord];ch.frets.forEach((f,s)=>{if(f>0)dot(xOf(code(s,f)),yOf(s),ch.hand[s],'#ffe0bd','#a4603d',.88);else if(f<0){const x=q[1]*(q[1]>84?.60:.5),y=yOf(s);c.strokeStyle='#c0322b';c.lineWidth=5;c.beginPath();c.moveTo(x-9,y-9);c.lineTo(x+9,y+9);c.moveTo(x+9,y-9);c.lineTo(x-9,y+9);c.stroke()}})}
+    if(d.chord>=0){const ch=chords[d.chord];ch.frets.forEach((f,s)=>{if(f>0)dot(xOf(code(s,f)),yOf(s),ch.hand[s],'#ffe0bd','#a4603d',.88);else if(f<0){dot(q[1]*(q[1]>84?.60:.5),yOf(s),'×','#fff5dc','#c0322b',.86)}})}
     if(l){
       const x=xOf(l.c),y=yOf(l.c>>2),col=colours[l.c>>2],beat=reduced?0:.5+.5*sin(t*6);
       if(l.next>=0&&l.next!==l.c)dot(xOf(l.next),yOf(l.next>>2),'','#ffffff',colours[l.next>>2],.36,.62);
@@ -232,6 +233,7 @@ export function stringsParts({scene,models,lightDevice,reduced,find,tools}){
       else if(what==='bravo'){q.play('strings-bravo',d.far?d:null,1);q.hearts(1.35,1.35,d.z)}
       else if(what==='oops')q.play('strings-oops',null,1);
       else if(what==='take'||what==='back')q.play('strings-pick',d,1);
+      else if(what==='tail')q.play('thump',d,.5);
       else if(what==='howl')q.play('howl',d,.45,{note:floor(Math.random()*3)});
       else if(what==='late')q.say('Играем вместе!',1.6)
     },
