@@ -2,6 +2,10 @@ import {court,floorY} from '../layout.js';
 import {clamp,turn} from '../../navigation.js';
 import {resetJump,prepareJump} from '../../leap.js';
 import {R,RIM,low,rings,middle,within,ends,goes,shoot,toss,drop} from './hoop-flight.js';
+import {makeAim,runs,judge,warm,at,HOT,spots,guarded} from './hoop-aim.js';
+import {makeFive} from './hoop-pro.js';
+import {freely} from '../../tickets.js';
+import {amateur} from '../../pro.js';
 
 // Basketball. Rules only: no three, no page, no sound, Node plays them. See rules.js beside it.
 //
@@ -17,10 +21,12 @@ const ease=(dt,k)=>1-exp(-dt*k),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},go
 export const hoopMedals=[
   {id:'hoop-three',name:'Три подряд',hint:'Закинь мяч в кольцо три раза подряд!',icon:'hoop-three'},
   {id:'hoop-far',name:'С середины поля',hint:'Встань на звезду в середине и попади в кольцо!',icon:'hoop-far'},
-  {id:'hoop-back',name:'Через голову',hint:'Повернись к кольцу спиной и попади!',icon:'hoop-back'}
+  {id:'hoop-back',name:'Через голову',hint:'Повернись к кольцу спиной и попади!',icon:'hoop-back'},
+  {id:'hoop-pro',name:'Пять точек',hint:'«Профи»: попади с пяти точек за минуту!',icon:'hoop-pro'},
+  {id:'hoop-block',name:'Не пройдёт!',hint:'Подпрыгни перед другом и сбей его мяч!',icon:'hoop-block'}
 ];
 // What the numbers in tell() are.
-const HOLD=1,SHOT=2,PASS=3,LIE=4,ASK=5,SUM=6,LOAD=7;
+const HOLD=1,SHOT=2,PASS=3,LIE=4,ASK=5,SUM=6,LOAD=7,FIVE=8,PUFF=9;
 // The board for the strokes hangs on the mesh at the far side, right before whoever comes in.
 export const slate={x:middle.x,y:1.64,z:court.z0-.24};
 export const home={x:middle.x,z:middle.z+.55};
@@ -28,16 +34,16 @@ const run=2.42,star=1.5;
 // How high a hero is, where the ball leaves him, how high he reaches and where he likes to catch.
 const crown={girl:1.32,dog:.86,cat:.60,red:.60},leaves={girl:[.20,1.36],dog:[.42,1.02],cat:[.24,.62],red:[.24,.62]},reach={girl:1.55,dog:1.02,cat:.72,red:.72},chest={girl:.98,dog:.70,cat:.52,red:.52};
 const pet=h=>h!=='girl',puss=h=>h==='cat'||h==='red';
-export const SWEEP=1.25,HANG=1.35,FALL=.42;
+export const HANG=1.35,FALL=.42;
 // So far below the ring he hangs: the paws in the ropes, the face free.
 const HUNG=1.06;
 
-export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{},tell=()=>{},taken=()=>false,rounds=null}){
+export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{},tell=()=>{},taken=()=>false,rounds=null,tickets=freely,pro=amateur}){
   const winter=season==='winter',{girl,dog,cat,kit}=walk;
   // games.js makes a copy of what comes out of here: everything that changes lives one step deeper.
-  const core={n:0,by:'',where:'lie',kind:'',x:home.x,y:low,z:home.z,t:9,path:null,shot:null,to:'',cue:0,done:false,total:0,party:0,since:999,rider:null,beat:0,calm:0,up:0,aim:-1};
-  const my={charge:null,after:0,seek:false,leap:null,streak:0,miss:0,ask:0,push:0,tug:0,told:0,ridden:0,lens:0,played:false,told1:false,more:false};
-  const who={};let time=0,said=0,sum=0,lens=null,film=0,last='',lone=0;
+  const core={n:0,by:'',where:'lie',kind:'',x:home.x,y:low,z:home.z,t:9,path:null,shot:null,to:'',cue:0,done:false,total:0,party:0,since:999,rider:null,beat:0,calm:0,up:0,hot:false};
+  const my={charge:null,after:0,seek:false,leap:null,row:0,puffs:0,ask:0,push:0,tug:0,told:0,ridden:0,lens:0,played:false,told1:false,more:false};
+  const aim=makeAim({random}),who={};let time=0,said=0,sum=0,lens=null,film=0,last='',lone=0;
   for(const h of heroes)who[h]={h,k:0,load:0,on:0,mood:'',moodT:0,ask:0,f:{hoop:1,k:0},still:0,job:'',t:0,wait:0,at:{x:0,z:0},swing:0,spun:0,tricky:0};
 
   const mine=a=>!!a&&!walk.away(a);
@@ -67,7 +73,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
 
   // ---- The ball changes hands
   function give(h,n){
-    const was=holder();Object.assign(core,{n,by:h,where:'held',kind:'',path:null,shot:null,to:'',t:0,since:0,beat:.5,calm:0,up:0,done:true});
+    const was=holder();Object.assign(core,{n,by:h,where:'held',kind:'',path:null,shot:null,to:'',t:0,since:0,beat:.5,calm:0,up:0,done:true,hot:h===me()&&my.row>=HOT});
     if(was&&was!==h&&was===me())quit();
     Object.assign(who[h],{ask:0,load:0,t:0,wait:0,plan:''});return was
   }
@@ -79,22 +85,22 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     return true
   }
   function flying(kind,path,by,n,age,more){
-    Object.assign(core,{n,by,where:'air',kind,path,t:age,since:0,shot:null,to:'',done:path.goal>=0&&age>path.goal+.3},more);
+    Object.assign(core,{n,by,where:'air',kind,path,t:age,since:0,shot:null,to:'',hot:false,done:path.goal>=0&&age>path.goal+.3},more);
     core.cue=0;if(age>.5)while(core.cue<path.cues.length&&path.cues[core.cue].t<age-.05)core.cue++;
     who[by].load=0;place()
   }
   function place(){if(core.path){core.path.at(core.t,core);if(core.t>=core.path.T){core.where='lie';core.x=core.path.end.x;core.z=core.path.end.z;core.y=low;core.path=null;core.t=0}}}
   // Where it leaves him.
   function from(h,back){const b=body(h),[f,y]=leaves[h],s=back&&h==='girl'?-.02:f;return {x:r2(b.x+sin(b.heading)*s),y:r2(y+max(0,b.y-floorY)),z:r2(b.z+cos(b.heading)*s)}}
-  const code=s=>heroes.indexOf(s.by)+4*s.hoop+(s.back?8:0)+(s.ride?16:0);
+  const code=s=>heroes.indexOf(s.by)+4*s.hoop+(s.back?8:0)+(s.ride?16:0)+(s.hot?32:0);
   function fire(h,s){
-    const q=from(h,s.back);Object.assign(s,q,{by:h,seed:floor(random()*1000)});
+    const q=from(h,s.back);Object.assign(s,q,{by:h,seed:floor(random()*1000),hot:core.hot&&h===me()});
     launch(s,core.n+1,0);tell(SHOT,core.n,code(s),s.x,s.y,s.z,s.out*1000+s.seed,0)
   }
   function launch(s,n,age){
-    flying('shot',shoot(Object.assign({crown:crown[s.by]},s)),s.by,n,age,{shot:s});
+    flying('shot',shoot(Object.assign({crown:crown[s.by]},s)),s.by,n,age,{shot:s,hot:!!s.hot});
     if(s.ride)core.rider={h:s.by,t:age,path:core.path,o:rings[s.hoop],look:below(rings[s.hoop],s.x,s.z)};
-    if(age<.5)emit('throw',{who:s.by,x:s.x,y:s.y,z:s.z,back:!!s.back,ride:!!s.ride})
+    if(age<.5)emit('throw',{who:s.by,x:s.x,y:s.y,z:s.z,back:!!s.back,ride:!!s.ride,hot:!!s.hot})
   }
   // From there one sees the ring best: a little aside of the way the ball has come, never from behind.
   function below(o,x,z){
@@ -107,14 +113,35 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     if(!within(b,.6))return false;
     a.heading=atan2(b.x-a.x,b.z-a.z);throwTo(h,to,q.x,q.z,x,z,core.n+1,0);who[to].ask=0;tell(PASS,core.n,heroes.indexOf(h)+4*heroes.indexOf(to),q.x,q.z,x,z,0);return true
   }
-  function throwTo(h,to,x,z,tx,tz,n,age){flying('pass',toss({x,y:leaves[h][1],z,tx,ty:chest[to],tz}),h,n,age,{to});if(age<.5)emit('pass',{who:h,to,x,y:1,z})}
+  function throwTo(h,to,x,z,tx,tz,n,age,y=0){flying('pass',toss({x,y:y||leaves[h][1],z,tx,ty:chest[to],tz}),h,n,age,{to});if(age<.5)emit('pass',{who:h,to,x,y:1,z})}
+  // Back to whoever has thrown, wherever it is just now: a pass to himself. The height goes along with it.
+  function back(p){
+    const h=me(),i=heroes.indexOf(h),x=r2(core.x),z=r2(core.z),y=max(2,round(core.y*10));
+    throwTo(h,h,x,z,r2(p.x),r2(p.z),core.n+1,0,y/10);tell(PASS,core.n,i*5+16*y,x,z,r2(p.x),r2(p.z),0)
+  }
   // Out of his hands, for whatever reason: it rolls away a little.
   function let_go(h,push=0){
     if(holder()!==h||!mine(body(h)))return;
     const b=body(h),x=r2(clamp(core.x,court.x0+.4,court.x1-.4)),z=r2(clamp(core.z,court.z0+.2,court.z1-.4)),v=push*.9;
     roll(h,x,z,r2(sin(b.heading)*v),r2(cos(b.heading)*v),core.n+1);tell(LIE,core.n,heroes.indexOf(h),x,z,core.vx,core.vz,0)
   }
-  function roll(h,x,z,vx,vz,n,age=0){flying('loose',drop({x,y:.5,z,vx,vz}),h,n,age,{vx,vz})}
+  function roll(h,x,z,vx,vz,n,age=0,y=.5){flying('loose',drop({x,y,z,vx,vz,vy:y>.5?1.2:0}),h,n,age,{vx,vz})}
+  // Somebody jumps up right before him, and smack: that was no goal. Whoever jumps says so, on his own
+  // screen he has seen it. For whoever has thrown it is no miss.
+  function swat(){
+    const s=core.shot;if(core.where!=='air'||core.kind!=='shot'||core.done||core.t<.05||core.t>.55)return;
+    const o=rings[s.hoop],d=hypot(o.x-s.x,o.z-s.z)||1,ux=(o.x-s.x)/d,uz=(o.z-s.z)/d;
+    for(const q of heroes){
+      const b=body(q);if(q===s.by||!b||!mine(b)||!there(q)||!b.air||b.y<floorY+.12||q!==me()&&core.t>.32||core.rider&&core.rider.h===q)continue;
+      const f=(b.x-s.x)*ux+(b.z-s.z)*uz,l=(b.x-s.x)*uz-(b.z-s.z)*ux;if(f<-.1||f>min(d,2.1)||abs(l)>.85)continue;
+      const e=l>0?1:-1,x=r2(b.x),z=r2(b.z),vx=r2(uz*e*2.3-ux*.8),vz=r2(-ux*e*2.3-uz*.8);
+      hit(q,s.by,x,z,vx,vz,core.n+1);tell(LIE,core.n,heroes.indexOf(q),x,z,vx,vz,2);if(q===me()&&live(s.by))emit('medal',{id:'hoop-block'});return
+    }
+  }
+  function hit(q,by,x,z,vx,vz,n){
+    const b=body(q),y=reach[q]+.1+(b?max(0,b.y-floorY):.4);roll(q,x,z,vx,vz,n,0,y);emit('swat',{who:q,by,x,y,z,me:by===me(),mine:q===me()});
+    if(joins(q))feel(q,'laugh');if(by&&by!==q&&joins(by))feel(by,'oh')
+  }
 
   // ---- What the owner says, and says again for whoever has missed it
   function speaker(){const b=core.by&&body(core.by);if(core.by&&b&&(live(core.by)||mine(b)))return mine(b);return first()}
@@ -123,10 +150,11 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   const first=(but='')=>heroes.find(h=>h!==but&&live(h))===me();
   function say(){
     said=0;const i=heroes.indexOf(core.by);
-    if(core.where==='held')tell(HOLD,core.n,i,core.total);
+    if(core.where==='held')tell(HOLD,core.n,i,core.total,core.hot?1:0);
     else if(core.where==='air'){
       const s=core.shot,p=core.path;
       if(core.kind==='shot')tell(SHOT,core.n,code(s),s.x,s.y,s.z,s.out*1000+s.seed,r2(core.t));
+      else if(core.kind==='pass'&&core.to===core.by&&core.t<p.arrive+1)return;
       else tell(LIE,core.n,i,r2(p.end.x),r2(p.end.z),0,0,1)
     }else if(core.n)tell(LIE,core.n,max(0,i),r2(core.x),r2(core.z),0,0,1)
   }
@@ -135,6 +163,8 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     // The higher number counts. Whoever knows of more strokes says so.
     if(kind===SUM){if(v[0]>core.total&&v[0]<1e5)core.total=floor(v[0]);else if(v[0]<core.total){my.more=true;sum=max(sum,4.8)}return}
     if(kind===ASK){const q=heroes[v[0]];if(q&&!mine(body(q)||null)&&body(q)){who[q].ask=5;core.since=min(core.since,20);emit('ask',{who:q,x:body(q).x,z:body(q).z})}return}
+    if(kind===FIVE){five.hear(h,...v);return}
+    if(kind===PUFF){if(core.kind==='shot'&&core.by===me())puffed(min(3,v[0]|0));return}
     if(kind===LOAD){const q=heroes[v[0]];if(q&&body(q)&&!mine(body(q)))who[q].load=v[1]?max(.01,who[q].load):0;return}
     const n=v[0],by=heroes[(kind===LIE||kind===HOLD?v[1]:v[1]%4)|0];if(!by||!Number.isFinite(n))return;
     if(kind===HOLD&&v[2]>core.total&&v[2]<1e5)core.total=floor(v[2]);
@@ -143,10 +173,10 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     // Who is led on my own screen has no ball that I do not know of.
     if(mine(body(by))&&kind!==LIE&&live(by)){if(n>core.n)core.n=n;return}
     const was=holder();
-    if(kind===HOLD){give(by,n);const b=body(by);if(b)emit('take',{who:by,how:'',x:b.x,y:chest[by],z:b.z,me:false})}
-    else if(kind===SHOT){const c=v[1]|0,s={by,hoop:c>>2&1,back:!!(c&8),ride:!!(c&16),x:v[2],y:v[3],z:v[4],out:floor(v[5]/1000),seed:v[5]%1000};if(!ends[s.out])return;launch(s,n,max(0,v[6]))}
-    else if(kind===PASS){const to=heroes[v[1]>>2];if(!to)return;throwTo(by,to,v[2],v[3],v[4],v[5],n,max(0,v[6]))}
-    else if(kind===LIE){if(v[6]){Object.assign(core,{n,by,where:'lie',kind:'',path:null,shot:null,x:v[2],z:v[3],y:low,t:0,since:min(core.since,30)})}else roll(by,v[2],v[3],v[4],v[5],n)}
+    if(kind===HOLD){give(by,n);core.hot=!!v[3];const b=body(by);if(b)emit('take',{who:by,how:'',x:b.x,y:chest[by],z:b.z,me:false})}
+    else if(kind===SHOT){const c=v[1]|0,s={by,hoop:c>>2&1,back:!!(c&8),ride:!!(c&16),hot:!!(c&32),x:v[2],y:v[3],z:v[4],out:floor(v[5]/1000),seed:v[5]%1000};if(!ends[s.out])return;launch(s,n,max(0,v[6]))}
+    else if(kind===PASS){const to=heroes[v[1]>>2&3];throwTo(by,to,v[2],v[3],v[4],v[5],n,max(0,v[6]),(v[1]>>4)/10)}
+    else if(kind===LIE){if(v[6]===2)hit(by,core.shot&&core.where==='air'?core.shot.by:'',v[2],v[3],v[4],v[5],n);else if(v[6]){Object.assign(core,{n,by,where:'lie',kind:'',path:null,shot:null,x:v[2],z:v[3],y:low,t:0,since:min(core.since,30)})}else roll(by,v[2],v[3],v[4],v[5],n)}
     if(was===me())quit()
   }
   function greet(h){if((core.n||core.total)&&(speaker()||first(h))){my.more=true;sum=9;if(core.n)say()}}
@@ -158,35 +188,40 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     rings.forEach((o,i)=>{const d=gap(a,o),off=abs(turn(a.heading,atan2(o.x-a.x,o.z-a.z))),b=off>2.1&&d<4.6&&d>1,c=d+(b?0:3.4*go(off,.9,2.2));if(c<cost){cost=c;best=i;back=b}});
     return {hoop:best,back,d:gap(a,rings[best])}
   }
-  function zone(p,a,miss=0){
-    const o=rings[p.hoop],flat=abs(a.z-o.z)/(p.d+.01),w=clamp(.50-.043*p.d,.15,.42)*(1-.22*go(flat,.75,1))*(p.back?.74:1)*(1+.28*min(4,miss)),m=clamp(.45+.037*p.d,.45,.80);
-    return {from:max(.05,m-w/2),to:min(.97,m+w/2)}
-  }
+  const zone=(p,a)=>aim.zone({d:p.d,flat:abs(a.z-rings[p.hoop].z)/(p.d+.01),back:p.back,pro:five.running()});
   function begin(){
-    const h=me(),a=lead();if(holder()!==h||my.charge||!able(h))return false;
-    const p=pick(a),z=zone(p,a,my.miss);my.charge={t:0,hoop:p.hoop,back:p.back,d:p.d,from:z.from,to:z.to,auto:false,v:0,half:SWEEP+.12*min(3,my.miss)};
+    const h=me(),a=lead(),run=five.own();if(holder()!==h||my.charge||!able(h)||run&&!five.ready())return false;
+    const p=pick(a);if(run){p.hoop=run.hoop;p.back=false;p.d=gap(a,rings[p.hoop])}
+    const z=zone(p,a);my.charge={t:0,u:0,v:0,hoop:p.hoop,back:p.back,d:p.d,from:z.from,to:z.to,mid:(z.from+z.to)/2,width:z.to-z.from,half:z.half,swim:z.swim,wave:z.wave,auto:false};
     a.goal=null;my.after=0;who[h].load=.01;tell(LOAD,heroes.indexOf(h),1);emit('load',{who:h,x:a.x,z:a.z});return true
   }
   // Somebody who only taps the button gets the same with two taps.
-  function up(seconds){const c=my.charge;if(!c)return;if(seconds<.24&&!c.auto){c.auto=true;return}fly()}
-  const levelOf=c=>{const u=c.t/c.half%2;return u<1?u:2-u};
-  // What comes of it. In the middle of the green it goes clean through, near its edge it dances.
-  function judge(c,v,h){
-    const m=(c.from+c.to)/2,w=(c.to-c.from)/2,g=abs(v-m)/w,q=random(),behind=(lead().x-rings[c.hoop].x)*rings[c.hoop].dir<.2,at=n=>ends.indexOf(n);
-    if(g<=.45)return at('swish');
-    if(g<=1)return q<.34&&!behind?at('bank'):q<.62?at('dance'):q<.74&&!behind?at('stuck'):at('swish');
-    const e=abs(v-m)-w;
-    if(e<.075)return q<.5+.12*min(3,my.miss)?at('dance'):at('tease');
-    if(v<m)return v<.12||e>.36?at('bonk'):e<.17||q<.4?at('front'):at('air');
-    return e<.14||q<.35&&!c.back?at('board'):at('over')
-  }
+  function up(seconds){const c=my.charge;if(!c)return;if(seconds<.2&&!c.auto){c.auto=true;return}fly()}
   function fly(){
     const c=my.charge,h=me(),a=lead();if(!c)return;my.charge=null;who[h].load=0;
     if(holder()!==h){return}
-    const v=levelOf(c),out=judge(c,v,h);
-    const ride=puss(h)&&ends[out]==='swish'&&!c.back&&c.d<6.2&&c.d>1.2&&(!my.ridden||random()<.4);if(ride)my.ridden++;
+    const out=judge(c,c.v,random(),(a.x-rings[c.hoop].x)*rings[c.hoop].dir<.2);
+    // Nobody rides on a ball that burns, and with a clock running there is no time for it.
+    const ride=puss(h)&&ends[out]==='swish'&&!c.back&&c.d<6.2&&c.d>1.2&&!core.hot&&!five.running()&&(!my.ridden||random()<.4);if(ride)my.ridden++;
+    went(c,out,ride)
+  }
+  function went(c,out,ride){
+    const h=me(),a=lead(),quick=five.running(),bonk=ends[out]==='bonk';
     // Whoever has got it on his own head needs a moment.
-    my.after=ends[out]==='bonk'?2:.5;fire(h,{hoop:c.hoop,back:c.back,out,ride,d:c.d});my.last={d:c.d,back:c.back,n:core.n,out,x:a.x};my.film={t:0,out,hoop:c.hoop,push:0,ride,phase:'fly',joy:false,ten:false,f:0,b:0,e:0}
+    my.after=bonk?quick?1.3:2:.5;my.puffs=0;fire(h,{hoop:c.hoop,back:c.back,out,ride,d:c.d});my.last={d:c.d,back:c.back,n:core.n,out,x:a.x};
+    my.film={t:0,out,hoop:c.hoop,push:0,ride,quick,phase:'fly',joy:false,ten:false,f:0,b:0,e:0}
+  }
+  // ---- It dances on the ring, and everybody blows. Three to seven puffs in time and it goes in after
+  // all; whoever has thrown it counts them. Until path.tip both ways are the same.
+  const shaky=()=>core.where==='air'&&core.kind==='shot'&&!core.done&&core.path.tip>0&&core.t>core.path.main&&core.t<core.path.tip+.2;
+  function puff(){
+    if(!shaky())return false;const h=me();who[h].blow=.32;emit('puff',{who:h,x:rings[core.shot.hoop].x,y:RIM-.35,z:rings[core.shot.hoop].z});
+    if(mine(body(core.by)))puffed(1);else tell(PUFF,1);return true
+  }
+  function puffed(n){
+    if(!shaky())return;const s=core.shot;my.puffs+=n;
+    if(ends[s.out]!=='tease'||core.t>=core.path.tip-.02||my.puffs<3+s.seed%5)return;
+    const last=my.last&&my.last.n===core.n;launch(Object.assign({},s,{out:at('dance')}),core.n+1,core.t);if(last)my.last.n=core.n;say()
   }
   function quit(){const c=my.charge;my.charge=null;if(c){who[me()].load=0;tell(LOAD,heroes.indexOf(me()),0)}}
 
@@ -194,17 +229,19 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   function goal(){
     const s=core.shot,o=rings[s.hoop];core.done=true;core.total++;const ten=core.total%10===0;
     if(ten)core.party=5;
-    emit('goal',{who:s.by,total:core.total,ten,x:o.x,y:RIM,z:o.z,me:s.by===me(),out:ends[s.out]});
+    emit('goal',{who:s.by,total:core.total,ten,x:o.x,y:RIM,z:o.z,me:s.by===me(),out:ends[s.out],hot:!!s.hot,five:s.by===me()&&five.running()?five.count()+1:0});
     for(const h of heroes)if(joins(h))feel(h,ten?'dance':h===s.by?'yes':'joy');
     if(s.by===me()){
-      my.streak++;my.miss=max(0,my.miss-2);const l=my.last;
-      if(my.streak===3){my.streak=0;emit('medal',{id:'hoop-three'})}
+      my.row++;aim.done(true);const l=my.last;
+      if(my.row%3===0)emit('medal',{id:'hoop-three'});
+      if(my.row===HOT){emit('hot',{who:s.by,x:o.x,y:RIM,z:o.z,me:true});pro.grant('hoop','Баскетбол','hoop-pro')}
       if(l&&l.n===core.n){if(l.back)emit('medal',{id:'hoop-back'});else if(l.d>6.35)emit('medal',{id:'hoop-far'})}
+      five.goal(!!s.hot)
     }
   }
   function missed(){
     const s=core.shot;core.done=true;emit('miss',{who:s.by,out:ends[s.out],x:core.x,y:core.y,z:core.z,me:s.by===me()});
-    if(s.by===me()){my.streak=0;my.miss++}
+    if(s.by===me()){my.row=0;aim.done(false)}
     for(const h of heroes)if(joins(h))feel(h,h===s.by?ends[s.out]==='bonk'?'bonk':'oh':ends[s.out]==='bonk'||ends[s.out]==='over'?'laugh':'oh')
   }
   const joins=h=>{const b=body(h);return !!b&&there(h)&&within(b,1.5)&&!(core.rider&&core.rider.h===h)};
@@ -240,6 +277,8 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   // ---- Who gets it. Standing by the ball is enough; high in the air one has to jump for it.
   function grasp(h,b){
     if(core.where==='held'||!able(h))return '';
+    // Somebody has his minute: the ball is his. Only whoever jumps into it may have it.
+    const r=five.runner();if(r&&r.stage<3&&r.h!==h&&!b.air)return '';
     const d=gap(b,core);
     if(core.where==='lie')return d<.62?'ground':'';
     const p=core.path,own=core.by===h,late=core.t>=p.free;
@@ -261,24 +300,36 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   // ---- Friends whom nobody plays. They fetch the ball, throw it over, try it themselves, look up
   // to the ring and are glad. Never quicker than the child.
   const order=['dog','girl','cat','red'];
+  // Who jumps about before the one with the clock: the ginger one likes it best.
+  const guard=r=>r&&r.stage===2&&guarded(r.left)?['red','cat','dog'].find(h=>h!==r.h&&!live(h)&&!!body(h)&&there(h)):'';
   function mates(dt){
     const on=playing()&&!away(),ball=holder(),a=lead(),o=rings[pick(ball&&body(ball)||a).hoop];let fetch='';
     if(on&&core.where!=='held'&&(core.where==='lie'||core.t>core.path.free-.2)&&!(core.kind==='pass'&&core.t<core.path.arrive+.5)){
       // Whoever is nearest goes, but the one who plays has the first right.
       const at=core.where==='air'&&core.path.T-core.t<2.5?core.path.end:core,mine2=gap(a,at),wait=mine2<3?2.6:1;let best=99;lone+=dt;
-      if(lone>wait||my.ask>0)for(const h of order)if(led(h)&&within(body(h),3)&&!live(h)){const d=gap(body(h),at);if(d<best){best=d;fetch=h}}
+      if(!five.runner()&&lone>wait||my.ask>0)for(const h of order)if(led(h)&&within(body(h),3)&&!live(h)){const d=gap(body(h),at);if(d<best){best=d;fetch=h}}
       if(my.seek&&mine2<best+2.5)fetch=''
     }else lone=0;
+    const five_=five.runner(),block=guard(five_);
     order.forEach((h,i)=>{
       const q=who[h],b=body(h);
       if(!on||!b||!led(h)||gap(b,middle)>13){if(q.job){q.job='';if(b)b.goal=null}return}
       if(core.rider&&core.rider.h===h)return;
       q.t+=dt;
+      if(block===h){
+        // Before his nose, up on two legs, and hop! One has to wait until he is down again.
+        const p=spots[five_.hoop][five_.i],ring=rings[five_.hoop],l=gap(p,ring);q.job='guard';q.guard=.2;q.at.x=p.x+(ring.x-p.x)/l*1.1;q.at.z=p.z+(ring.z-p.z)/l*1.1;
+        if(b.air||b.windup>0)return;
+        if(kit.go(b,q.at,3,dt,.2)){kit.face(b,p,dt,10);if((q.hop=(q.hop||0)+dt)>2.1){q.hop=0;prepareJump(b,puss(h))}}return
+      }
       if(ball===h){q.job='ball';mine_(h,b,q,dt);return}
       if(fetch===h){q.job='fetch';const at=core.where==='air'&&core.path.T-core.t<1.6&&core.y<.4?core.path.end:core;kit.go(b,at,h==='girl'?2.5:3,dt,.3);return}
       if(core.kind==='pass'&&core.where==='air'&&core.to===h){q.job='catch';kit.rest(b,dt);kit.face(b,core,dt,14);return}
       // A place beside the hoop from where one sees everything and stands in nobody's way.
-      if(q.job!=='look'||(q.wait-=dt)<=0||gap(q.at,o)>5){
+      if(five_&&five_.stage<3){
+        // Beside the post, on the side he does not throw from: there one sees them, and nobody stands on a spot.
+        const w=rings[five_.hoop],k=spots[five_.hoop][five_.i].z<w.z?1:-1;q.job='look';q.wait=0;q.at.x=w.x+w.dir*(h==='girl'?-.2:.25);q.at.z=w.z+k*(h==='dog'?1.1:h==='girl'?1.9:h==='cat'?2.6:3.1)
+      }else if(q.job!=='look'||(q.wait-=dt)<=0||gap(q.at,o)>5){
         q.job='look';q.wait=3+random()*4;const s=h==='dog'?1:h==='girl'?-1:h==='cat'?1:-1,far=h==='dog'?1.3:h==='girl'?2.2:2.6;
         q.at.x=o.x+o.dir*(far+random()*.8);q.at.z=o.z+s*(puss(h)?1.35:2.1+random()*.7);if(gap(q.at,a)<1){q.at.z=o.z-s*2.3}
       }
@@ -344,7 +395,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     const q=who[h],f=q.f,holds=holder()===h,ride=core.rider&&core.rider.h===h,dogy=h==='dog';let on=0,sink=0,bank=0,tilt=0,dizzy=0,creep=0,wiggle=0,swat=0;
     for(const n in f)if(n!=='hoop'&&n!=='k')f[n]=0;
     if(q.load>0&&holds){q.load=min(6,q.load+dt)}else if(!holds)q.load=0;
-    if(q.ask>0)q.ask-=dt;if(q.mood){q.moodT+=dt;if(q.moodT>(q.mood==='dance'?4.6:q.mood==='bonk'?2.3:1.7))q.mood=''}
+    if(q.ask>0)q.ask-=dt;if(q.guard>0)q.guard-=dt;if(q.blow>0)q.blow-=dt;if(q.mood){q.moodT+=dt;if(q.moodT>(q.mood==='dance'?4.6:q.mood==='bonk'?2.3:1.7))q.mood=''}
     const out=core.where==='air'&&core.by===h&&core.t<.62?core.t:-1,back=out>=0&&core.shot&&core.shot.back;
     if(ride){
       const t=core.rider.t,m=core.rider.path.main;on=1;f.wide=1;f.mouth=.7*bump(t,.1,m);
@@ -372,6 +423,11 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
       else if(dogy){f.hx=mix(-.70,-.25,out/.62);f.rear=.55*j;f.squash=-.5*j;f.neck=.35*e;f.wide=.8;f.wag=1;sink=-.20*j}
       else{swat=bump(out,-.12,.42);f.wide=.8;sink=-.12*j}
     }else if(core.where==='air'&&core.kind==='pass'&&core.to===h){on=1;if(h==='girl'){f.right=f.left=1;f.rx=-.14;f.lx=.14;f.ry=f.ly=.95;f.rz=f.lz=.28;f.wide=.5;f.laugh=.3}else{f.hx=-.35;f.wide=.8;f.wag=1}}
+    else if(q.blow>0){on=1;f.puff=1;f.hx=-.42;f.lean=-.08;f.squash=.12*sin(q.blow*20);f.mouth=.25}
+    else if(q.guard>0&&!b.air){
+      // «Не пущу!»
+      on=1;const w=sin(time*8);f.rear=.85;f.hx=-.15;f.wag=1;if(dogy){f.mouth=.5;f.tongue=.5}else{f.hands=.9;f.hh=.42+.05*w;f.hd=.15;f.wide=.5}bank=.10*w
+    }
     else if(q.ask>0){
       // «Мне!»
       on=1;const w=sin(time*9+heroes.indexOf(h));if(h==='girl'){f.right=f.left=1;f.rx=-.17-.03*w;f.lx=.17-.03*w;f.ry=f.ly=1.17;f.rz=f.lz=.10;f.laugh=.5;f.squash=-.35*abs(w);sink=-.05*abs(w)}else if(dogy){f.rear=.85;f.hx=-.2;f.mouth=.5;f.tongue=.5;f.wag=1}else{f.rear=.85;f.hands=.8;f.hh=.40+.04*w;f.hd=.17;f.wide=.6}
@@ -411,17 +467,17 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     if(!(dt>0))return;
     time+=dt;my.push=push;const a=lead(),h=me();
     if(my.told>0)my.told-=dt;if(my.ask>0){my.ask-=dt;if(holder()===h)my.ask=0}if(core.party>0)core.party-=dt;
-    if(!core.n&&!core.total&&!near(a)&&!busyAny())return;
+    if(!core.n&&!core.total&&!near(a)&&!busyAny()&&!five.runner())return;
     if(core.rider&&!core.rider.path)core.rider=null;
-    ball(dt);rider(dt);
+    ball(dt);swat();rider(dt);five.tick(dt,push);
     if(my.after>0){my.after-=dt;if(!a.air)kit.rest(a,dt)}
     if(my.charge){
       const c=my.charge,o=rings[c.hoop];
       if(holder()!==h||!able(h))quit();
       else{
-        c.t+=dt;c.v=levelOf(c);kit.rest(a,dt);const to=atan2(o.x-a.x,o.z-a.z)+(c.back?PI:0);a.heading+=turn(a.heading,to)*ease(dt,11);
-        // Nobody stands there for ever: it flies by itself, and well.
-        if(c.t>c.half*6&&c.v>=c.from&&c.v<=c.to||c.t>c.half*8)fly()
+        runs(c,dt);kit.rest(a,dt);const to=atan2(o.x-a.x,o.z-a.z)+(c.back?PI:0);a.heading+=turn(a.heading,to)*ease(dt,11);
+        // Nobody stands there for ever: his arms get tired, and it is off, a hair beside the green.
+        if(c.t>9){c.v=min(1,c.to+.02);fly()}
       }
     }
     if(my.seek)seek(dt,push);
@@ -448,7 +504,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     l.v-=11.5*dt;girl.y+=l.v*dt;girl.air=true;girl.v=l.v;if(girl.y<=floorY&&l.v<0){girl.y=floorY;girl.air=false;girl.v=0;my.leap=null;emit('land',{x:girl.x,z:girl.z})}
   }
   function jump(){
-    const h=me();if(my.charge||riding()||my.after>0)return true;
+    const h=me();if(my.charge||riding()||my.after>0||five.running())return true;
     if(h!=='girl'||!playing()||!here(girl,.3)||walk.busy()||girl.perch)return false;
     if(!my.leap&&girl.y<=floorY+.01){my.leap={v:3.55};girl.cheer=max(girl.cheer,.7);emit('jump',{x:girl.x,y:.4,z:girl.z})}return true
   }
@@ -458,21 +514,34 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   }
   function snatch(){const h=me(),q=holder();if(!q||q===h||core.t<1.1||!able(h)||gap(lead(),body(q))>1.35)return false;return take(h,'snatch')}
 
+  // ---- «Пять точек», see hoop-pro.js
+  const five=makeFive({core,my,walk,kit,pro,tickets,emit,me,lead,live,there,holder,able,away,take,quit,back,begin,
+    word:(...v)=>tell(FIVE,...v),fresh(){quit();my.film=null;my.seek=false;my.ask=0},
+    cheer(won){core.party=4;my.film={t:9,out:0,hoop:0,push:0,phase:'face',joy:true,ten:won,f:0,b:0,e:0};last='five';for(const h of heroes)if(joins(h))feel(h,won?'dance':'joy')}});
+
   // ---- What the button says
   const go1={id:'hoop-go',label:'Играть!',icon:'hoop',at:{x:0,z:0},range:6.4,bias:-2.6,tap:fetch};
   const throw_={id:'hoop-shoot',label:'Бросай!',icon:'hoop-shoot',at:null,range:9,bias:-30,soon:true,hold:{down:begin,up}};
   const over={id:'hoop-over',label:'Через голову!',icon:'hoop-back',at:null,range:9,bias:-30,soon:true,hold:{down:begin,up}};
   const give_={id:'hoop-pass',label:'Пас!',icon:'hoop-pass',face:'',at:null,range:9,bias:-31,hop:2,soon:true,tap(){const h=me(),to=give_.to;return pass(h,to)}};
-  const ask_={id:'hoop-ask',label:'Мне!',icon:'hoop-ask',at:null,range:9,bias:-12,soon:true,tap:ask},snap={id:'hoop-snatch',label:'Цап!',icon:'hoop-ball',at:null,range:9,bias:-14,soon:true,tap:snatch};
+  const again={id:'hoop-again',label:'Ещё разок!',icon:'hoop-pro',at:null,range:9,bias:-33,hop:2,soon:true,tap:()=>five.start()},blow={id:'hoop-blow',label:'Дуй!',icon:'hoop-blow',at:null,range:9,bias:-40,hop:3,soon:true,tap:puff};
+  const block_={id:'hoop-block',label:'Сбей!',icon:'hoop-block',at:null,range:9,bias:-16,hop:3,soon:true,tap(){const a=lead(),b=body(block_.foe);if(b)a.heading=atan2(b.x-a.x,b.z-a.z);return me()==='girl'?jump():walk.hop()}},ask_={id:'hoop-ask',label:'Мне!',icon:'hoop-ask',at:null,range:9,bias:-12,soon:true,tap:ask},snap={id:'hoop-snatch',label:'Цап!',icon:'hoop-ball',at:null,range:9,bias:-14,soon:true,tap:snatch};
   const faces={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'};
   function offers(a){
     const h=me(),q=holder();if(walk.over||away())return none;
+    if(shaky()&&here(a,3.4)){blow.at=a;return [blow]}
+    if(five.again()&&here(a,1)){again.at=a;return [again]}
     if(q===h){
       const pal=heroes.filter(p=>p!==h&&who[p].ask>0&&body(p)&&there(p)&&within(body(p),.6)).sort((p,s)=>+live(s)-+live(p)||gap(a,body(p))-gap(a,body(s)))[0];
       if(pal){give_.to=pal;give_.face=faces[pal];give_.at=a;return [give_]}
       const o=pick(a).back?over:throw_;o.at=a;o.hop=my.played&&!my.last?1:0;return [o]
     }
     if(!here(a,3.4)||!able(h))return none;
+    const r=five.runner();
+    // Whoever stands by somebody with the clock, or before one who aims, jumps. Nothing else is offered there.
+    const foe=r&&r.stage<3&&r.h!==h&&live(r.h)?r.h:q&&live(q)&&who[q].load>0?q:'';
+    if(foe&&here(a,.6)&&gap(a,body(foe))<2.9){block_.at=a;block_.foe=foe;return [block_]}
+    if(r&&r.h!==h)return none;
     if(q){if(!here(a,.6))return none;if(live(q)&&core.t>1.1&&gap(a,body(q))<1.15){snap.at=a;return [snap]}if(who[h].ask>0)return none;ask_.at=a;return [ask_]}
     // Whoever has thrown may run below the ring at once.
     if(my.seek||core.where==='air'&&core.kind==='shot'&&core.by!==h&&core.t<core.path.main)return none;
@@ -480,18 +549,19 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   }
   const now_={id:'hoop-now',label:'Отпусти!',icon:'hoop-shoot',at:null,soon:true,tap:()=>{if(my.charge)fly();return true}};
   function prompt(){
-    const c=my.charge;if(!c)return null;const g=c.v>=c.from&&c.v<=c.to;now_.at=lead();now_.label=c.auto?'Жми!':'Отпусти!';now_.icon=c.back?'hoop-back':'hoop-shoot';now_.hop=g?3:0;return now_
+    const c=my.charge;if(!c){if(!five.running())return null;const b=shaky()?blow:throw_;b.at=lead();if(b===throw_)throw_.hop=0;return b}const g=c.v>=c.from&&c.v<=c.to;now_.at=lead();now_.label=c.auto?'Жми!':'Отпусти!';now_.icon=c.back?'hoop-back':'hoop-shoot';now_.hop=g?3:0;return now_
   }
   const scale={value:0,from:0,to:1,icon:'hoop-ball'};
-  function gauge(){const c=my.charge;if(!c)return null;scale.value=c.v;scale.from=r2(c.from);scale.to=r2(c.to);return scale}
+  function gauge(){const c=my.charge;if(!c)return null;const k=v=>round(v*250)/250;scale.value=c.v;scale.from=k(c.from);scale.to=k(c.to);scale.warm=warm(c);scale.warm=[k(scale.warm[0]),k(scale.warm[1])];return scale}
   const dream={id:'hoop',icon:'hoop',at:home,rank:2,say:''},words={girl:'Поиграем в баскетбол?',dog:'Лили хочет мячик в кольцо!',cat:'Винтер хочет в баскетбол!',red:'Рыжик хочет в баскетбол!'};
   function wish(){
     if(walk.over)return null;const a=lead();
     if(playing()&&here(a,.5)&&my.played){dream.rank=0;dream.quiet=holder()===me()||!!my.charge||!!my.film;dream.icon=holder()===me()?'hoop-shoot':'hoop-ball';dream.at=holder()===me()?rings[pick(a).hoop]:holder()?body(holder()):core;dream.say=holder()===me()?'Держи кнопку и отпусти на зелёном!':'Беги за мячом!';return dream}
     dream.quiet=false;dream.rank=2;dream.icon='hoop';dream.at=core.where==='held'?home:core;dream.say=words[me()];return dream
   }
-  const card={id:'hoop',title:'Баскетбол',icon:'hoop',at:home,then:()=>{if(!holder())fetch();else ask()}},cards=[card];
-  function menu(){card.off=walk.over?'busy':'';return cards}
+  const card={id:'hoop',title:'Баскетбол',icon:'hoop',at:home,then:()=>{if(!holder())fetch();else ask()}};
+  const hard={id:'hoop-pro',title:'Пять точек',icon:'hoop-pro',pro:true,ticket:'pro',at:{x:0,z:0},then:()=>{five.start()}},cards=[card,hard];
+  function menu(){card.off=walk.over?'busy':'';hard.off=five.why();const p=five.place(lead());hard.at.x=p.x;hard.at.z=p.z;return cards}
   // A finger on the ball, or on the friend who shall have it.
   const touch=[{x:0,y:R,z:0,r:50,tap(){if(!fetch()&&!holder())walk.send({x:core.x,z:core.z},fetch)}}],pals=[];
   function things(){
@@ -499,18 +569,18 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     if(holder()===h){pals.length=0;for(const p of heroes)if(p!==h&&body(p)&&there(p)&&within(body(p),.5)&&(live(p)||led(p)))pals.push({x:body(p).x,y:.5,z:body(p).z,r:44,tap(){pass(h,p)}});return pals}
     if(core.where==='held'||gap(a,core)>14)return none;touch[0].x=core.x;touch[0].y=core.y;touch[0].z=core.z;return touch
   }
-  function tap(){if(!my.charge)return riding();if(my.charge.auto)fly();return true}
+  function tap(){if(!my.charge)return riding()||five.running();if(my.charge.auto)fly();return true}
 
   // ---- Everything stops: nobody hangs in the air, nothing is left on a face
   function release(){
-    quit();my.after=0;my.seek=false;my.film=null;lens=null;last='';
+    five.release();quit();my.after=0;my.seek=false;my.film=null;lens=null;last='';
     if(my.leap){my.leap=null;girl.y=floorY;girl.air=false;girl.v=0}
     if(core.rider&&mine(body(core.rider.h))){const b=body(core.rider.h);core.rider=null;b.x=clamp(b.x,court.x0+.5,court.x1-.5);land(b)}
     if(holder()===me())let_go(me());
-    for(const h of heroes){const q=who[h],b=body(h);q.job=q.plan='';q.mood='';q.ask=0;if(b)bare(h,b)}
+    for(const h of heroes){const q=who[h],b=body(h);q.job=q.plan='';q.mood='';q.ask=q.guard=q.blow=0;if(b)bare(h,b)}
   }
   const has=b=>{
-    if(b===lead()&&(my.charge||my.after>0||my.seek||riding()))return true;
+    if(b===lead()&&(my.charge||my.after>0||my.seek||riding()||five.running()))return true;
     for(const h of heroes)if(body(h)===b)return !away(h)&&!!who[h].job||!!core.rider&&core.rider.h===h;return false
   };
   function fit(b,h){const r=core.rider;if(r&&r.h===h)seatRider(r,b)}
@@ -533,21 +603,22 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   }
   function framed(){
     const a=lead(),h=me(),c=my.charge,m=my.film,tall=core.tall,small=pet(h);
-    if(c){
+    const run=five.running()?five.own():null;if(run&&m&&(m.phase!=='fly'||core.kind!=='shot'))my.film=null;
+    if(c||run&&!my.film){
       // Over his shoulder, himself on one side of the picture and the ring on the other. A phone held
       // upright is narrow: there the lens stands almost behind him.
-      const o=rings[c.hoop],away1=atan2(a.x-o.x,a.z-o.z),far=(small?2.9:2.75)*(tall?1.35:1),w=(tall?.20:.50)*((a.z-o.z)*o.dir>0?1:-1);
-      if(!c.yaw)c.yaw=away1;stand(c,'aim',a.x,a.z,c.yaw,far,[w,-w,w*.4,-w*.4,w*1.6,-w*1.6]);eye.y=small?.85:1.30;
-      const near=hypot(eye.x-a.x,eye.z-a.z),u=c.d*near/(near+hypot(eye.x-o.x,eye.z-o.z));eye.tx=a.x-sin(away1)*u;eye.tz=a.z-cos(away1)*u;eye.ty=small?mix(.55,RIM,.24):mix(.9,RIM,.40);return 'aim'
+      const k=run?run.eye:c,o=rings[(run||c).hoop],p=run?spots[run.hoop][run.i]:a,d=run?gap(p,o):c.d,away1=atan2(p.x-o.x,p.z-o.z),far=(small?2.9:2.75)*(tall?1.35:1),w=(tall?.20:.50)*((p.z-o.z)*o.dir>0?1:-1);
+      if(!k.yaw)k.yaw=away1;stand(k,'aim',p.x,p.z,k.yaw,far,[w,-w,w*.4,-w*.4,w*1.6,-w*1.6]);eye.y=small?.85:1.30;
+      const near=hypot(eye.x-p.x,eye.z-p.z),u=d*near/(near+hypot(eye.x-o.x,eye.z-o.z));eye.tx=p.x-sin(away1)*u;eye.tz=p.z-cos(away1)*u;eye.ty=small?mix(.55,RIM,.24):mix(.9,RIM,.40);if(run)eye.ty+=tall?.42:small?.30:.20;return 'aim'+(run?run.i:'')
     }
     if(!m)return '';
     const o=rings[m.hoop],p=core.path&&core.kind==='shot'&&core.by===h?core.path:null,out=ends[m.out];
     if(m.phase==='fly'){
       if(out==='bonk')m.phase='face';
       else{
-        if(m.t<.26)return last==='aim'?'aim+':'';
+        if(m.t<.26)return last.indexOf('aim')?'':'aim+';
         const until=m.ride?core.rider?99:0:p?max(p.ring[1],p.main)+.45:0;
-        if(m.t>until||m.t>6)m.phase=m.ten&&m.push<.3?'board':(m.joy||m.push<.3)&&!my.seek?'face':'end';
+        if(m.t>until||m.t>6)m.phase=m.quick?'end':m.ten&&m.push<.3?'board':(m.joy||m.push<.3)&&!my.seek?'face':'end';
         else{
           if(!m.at)m.at=p&&core.shot?{x:core.shot.x,z:core.shot.z}:{x:a.x,z:a.z};const q=below(o,m.at.x,m.at.z),uz=m.at.z-o.z;
           if(out==='over'){eye.x=o.x+o.dir*4.3;eye.z=o.z+1.3*(uz>0?1:-1);eye.y=1.35;eye.tx=o.x;eye.tz=o.z;eye.ty=2.15}
@@ -569,7 +640,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
       }
     }
     // Back behind him, so that forward is forward again.
-    if(m.e>.12||last===''||last==='aim'){my.film=null;return ''}
+    if(m.e>.12||last===''||!last.indexOf('aim')){my.film=null;return ''}
     stand(m,'back',a.x,a.z,a.heading+PI,small?2.3:3.2);eye.y=small?1.1:1.75;eye.tx=a.x;eye.tz=a.z;eye.ty=small?.5:1.05;return 'back'
   }
   function shoot_(dt){
@@ -582,10 +653,10 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   }
 
   return {core,my,who,home,offers,prompt,gauge,wish,menu,things,tap,tick,jump,has,fit,hear,greet,release,
-    busy:()=>!!my.charge||riding(),view(aspect){core.tall=aspect<=1;return lens},
+    busy:()=>!!my.charge||riding()||five.running(),view(aspect){core.tall=aspect<=1;return lens},
     loose:()=>playing()&&(!!who.dog.job||!!who.girl.job||holder()==='girl'||holder()==='dog'||!!my.charge||my.played),still:()=>!!my.charge||my.played&&playing(),
     nameless:b=>!!core.rider&&body(core.rider.h)===b,
     // For the picture and the tests.
-    body,holder,playing,begin,up,take,pass,ask,snatch,fetch,fire,zone,pick,
-    force(out){const h=me();if(holder()!==h)return false;const a=lead(),p=pick(a);my.after=out==='bonk'?2:.5;quit();fire(h,{hoop:p.hoop,back:p.back,out:ends.indexOf(out),ride:out==='swish'&&puss(h),d:p.d});my.last={d:p.d,back:p.back,n:core.n,out:ends.indexOf(out)};my.film={t:0,out:ends.indexOf(out),hoop:p.hoop,push:0,ride:out==='swish'&&puss(h),phase:'fly',joy:false,ten:false,f:0,b:0,e:0};return true}}
+    body,holder,playing,begin,up,take,pass,ask,snatch,fetch,fire,zone,pick,five,aim,puff,shaky,
+    force(out){const h=me();if(holder()!==h)return false;const p=pick(lead());quit();went({hoop:five.running()?five.own().hoop:p.hoop,back:p.back,d:p.d},at(out),out==='swish'&&puss(h)&&!five.running());return true}}
 }

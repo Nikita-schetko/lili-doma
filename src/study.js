@@ -10,10 +10,10 @@ import {drawTickets} from './study-tickets.js';
 //
 // For the page of the grown up: apply(settings) and history(), see study-rules.js for what is in them.
 const css=`
-#study{position:fixed;left:0;top:0;width:100%;height:100%;z-index:4;display:flex;align-items:center;justify-content:center;background:#36223466;padding:10px;box-sizing:border-box;color:#5f3a30;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#study{position:fixed;left:0;top:0;width:100%;height:100%;z-index:4;display:flex;align-items:center;justify-content:center;background:#36223466;padding:10px;box-sizing:border-box;color:#5f3a30;-webkit-user-select:none;user-select:none;touch-action:manipulation;touch-action:pan-x pan-y}
 #study[hidden]{display:none}
 #study.seat{align-items:flex-end;background:none}#hud.studying>*:not(#play-medal){visibility:hidden}
-#study button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+#study button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation;touch-action:pan-x pan-y}
 #study-book{position:relative;box-sizing:border-box;width:740px;max-width:100%;max-height:100%;margin-top:64px;padding:16px 22px 20px 50px;border-radius:14px 26px 26px 14px;border:3px solid #944b30;background-color:#fffdf4;background-image:linear-gradient(#a9d4ee55 1px,transparent 1px),linear-gradient(90deg,#a9d4ee55 1px,transparent 1px);background-size:24px 24px;box-shadow:0 7px #b66639,0 12px 37px #42211e66;text-align:center}
 #study-book:before{content:"";position:absolute;left:36px;top:0;bottom:0;width:2px;background:#f2a0a0}
 #study-book:after{content:"";position:absolute;left:-9px;top:20px;bottom:20px;width:20px;background-image:radial-gradient(circle at 10px 11px,#6d4334 0,#6d4334 4px,transparent 5px),linear-gradient(transparent 8px,#c9c3bb 8px,#c9c3bb 14px,transparent 14px);background-size:20px 34px;border-radius:9px}

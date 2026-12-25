@@ -43,7 +43,7 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
     resetJump(b);b.goal=null;b.way=[];b.stuck=0;b.floor=b.y=floorY;b.air=false;b.x=q.x;b.z=q.z;b.heading=heading;b.pace=b.speed=0
   }
   function gather(h,k){const b=body(h);if(!b||!mine(h))return;if(b.x>field.x0&&b.x<field.x1&&b.z>field.z0&&b.z<field.z1)return;emit('puff',{x:b.x,z:b.z});put(b,starts[k%4]);emit('puff',{x:b.x,z:b.z})}
-  function bare(h){const b=body(h),f=now.film[h];if(b&&f&&b.fun===f)b.fun=null;delete now.film[h];if(b&&mine(h)&&b.y>floorY&&!b.air)b.y=b.floor=floorY}
+  function bare(h){const b=body(h),f=now.film[h];if(b&&f&&b.fun===f)b.fun=null;delete now.film[h];if(b&&f&&mine(h)&&b.y>floorY&&!b.air)b.y=b.floor=floorY}
 
   // ---- Time is up, or everybody has chosen
   function judge(late){
