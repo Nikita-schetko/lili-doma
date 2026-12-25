@@ -108,7 +108,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
     if(!r||!r.in(w.me()))return false;
     const me=w.me(),id=r.id,others=r.players().filter(h=>h!==me&&w.live(h));
     if(!others.length){tell(3,id,band);stop('quit');return true}
-    r.away=true;tell(2,id,heroes.indexOf(me),0);const boss=r.host===me;leave(me);if(boss&&r)r.host=heir()||others[0];return true
+    r.away=true;tell(2,id,heroes.indexOf(me),0);const boss=r.host===me;leave(me);if(boss&&r){r.host=heir()||others[0];r.quiet=r.band=0}return true
   }
 
   // ---- From phase to phase
@@ -124,8 +124,8 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
   }
   function tidy(){if(r.begun&&!r.tidy){r.tidy=true;if(r.card.end)r.card.end(r)}}
   // `band`: whoever has played it to its end alone, without a line, may come back to those who still play.
-  // `mine`: he did not want to any more. `swap`: another call has won.
-  function past(id,why){over.push({id,band,mine:why==='quit',swap:why==='swap',in:r.in(w.me())&&!r.away||!!r.wanted});if(over.length>8)over.shift()}
+  // `mine`: he did not want to any more. `swap`: another call has won. `sure`: it is really over, he may say so to others.
+  function past(id,why){over.push({id,band,mine:why==='quit'||!!r.away,swap:why==='swap',sure:/^(done|off|few)$/.test(why),in:r.in(w.me())&&!r.away||!!r.wanted});if(over.length>8)over.shift()}
   function stop(why='off'){
     if(!r)return;tidy();past(r.id,why);const {name}=r;
     // Nobody pays for a round that has not begun, or that the line has torn.
@@ -168,11 +168,13 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
 
   // ---- What the others say
   function hear(from,kind,...v){
+    // What he has said before that comes first.
+    if(kind!==1&&words[from]){const w=words[from];delete words[from];state(from,...w)}
     // Over, says somebody. Has he been alone without a line, then it is over for him, and the others play on.
     if(kind===3){if(r&&r.id===v[0]){if(v[1]<band)leave(from);else stop('off')}return}
     if(kind===2){
       if(!r||r.id!==v[0]||!heroes[v[1]])return;
-      if(v[2])enter(heroes[v[1]]);else{leave(heroes[v[1]]);if(r&&r.host===heroes[v[1]])r.host=heir()||r.host}
+      if(v[2])enter(heroes[v[1]]);else{leave(heroes[v[1]]);if(r&&r.host===heroes[v[1]]){r.host=heir()||r.host;r.quiet=r.band=0}}
       hasty=true;return
     }
     if(kind===1)words[from]=v
@@ -185,10 +187,10 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
     if(gone){
       const inside=!!((mask|mask>>4)&bit(w.me()));
       // I was alone, the others have played on without me: back to them.
-      if(!gone.mine&&!gone.swap&&his>=max(gone.band,1)&&(his>gone.band||his<2)&&!last&&!r)over.splice(over.indexOf(gone),1);
+      if(!gone.mine&&!gone.swap&&(his>gone.band||his<2||!gone.sure)&&!last&&!r)over.splice(over.indexOf(gone),1);
       else{
         // He plays on alone and has not heard that it is over. Or they believe that I am still in it.
-        const me=w.me();if(gone.swap||last);else if(gone.band>1&&his<=gone.band&&!gone.mine)todo.push(()=>tell(3,id,gone.band));else if(gone.mine&&inside)todo.push(()=>tell(2,id,heroes.indexOf(me),0));
+        const me=w.me();if(gone.swap||last);else if(gone.sure&&gone.band>1&&his<=gone.band&&!gone.mine)todo.push(()=>tell(3,id,gone.band));else if(gone.mine&&inside)todo.push(()=>tell(2,id,heroes.indexOf(me),0));
         return
       }
     }

@@ -145,13 +145,13 @@ function play(id,weather,victim,seed){
 }
 
 // ---- The rounds alone, without a yard: hundreds of storms in a few seconds. One line, two or all of them are cut, hang
-// or mix up and lose what is said. Nine seconds later all of them are in the same phase of the same round, with one boss.
+// or mix up and lose what is said, somebody presses the cross. Nine seconds later all of them are in the same phase of the same round, with one boss.
 function alone(count){
   let seed=1,runs=0;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),bad={},note=(k,s)=>{(bad[k]=bad[k]||[]).push(s)};
   const phases=[['a',6],['b',20],['c',12],['d',3,true]];
   for(let n=0;n<count;n++){
     seed=(n+(+env.SEED||0)*1000)*77+5;let t=0;const bots=n%3===0,P=[],mail=[],lag=[.03,.05+rnd()*.4];
-    const kind=['cut','hang','cut','hang','all','two','mess'][n%7],him=()=>P[who];const who=Math.floor(rnd()*4),T=[2,3,5,8,10,15,30,60][Math.floor(rnd()*8)];
+    const kind=['cut','hang','cut','hang','all','two','mess','fine'][n%8],him=()=>P[who];const who=Math.floor(rnd()*4),T=[2,3,5,8,10,15,30,60][Math.floor(rnd()*8)];
     for(const h of heroes){
       const p={h,cut:false,held:null,heard:{},kept:[],log:[],begun:0,ended:0,skew:(rnd()-.5)*.01};P.push(p);
       p.live=q=>q===h||p.heard[q]!==undefined&&t-p.heard[q]<4;
@@ -171,10 +171,10 @@ function alone(count){
     }};
     run(1);const c=P[n%4];assert(c.r.start('x'));run(1);for(const p of P)if(p!==c&&rnd()<.85)p.r.join();run(rnd()*40);
     const p0=him(),off=kind==='all'?P:kind==='two'?[p0,P[(who+1)%4]]:[p0],was=p0.r.now()&&p0.r.now().in(p0.h);
-    for(const p of off)if(kind==='hang')p.held=[];else if(kind==='mess')p.mess=true;else p.cut=true;
+    for(const p of off)if(kind==='hang')p.held=[];else if(kind==='mess')p.mess=true;else if(kind!=='fine')p.cut=true;
     run(T);
     // Alone there he has had enough and presses the cross: that ends it for him, not for the others.
-    const quits=n%7===2&&n%3===1&&T<20&&p0.r.now()&&p0.r.now().in(p0.h)&&p0.r.now().key!=='end',others0=P.filter(p=>p!==p0&&p.r.now()&&p.r.now().in(p.h)&&p.r.now().left+(p.r.now().key==='b'?15:0)>14);if(quits)p0.r.quit();
+    const quits=(kind==='fine'||n%8===2&&n%3===1)&&T<20&&p0.r.now()&&p0.r.now().in(p0.h)&&p0.r.now().key!=='end',others0=P.filter(p=>p!==p0&&p.r.now()&&p.r.now().in(p.h)&&p.r.now().left+(p.r.now().key==='b'?15:0)>14);if(quits)p0.r.quit();
     for(const p of off){const l=p.held||[];p.held=null;p.mess=p.cut=false;for(const [at,q,v] of p.kept.splice(0))if(t-at<news)send(p,q,v);let at=t+.05;for(const [a,q,v] of l){q.last=Math.max(q.last||0,at);mail.push({at:q.last,p:a,q,v})}}
     run(9);runs++;
     const s=P.map(p=>p.r.now()),on=s.filter(Boolean),others=s.filter((r,i)=>P[i]!==p0),mine=p0.r.now(),differ=f=>on.length>1&&new Set(on.map(f)).size>1,edge=r=>r.left<1.5||r.t<1.5;
