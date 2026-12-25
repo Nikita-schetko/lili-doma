@@ -374,6 +374,8 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     if(h==='dog'){F.yoke(run,F.fresh(o),time);return o}
     F.fresh(o);return a.stage==='hop'?F.hop(run,h,a,o,time):F.ride(run,h,o,time)
   }
+  // The film knows nothing of the bushes on the way: whoever walks in it slides along them.
+  function walks(b,o){const p={x:b.x,y:0,z:b.z};if(!ground0.valid(b.x,b.z,.15))return;ground0.move(p,o.x-b.x,o.z-b.z,.17);if(ground0.valid(p.x,p.z,.15)){o.x=p.x;o.z=p.z}else{o.x=b.x;o.z=b.z}}
   function dress(){
     for(const h of heroes){
       const b=body(h),a=act(h);if(!b||!a)continue;const o=shape(h,pose);if(!o){if(b.sleigh)bare(b);continue}
@@ -382,7 +384,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
           if(a.stage==='hop'){const d=door('dog'),k=1-exp(-9*run.dt);const q={x:b.x,y:0,z:b.z};ground0.move(q,(d.x-b.x)*k,(d.z-b.z)*k,.2);b.x=q.x;b.z=q.z;b.heading+=turn(b.heading,team.h)*k;o.f.twist=F.line(a.t,.08,.66);o.f.wag=1}
           b.pace=team.v;b.speed=clamp(team.v/2.42,0,1);b.goal=null}
         else if(a.stage==='hop'){o.f.twist=F.line(a.t,.08,.66)}
-      }else if(mine(b))put(b,o);
+      }else if(mine(b)){if(run.tip&&!(o.y>.1))walks(b,o);put(b,o)}
       wear(b,o)
     }
   }

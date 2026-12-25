@@ -11,6 +11,7 @@ const {PI,sin,cos,abs,min,max,hypot,atan2,exp,sign}=Math;
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 
 // From the middle of the sledge to Lili's back when the rope is tight, and how near it may slide up to her.
+const TAIL=.45;
 export const TOW=1.98,NEAR=1.30,DECK=.25,HALF=.20,WIDE=.33;
 // At a trot, at full speed, and on top of it for a moment.
 export const TROT=2.3,TOP=5.2,SPURT=1.1;
@@ -104,6 +105,10 @@ export function slide(R,L,dt,nav,mine=true){
   held(R,L,nav,mine);
   const v=hypot(R.ux,R.uz),to=atan2(L.x-R.x,L.z-R.z);R.run+=v*dt;
   if(v>.05||R.tight>.99)R.h+=turn(R.h,to)*(1-exp(-dt*(R.tight>.97?5.5+1.2*v:1.6*min(1,v))));
+  // Its tail is as solid as its middle: along a wall it swings round only as far as there is room, or whoever
+  // sits there would have the wall in the back.
+  {const tx=-sin(R.h)*TAIL,tz=-cos(R.h)*TAIL;if(!nav.valid(R.x+tx,R.z+tz,.2)){
+    const e={x:R.x,y:0,z:R.z},m={x:R.x,y:0,z:R.z};nav.move(e,tx,tz,.2);nav.move(m,e.x-R.x-tx,e.z-R.z-tz,.27);if(nav.valid(m.x,m.z,.2)){R.x=m.x;R.z=m.z}}}
   R.side=R.ux*cos(R.h)-R.uz*sin(R.h);R.out=v>1?abs(turn(R.h,atan2(R.ux,R.uz))):0;
   // What pushes them outwards: the bend that the sledge really takes, and the runners that scrape sideways.
   let rate=0;if(v>.8){const now=atan2(R.ux,R.uz);rate=turn(R.course,now)*f;R.course=now}else R.course=atan2(R.ux||s,R.uz||c);
