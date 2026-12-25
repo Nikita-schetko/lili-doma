@@ -10,6 +10,7 @@
 //    season:'winter',            only then
 //    who:h=>true,                which heroes can play
 //    ok:()=>true,                can it begin just now
+//    call(),                     on the screen that calls, before it is counted who comes along
 //    late:true,                  whoever comes in the middle may still join
 //    pranks:false,               no pink button meanwhile
 //    begin(r), phase(r,name,late), tick(r,dt), join(r,h), part(r,h), extra(r,was), end(r),
@@ -66,7 +67,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{}}){
   // ---- Somebody calls
   function start(name){
     if(why(name))return false;
-    const c=card(name),me=w.me();w.stop();
+    const c=card(name),me=w.me();w.stop();if(c.call)c.call();
     make(c,1+floor(w.random()*9998),me,floor(w.random()*9999),[me].concat(helpers(c)).slice(0,c.max),[],0,0);
     say();emit('call',{name,host:me,mine:true});return true
   }

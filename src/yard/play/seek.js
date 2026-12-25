@@ -1,3 +1,435 @@
-// Hide and seek all over the yard. Rules only: no three, no page, no sound, Node plays them. See rules.js beside it.
-export const seekMedals=[];
-export function makeSeek(){return {}}
+// «Прятки»: hide and seek for everybody, all over the yard. Rules only: no three, no page, no sound,
+// Node plays them. The round (call, time, end) is rounds.js, the places seek-places.js, how somebody
+// sits in a bush seek-pose.js, what the friends led by the game think of seek-bots.js, what one sees
+// and hears seek-parts.js.
+//
+// One seeks: Lili the first time, then somebody else each time. She stands at the rowan with her paws
+// over her eyes, the others hide: in one of twenty places, or anywhere as something else (a bush, a
+// box, a gnome; a snowman, a drift, a little fir). So dressed up one may sneak on, on little feet, and
+// stands still as soon as the stick is let go. A few false ones stand about: there a pigeon flies out.
+//
+// Who decides what. The boss of the round says who seeks and who has been found, both in r.extra, so
+// that nobody who comes late or has missed a word is left out. Where somebody hides says whoever owns
+// his body, again every few seconds. That he is found says whoever has found him.
+import {clamp,turn} from '../../navigation.js';
+import {sideOf} from '../layout.js';
+import {heroes} from '../../rounds.js';
+import {places,spots,base,kinds,sizes,sit,cat,gap,floorY} from './seek-places.js';
+import {dress,undress} from './seek-pose.js';
+import {makeBrains} from './seek-bots.js';
+const {PI,sin,cos,abs,min,max,hypot,atan2,floor}=Math;
+const ease=(dt,k)=>1-Math.exp(-dt*k);
+export const seekMedals=[
+  {id:'seek-invisible',name:'Невидимка',hint:'Спрячься в прятках так, чтобы тебя не нашли.',icon:'seek-ghost'},
+  {id:'seek-nose',name:'Супернос',hint:'Найди в прятках всех до одного.',icon:'seek-nose'},
+  {id:'seek-walker',name:'Ходячий куст',hint:'В маскировке прокрадись под носом у того, кто ищет.',icon:'seek-walker'}
+];
+// Words over the network: new ones to the end.
+const IN=1,MASK=2,OUT=3,FOUND=4,POKE=5,HOP=6,SHOUT=7,SNIFF=8,PEEP=9;
+export const hideFor=30,seekFor=150;
+// Seconds that the scent glows, and that the nose rests afterwards. How long he tumbles out.
+export const smell=3.4,pause=7,popFor=.75;
+const again=3,late=.85;
+const bit=h=>1<<heroes.indexOf(h);
+// The film when he is found: who has found him does it to him.
+const joy={girl:{dog:'hug',cat:'carry',red:'carry'},dog:{girl:'lick',cat:'lick',red:'lick'},cat:{girl:'rub',dog:'rub',red:'rub'}};
+
+export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=()=>null,heroOf=()=>'',emit=()=>{},tell=()=>{}}){
+  const kit=walk.kit,masks=kinds[season==='winter'?'winter':'summer'],memory={},offer={},wishes={id:'seek-heat',icon:'seek-cold',at:null,rank:0,say:''};
+  // For the pictures: everything that is going on, the same on every screen but for `mine`.
+  const now={on:false,phase:'',seeker:'',st:{},fakes:[],checked:{},sniff:0,rest:0,heat:0,near:99,count:0,peek:0,look:0,aim:null,time:0,masks,places,left:0,of:0,late:0};
+  let R=null,time=0,said={},beatAt=0,lookAt=0,busyTill=0,shoutAt=-9,done=0,openAt=0,armed=true,pushed=0;
+  const blank=()=>({mode:'run',i:-1,t:0,found:false,helper:false,by:'',foundAt:-99,pop:null,film:0,hop:0,shiver:0,peep:0,moved:0,dare:0,dareAt:0,brave:false,kuku:0,kukuAt:-9,trail:[],from:null,as:'',wrong:0});
+  const me=()=>walk.me?walk.me():walk.who,mine=h=>!R||R.mine(h),live=h=>!!R&&R.live(h);
+  const playing=()=>!!R&&now.on&&(now.phase==='hide'||now.phase==='seek');
+  const st=h=>now.st[h]||(now.st[h]=blank());
+  const hidden=h=>{const s=now.st[h];return !!s&&!s.found&&!s.helper&&h!==now.seeker&&!!R&&R.in(h)};
+  const seeks=h=>h===now.seeker||!!now.st[h]&&(now.st[h].found&&time-now.st[h].foundAt>1.6||now.st[h].helper);
+  const hiders=()=>R?R.players().filter(h=>h!==now.seeker&&!(now.st[h]&&now.st[h].helper)):[];
+  const seekerBody=()=>now.seeker&&R&&R.in(now.seeker)?bodyOf(now.seeker):null;
+  const free=(p,r=.27)=>nav.valid(p.x,p.z,r);
+  const holder=i=>heroes.find(h=>now.st[h]&&now.st[h].mode==='place'&&now.st[h].i===i&&hidden(h))||'';
+  const icon=k=>'seek-'+k,here=()=>{const b=bodyOf(me());return {x:b?b.x:0,z:b?b.z:0}};
+
+  // ---- What stands in r.extra: 1 + who seeks + 4 × who has been found or helps (four bits).
+  const packed=()=>1+heroes.indexOf(now.seeker)+4*heroes.reduce((n,h)=>n+(now.st[h]&&(now.st[h].found||now.st[h].helper)?bit(h):0),0);
+  const share=()=>{if(R&&R.boss()&&now.seeker&&playing())R.share(packed())};
+  function read(n){
+    if(!n||!R)return;
+    const who=heroes[(n-1)%4],mask=floor((n-1)/4);if(who!==now.seeker)appoint(who);
+    for(const h of heroes)if(mask&bit(h)&&h!==now.seeker&&R.in(h)&&!st(h).found&&!st(h).helper){const s=st(h);s.helper=now.phase==='hide'||s.mode==='run';s.found=!s.helper;s.foundAt=time-2;if(s.mode!=='run')leave(h,s,true)}
+  }
+  // Lili has the nose, so she begins. After that whoever has done it least, a player before a friend of the game.
+  function choose(but=''){
+    const list=(R.order||R.players()).concat(R.late).filter(h=>R.in(h)&&h!==but),n=h=>memory[h]||0;if(!list.length)return '';
+    const helper=list.find(h=>now.st[h]&&(now.st[h].found||now.st[h].helper)&&live(h));if(but&&helper)return helper;
+    if(!but&&list.indexOf('dog')>=0&&list.every(h=>!n(h)))return 'dog';
+    return list.slice().sort((a,b)=>n(a)-n(b)||(live(a)?0:1)-(live(b)?0:1)||list.indexOf(a)-list.indexOf(b))[0]
+  }
+  function appoint(h){
+    const s=st(h),b=bodyOf(h);now.seeker=h;now.count=0;
+    if(s.mode!=='run')leave(h,s,true);s.found=s.helper=false;
+    if(b)emit('seeker',{h,mine:h===me(),x:b.x,z:b.z,phase:now.phase})
+  }
+
+  // ---- In and out of a place. `h` is mine, or the word has come from whoever owns him.
+  function enter(h,i,quiet){
+    const s=st(h),p=places[i],b=bodyOf(h);if(!p||!b||s.found||s.helper||h===now.seeker||s.mode==='place'&&s.i===i)return;
+    s.from={x:b.x,z:b.z};Object.assign(s,{mode:'place',i,t:0,as:p.kind,pop:null,turn:undefined});
+    if(mine(h)){b.way=[];b.goal=null;b.pace=0}
+    if(!quiet)emit('in',{h,mine:h===me(),x:p.x,z:p.z,kind:p.kind,i})
+  }
+  function mask(h,k,quiet){
+    const s=st(h),b=bodyOf(h);if(!masks[k]||!b||s.found||s.helper||h===now.seeker||s.mode==='mask'&&s.i===k)return;
+    Object.assign(s,{mode:'mask',i:k,t:0,as:masks[k],pop:null});if(mine(h)){b.way=[];b.goal=null}
+    if(!quiet)emit('mask',{h,mine:h===me(),x:b.x,z:b.z,kind:masks[k]})
+  }
+  // Where he stands when he is out again: where he came from, or the nearest free ground towards `to`.
+  function outside(b,from,to){
+    const near=q=>q&&gap(q,b)<2.4&&free(q);if(!to&&near(from))return {x:from.x,z:from.z};
+    let best=null,cost=1e9;
+    for(const r of [0,.45,.8,1.1,1.5,2])for(let i=0;i<(r?16:1);i++){
+      const q={x:b.x+sin(i*PI/8)*r,z:b.z+cos(i*PI/8)*r};if(!free(q))continue;
+      const n=r+(to?.9*abs(gap(q,to)-1.02):0);if(n<cost){cost=n;best=q}
+    }
+    return best||{x:b.x,z:b.z}
+  }
+  // `found`: that has a noise of its own.
+  function leave(h,s=st(h),quiet,to,found){
+    if(s.mode==='run')return;
+    const b=bodyOf(h),was=s.mode,i=s.i;s.mode='run';s.i=-1;s.t=0;s.moved=0;
+    if(b&&mine(h)){
+      const q=outside(b,s.from,to);
+      if(quiet){b.x=q.x;b.z=q.z;b.y=b.floor=floorY;b.pace=b.speed=0}
+      else s.pop={x:b.x,z:b.z,to:q,t:0,h:to?atan2(to.x-q.x,to.z-q.z):atan2(q.x-b.x,q.z-b.z)};
+      b.way=[];b.goal=null
+    }
+    if(!quiet&&!found&&b)emit('out',{h,mine:h===me(),x:b.x,z:b.z,kind:was==='place'?places[i].kind:masks[i],mask:was==='mask'})
+  }
+  // What the others must know of a body of mine. Said again now and then: a word may be lost.
+  function report(h,quiet){
+    const s=st(h),b=bodyOf(h);said[h]=time;const n=heroes.indexOf(h);
+    if(s.mode==='place')tell(IN,n,s.i,+!!quiet);else if(s.mode==='mask')tell(MASK,n,s.i,+!!quiet);else tell(OUT,n,+!!quiet)
+  }
+  const go=(h,i)=>{enter(h,i);report(h)},wear=(h,k)=>{mask(h,k);report(h)},quit=h=>{leave(h);report(h)};
+
+  // ---- Found!
+  function found(h,by,quiet){
+    const s=st(h),b=bodyOf(h),q=by&&bodyOf(by);if(!R||!b||s.found||s.helper||h===now.seeker)return false;
+    s.found=true;s.by=by;s.foundAt=time;s.film=0;s.was=s.mode;now.late=time;
+    const kind=s.mode==='place'?places[s.i].kind:s.mode==='mask'?masks[s.i]:'';
+    leave(h,s,quiet,q,true);if(kind)s.as=kind;
+    emit('found',{h,by,mine:h===me(),did:by===me(),x:b.x,z:b.z,kind,mask:s.was==='mask',left:hiders().filter(hidden).length});
+    share();return true
+  }
+  // Somebody looks into a place, or behind a false snowman.
+  function poke(what,i,by,quiet){
+    const f=what?now.fakes[i]:places[i];if(!f)return;
+    now.checked[what+':'+i]=time;if(what)f.gone=f.gone||time;
+    if(!quiet)emit('poke',{what,i,by,mine:by===me(),x:f.x,z:f.z,kind:what?f.kind:f.kind,joke:floor(((f.x*7.3+f.z*3.1+(R?R.seed:0))%4+4)%4)})
+  }
+  // What there is to look into from here: a place, a thing that stands about, somebody who runs about.
+  const target={what:0,i:0,x:0,z:0,d:9,h:''};
+  function aim(b,own=true){
+    target.d=1e9;target.h='';const see=(what,i,x,z,d,h='')=>{if(d<target.d){target.what=what;target.i=i;target.x=x;target.z=z;target.d=d;target.h=h}};
+    places.forEach((p,i)=>{if(time-(now.checked['0:'+i]||-99)<9&&!holder(i))return;const d=gap(b,p);if(d<p.reach)see(0,i,p.x,p.z,d/p.reach,holder(i))});
+    now.fakes.forEach((f,i)=>{if(!f.gone){const d=gap(b,f);if(d<1.3)see(1,i,f.x,f.z,d/1.3)}});
+    for(const h of R.players()){const s=now.st[h];if(!s||!hidden(h)||s.mode==='place')continue;const a=bodyOf(h),d=gap(b,a);if(d<1.35)see(2,heroes.indexOf(h),a.x,a.z,d/1.35,h)}
+    return target.d<=1?target:null
+  }
+  // «Кто тут?»: the same button for all of them, it does not tell.
+  function check(by){
+    const b=bodyOf(by),q=aim(b);if(!q||time<busyTill&&by===me())return false;
+    const {what,i,h}=q;if(by===me())busyTill=time+.7;
+    if(!walk.away(b))b.heading+=turn(b.heading,atan2(q.x-b.x,q.z-b.z));
+    if(h){if(found(h,by))tell(FOUND,heroes.indexOf(h),heroes.indexOf(by));return true}
+    st(by).wrong++;poke(what,i,by);tell(POKE,what,i,heroes.indexOf(by));return true
+  }
+
+  // ---- The voice. A bark near a bush: whoever sits in it cannot help giggling.
+  function startle(x,z){
+    for(const h of heroes)if(hidden(h)){const s=now.st[h],b=bodyOf(h);if(s.mode!=='run'&&hypot(b.x-x,b.z-z)<7.5){s.shiver=1.7;emit('giggle',Object.assign({h},spotOf(h,s,b)))}}
+  }
+  const spotOf=(h,s,b)=>{const p=s.mode==='place'?places[s.i]:null;return {x:b.x,z:b.z,kind:p?p.kind:s.as,r:p&&p.r||.4,mask:s.mode==='mask',px:p?p.x:b.x,pz:p?p.z:b.z}};
+  // «Ку-ку!»: he hops where he sits, and everybody hears where that is.
+  function cuckoo(h){
+    const s=st(h),b=bodyOf(h);s.hop=.62;s.shiver=max(s.shiver,.7);s.kukuAt=time;s.kuku++;emit('cuckoo',Object.assign({h,mine:h===me()},spotOf(h,s,b)))
+  }
+  const call=h=>{if(time-st(h).kukuAt<1.6)return false;cuckoo(h);tell(HOP,heroes.indexOf(h));return true};
+  function sniffing(by){const b=bodyOf(by);emit('sniff',{h:by,mine:by===me(),x:b.x,z:b.z})}
+
+  // ---- The round, see rounds.js
+  function reset(){for(const h in now.st)delete now.st[h];now.seeker='';now.phase='';now.on=false;now.sniff=now.rest=now.heat=now.count=now.peek=now.look=now.left=now.of=0;now.aim=null;now.near=99;now.checked={};now.fakes=[];said={};done=0;busyTill=0;shoutAt=-9;pushed=0;brains.reset()}
+  function begin(r){
+    R=r;reset();now.on=true;time=0;
+    // Six false ones, thrown by the dice of this round: the same on every screen.
+    const all=spots.map((p,i)=>({p,k:r.dice(i+20)})).sort((a,b)=>a.k-b.k).slice(0,6);
+    now.fakes=all.map(({p},i)=>({x:p[0],z:p[1],k:floor(r.dice(i+50)*3),kind:masks[floor(r.dice(i+50)*3)],a:r.dice(i+60)*6.28,size:.9+.2*r.dice(i+70),gone:0}));
+    for(const h of r.players()){
+      const b=bodyOf(h),s=st(h);s.t=0;
+      // Off Lili's back and out of the tree: everybody hides on his own feet.
+      if(cat(h)&&mine(h)&&walk.tom&&b===walk.cat){if(walk.tom.on)walk.tom.alight();else if(walk.tom.den)walk.tom.release()}
+    }
+    if(r.boss()){now.phase='hide';appoint(choose());share();now.phase=''}
+  }
+  function phase(r,name,late){
+    R=r;now.phase=name;now.late=time;read(r.extra);
+    if(name==='seek'){
+      openAt=time;if(now.seeker===me()&&walk.ordered&&walk.ordered()){const b=bodyOf(me());walk.send({x:b.x,z:b.z})}
+      now.of=hiders().length;memory[now.seeker]=(memory[now.seeker]||0)+1;
+      for(const h of r.players())if(hidden(h)&&mine(h)&&!live(h)&&st(h).mode==='run'&&!st(h).pop)brains.hurry(h);
+      now.peek=now.look=0;emit('open',Object.assign({h:now.seeker,mine:now.seeker===me(),late:!!late},here()))
+    }else emit('hide',{h:now.seeker,mine:now.seeker===me(),late:!!late})
+  }
+  const round={title:'Прятки',icon:'seek-game',words:'Один ищет, остальные прячутся!',phases:[['hide',hideFor],['seek',seekFor]],min:2,max:4,bots:true,pranks:false,late:true,
+    // Whom nobody plays comes along, the cat too: he is fetched before they are counted.
+    call(){if(walk.tom&&!walk.tom.out&&walk.who!=='cat'&&(!walk.crew||walk.crew.owner(walk.crew.skin())===walk.crew.me()))walk.tom.come()},
+    ok:()=>!walk.over&&!(walk.car&&walk.car.riding())&&!(walk.guests&&walk.guests.playing()),
+    begin,phase,
+    extra(r){R=r;read(r.extra)},
+    // Whoever comes while they count may still hide, later he helps to seek.
+    join(r,h){const s=now.st[h]=blank();if(now.phase==='seek'){s.helper=true;s.foundAt=time-2;share()}},
+    part(r,h){
+      const s=now.st[h];if(s&&s.mode!=='run')leave(h,s,!mine(h));
+      if(bodyOf(h))undress(bodyOf(h));if(h===now.seeker){now.seeker='';if(r.boss()&&r.players().length)replace()}
+    },
+    tick(r,dt){
+      if(!r.boss())return;
+      if(!now.seeker||!r.in(now.seeker)){replace();return}
+      if(now.phase==='hide'){
+        // Nobody has to wait for nothing: all of them sit still, and she has stood at the tree.
+        const list=hiders();
+        if(r.t>9&&list.length&&list.every(h=>{const s=now.st[h];return s&&s.mode!=='run'&&!s.pop&&s.t>(live(h)?s.mode==='mask'?5:3.2:1.2)})&&(r.t>16||gap(bodyOf(now.seeker),base)<.8))r.next()
+      }else if(now.phase==='seek'){
+        if(hiders().every(h=>!hidden(h))){done+=dt;if(done>4.4)r.next()}else done=0
+      }
+    },
+    end(){finish()},
+    label(r){
+      const m=me(),left=hiders().filter(hidden).length,of=hiders().length;
+      if(now.phase==='hide')return m===now.seeker?'Закрой глаза и считай!':'Прячься скорее!';
+      return hidden(m)?now.near<5?'Тс-с! Замри!':'Тс-с! Сиди тихо.':'Нашли: '+(of-left)+' из '+of
+    },
+    awards(r){
+      const of=hiders(),all=of.length>0&&of.every(h=>!hidden(h));
+      return r.players().map(h=>{
+        const s=st(h);
+        if(h===now.seeker)return all?{hero:h,title:'Супернос',icon:'seek-nose',medal:of.length>1||now.late-openAt<60?'seek-nose':''}:{hero:h,title:'Настоящий сыщик',icon:'seek-game'};
+        if(hidden(h))return {hero:h,title:'Невидимка',icon:'seek-ghost',medal:time-openAt>60?'seek-invisible':''};
+        if(s.helper&&!s.as)return {hero:h,title:'Быстрый помощник',icon:'seek-game'};
+        return {hero:h,title:titles[s.as]||'Быстрые ноги',icon:'seek-game'}
+      })
+    }};
+  // The seeker has gone: somebody else goes on.
+  function replace(){const h=choose(now.seeker||'-');if(h){appoint(h);share()}}
+  function finish(){
+    // Everybody comes out by himself, onto his feet and with nothing of the game on him.
+    for(const h of heroes){const b=bodyOf(h),s=now.st[h];if(!b)continue;if(s&&s.mode!=='run')leave(h,s,!R||!R.in(h));if(s&&s.pop&&mine(h)){b.x=s.pop.to.x;b.z=s.pop.to.z;s.pop=null}if(s&&mine(h)&&!free(b,.2)){const q=outside(b,null);b.x=q.x;b.z=q.z}if(s&&mine(h)){b.y=b.floor=floorY;b.pace=b.speed=0;b.way=[];b.goal=null}undress(b)}
+    emit('off',{});now.on=false;now.phase='end'
+  }
+
+  // ---- Every small step
+  const brains=makeBrains({walk,nav,random,now,places,masks,base,kit,st,hidden,seeks,hiders,bodyOf,free,holder,live,mine,go,wear,check,call,shout,sniffing,seeker:seekerBody,time:()=>time,since:()=>time-openAt,leave:quit,near:aim});
+  function count(){if(now.count<20){now.count++;emit('count',Object.assign({n:now.count,h:now.seeker,mine:true},here()))}}
+  function shout(by){
+    const b=bodyOf(by);if(time-shoutAt<3)return;shoutAt=time;startle(b.x,b.z);tell(SHOUT,b.x,b.z)
+  }
+  function trace(s,b){
+    const l=s.trail,z=l[l.length-1],d=z?gap(z,b):1;if(d<.46)return;
+    const a=z?atan2(b.x-z.x,b.z-z.z):b.heading,k=l.length%2?1:-1;l.push({x:b.x+cos(a)*.09*k,z:b.z-sin(a)*.09*k,a,s:k,t:time});if(l.length>150)l.shift()
+  }
+  function step(h,dt,push,input){
+    const s=st(h),b=bodyOf(h),own=h===me(),m=mine(h);if(!b)return;
+    s.t+=dt;s.hop=max(0,s.hop-dt);s.shiver=max(0,s.shiver-dt);
+    const q=seekerBody(),D=q&&now.phase==='seek'?gap(q,b):99;
+    // He looks out now and then, and ducks when somebody comes near.
+    const out=now.phase==='hide'||s.hop>0||D>3.4&&(time+heroes.indexOf(h)*1.7)%5.4<1.7;s.peep+=((out?1:0)-s.peep)*ease(dt,out?6:9);
+    s.near=clamp((4.5-D)/2.5,0,1);
+    if(s.mode==='run'&&hidden(h)||h===now.seeker&&now.phase==='seek')trace(s,b);
+    if(s.pop&&m){
+      const p=s.pop;p.t+=dt;const u=min(1,p.t/popFor);b.x=p.x+(p.to.x-p.x)*u;b.z=p.z+(p.to.z-p.z)*u;b.heading+=turn(b.heading,p.h)*ease(dt,12);b.pace=b.speed=0;b.y=b.floor=floorY;if(u>=1)s.pop=null;return
+    }
+    if(s.found&&!s.film&&time-s.foundAt>late&&s.by&&mine(s.by)){
+      // Found and out of the leaves: a hug or a lick, whoever has found him begins.
+      s.film=1;const a=bodyOf(s.by),f=joy[cat(s.by)?'cat':s.by];if(a&&walk.antics&&gap(a,b)<2.2&&s.by!==h)walk.antics.film(f[h],s.by,h,0)
+    }
+    if(h===now.seeker&&now.phase==='hide'){
+      if(!m)return;
+      if(gap(b,base)>.14){if(kit.go(b,base,3.6,dt,.12)&&gap(b,base)<.9){b.x+=(base.x-b.x)*ease(dt,6);b.z+=(base.z-b.z)*ease(dt,6)}}
+      else{kit.rest(b,dt);b.heading+=turn(b.heading,base.heading)*ease(dt,8)}
+      if(!live(h)){brains.count(h,dt);return}
+      if(!own)return;
+      // The thumb parts the paws a little, they close again by themselves. Everybody hears of it.
+      if(push<.2)armed=true;else if(push>.35&&armed&&s.t>1.5){armed=false;now.look=1.15;emit('peep',{h,mine:true,x:b.x,z:b.z});tell(PEEP,heroes.indexOf(h))}
+      now.look=max(0,now.look-dt);now.peek+=((now.look>0?1:0)-now.peek)*ease(dt,now.look>0?9:7);return
+    }
+    if(s.mode==='place'){
+      const p=places[s.i];
+      if(!m){if(gap(b,p)>2.6)s.lostFor=(s.lostFor||0)+dt;else s.lostFor=0;if(s.lostFor>1.2){s.mode='run';s.i=-1;s.lostFor=0}return}
+      // Two have jumped into the same place: the first one of the four stays, the other one bounces off.
+      const o=heroes.find(o=>o!==h&&now.st[o]&&hidden(o)&&now.st[o].mode==='place'&&now.st[o].i===s.i);
+      if(o&&(now.st[o].t>s.t+.5||abs(now.st[o].t-s.t)<=.5&&heroes.indexOf(o)<heroes.indexOf(h))){emit('full',{h,mine:own,x:b.x,z:b.z});quit(h);return}
+      const from=now.phase==='seek'&&q||base;
+      if(p.kind==='trunk'){const a=atan2(p.x-from.x,p.z-from.z);s.turn=s.turn===undefined?a:s.turn+clamp(turn(s.turn,a),-1.9*dt,1.9*dt);b.pace=min(1.2,abs(turn(s.turn,a))*3)}
+      else b.pace=0;
+      const to=sit(p,h,from,s.turn),k=s.t<.4?ease(dt,9):1;b.x+=(to.x-b.x)*k;b.z+=(to.z-b.z)*k;
+      if(p.kind!=='bench'||s.t<.5)b.heading+=turn(b.heading,to.heading)*ease(dt,p.kind==='trunk'?14:s.t<.5?12:2.5);b.speed=clamp(b.pace/2.42,0,1);b.y=b.floor=floorY;
+      // A firm push on the stick and he runs off.
+      if(own&&live(h)){pushed=push>.4&&s.t>.6?pushed+dt:0;if(pushed>.32||s.t>.6&&walk.ordered&&walk.ordered()){pushed=0;quit(h)}}else brains.hide(h,dt);
+      return
+    }
+    if(s.mode==='mask'){
+      if(!m)return;
+      if(own&&live(h)){
+        const v=now.phase==='hide'?1.7:1.15,ox=b.x,oz=b.z,order=walk.ordered&&walk.ordered();
+        if(push>.12)kit.step(b,input.x/push*2,input.z/push*2,v*min(1,push),dt);
+        else if(order){if(kit.go(b,order,v,dt,.15))walk.send({x:b.x,z:b.z})}else{b.pace=0;b.speed=0}
+        dared(s,hypot(b.x-ox,b.z-oz),D,dt)
+      }else brains.hide(h,dt);
+      return
+    }
+    if(!m)return;
+    // On her own feet nobody runs right through a snowman.
+    for(const f of now.fakes)if(!f.gone){const d=gap(b,f),r=.36;if(d<r&&b.pace>.1)nav.move(b,(b.x-f.x)/(d||1)*min(.05,r-d),(b.z-f.z)/(d||1)*min(.05,r-d),b.radius||.25)}
+    if(own&&live(h))return;
+    if(hidden(h))brains.hide(h,dt);else brains.seek(h,dt)
+  }
+  // Under the very nose of the seeker, and she has not noticed: that is worth a medal.
+  function dared(s,d,D,dt){
+    if(now.phase!=='seek'||s.brave)return;
+    if(D<6.5&&d>0){s.dare+=d;s.dareAt=time}else if(D>12)s.dare=max(0,s.dare-dt*.2);
+    if(s.dare>2.4&&time-s.dareAt>4){s.brave=true;emit('brave',{});emit('medal',{id:'seek-walker'})}
+  }
+  function tick(dt,push=0,input){
+    if(!playing()){if(now.phase==='end'||now.on)for(const h of heroes)if(bodyOf(h))undress(bodyOf(h));if(R&&(!rounds||rounds.now()!==R)){R=null;now.phase='';reset()}return}
+    if(rounds&&rounds.now()!==R){finish();R=null;reset();return}
+    time+=dt;now.time=time;now.sniff=max(0,now.sniff-dt);now.rest=max(0,now.rest-dt);
+    if(!now.seeker)return;
+    const m=me();for(const h of R.players())step(h,dt,push,input);
+    // My own word, now and then once more.
+    for(const h of R.players())if(mine(h)&&h!==now.seeker&&hidden(h)&&time-(said[h]||0)>again)report(h,true);
+    // How hot it is, and the heart: both for whoever seeks and for whoever is sought.
+    const a=bodyOf(m);now.near=99;
+    if(now.phase==='seek'&&a){
+      if(hidden(m)){const q=seekerBody();if(q)now.near=gap(q,a)}
+      else for(const h of R.players())if(hidden(h))now.near=min(now.near,gap(bodyOf(h),a));
+      now.heat+=(clamp((13-now.near)/10.5,0,1)-now.heat)*ease(dt,4);
+      if(now.near<7.5&&(beatAt-=dt)<=0){beatAt=clamp(.36+now.near*.13,.42,1.4);emit('heart',{x:a.x,z:a.z,near:now.near,mine:true})}
+    }
+    now.left=hiders().filter(hidden).length;now.of=hiders().length;
+    // What they look like, on this very screen. Nobody in it: nothing of the game stays on him.
+    for(const h of heroes){const b=bodyOf(h);if(!b)continue;if(R&&R.in(h))dress(b,h,st(h),{seeker:h===now.seeker,phase:now.phase,time,place:st(h).mode==='place'?places[st(h).i]:null,since:time-st(h).foundAt,acting:!!walk.antics&&!!walk.antics.acting(h)},dt);else undress(b)}
+  }
+
+  // ---- The yellow button
+  const put=(id,label,icon,at,range,bias,tap,hop=0,soon=false)=>Object.assign({},{id,label,icon,at,range,bias,tap,hop,soon});
+  const word={bush:'В кустик!',trunk:'За дерево!',bench:'Под лавку!',castle:'В домик!',sand:'Под ведро!',wall:'К стенке!',heap:season==='winter'?'В сугроб!':'В сено!',table:'Под стол!',boughs:'Под ёлку!'};
+  const spot=[];
+  function offers(lead){
+    spot.length=0;
+    if(!playing()){
+      // At the tree where one counts.
+      if(rounds&&!rounds.now()&&hypot(lead.x-base.tree.x,lead.z-base.tree.z)<1.9&&!rounds.why('seek'))spot.push(put('seek-call','Прятки!','seek-game',base.tree,1.9,1.1,()=>rounds.start('seek')));
+      return spot
+    }
+    const m=me(),s=st(m),b=bodyOf(m);if(!R.in(m)||s.pop||!now.seeker)return spot;
+    if(m===now.seeker&&now.phase==='hide'){spot.push(put('seek-count',now.count<20?numbers[now.count]+'!':'Иду искать!','seek-count',lead,9,0,count,0,true));return spot}
+    if(!hidden(m)){
+      if(now.phase!=='seek'||time<busyTill)return spot;
+      const q=aim(b);if(q){now.aim=Object.assign(now.aim||{},{x:q.x,z:q.z,t:time,w:q.what===0?1.25:1});spot.push(put('seek-look','Кто тут?','seek-look',lead,9,-4,()=>check(m),1,true))}
+      if(m===now.seeker&&!now.rest)spot.push(put('seek-sniff',m==='girl'?'Следы!':'Нюх!',m==='girl'?'seek-lens':'seek-nose',lead,9,0,sniff));
+      return spot
+    }
+    if(s.mode==='run'){
+      let i=-1,d=1e9;places.forEach((p,k)=>{const n=gap(b,p)/(p.reach+.35);if(n<1&&n<d&&!holder(k)&&!(p.kind==='bench'&&cat(m)===null)){d=n;i=k}});
+      if(i>=0)spot.push(put('seek-in'+i,word[places[i].kind],'seek-in-'+(places[i].kind==='heap'&&season==='winter'?'drift':places[i].kind),lead,9,-4,()=>go(m,i),1,true));
+      else spot.push(put('seek-mask','Маскировка!',icon(masks[next(s)]),lead,9,0,()=>wear(m,next(s)),now.phase==='seek'?1:0,true));
+      return spot
+    }
+    if(s.mode==='mask'&&now.phase==='hide')spot.push(put('seek-other'+s.i,'Другая!',icon(masks[(s.i+1)%3]),lead,9,0,()=>{s.last=(s.i+1)%3;wear(m,s.last)},0,true));
+    else spot.push(put('seek-cuckoo','Ку-ку!','cuckoo',lead,9,0,()=>call(m),0,true));
+    return spot
+  }
+  const next=s=>s.last===undefined?s.last=floor(random()*3):s.last;
+  function sniff(){now.sniff=smell;now.rest=smell+pause;for(const h of hiders())trailOf(h);sniffing(me());tell(SNIFF,heroes.indexOf(me()))}
+  // Whoever has come late has not seen how they ran: then the way from the tree to him has to do.
+  function trailOf(h){
+    const s=st(h),b=bodyOf(h);if(s.trail.length>5||!hidden(h)||!b)return;
+    let a={x:base.x,z:base.z},k=1;s.trail.length=0;
+    for(const q of nav.path(a,[{x:b.x,z:b.z}])){const l=gap(a,q),x=(q.x-a.x)/(l||1),z=(q.z-a.z)/(l||1);for(let d=.3;d<l;d+=.46){k=-k;s.trail.push({x:a.x+x*d+z*.09*k,z:a.z+z*d-x*.09*k,a:atan2(x,z),s:k,t:0})}a=q}
+  }
+
+  // ---- The round voice button: the seeker makes the bushes giggle, a hidden one gives himself away.
+  function voice(){
+    if(!playing())return false;
+    const m=me(),b=bodyOf(m);if(!R.in(m)||!b)return false;
+    const own=m!=='girl';
+    if(hidden(m)&&st(m).mode!=='run'){if(!call(m))return true;return !own}
+    if(now.phase==='seek'&&!hidden(m)){if(!own)emit('call',{x:b.x,z:b.z});shout(m);return !own}
+    if(!own){emit('call',{x:b.x,z:b.z});return true}
+    return false
+  }
+  // ---- What the lens shows
+  const shot={id:'',x:0,z:0,yaw:0,far:2.2,y:.6,high:1.1,free:false,soft:true};
+  function view(aspect=1.3){
+    if(!playing())return null;
+    const m=me(),s=now.st[m],b=bodyOf(m);if(!s||!b)return null;
+    if(!hidden(m)||s.mode==='run'||walk.ordered&&walk.ordered())return null;
+    const p=s.mode==='place'?places[s.i]:null,q=seekerBody(),girl=m==='girl';
+    // First a look at his face among the leaves.
+    if(s.t<2.3&&(p||b.pace<.1)){
+      const a=p&&p.kind==='trunk'?b.heading+PI*.62:b.heading+(p&&p.kind==='wall'?.85:.4);
+      shot.id='seek'+s.mode+s.i;shot.x=b.x;shot.z=b.z;shot.yaw=-a;shot.far=girl?2.5:2.1;shot.y=girl?.8:.45;shot.high=girl?1.25:.95;shot.soft=true;return shot
+    }
+    return null
+  }
+  const wish=()=>{
+    if(!playing()||now.phase!=='seek'||hidden(me())||!R.in(me()))return null;
+    const h=now.near<4.6?'seek-hot':now.near<9?'seek-warm':'seek-cold';wishes.icon=h;wishes.at=walk.lead();wishes.say=h==='seek-hot'?'Горячо! Совсем рядом!':h==='seek-warm'?'Теплее…':'Холодно. Беги дальше!';return wishes
+  };
+  const lump=[];
+  return {now,round,offers,voice,view,wish,tick,
+    has(b){
+      if(!playing())return false;
+      const h=heroOf(b),s=now.st[h];if(!h||!s||!R.in(h))return false;
+      return h===now.seeker&&now.phase==='hide'||s.mode!=='run'||!!s.pop||s.found&&time-s.foundAt<late+.3||!live(h)
+    },
+    loose:playing,still:playing,
+    // Nobody may read on the screen where he is: no name, no face on the map, nobody runs to him.
+    secret:b=>playing()&&hidden(heroOf(b))&&heroOf(b)!==me(),nameless:b=>playing()&&(hidden(heroOf(b))||now.phase==='hide'),
+    lumps(){
+      lump.length=0;if(!playing())return lump;
+      for(const f of now.fakes)if(!f.gone)lump.push({x:f.x,z:f.z,r:.34,h:1});
+      const p=places.find(p=>p.kind==='heap');lump.push({x:p.x,z:p.z,r:p.r,h:.6});
+      for(const h of heroes){const s=now.st[h];if(s&&s.mode==='mask'&&hidden(h)&&h!==me()){const b=bodyOf(h);lump.push({x:b.x,z:b.z,r:.34,h:1})}}
+      return lump
+    },
+    jump(){
+      if(!playing()||!R.in(me()))return false;const m=me();
+      if(m===now.seeker&&now.phase==='hide')return true;
+      if(st(m).mode==='run')return false;
+      if(st(m).hop<=0){st(m).hop=.62;const b=bodyOf(m);emit('hop',Object.assign({h:m},spotOf(m,st(m),b)));tell(HOP,heroes.indexOf(m),1)}return true
+    },
+    // Somebody has stopped the walk: up on his feet, the round goes on.
+    release(){if(!playing())return;const m=me(),s=now.st[m];if(s&&s.mode!=='run'&&mine(m)&&walk.lead()===bodyOf(m)){leave(m,s,true);report(m)}},
+    hear(from,op,...v){
+      if(!playing())return;
+      const h=heroes[v[0]];
+      if(op===IN||op===MASK||op===OUT){
+        if(!h||!R.in(h)||mine(h))return;
+        if(op===IN)enter(h,v[1],!!v[2]);else if(op===MASK)mask(h,v[1],!!v[2]);else leave(h,st(h),!!v[1])
+      }else if(op===FOUND){if(h&&R.in(h)&&heroes[v[1]])found(h,heroes[v[1]])}
+      else if(op===POKE)poke(v[0]?v[0]:0,v[1],heroes[v[2]]);
+      else if(op===HOP){if(h&&hidden(h)){if(v[1]){st(h).hop=.62;const b=bodyOf(h);emit('hop',Object.assign({h},spotOf(h,st(h),b)))}else cuckoo(h)}}
+      else if(op===SHOUT)startle(v[0],v[1]);
+      else if(op===SNIFF&&h&&bodyOf(h))sniffing(h);
+      else if(op===PEEP&&h&&bodyOf(h)){const b=bodyOf(h);emit('peep',{h,x:b.x,z:b.z})}
+    },
+    greet(){for(const h of heroes)if(playing()&&R.in(h)&&mine(h)&&now.st[h])said[h]=time-again+.4},
+    // For a test and for the pictures.
+    found,check,stateOf:st,hidden,hiders,seeks,aim,bodyOf}
+}
+export const numbers=['Раз','Два','Три','Четыре','Пять','Шесть','Семь','Восемь','Девять','Десять','Одиннадцать','Двенадцать','Тринадцать','Четырнадцать','Пятнадцать','Шестнадцать','Семнадцать','Восемнадцать','Девятнадцать','Двадцать'];
+// What the others are called at the end, after where they have been found.
+const titles={bush:'Листик на макушке',trunk:'Друг деревьев',bench:'Король скамейки',castle:'Житель замка',sand:'Ведёрко с ушами',wall:'Тихий часовой',heap:'Голова из кучи',table:'Гость под столом',boughs:'Ёлочный житель',
+  snowman:'Ходячий снеговик',drift:'Живой сугроб',fir:'Ёлочка с лапками',box:'Коробка с ушами',gnome:'Садовый гном'};

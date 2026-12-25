@@ -499,7 +499,7 @@ export function makeOuting({world,sound,s,ui}){
     if(!mode)for(const q of others)if(q.here&&q.hero!==walk.hush){
       const a=crew.body(q.hero),d=Math.hypot(a.x-lead.x,a.z-lead.z);
       // In the middle of a film, or in somebody's arms, his name would hang before a face.
-      if(d>46||a.fun&&a.fun.held>.5||walk.games.nameless(a))continue;
+      if(d>46||a.fun&&a.fun.held>.5||walk.games.nameless(a)||walk.games.secret(a))continue;
       const v=yard.project(a.x,q.hero==='girl'?a.perch?a.y+1.06:1.72:q.hero==='dog'?a.perch?a.y+1.2:1.16:a.y+.86,a.z);
       taggy.push({id:q.hero,name:known(q.hero,q.name),x:v.x,y:v.y,front:v.front&&sight(a)===1,scale:clamp(1.18-d/34,.62,1)})
     }
@@ -912,7 +912,7 @@ export function makeOuting({world,sound,s,ui}){
   function portraitOf(i){
     const q=others[i];
     if(!q||walk.car.riding()||t-swapped<.38)return;
-    swapped=t;if(q.busy){if(q.here)visitFriend(q.hero);else say(known(q.hero,q.name)+(q.inside?' дома!':' сейчас придёт!'),1.8)}else party.sit(q.hero)
+    swapped=t;if(q.busy){if(q.here&&walk.games.secret(crew.body(q.hero)))say('Тс-с! '+known(q.hero,q.name)+' прячется!',1.8);else if(q.here)visitFriend(q.hero);else say(known(q.hero,q.name)+(q.inside?' дома!':' сейчас придёт!'),1.8)}else party.sit(q.hero)
   }
   let swapped=-1;
   const iam={girl:'Привет! Теперь ты Девочка!',dog:'Гав! Теперь ты Лили!',cat:'Мяу! Теперь ты Винтер!',red:'Мяу! Теперь ты Рыжик!'};
@@ -1075,8 +1075,10 @@ export function makeOuting({world,sound,s,ui}){
     if(Math.hypot(q.x-lead.x,q.z-lead.z)<19)walk.send(q)
   }
   function map(holder){
-    const all=crew&&['girl','dog','cat','red'].filter(h=>h==='girl'||h==='dog'||(h===crew.skin()?walk.tom.out:walk.mate.out)).map(h=>({hero:h,x:crew.body(h).x,z:crew.body(h).z}));
-    if(all)all.sort((a,b)=>(b.hero===crew.me()?1:0)-(a.hero===crew.me()?1:0));
+    // Who hides just now is not on it, see secret() in games.js. Then alone, too, it shows one by one who is there.
+    const c=crew||(walk.games.only()?{me:self,skin:()=>walk.skin,body:h=>h==='girl'?walk.girl:h==='dog'?walk.dog:walk.cat}:null);
+    const all=c&&['girl','dog','cat','red'].filter(h=>h==='girl'||h==='dog'||(h===c.skin()?walk.tom.out:!!walk.mate&&walk.mate.out)).filter(h=>!walk.games.secret(c.body(h))).map(h=>({hero:h,x:c.body(h).x,z:c.body(h).z}));
+    if(all)all.sort((a,b)=>(b.hero===c.me()?1:0)-(a.hero===c.me()?1:0));
     showYardMap(holder,{girl:walk.girl,dog:walk.dog,crew:all||null,cat:walk.tom.out?walk.cat:null,season,
       friends:walk.guests.list(),car:{x:front.kadjar.x,z:front.kadjar.z,name:'Наша машина'},hosts:{x:post.x,z:post.z,name:'Бабушка и дедушка'},
       tasks:feline()?walk.tom.pranks.map(q=>({id:q.id,name:q.title,done:q.done,icon:ownIcon(q.icon),...walk.tom.place(q.id)})):
@@ -1154,7 +1156,7 @@ export function makeOuting({world,sound,s,ui}){
     const filming=doorway().busy();if(greeting&&!filming){say(...greeting);greeting=null}
     const zone=filming?zoneAt(mat.x,mat.z):zoneAt(lead.x,lead.z),place=zone&&(zone.id!=='tree'||season==='winter')?zone.name:'Газон';
     if(place!==$('room').textContent){
-      if(zone&&zone.id==='play'&&!feline())say('На площадку с собаками нельзя. Погуляем рядом!',3);
+      if(zone&&zone.id==='play'&&!feline()&&!walk.games.only())say('На площадку с собаками нельзя. Погуляем рядом!',3);
       $('room').textContent=place
     }
     const doing=mode||walk.car.riding()||walk.antics&&walk.antics.view()?null:walk.button();face.act(doing);face.hop(doing&&doing.hop);

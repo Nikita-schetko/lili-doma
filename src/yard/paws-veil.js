@@ -1,18 +1,21 @@
 // «Жмурься!»: two big furry paws come up over the picture, as Lili sees them herself. Behind
 // them it is warm and light, never dark, and one pad after the other begins to glow: that is
 // the whole clock. Painted once on a canvas, moved by the page, no polygons.
+// `look`: other paws, {tones,pads} in the words below, or {paint(c,W,H,tips)} for hands, see seek-hands.js.
 const {PI,sin,cos,abs,min,max}=Math;
 const clamp=x=>max(0,min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 const W=640,H=1130;
 // Four toes and the big pad: middle, half width, half height, turned by.
 const toes=[[118,292,92,122,-.42],[236,176,94,132,-.12],[396,172,94,132,.12],[518,284,92,122,.42]];
 const pads=[[134,276,46,62,-.36],[243,162,48,66,-.1],[391,158,48,66,.1],[504,268,46,62,.36],[320,412,128,100,0]];
-const tones=['#6f6872','#857e88','#9a939d','#b1abb4','#c9c4cb'];
+const lili={under:'#5d5661',wool:'#77707b',tones:['#6f6872','#857e88','#9a939d','#b1abb4','#c9c4cb'],edge:'#4d3f4d',pad:['#8b7485','#62505f','#483a48'],shine:'#d9c5d2'};
 export function pawArt(sharp=1){const work=painter(sharp);for(;;){const q=work.next();if(q.done)return q.value}}
 // Curl by curl it takes a while on an old tablet: it stops for breath after every few rows.
-function* painter(sharp){
+function* painter(sharp,look=lili){
   const canvas=document.createElement('canvas');canvas.width=W*sharp;canvas.height=H*sharp;
   const c=canvas.getContext('2d');c.scale(sharp,sharp);c.lineCap='round';
+  if(look.paint){look.paint(c,W,H,pads);return canvas}
+  const {tones}=look;
   // The same fur every time.
   let q=7;const r=()=>{q=(q*16807)%2147483647;return q/2147483647};
   const curl=(x,y,s,color,a=1,w=.26)=>{c.globalAlpha=a;c.strokeStyle=color;c.lineWidth=s*w;c.beginPath();const t=r()*PI*2,d=r()<.5?1:-1;for(let i=0;i<=14;i++){const k=i/14,b=t+d*k*5.2,R=s*(1-.72*k);const X=x+cos(b)*R*.62,Y=y+sin(b)*R*.62;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke();c.globalAlpha=1};
@@ -22,22 +25,22 @@ function* painter(sharp){
   // Evenly strewn, so that no bare skin shows: a point somewhere in every square of a net.
   const strew=function*(step,lo,f){for(let j=0;j*step<H+step;j++){if(j%9===8)yield;for(let i=0;i*step<W+step;i++){const x=(i+(j%2)*.5+(r()-.5)*.9)*step,y=(j+(r()-.5)*.9)*step,d=inside(x,y);if(d>lo)f(x,y,d)}}};
   // A dark woolly rim first, then curls from the shade to the light.
-  c.fillStyle='#5d5661';yield* strew(17,.0,(x,y)=>{c.beginPath();c.arc(x,y,19+r()*7,0,PI*2);c.fill()});
-  c.fillStyle='#77707b';yield* strew(15,.05,(x,y)=>{c.beginPath();c.arc(x,y,17,0,PI*2);c.fill()});
+  c.fillStyle=look.under;yield* strew(17,.0,(x,y)=>{c.beginPath();c.arc(x,y,19+r()*7,0,PI*2);c.fill()});
+  c.fillStyle=look.wool;yield* strew(15,.05,(x,y)=>{c.beginPath();c.arc(x,y,17,0,PI*2);c.fill()});
   // Round and lit from above on the left: every toe has its own light.
   const light=(x,y,d)=>{const e=inside(x-26,y-34);return clamp(.40+.52*min(d,.62)+1.15*(d-e<0?max(-.2,d-e):min(.2,d-e))*(y>480?.55:1)-.18*clamp((y-520)/380)+(r()-.5)*.34)};
   yield* strew(19,.0,(x,y,d)=>curl(x,y,17+r()*7,tones[min(3,max(0,light(x,y,d)*4.2-.9|0))],.95,.3));
   yield* strew(17,.03,(x,y,d)=>curl(x,y,14+r()*7,tones[min(4,max(0,light(x,y,d)*4.6-.5|0))],.95,.24));
   yield* strew(23,.10,(x,y,d)=>curl(x,y,11+r()*6,tones[min(4,max(1,light(x,y,d)*4.8|0))],.95,.2));
   // Between the toes the fur lies deep.
-  for(const [x,y,X,Y] of [[176,300,196,214],[318,262,317,176],[462,296,440,210]])for(let i=0;i<26;i++){const k=i/26;curl(x+(X-x)*k+(r()-.5)*16,y+(Y-y)*k,11+r()*6,r()<.6?'#5d5661':tones[0],.75)}
+  for(const [x,y,X,Y] of [[176,300,196,214],[318,262,317,176],[462,296,440,210]])for(let i=0;i<26;i++){const k=i/26;curl(x+(X-x)*k+(r()-.5)*16,y+(Y-y)*k,11+r()*6,r()<.6?look.under:tones[0],.75)}
   // The pads: dark, soft and a little shiny.
   const pad=([x,y,a,b,t],i)=>{
     c.save();c.translate(x,y);c.rotate(t);
     const shape=k=>{c.beginPath();if(i<4)c.ellipse(0,0,a*k,b*k,0,0,PI*2);else{c.moveTo(0,-b*k);c.bezierCurveTo(a*.62*k,-b*1.04*k,a*.86*k,-b*.1*k,a*k,b*.36*k);c.bezierCurveTo(a*1.06*k,b*.94*k,a*.5*k,b*1.02*k,a*.36*k,b*.80*k);c.bezierCurveTo(a*.2*k,b*.98*k,-a*.2*k,b*.98*k,-a*.36*k,b*.80*k);c.bezierCurveTo(-a*.5*k,b*1.02*k,-a*1.06*k,b*.94*k,-a*k,b*.36*k);c.bezierCurveTo(-a*.86*k,-b*.1*k,-a*.62*k,-b*1.04*k,0,-b*k)}};
-    c.shadowColor='rgba(50,38,50,.75)';c.shadowBlur=22*sharp;c.fillStyle='#4d3f4d';shape(1);c.fill();c.shadowBlur=0;
-    const g=c.createRadialGradient(-a*.25,-b*.35,4,0,0,max(a,b)*1.05);g.addColorStop(0,'#8b7485');g.addColorStop(.55,'#62505f');g.addColorStop(1,'#483a48');c.fillStyle=g;shape(.95);c.fill();
-    c.globalAlpha=.5;c.fillStyle='#d9c5d2';c.beginPath();c.ellipse(-a*.3,-b*.5,a*.26,b*.13,-.5,0,PI*2);c.fill();c.restore()
+    c.shadowColor='rgba(50,38,50,.75)';c.shadowBlur=22*sharp;c.fillStyle=look.edge;shape(1);c.fill();c.shadowBlur=0;
+    const g=c.createRadialGradient(-a*.25,-b*.35,4,0,0,max(a,b)*1.05);g.addColorStop(0,look.pad[0]);g.addColorStop(.55,look.pad[1]);g.addColorStop(1,look.pad[2]);c.fillStyle=g;shape(.95);c.fill();
+    c.globalAlpha=.5;c.fillStyle=look.shine;c.beginPath();c.ellipse(-a*.3,-b*.5,a*.26,b*.13,-.5,0,PI*2);c.fill();c.restore()
   };
   pads.forEach(pad);
   // Some hairs lie over the edges of the pads.
@@ -52,12 +55,12 @@ const css=`#yard-paws{position:absolute;left:0;top:0;width:100%;height:100%;over
 #yard-paws b{position:absolute;border-radius:50%;opacity:0;background:radial-gradient(ellipse,#fffdf0 0,#ffe08c 38%,#ffa48f 72%,#ff8fa0 100%);box-shadow:0 0 2.2em .5em rgba(255,190,120,.75)}
 #yard-paws b:last-child{border-radius:50% 50% 38% 38%/68% 68% 32% 32%}
 #hud.shut-eyes #wish,#hud.shut-eyes #crew-tags,#hud.shut-eyes #yard-prank,#hud.shut-eyes #friend-layer{opacity:0}`;
-export function makeVeil({lightDevice=false,reduced=false}){
+export function makeVeil({lightDevice=false,reduced=false,look}){
   let pane=null,back=null,pair=null,on=false,t=0,need=3.5,out=-1,lit=0,job=null,art=null;
   // Painted long before it is needed, in quiet moments, a few rows of curls at a time.
   function prepare(all=false){
     if(pane||art)return;
-    job=job||painter(lightDevice?.6:1);
+    job=job||painter(lightDevice?.6:1,look);
     do{const q=job.next();if(q.done){art=q.value;job=null}}while(all&&!art);
     if(art)build()
   }
