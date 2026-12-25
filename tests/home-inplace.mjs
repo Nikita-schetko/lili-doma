@@ -177,7 +177,8 @@ if(part!=='tag'){
   const p=alone(-1.92,-.5);p.run(.3);assert.equal(p.games.action().id,'hide-call','nothing at the hook');assert(p.rounds.start('hide'));p.run(3.6);
   const g=p.hide.g;assert.equal(g.seeker,'dog');assert(g.perch>=0&&p.games.busy());assert(p.games.view().tx!==undefined);
   // The mask is on: the stick only lifts it for a moment, and that costs two numbers.
-  for(let i=0;i<4;i++){assert.equal(p.games.button().id,'hide-count');p.games.press();p.run(.2)}assert.equal(g.count,4);p.stick={x:1,z:0};p.run(.4);assert(g.peep>0&&g.count===2&&p.count('peep')===1);p.stick=null;p.run(2);
+  // The number goes on by itself, the button is quicker.
+  const n=g.count;for(let i=0;i<4;i++){assert.equal(p.games.button().id,'hide-count');p.games.press();p.run(.2)}assert.equal(g.count,n+4);p.stick={x:1,z:0};p.run(.4);assert(g.peep>0&&g.count===n+2&&p.count('peep')===1);p.stick=null;p.run(2);
   p.mind=seeker();p.run(6);assert.equal(p.rounds.now().key,'seek','it does not begin when she has counted');p.run(75);assert(!p.hide.hidden('toy'),'the chick is never found');assert(p.count('empty')>0||p.count('found')===1);console.log('  Lili alone finds the chick, looks in vain',p.count('empty'));
   p.run(20);assert(!p.rounds.now());clean(p);p.run(8);p.events.length=0;
   assert(p.rounds.start('hide'));p.run(4.2);assert.equal(g.seeker,'toy');p.run(9);assert(p.nooks.inside('dog'),'she does not get into a nook');assert(!p.games.button()||true);
@@ -211,6 +212,24 @@ if(part!=='tag'){
     if(s.events.some(v=>v.what==='found'&&v.nook))films++;f.run(1);for(const p of f.players)assert(!p.hide.hidden(h),p.hero+' does not know that '+h+' is found')
   }
 nooks.forEach((q,n)=>assert(seen[n]||q.who&&q.who.indexOf('dog')<0,'nobody has looked into nook '+n));assert(led>15,'only '+led+' looks at a led friend');console.log('  looked into a taken nook',looks,'times, found every time, at the latest after',Math.max(...slow).toFixed(1)+' s, pulled out',films)
+}
+if(part!=='tag'){
+  // ---- Two of them: running is heard, creeping is not; the thing and the trail; the button in the nook
+  const f=flats(),a=f.join('girl','A'),b=f.join('dog','B');f.run(2);
+  for(let i=0;i<4;i++){
+    put(a,-.6,-3.2);put(b,.4,-1.2);f.run(.5);assert(a.rounds.start('hide'));f.run(1);join(f);for(let i=0;i<300&&!a.hide.g.seeker;i++)f.run(1/30);f.run(.6);const g=b.hide.g;if(g.seeker!=='dog'){for(let i=0;i<900&&g.phase!=='seek';i++)f.run(1/30);a.rounds.quit();b.rounds.quit();f.run(3);continue}
+    f.run(.6);let n=b.count('noise');put(a,-.6,-3.6);f.run(.4);a.stick={x:0,z:1};f.run(1.1);a.stick=null;assert(b.count('noise')>n&&a.count('feet')>0,'nobody hears her run');f.run(.8);
+    n=a.count('feet');a.stick={x:0,z:-.5};f.run(1.4);a.stick=null;assert.equal(a.count('feet'),n,'she creeps and is heard');
+    const e=a.nooks.rules,k=[0,1,2,3,4,5,6,7,8,9,10,11,12].find(n=>nooks[n].room==='lounge'&&e.free(n,'girl')>=0);assert(e.set(k,e.free(k,'girl'),14));for(let i=0;i<900&&g.phase!=='seek';i++)f.run(1/30);f.run(.4);
+    // Her mitten lies by the seeker; the nose on it gives her prints, a colour of her own.
+    assert.deepEqual(g.things.map(o=>o.h),['girl']);put(b,g.things[0].x+.2,g.things[0].z);f.run(1.2);const o=b.games.button();if(o.id==='hide-thing-girl'){b.games.press();f.run(.2);assert.equal(g.nose,'girl');assert(g.real&&g.trail.length>4,'no trail '+g.trail.length)}else assert(/look|see/.test(o.id),o.id);
+    // Right before the nook it tickles: she has the button though she sits in there.
+    const q=nooks[k].spots[0];put(b,q.x,q.z,q.h);f.run(1);assert(a.nooks.inside('girl')&&a.hide.g.tickle.on);const w=a.games.button();assert.equal(w.id,'hide-hush');assert(a.games.gauge());assert(a.games.grab(true));f.run(1.6);assert(a.hide.g.tickle.v<.25&&a.hide.g.held);a.games.grab(false);assert(!a.hide.g.held);
+    n=b.count('giggle');f.run(4);assert(b.count('giggle')>n,'she lets go and nobody hears her giggle');
+    // Another game cannot begin now, and her player goes with the finger on the button.
+    assert(!a.rounds.start('tag')&&a.rounds.now().name==='hide');if(a.games.grab(true))f.run(.3);f.leave(a,true);f.run(3);if(b.rounds.now())assert.equal(b.hide.g.seeker,'dog');f.run(90);assert(!b.rounds.now(),'it never ends');clean(b);
+    console.log('  running is heard, creeping is not, a mitten gives the trail, the button in the nook');break
+  }
 }
 if(part!=='tag'){
   // ---- One child and Lili: each of them seeks once

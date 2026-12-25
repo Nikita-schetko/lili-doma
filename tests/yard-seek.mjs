@@ -3,7 +3,7 @@
 // src/yard/play/seek.js. No page and no network, prints every part, ends by itself.
 import assert from 'node:assert/strict';
 import {post,nav,gap,reseed,to} from './yard-post.mjs';
-import {places,spots,base,kinds,sit} from '../src/yard/play/seek-places.js';
+import {places,spots,base,kinds,sit,pools,pool,lay,at} from '../src/yard/play/seek-places.js';
 import {seekMedals,hideFor,seekFor} from '../src/yard/play/seek.js';
 import {list} from '../src/yard/games.js';
 
@@ -29,6 +29,7 @@ function clean(p,why){
     assert(best<p.reach-.2,p.id+' cannot be reached: '+best);const e=nav.path(base,[p]).pop();assert(e&&gap(e,p)<p.reach,p.id+': the way ends '+gap(e,p).toFixed(2)+' m away');
     for(const h of heroes){const q=sit(p,h,base);assert(gap(q,p)<1&&Number.isFinite(q.heading),p.id)}
   }
+  for(const p of pools){assert(nav.valid(p.x,p.z,.5),'a puddle in a wall');assert(pool(p)&&!places.some(q=>gap(p,q)<p.r))}for(const h of heroes)assert(nav.valid(base.x+lay[h][0],base.z+lay[h][1],.3),'the thing of '+h+' lies in a wall');
   for(const s of ['winter','summer'])assert.equal(kinds[s].length,3);assert.equal(seekMedals.length,3);say('the places can be reached')
 }
 // ---- One child alone, as each hero, in both seasons: the friends come along, one seeks, all of it ends
@@ -37,11 +38,13 @@ for(const season of ['summer','winter'])for(const hero of ['girl','dog','cat']){
   assert.equal(R(p).why('seek'),'');assert(R(p).start('seek'));y.run(4.4);const r=R(p).now();assert.equal(r.key,'hide',hero);
   assert(r.players().length===3,season+' '+hero+': '+r.players());assert.equal(N(p).seeker,'dog','Lili has the nose');assert.equal(N(p).fakes.length,6);assert.equal(R(p).only(),'seek');
   if(hero==='dog'){
-    act(p,'seek-count');act(p,'seek-count');assert.equal(N(p).count,2);y.run(12);assert(gap(own(p),base)<.4,'she stands at the tree '+gap(own(p),base).toFixed(1));
+    {const n=N(p).count;act(p,'seek-count');act(p,'seek-count');assert.equal(N(p).count,n+2)}y.run(12);assert(gap(own(p),base)<.4,'she stands at the tree '+gap(own(p),base).toFixed(1));
     assert(until(y,()=>r.key==='seek',30)>=0);
     // Both are hidden, nobody reads where. The nose, then «Кто тут?».
     for(const h of ['girl','cat']){assert.notEqual(mode(p,h),'run',h+' has found no place');assert(w.games.secret(body(p,h))&&w.games.nameless(body(p,h)));assert(w.games.has(body(p,h)))}
-    assert.equal(w.action().id,'seek-sniff');act(p,'seek-sniff');assert(N(p).sniff>3);assert(N(p).st.girl.trail.length>5,'no scent of the girl');assert.equal(w.action(),null,'the nose has to rest');
+    assert.equal(w.action().id,'seek-sniff');act(p,'seek-sniff');assert(N(p).sniff>3);assert(N(p).st.girl.trail.l.length>5,'no scent of the girl');assert(N(p).nose&&N(p).scent.length>3,'she smells nothing');assert.equal(w.action(),null,'the nose has to rest');
+    // The things of the other two lie at the tree: with her nose at one of them she has his trail.
+    for(const o of N(p).things.slice().sort(a=>a.h===N(p).nose?1:-1).slice(0,1)){put(p,o.x+.3,o.z);y.run(.1);assert.equal(act(p),'seek-thing-'+o.h);assert.equal(N(p).nose,o.h);assert(N(p).scent.length>3,o.h);y.run(.2)}
     // A wrong one first: a pigeon, and it is gone.
     const f=N(p).fakes[0];put(p,f.x+.7,f.z);y.run(.1);assert.equal(act(p),'seek-look');assert(f.gone&&p.log.some(q=>q[0]==='game'&&q[1].what==='poke'));y.run(1);
     for(const h of ['girl','cat']){
@@ -65,13 +68,21 @@ for(const season of ['summer','winter'])for(const hero of ['girl','dog','cat']){
   assert(R(p).start('seek'));y.run(5);assert.notEqual(N(p).seeker,'dog','always the same one');w.stop();y.run(1);assert(R(p).now());assert(R(p).quit());y.run(1);clean(p,'quit '+hero)
 }
 say('one child as each hero, in both seasons');
-// ---- What the seeker of the game does to a child who only sits there: near by, but late, and not always
+// ---- What the seeker of the game does to a child who only sits there: near by, but late, and not always. Whoever
+// holds the button when it tickles is not heard, and is found less often or later.
 {
-  let never=0,first=999;
-  for(let n=0;n<8;n++){reseed(100+n*17);const y=post({season:n%2?'winter':'summer'}),p=y.join('girl','A');y.run(2);R(p).start('seek');y.run(5);const i=places.findIndex(q=>q.id===['garden','fir','rowan','heap'][n%4]);put(p,places[i].x+(n%4===2?.6:1.1),places[i].z);y.run(.1);act(p,'seek-in');let near=99;
-    until(y,()=>R(p).now().key==='seek',32);const t=until(y,()=>{near=Math.min(near,gap(body(p,'dog'),own(p)));return N(p).st.girl.found||R(p).now().key==='end'},seekFor+5);
-    if(N(p).st.girl.found)first=Math.min(first,t);else never++;assert(near<4.5,'she never comes near the child: '+near.toFixed(1))}
-  assert(first>45,'found too soon: '+first);assert(never>0&&never<8,'never found '+never+' of 8');say('the seeker of the game is kind: '+never+' of 8 stay hidden, the first is found after '+first.toFixed(0)+' s')
+  const luck=held=>{
+    let never=0,first=999,giggles=0;
+    for(let n=0;n<12;n++){reseed(100+n*17);const y=post({season:n%2?'winter':'summer'}),p=y.join('girl','A');y.run(2);R(p).start('seek');y.run(5);const i=places.findIndex(q=>q.id===['garden','fir','rowan','heap'][n%4]);put(p,places[i].x+(n%4===2?.6:1.1),places[i].z);y.run(.1);act(p,'seek-in');let near=99,on=0;
+      until(y,()=>R(p).now().key==='seek',32);const t=until(y,()=>{near=Math.min(near,gap(body(p,'dog'),own(p)));
+        // Two seconds with the finger on it, one to breathe.
+        const a=p.walk.action(),q=N(p).tickle;if(held&&a&&a.hold){assert.equal(a.id,'seek-hush');assert(G(p).gauge().value>=0);if(q.v>.35&&q.breath>.6||on&&q.breath>.08&&q.v>.05){if(!on)a.hold.down();on=1}else if(on){a.hold.up(1);on=0}}
+        return N(p).st.girl.found||R(p).now().key==='end'},seekFor+15);assert(t>=0,'it does not end');
+      if(N(p).st.girl.found)first=Math.min(first,t);else never++;giggles+=p.log.filter(q=>q[0]==='game'&&q[1].what==='giggle'&&q[1].h==='girl').length;assert(near<4.5,'she never comes near the child: '+near.toFixed(1))}
+    return {never,first,giggles}
+  },loud=luck(false),still=luck(true);
+  assert(loud.first>32&&still.first>loud.first,'found too soon: '+loud.first+' '+still.first);assert(loud.never>0&&loud.never<12&&still.never<12,'never found '+loud.never+' '+still.never);assert(loud.giggles>12&&still.giggles<loud.giggles*.2,'holding on does not help: '+loud.giggles+' '+still.giggles);
+  say('the seeker of the game is kind: '+loud.never+' of 12 stay hidden, the first is found after '+loud.first.toFixed(0)+' s; with the button held '+still.never+', '+still.first.toFixed(0)+' s, giggles '+loud.giggles+' and '+still.giggles)
 }
 // ---- Four players on a slow line that loses words
 {
@@ -118,6 +129,23 @@ say('one child as each hero, in both seasons');
     assert(until(y,()=>!R(p).now(),seekFor+hideFor+20)>=0,'it never ends '+n);y.run(.5);clean(p,'moment '+n)
   }
   say('another hero, another season, stop() at any moment')
+}
+// ---- Heard and not heard, a puddle, ten seconds more, a player who vanishes with his finger on the button
+{
+  reseed(12);const y=post({lag:[.05,.2]}),dog=y.join('dog','A'),girl=y.join('girl','B'),cat=y.join('cat','C'),P=[dog,girl,cat];y.run(2.5);R(dog).start('seek');y.run(1);R(girl).join();R(cat).join();assert(until(y,()=>P.every(p=>N(p).seeker),9)>=0);y.run(.3);
+  assert.equal(N(dog).seeker,'dog');const heard=(p,what,h)=>p.log.filter(q=>q[0]==='game'&&q[1].what===what&&(!h||q[1].h===h)).length;
+  put(girl,.9,16.6);y.run(1.5);let n=heard(dog,'noise','girl');y.run(1.6,q=>q===girl||q.hero==='girl'?{x:0,z:-1}:null);const loud=heard(dog,'noise','girl')-n;assert(loud>1&&heard(girl,'feet')>1,'she runs and nobody hears it '+loud);
+  y.run(1);n=heard(dog,'noise','girl');const m=heard(girl,'feet');y.run(1.6,q=>q.hero==='girl'?{x:0,z:.5}:null);assert.equal(heard(girl,'feet'),m,'she creeps and hears herself');assert(heard(dog,'noise','girl')-n<=1,'she creeps and is heard');
+  // Through the puddle: her trail breaks off, on the screen of the one who smells it too.
+  put(girl,pools[2].x,pools[2].z+3.4);y.run(.6);y.run(2.8,q=>q.hero==='girl'?{x:0,z:-1}:null);assert(heard(girl,'lost')===1,'the puddle does not wash it off '+heard(girl,'lost'));assert(N(dog).st.girl.trail.l.filter(q=>q.cut).length>1);
+  assert(!R(girl).start('worm')&&R(girl).now().name==='seek','another game begins in the middle');
+  const g=places[at('garden')];put(girl,g.x+1.1,g.z);y.run(.5);act(girl,'seek-in');put(cat,.6,10);y.run(.4);act(cat,'seek-mask');assert(until(y,()=>P.every(p=>R(p).now().key==='seek'),30)>=0);y.run(.6);
+  // She stands before the cat: he has the button, on his screen only.
+  put(dog,1.6,10.3);y.run(1);const a=cat.walk.action();assert.equal(a.id,'seek-hush');assert(G(cat).gauge()&&!G(girl).gauge());a.hold.down();y.run(1.5);assert(N(cat).tickle.v<.2,'holding does not help');
+  const left=R(dog).now().left;act(dog,'seek-look');y.run(1);for(const p of P){assert(N(p).st.cat.found,p.hero);assert(R(p).now().left>left+7,p.hero+': no ten seconds more '+left.toFixed(1)+' '+R(p).now().left.toFixed(1))}assert(!N(cat).held&&!G(cat).gauge(),'the finger still holds');
+  // One tickles her and she is gone without a word.
+  put(dog,g.x+1.9,g.z);y.run(1);girl.walk.action().hold.down();y.leave(girl);y.run(1.5);for(const p of [dog,cat]){assert(R(p).now(),p.hero);assert(N(p).seeker==='dog')}
+  assert(until(y,()=>[dog,cat].every(p=>!R(p).now()),seekFor+40)>=0,'it never ends');y.run(1);for(const p of [dog,cat])clean(p,'heard');assert(R(cat).start('seek'));say('heard and not heard, a puddle, ten seconds more, one vanishes with his finger on the button')
 }
 // ---- Before and after it everything is as ever: only at the tree there is a button
 {

@@ -71,7 +71,9 @@ export function makeHideBots({w,nav,random,g,N,kit,body,st,hidden,seeks,hiders,l
       return
     }
     if(!m.stop){
-      const late=m.t>m.next,near=nearest(b).h;let n=-1,v='';
+      let late=m.t>m.next,n=-1,v='';const near=nearest(b).h;
+      // A child who has kept every giggle in has a little more time.
+      if(late&&near&&near!=='toy'&&live(near)&&!st(near).kuku&&!m.kind){m.kind=true;m.next=m.t+9;late=false}
       if(late&&near&&N&&N.inside(near)){n=N.act(near).n;v=near}
       else if(late&&near&&near!=='toy'){const c=place(near);if(c){m.stop={x:c.x,z:c.z,h:0,open:true};m.way=0}return}
       else while(m.tour.length&&n<0){const k=m.tour.shift();if(!holder(k)&&stops(k))n=k}
@@ -85,6 +87,8 @@ export function makeHideBots({w,nav,random,g,N,kit,body,st,hidden,seeks,hiders,l
       m.wait=q.v?1.25:1.05;if(!q.v)ask(h,false);else if(toy)ask(h,true)
     }
   }
+  // Somebody runs about loudly, or cannot keep from giggling: over there!
+  function hears(h,p){const m=mind(h);if(m.pull||m.stop&&m.stop.v||m.wait>.4)return;m.stop={x:p.x,z:p.z,h:0,open:true};m.way=0;m.wait=0}
   // Found ones help: he stands near somebody who is still hidden, looks there, and now and then he calls.
   function helps(h,b,m,dt){
     if(m.idle===undefined){m.idle=1.5;m.call=7+random()*4}
@@ -98,5 +102,5 @@ export function makeHideBots({w,nav,random,g,N,kit,body,st,hidden,seeks,hiders,l
     rest(h,b,dt);face(b,atan2(c.x-b.x,c.z-b.z)+.25*sin(m.t*1.3),dt,4);
     m.call-=dt;if(m.call<0){m.call=7+random()*5;if(gap(b,c)<4)hint(h)}
   }
-  return {pick,hides(h,b,dt){if(N&&N.inside(h))fidget(h,dt);else hides(h,b,dt)},fidget,counts,seeks:seeks_,forget(h){delete minds[h]},reset(){minds={}}}
+  return {pick,hides(h,b,dt){if(N&&N.inside(h))fidget(h,dt);else hides(h,b,dt)},fidget,counts,seeks:seeks_,hears,forget(h){delete minds[h]},reset(){minds={}}}
 }
