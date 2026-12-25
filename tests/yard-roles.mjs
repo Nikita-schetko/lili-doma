@@ -163,7 +163,7 @@ for(const season of ['summer','winter']){
       for(const p of all){
         const s=state.get(p),w=p.walk,why=team+' '+name+' '+season;sane(p,why);
         s.t+=1/30;if(every>0&&s.t>=every||every===-2&&random()<.03){
-          s.t=0;const o=w.action(),was=w.act+w.time;if(w.use()){answers++;assert(w.act||o.tap||w.act+w.time!==was,'no answer to '+o.id)}
+          s.t=0;const o=w.action(),was=w.act+w.time;if(w.use()){answers++;assert(w.act||o.tap||o.hold||w.act+w.time!==was,'no answer to '+o.id)}
           if(every===-2){const k=random();if(k<.12)w.hop();else if(k<.2&&team.length===1)w.swap(['girl','dog','cat'][Math.floor(random()*3)]);else if(k<.3)w.antics.use();else if(k<.36)w.send({x:random()*20-22,z:random()*40-32})}
         }
         s.busy=w.busy()?s.busy+1/30:0;longest=max(longest,w.car.act()||w.car.riding()?0:s.busy);assert(s.busy<40||w.car.riding(),'busy for ever with '+w.act+' '+why)
