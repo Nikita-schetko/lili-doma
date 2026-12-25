@@ -12,7 +12,7 @@ const clamp=x=>x<0?0:x>1?1:x,smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 // ---- One print: a pad and four toes, seen from above, 1 m long, ahead is +z.
 const print=[[0,-.16,.30,.25,8],[-.32,.10,.12,.15,6],[-.12,.32,.12,.16,6],[.12,.32,.12,.16,6],[.32,.10,.12,.15,6]];
 export function huntParts({season}){
-  const winter=season==='winter',root=new T.Group(),most=2600,P=new Float32Array(most*3),C=new Float32Array(most*4),geo=new T.BufferGeometry();
+  const winter=season==='winter',root=new T.Group(),most=4200,P=new Float32Array(most*3),C=new Float32Array(most*4),geo=new T.BufferGeometry();
   const position=new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage),color=new T.BufferAttribute(C,4).setUsage(T.DynamicDrawUsage);
   geo.setAttribute('position',position);geo.setAttribute('color',color);geo.setDrawRange(0,0);
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
