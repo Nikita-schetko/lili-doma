@@ -19,6 +19,8 @@ export const icons=
   icon('sleigh-hop',shape('M2 62Q14 60 22 53T42 53 62 62Z',snow)+'<g transform="rotate(-13 30 30) translate(3 -15) scale(.94)">'+sledge+girl(22,24,.92)+'</g>'+line('M20 60Q16 54 19 49M46 58Q50 52 47 47',3,teal)+bell(56,14))+
   // Both feet on the ground again.
   icon('sleigh-off','<g transform="translate(16 5) scale(.86)">'+sledge+'</g>'+girl(15,30,.98)+line('M12 45V56M19 45V56',4.5)+line('M7 58H13M18 58H24',5)+line('M32 14Q27 9 21 11M26 5 20.500 11 27 15',3.2,teal))+
+  // The same for the pink button.
+  icon('antic-sleigh-off','<g transform="translate(16 5) scale(.86)">'+sledge+'</g>'+girl(15,30,.98)+line('M12 45V56M19 45V56',4.5)+line('M7 58H13M18 58H24',5)+line('M32 14Q27 9 21 11M26 5 20.500 11 27 15',3.2,teal)).replace('-icon','')+
   // There is a place left.
   icon('sleigh-pro','<g transform="translate(-1 6) scale(.94)">'+sledge+girl(22,24,.92)+'</g><path d="M50 4 54.600 14 65 15 57 22 59.500 32.500 50 27 40.500 32.500 43 22 35 15 45.400 14Z" transform="translate(-3 0)" fill="'+sun+'"/>')+
   // Down the hill!

@@ -48,7 +48,7 @@ function board(){
 const css=`#sleigh-line{position:absolute;left:50%;top:82px;top:calc(env(safe-area-inset-top,0px) + 82px);-webkit-transform:translateX(-50%);transform:translateX(-50%);pointer-events:none;background:#fff5dcee;border:3px solid #a4603d;border-radius:18px;padding:3px 8px;text-align:center;white-space:nowrap}
 #sleigh-line[hidden]{display:none}#sleigh-line p{margin:0;line-height:0}#sleigh-line svg{display:inline-block;width:26px;height:26px;margin:1px;opacity:.24;-webkit-transition:opacity .3s;transition:opacity .3s}#sleigh-line svg.on{opacity:1}#sleigh-line svg.now{opacity:.7;-webkit-animation:sleighNow .7s ease-in-out infinite;animation:sleighNow .7s ease-in-out infinite}
 @-webkit-keyframes sleighNow{50%{-webkit-transform:scale(1.28)}}@keyframes sleighNow{50%{transform:scale(1.28)}}
-@media(max-width:560px){#sleigh-line{padding:1px 6px}#sleigh-line svg{width:20px;height:20px;margin:0}}@media(max-height:460px){#sleigh-line{top:58px}}`;
+@media(max-width:560px){#sleigh-line{top:100px;padding:1px 6px}#sleigh-line svg{width:20px;height:20px;margin:0}}@media(max-height:460px){#sleigh-line{top:58px}}`;
 const row=(n,id)=>{let s='<p>';for(let i=0;i<n;i++)s+=`<svg viewBox="0 0 64 64"><use href="#${id}" xlink:href="#${id}"/></svg>`;return s+'</p>'};
 
 export function wayParts(){
