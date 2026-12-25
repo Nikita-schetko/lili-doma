@@ -36,7 +36,7 @@ const stop=child=>new Promise(r=>{child.once('exit',r);child.kill('SIGTERM');set
     const round=async(p,q)=>{
       for(const z of [p,q])await z.evaluate(()=>{const w=liliTest.outing.debug().walk;if(w.games.rounds.now())w.games.rounds.stop('off');w.stop()});await wait(1500);
       // The longest one that may begin.
-      const name=await p.evaluate(()=>{const r=liliTest.outing.debug().walk.games.rounds;const l=r.cards.filter(c=>!r.why(c.name)&&c.name!=='kids').map(c=>[c.phases.reduce((n,q)=>n+q[1],0),c.name]).sort((a,b)=>b[0]-a[0]);const n=(l[0]||[])[1];return n&&r.start(n)?n:JSON.stringify(r.cards.map(c=>[c.name,r.why(c.name)]))});
+      const name=await p.evaluate(()=>{const r=liliTest.outing.debug().walk.games.rounds;const l=r.cards.filter(c=>!r.why(c.name)&&c.name!=='kids'&&!c.ticket).map(c=>[c.phases.reduce((n,q)=>n+q[1],0),c.name]).sort((a,b)=>b[0]-a[0]);const n=(l[0]||[])[1];return n&&r.start(n)?n:JSON.stringify(r.cards.map(c=>[c.name,r.why(c.name)]))});
       await q.waitForFunction(()=>liliTest.outing.debug().walk.games.rounds.now());await q.evaluate(()=>liliTest.outing.debug().walk.games.rounds.join());
       for(const z of [p,q])await z.waitForFunction(()=>{const r=liliTest.outing.debug().walk.games.rounds.now();return r&&r.at>0},null,{timeout:25000});return name
     };
@@ -47,7 +47,8 @@ const stop=child=>new Promise(r=>{child.once('exit',r);child.kill('SIGTERM');set
       if(a.round&&a.round.left>2&&b.round.left>2&&a.round.t>2&&b.round.t>2){assert.equal(a.round.id,b.round.id,why);assert.equal(a.round.key,b.round.key,why);assert.equal(a.round.host,b.round.host,why);assert.equal(a.round.list,b.round.list,why);assert(a.round.in&&b.round.in,why+': not in it');assert(Math.abs(a.round.t-b.round.t)<2.2,why+': the clocks')}
       for(const [p,q,z] of [[a,b],[b,a]])assert(far(p.b[p.me],q.b[p.me])<2.2,why+`: ${q.me} sees ${p.me} ${far(p.b[p.me],q.b[p.me]).toFixed(1)} m beside`);return [a,b]
     }
-    async function walks(why){for(const p of pages){const from=(await look(p));let d=0;for(const k of ['KeyW','KeyS','KeyA','KeyD']){await push(p,k,900);d=Math.max(d,far((await look(p)).b[from.me],from.b[from.me]));if(d>.7)break}assert(d>.7,`${why}: ${from.me} cannot walk, ${from.act} ${from.busy} ${JSON.stringify(from.round)}`)}}
+    // In the middle of a film nobody walks, and no film is longer than some seconds.
+    async function walks(why){for(const p of pages){const from=(await look(p));let d=0;for(const k of ['KeyW','KeyS','KeyA','KeyD','KeyW','KeyS','KeyA','KeyD','KeyW','KeyS']){await push(p,k,900);d=Math.max(d,far((await look(p)).b[from.me],from.b[from.me]));if(d>.7)break}assert(d>.7,`${why}: ${from.me} cannot walk, ${from.act} ${from.busy} ${JSON.stringify(from.round)}`)}}
     step='two of them come';const girl=await guest('Аня',0,0),dog=await guest('Папа',1,1);await wait(2500);await same('at the beginning');say('both are there');
     for(const seconds of [15,60])if(parts.includes(String(seconds)))for(const who of [dog,girl]){
       step=who.who+' is offline for '+seconds+' s';const name=await round(girl,dog);say(step+', round',name);await roam(3000);

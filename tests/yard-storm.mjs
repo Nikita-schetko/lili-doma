@@ -36,7 +36,7 @@ Object.assign(scenes,{
   hoop:{begin(y){y.players.forEach((p,i)=>put(own(p),3+i*1.1,-25.4));y.run(.7);G(y.players[0],'hoop').take(y.players[0].hero);y.run(1)},on:p=>!!G(p,'hoop').holder()},
   slide:{begin(y){near(y,{x:-4.6,z:8.2},1.6);y.players.forEach(p=>{const a=p.walk.action();if(a&&!/^round/.test(a.id))p.walk.use()});y.run(2.5)},on:p=>p.walk.busy()||p.walk.games.busy()},
   sled:{season:'winter',begin(y){y.players.forEach(p=>{const q=R.at(R.sOf(R.home.x,R.home.z)-1,.2+heroes.indexOf(p.hero)*.4);put(own(p),q.x,q.z)});y.run(.7);y.players.forEach(p=>{tap(p,'sled');y.run(.3)});y.run(2)},on:p=>!!p.walk.games.busy()},
-  lili:{begin(y){const c=y.players.find(p=>p.hero==='cat'),d=y.players.find(p=>p.hero==='dog');const b=own(d),q=c.walk.cat;for(const p of y.players)for(const h of ['dog','cat']){const k=body(p,h);if(!p.walk.away(k))put(k,-2+(h==='cat'?.7:0),15)}y.run(.8);const a=c.walk.action();if(a)c.walk.use();y.run(2.5)},on:p=>p.hero==='cat'&&p.walk.tom.on}
+lili:{begin(y){const c=y.players.find(p=>p.hero==='cat');for(const p of y.players)for(const h of ['dog','cat'])if(p.hero===h)put(body(p,h),-2+(h==='cat'?.7:0),15);y.run(.8);c.walk.play('guest',c.walk.tom.mount);y.run(2.5)},on:p=>p.hero==='cat'&&p.walk.tom.on}
 });
 
 // ---- The four of them play like children: they run about, change their minds, press now and then.
