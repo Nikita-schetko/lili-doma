@@ -48,7 +48,7 @@ function person(s,hero){
   p.drive=dt=>{
     const cat=/cat|red/.test(me()),q=p.paused?null:p.stick;s.room=roomOf(s.p)||s.room;settleTimers(s,dt);if(p.house)p.antics.frame(p.paused?0:dt,p.paused);p.nooks.tick(p.paused?0:dt);
     if(!p.paused||p.house&&p.house.crew.company())for(let k=0;k<2;k++)p.games.tick(dt/2,{x:q?q.x:0,z:q?q.z:0,a:q?q.x:0,f:q?-q.z:0});
-    p.shown=p.paused||p.nooks.busy()&&!p.games.whisper()?null:p.games.button();p.games.gauge();
+    p.shown=p.paused||p.nooks.busy()&&!p.games.whisper()?null:p.games.button();p.games.gauge();for(const g of p.games.all)if(g.busy&&g.busy())played[g.name]=(played[g.name]||0)+dt;
     if(!p.paused)for(let k=0;k<2;k++){
       if(p.nooks.steer(q?q.x:0,q?q.z:0,dt/2)){s.speed=0;p.route=[];continue}
       if(p.games.steer(q?q.x:0,q?-q.z:0,dt/2)){p.route=[];continue}
@@ -118,7 +118,8 @@ function free(f,p){
   const trace=when=>{
     if(p.games.busy()||p.antics.acting(p.me())||p.nooks.held(b))return;
     for(const k of ['tilt','bank','tumble','sink'])if(abs(b[k]||0)>.03)fault(p,k+' is left on him',b[k].toFixed(2)+' '+p.last);
-    if(b.fun&&b.fun.k>.05)fault(p,'a pose is left on him',JSON.stringify(b.fun).slice(0,90)+' '+p.last);
+    // With a slipper in his mouth he looks like that.
+    if(b.fun&&b.fun.k>.05&&!p.games.full())fault(p,'a pose is left on him',Object.keys(b.fun).filter(k=>abs(b.fun[k])>.02||typeof b.fun[k]==='string').map(k=>k+' '+(+b.fun[k]).toFixed(2)).join()+' '+p.last);
     if(b.quiet&&b.quiet.k>.05)fault(p,'a quiet pose is left on him',p.last)
   };
   // He walks off wherever he likes.
@@ -132,14 +133,15 @@ function free(f,p){
 
 // ---- The hands
 const sign=p=>[p.events,p.told,p.games.busy(),!!p.games.ordered(),p.rounds.now()?p.rounds.now().id+p.rounds.now().players().join():'',p.shown?p.shown.id:'',p.nooks.busy(),p.nooks.coming(),p.games.holds(p.body(p.me())),p.antics.acting(p.me()),p.s.air].join('|');
-const looking=[];
+const looking=[],played={};
 function hands(f,p){
   const n=random(),did=t=>p.did.push(p.now().toFixed(1)+' '+t);
   if(p.paused){if(n<.6){p.paused=false;did('goes on')}return}
   if(n<.40){
     const o=p.shown;if(!o)return;const was=sign(p);did('['+o.id+']');
     if(o.hold){p.games.grab(true);p.holding=true;p.until=p.now()+pick([.05,.2,.5,.9,1.4,2.5,6])}
-    else{p.games.press();if(!(p.now()-(p.tried||{})[o.id]<4))looking.push({p,o,was,t:p.now()});(p.tried||(p.tried={}))[o.id]=p.now()}
+    // The second tap of two quick ones is swallowed, see yard/steady.js.
+    else{p.games.press();const twice=p.now()-(p.tapped||-9)<.5;p.tapped=p.now();if(!twice&&!(p.now()-(p.tried||{})[o.id]<4))looking.push({p,o,was,t:p.now()});(p.tried||(p.tried={}))[o.id]=p.now()}
   }else if(n<.50){
     const list=p.games.menu().filter(c=>!c.off&&!p.games.busy()&&!p.games.only()&&(!c.id.startsWith('round:')||random()<.35)),c=list.length&&pick(list);if(!c||p.nooks.busy())return;did('card '+c.id);
     if(c.go)c.go();else if(c.at)p.games.send(c.at,c.then)
@@ -181,7 +183,8 @@ function play(n){
   for(const p of f.players){
     if(p.rounds.now())fault(p,'a round without anybody in it goes on',p.rounds.now().name+' '+p.rounds.now().key);
     for(const h of heroes){const a=p.body(h);if(!a)continue;
-      if(p.games.has(a))fault(p,having(p,a)+' has '+(h===p.hero?'him':'somebody else')+' for ever',h+' '+p.last);
+      // Whoever stands before the film looks at it by himself, and walks off when he likes.
+      if(p.games.has(a)){if(h!==p.hero)fault(p,having(p,a)+' has somebody else for ever',h+' '+p.last)}
       else if(a.y>1.2)fault(p,h+' is seen up there for ever',a.y.toFixed(2));
       const q=p.house&&f.players.find(q=>q.hero===h);if(q&&q!==p&&gap(q.s.p,a)>.5)fault(p,h+' is seen elsewhere',gap(q.s.p,a).toFixed(2)+' '+having(q,q.body(h)))}
   }
@@ -200,6 +203,7 @@ for(const dt of [1/60,1/48])for(const cat of [false,true])for(let i=0;i<700;i++)
   assert(s.floor>.05||s.air||nav.valid(s.p.x,s.p.z,.24),'he has leapt into the sofa '+s.p.x.toFixed(2)+' '+s.p.z.toFixed(2))
 }
 const began=Date.now();for(let n=first;n<first+runs;n++){try{play(n)}catch(e){console.error('seed '+n);throw e}if(loud)console.log('seed '+n+' '+((Date.now()-began)/1000).toFixed(0)+' s, faults '+faults.size)}
+if(loud)console.log('seconds in a game: '+Object.keys(played).map(k=>k+' '+played[k].toFixed(0)).join(', '));
 for(const [k,q] of faults)console.log('  · '+k+' ×'+q.n+'\n    '+q.text);
 assert.equal(faults.size,0,'the flat does not bear wild hands');assert.equal(list.length,12);
 console.log('PASS · wild hands in the flat: '+runs+' × '+seconds+' s, one to four players, all games at once')
