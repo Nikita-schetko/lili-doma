@@ -29,7 +29,7 @@ function wear(c,X,B,J,K,F,i,winter){
     c.at(s*B.span,J.shoulder,-.004);c.grip(X.elbow(s));
     const end=short?-short:-L-.004;
     c.loft(color,short?[[end+.006,r*.7,r*.7,0,0,.55],[end,r*1.04,r*1.04],[-.05,r,r*1.03],[.0,r*.97,r],[r*.45,r*.8,r*.86],[r*.85,0,0]]:
-      [[end+.006,r*.6,r*.6,0,0,.5],[end,r*.86,r*.86],[end+.026,r*.92,r*.92],[-A-.03,r*.96,r*.98],[-A+.03,r,r*1.03],[-.05,r*1.02,r*1.06],[0,r,r],[r*.45,r*.8,r*.86],[r*.85,0,0]],{sides:7,uv,tune:(p,a,t,col)=>{if(p.y<end+.03)col.set(cuff)}})
+      [[end+.006,r*.6,r*.6,0,0,.5],[end,r*.86,r*.86],[end+.026,r*.92,r*.92],[end+.031,r*.92,r*.92],[-A-.03,r*.96,r*.98],[-A+.03,r,r*1.03],[-.05,r*1.02,r*1.06],[0,r,r],[r*.45,r*.8,r*.86],[r*.85,0,0]],{sides:7,uv,tune:(p,a,t,col)=>{if(p.y<end+.029)col.set(cuff)}})
   };
   const bare=(s,r)=>{c.at(s*B.span,J.shoulder,-.004);c.grip(X.elbow(s));c.loft(skin,[[-L-.004,r*.72,r*.8],[-A-.05,r*.94,r],[-A+.02,r,r*1.05],[-A*.4,r*1.1,r*1.12]],{sides:7})};
   const hand=(s,color,k=1,wool=false)=>{
@@ -38,8 +38,8 @@ function wear(c,X,B,J,K,F,i,winter){
   };
   const leg=(s,color,r0,r1,r2,{low=.08,cuff=color,open=false,uv}={})=>{
     c.at(s*B.width,0,0);c.grip(X.knee(s));const K0=J.knee,H=J.hip;
-    c.loft(color,(open?[[low+.01,r1*.8,r1*.8,0,0,.5],[low,r1*1.14,r1*1.18]]:[[low+.01,r2*.7,r2*.7,0,0,.5],[low,r2,r2*1.04],[low+.028,r2*1.06,r2*1.1],[mix(low,K0,.6),mix(r2,r1,.6),mix(r2,r1,.6)*1.05,-.004],[K0-.03,r1,r1*1.05]]).concat([[K0+.03,r1*1.02,r1*1.08],[mix(K0,H,.55),mix(r1,r0,.6),mix(r1,r0,.6)*1.08],[H-.03,r0,r0*1.1],[H+.03,r0*.8,r0*.9],[H+.05,0,0]]),
-      {sides:8,uv,tune:(p,a,t,col)=>{if(p.y<low+.03)col.set(cuff)}})
+    c.loft(color,(open?[[low+.01,r1*.8,r1*.8,0,0,.5],[low,r1*1.14,r1*1.18]]:[[low+.01,r2*.7,r2*.7,0,0,.5],[low,r2,r2*1.04],[low+.028,r2*1.06,r2*1.1],[low+.032,r2*1.06,r2*1.1],[mix(low,K0,.6),mix(r2,r1,.6),mix(r2,r1,.6)*1.05,-.004],[K0-.03,r1,r1*1.05]]).concat([[K0+.03,r1*1.02,r1*1.08],[mix(K0,H,.55),mix(r1,r0,.6),mix(r1,r0,.6)*1.08],[H-.03,r0,r0*1.1],[H+.03,r0*.8,r0*.9],[H+.05,0,0]]),
+      {sides:8,uv,tune:(p,a,t,col)=>{if(p.y<low+.030)col.set(cuff)}})
   };
   const shoe=(s,sole,color,toe,k=1,shaft=0,fur=0)=>{
     c.at(s*B.width,0,0,B.foot*k);c.grip(FOOT+(s>0?0:3));
@@ -76,7 +76,7 @@ function wear(c,X,B,J,K,F,i,winter){
       for(const s of pair){sleeve(s,0x9a72d2,.047,{cuff:0xf4ecff});hand(s,0xf07fa0,1.08,true);leg(s,0xf07fa0,.062,.053,.049,{low:.14});shoe(s,0xe9dcc6,0xb98a5e,0xb98a5e,1.06,.17,0xfff6e8)}
     }else{
       const yellow=0xffd044;
-      trunk(yellow,[[-.165,.13,.118,.004,0,.5],[-.18,.172,.150,.008],[-.17,.173,.151,.008],[-.06,.134,.119,.004],[.03,.104,.092,.002],[.11,.103,.089],[.19,.100,.078],[.225,.074,.06],[.238,.05,.05,0,0,.85]],{sides:16,hold:X.drape(.9),tune(p,a,t,col){const k=ease(J.hip+.02,J.hip-.16,p.y),f=cos(a*8)*k;p.x*=1+.04*f;p.z*=1+.04*f;if(p.y<J.hip-.155)col.set(0xffffff);return .95+.06*f}});
+      trunk(yellow,[[-.165,.13,.118,.004,0,.5],[-.18,.172,.150,.008],[-.156,.171,.149,.008],[-.152,.170,.148,.008],[-.06,.134,.119,.004],[.03,.104,.092,.002],[.11,.103,.089],[.19,.100,.078],[.225,.074,.06],[.238,.05,.05,0,0,.85]],{sides:16,hold:X.drape(.9),tune(p,a,t,col){const k=ease(J.hip+.02,J.hip-.16,p.y),f=cos(a*8)*k;p.x*=1+.04*f;p.z*=1+.04*f;if(p.y<J.hip-.155)col.set(0xffffff);return .95+.06*f}});
       c.at(0,0,0);c.grip(PELVIS);c.loft(0xffffff,[[J.hip-.08,0,0],[J.hip-.07,.06,.05],[J.hip-.03,.09,.08],[J.hip+.03,0,0]],{sides:8});neck();
       for(const s of pair){sleeve(s,yellow,.040,{short:A*.5,cuff:0xffffff});bare(s,.024);hand(s,skin,.88);leg(s,skin,.042,.037,.030,{low:.1});shoe(s,0xffffff,0x35a8a2,0x35a8a2,1,.125,0xffffff)}
     }
@@ -104,7 +104,7 @@ function wear(c,X,B,J,K,F,i,winter){
   };
   if(i===0){
     // Dark hair sticks out below the helmet.
-    cap(c,K,hair,[[0,.07],[.5,.062],[.9,.030],[1.2,-.008],[1.45,.012],[1.7,.0],[1.95,-.056],[PI,-.088]],(t,a)=>.010*ease(1.1,.86,t)+.001,{n:5,m:18,uv:(u,v)=>inHair(u*6,v),skip:t=>t<.35});
+    cap(c,K,hair,[[0,.07],[.5,.062],[.9,.030],[1.2,-.008],[1.45,.012],[1.7,.0],[1.95,-.056],[PI,-.088]],(t,a)=>.010*ease(1.1,.86,t)+.001,{n:5,m:winter?12:18,uv:(u,v)=>inHair(u*6,v),skip:t=>t<(winter?.55:.35)});
     for(const [x,dx,dy] of [[-.040,-.020,-.022],[-.012,-.016,-.032],[.018,.014,-.034],[.044,.018,-.020]])lock(x,winter?.068:.074,dx,dy);
     if(winter)knit(0x2e6fb8,0xf2793a,0xffd84f,0x7ccb4c,[[0,.07],[.8,.06],[1.4,.022],[1.7,-.01],[PI,-.02]]);
     else{
@@ -113,7 +113,7 @@ function wear(c,X,B,J,K,F,i,winter){
       for(const s of pair)c.cord(0x23324a,[K.over(s*1.42,.012,1,.012,V()).clone(),V(s*.086,-.075,.022),V(s*.030,-.150,.052)],.006,{n:4,sides:4,flat:1.5,thin:.4})
     }
   }else if(i===1){
-    cap(c,K,hair,[[0,.052],[.45,.044],[.85,.016],[1.15,-.014],[1.4,-.012],[1.7,-.036],[2.1,-.066],[PI,-.074]],(t,a)=>.016-.003*t,{n:6,m:20,uv:(u,v)=>inHair(u*7,v),shape(p,t,a){p.y-=.004*abs(sin(a*7))*ease(.8,1,t)},tune:(t,a)=>mix(.88,1,ease(0,.3,t))*(abs(a)>2.9?.84:1)});
+    cap(c,K,hair,[[0,.052],[.45,.044],[.85,.016],[1.15,-.014],[1.4,-.012],[1.7,-.036],[2.1,-.066],[PI,-.074]],(t,a)=>.016-.003*t,{n:6,m:winter?14:20,skip:t=>winter&&t<.45,uv:(u,v)=>inHair(u*7,v),shape(p,t,a){p.y-=.004*abs(sin(a*7))*ease(.8,1,t)},tune:(t,a)=>mix(.88,1,ease(0,.3,t))*(abs(a)>2.9?.84:1)});
     // Two plaits with bows. They swing.
     for(const s of pair){
       const line=[V(s*.098,-.045,-.040),V(s*.128,-.085,-.036),V(s*.122,-.135,-.012),V(s*.108,-.180,.004)];
@@ -125,7 +125,7 @@ function wear(c,X,B,J,K,F,i,winter){
   }else if(winter){
     // A hood with two round ears, tight round his cheeks.
     const red=0xe2483d,rim=[[0,.062],[.5,.052],[.85,.014],[1.08,-.05],[1.22,-.100],[1.6,-.125],[PI,-.125]];
-    cap(c,K,red,rim,(t,a)=>.024+.006*sin(PI*t),{n:7,m:20,tune:(t,a)=>abs(sin(a))<.1?.9:1});hem(c,K,bright(0xfff6ea),rim,.018,.015,{n:20,sides:5,uv:(u,t)=>inHair(t*9,u)});
+    cap(c,K,red,rim,(t,a)=>.024+.006*sin(PI*t),{n:6,m:16,tune:(t,a)=>abs(sin(a))<.1?.9:1});hem(c,K,bright(0xfff6ea),rim,.018,.015,{n:16,sides:5,uv:(u,t)=>inHair(t*9,u)});
     for(const s of pair){const q=K.over(s*1.25,.092,1,.026,V()).clone();c.egg(red,q.x,q.y+.012,q.z-.01,.030,.031,.017,{seg:8,rows:5});c.egg(0xffb9a8,q.x,q.y+.012,q.z+.004,.018,.019,.010,{seg:7,rows:4})}
     lock(-.012,.056,.016,-.022,.011)
   }else{
@@ -159,7 +159,7 @@ export function makeThings(winter){
     // A bucket, its bottom is the origin; and what lies in it.
     c.grip(THINGS.CONE);c.loft(0x3a9ad8,[[0,0,0],[.002,.052,.052,0,0,.8],[.115,.072,.072],[.120,.079,.079],[.128,.079,.079],[.128,.068,.068,0,0,.8],[.03,.052,.052,0,0,.6],[.028,0,0,0,0,.6]],{sides:12});c.cord(0xffd84f,[[-.073,.12,0],[-.055,.19,0],[0,.215,0],[.055,.19,0],[.073,.12,0]],.005,{n:7,sides:4,up:V(0,0,1)});
     // The fort: three rows of big balls.
-    for(let row=0;row<3;row++){c.grip(THINGS.FORT+row);const n=row===1?4:5;for(let k=0;k<n;k++){const u=row===1?(k-1.5)*.32:(k-2)*.31*(row?.86:1),r=.175-.018*row,z=.62*u*u;c.egg(row%2?0xeef4ff:0xffffff,u,.10+row*.225,-z+.12,r,r*.86,r*.95,{seg:8,rows:5,tune:p=>p.y<0?.86:1})}}
+    for(let row=0;row<3;row++){c.grip(THINGS.FORT+row);const n=row===1?4:5;for(let k=0;k<n;k++){const u=row===1?(k-1.5)*.32:(k-2)*.31*(row?.86:1),r=.175-.018*row,z=.62*u*u;c.egg(row%2?0xeef4ff:0xffffff,u,.10+row*.225,-z+.12,r,r*.86,r*.95,{seg:7,rows:4,tune:p=>p.y<0?.86:1})}}
     // A flag on top, she has thought of everything.
     c.cord(wood,[[0,.70,.12],[0,1.05,.12]],.010,{n:1,sides:5,up:V(0,0,1)});for(const f of [false,true])c.sheet(0xf0526f,1,3,(i,j,p)=>{p.set(j/3*.20,1.03-.13*i*(1-j/3*.9)-.02*j/3,.12+(f?-.002:.002)+.014*sin(j*2))},{flip:f})
   }else{

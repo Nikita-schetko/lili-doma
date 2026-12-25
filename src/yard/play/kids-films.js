@@ -42,15 +42,15 @@ export function kidPose(o,k,core,t){
     const gasp=hold(T,.55,1.2,.12);arm(o,'l',gasp,-.24,-.34,.34);o.mouth=max(o.mouth,.45*gasp);
     laugh(o,hold(T,1.1,c===BOO?3.3:2.9,.2),t);if(c===BOO){const p=hold(T,1.7,2.7,.2);arm(o,'r',p,.02,-.12,.86);o.roll=.05*sin(t*8)*p}
   }else if(c===PET){const k1=hold(T,.05,3.3,.3);o.squat=k1*(small?.5:.85);o.lean=.26*k1;o.hx=.30*k1;arm(o,'r',k1,-.10,-.66,.60+.16*sin(t*4.6));o.mouth=.4;o.shut=.35*k1*(.5+.5*sin(t*1.5));o.hz=.12*k1}
-  else if(c===LICK){const w=hold(T,.45,1.9,.15);o.squat=.35*hold(T,.05,2.6,.25);o.hx=-.16*w;o.shut=max(o.shut,w);both(o,w*.9,-.34,-.02,.40);o.roll=.09*sin(t*13)*w;laugh(o,hold(T,1.7,2.8,.2),t);o.mouth=max(o.mouth,.85*w)}
+  else if(c===LICK){const w=hold(T,.45,1.9,.15);o.squat=.35*hold(T,.05,2.6,.25);o.hx=-.16*w;o.shut=max(o.shut,w);both(o,w*.9,-.26,.40,.52);o.roll=.09*sin(t*13)*w;laugh(o,hold(T,1.7,2.8,.2),t);o.mouth=max(o.mouth,.85*w)}
   else if(c===FIVE){const u=hold(T,.1,1.05,.2);o.squat=.14*u;arm(o,'r',u,.02,.10,.90);o.mouth=.6;o.twist=.24*u;const f=hold(T,1.0,2.1,.18);both(o,f,.30,.82,.06);o.shut=.6*f}
-  else if(c===HIDE){if(k.there){o.squat=.86-.62*smooth(sin(T*1.5)*2.2-.9);both(o,1,-.20,-.22,.46);o.hx=-.05;o.wide=1;o.mouth=.15}else{both(o,1,.35,.5,.25);o.mouth=.8}}
+  else if(c===HIDE){if(k.there){o.squat=.86-.62*smooth(sin(T*1.5)*2.2-.9);both(o,1,-.24,.28,.54);o.hx=-.05;o.wide=1;o.mouth=.15}else{both(o,1,.35,.5,.25);o.mouth=.8}}
   else if(c===PEACE){const h=hold(T,.2,2.6,.3);both(o,h,-.02,-.06,.86);o.lean=.16*h;o.shut=.7*h;o.mouth=.5;o.roll=.08*sin(t*3.4)*h}
   else if(c===LOOK){if(i===0||i===2&&winter||k.t>2.5)both(o,hold(T,.4,5.2),.34,.80+.1*sin(t*11),.1);else clap(o,hold(T,.3,5.2),t);o.mouth=.8;o.hx=-.12}
   else if(c===COPY){
     const s=hold(T,.35,1.15,.12);
     if(arg===GAV){both(o,hold(T,.1,1.2,.15),-.16,-.38,.44);o.lean=.30*s;o.hx=-.34*s;o.mouth=s*(.6+.4*sin(T*26));o.squat=.3*hold(T,.1,1.3)}
-    else if(arg===MEW){arm(o,'r',hold(T,.1,1.6,.2),-.24,-.02+.10*sin(T*12),.40);o.hz=.24*s;o.mouth=.8*s;o.shut=.7*s}
+    else if(arg===MEW){arm(o,'r',hold(T,.1,1.6,.2),-.10,.42+.12*sin(T*12),.52);o.hz=.24*s;o.mouth=.8*s;o.shut=.7*s}
     else if(arg===HOP){both(o,hold(T,.2,.8,.12),.46,.66,.08);o.squat=.45*hold(T,.05,.38,.1);o.squash=.3*hold(T,.74,1.1,.08);o.sit=hold(T,.72,1.5,.12);o.mouth=.7}
     else{arm(o,'r',hold(T,.1,1.6,.2),.40+.2*sin(T*11),.66,.16);o.mouth=.6}
     laugh(o,hold(T,1.2,1.8,.15),t)
@@ -58,7 +58,7 @@ export function kidPose(o,k,core,t){
   else if(c===CALL){both(o,k.speed<.6?1:.4,.36,.78,.1);o.mouth=.8}
   else if(c===DOWN){o.sit=go(T,0,.25);laugh(o,1,t);o.roll=.10*sin(t*4.3)}
   else if(c===TAG){
-    if(k.shy>0){const h=go(2.6-k.shy,0,.2);both(o,h,-.36,.05,.40);o.squat=.38*h;o.hx=.14*h;o.shut=h;o.mouth=.12}
+    if(k.shy>0){const h=go(2.6-k.shy,0,.2);both(o,h,-.30,.60,.50);o.squat=.38*h;o.hx=.14*h;o.shut=h;o.mouth=.12}
     else if(k.puff>0){if(core.time-(k.scared||-9)<2)laugh(o,1,t);else{const p=sin(t*10);o.lean=.56;o.squat=.30;both(o,1,-.02,-.72,.40);o.mouth=.55+.35*p;o.shake=.01*p;o.hx=-.42}}
     else if(k.win>0||core.tag.key==='bow'||core.tag.key==='swap'){both(o,1,.36,.82+.08*sin(t*12),.08);o.mouth=.9}
     else if(core.tag.key==='flee'){both(o,.9,-.02,-.02+.12*sin(t*13),.86);o.mouth=.7;o.lean=.12}

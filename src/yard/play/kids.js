@@ -36,7 +36,7 @@ export const fort={x:-1.15,z:-7.35,r:.62,h:PI,at:{x:-1.15,z:-8.35}};
 export const drawFor=24,buildFor=46,noisy=1,near=2.8;
 export const phases=[['catch',34],['swap',3,true],['flee',24],['bow',3,true]];
 const CATCH='catch',FLEE='flee';
-const pace=[2.62,2.5,1.62],burst=[3.05,2.9,2.1],tall=[1.36,1.3,1];
+const pace=[2.7,2.55,1.8],burst=[3.4,3.2,2.45],tall=[1.36,1.3,1];
 // ops of tell()
 const ACT=1,STATE=2,GOALS=3,TOUCH=4,TICKLE=5,SCARE=6;
 const cat=h=>h==='cat'||h==='red';
@@ -51,7 +51,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
   // Everything that changes lives in here: games.js makes a copy of what comes out below.
   const core={time:0,kids,winter,art:{i:0,work:0,old:-1},fort:{k:winter?.34:0,shake:0},
     // The scooter or the shovel. Whoever jumps for fright lets it fall, and fetches it afterwards.
-    ride:{on:true,x:0,z:0,h:0},tag:{on:false,key:'',by:[0,0,0],c:{x:0,z:0},hits:{},safe:0,beat:0,R:null,grab:0,rest:0,flee:0},films:{}};
+    ride:{on:true,x:0,z:0,h:0},tag:{on:false,key:'',by:[0,0,0],c:{x:0,z:0},hits:{},safe:0,beat:0,R:null,grab:0,rest:0,flee:0,level:0},films:{}};
   const tag=core.tag,booed=[false,false,false],was={};
   let said=0,turnOf=0,lookedAt=0,lens=null,lensFor=0,film=0,started=false;
   for(const h of heroes)was[h]={bark:false,meow:false,air:false,wave:false,cheer:false};
@@ -110,7 +110,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
       if(f>0&&f<1.5&&abs(o)<.62){const s=o>0?-1:1,w=(1.5-f)*.9;dx+=dz*s*w;dz-=(q.x-k.x)/d*s*w;if(f<.8)slow=.45;if(k===step&&!winter&&core.time-k.belled>3){k.belled=core.time;cue(k,'bell')}}
     }
     const a=atan2(dx,dz),off=turn(k.heading,a);k.heading+=clamp(off*ease(dt,k===step&&quiet(k)&&!winter?6:10),-7*dt,7*dt);
-    const want=speed*slow*(l>1?1:max(.35,l))*clamp(.2+cos(off),.2,1);k.speed+=(want-k.speed)*ease(dt,6);
+    const want=speed*slow*(l>1||tag.on&&tag.key===FLEE?1:max(.35,l))*clamp(.2+cos(off),.2,1);k.speed+=(want-k.speed)*ease(dt,6);
     const x0=k.x,z0=k.z,m=k.speed*dt;nav.move(k,sin(a)*m,cos(a)*m,.2);
     if(hypot(k.x-x0,k.z-z0)<m*.3)k.stuck+=dt;else k.stuck=max(0,k.stuck-dt);
     return false
@@ -169,9 +169,9 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
       const b=bark&&!w.bark,m=meow&&!w.meow,j=air&&!w.air,v=wave&&!w.wave;w.bark=bark;w.meow=meow;w.air=air;w.wave=wave;
       if(!boss)continue;
       if(b)for(const k of kids){
-        const d=gap(k,a);if(d>near)continue;
+        const d=gap(k,a);if(d>(k===tiny?near*.6:near))continue;
         if(k.code===HIDE){k.t=min(k.t,1);continue}
-        if(quiet(k)||k.code===COPY||k.code===AHA||(k.code===JUMP||k.code===BOO)&&k.t>1.3)act(k,JUMP,h)
+        if(quiet(k)||k.code===COPY||k.code===AHA||(k.code===JUMP||k.code===BOO)&&k.t>1.3){const q=k.bother>=2.9?cover(k,a):null;if(q)act(k,HIDE,h,0,q.x,q.z);else act(k,JUMP,h)}
       }
       // The small one says it all over again.
       const say=b?GAV:m?MEW:j?HOP:v?WAVE:0;
@@ -191,7 +191,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
       const d=gap(k,a),ahead=abs(turn(k.heading,atan2(a.x-k.x,a.z-k.z)))<1.15;
       k.seen=ahead&&d<4.2?1:max(0,k.seen-dt*1.2);
       if(d>5||!quiet(k)||tag.on||!out(h)){k.noise=max(0,k.noise-dt*.6);continue}
-      if(a.pace>1.55&&!a.air)k.noise=min(1.4,k.noise+dt*(d<2.4?1.05:.62)*(k===lera&&k.there?.7:1)*(k===step&&k.speed>1?0:1));else k.noise=max(0,k.noise-dt*.4);
+      if(a.pace>1.55&&!a.air)k.noise=min(1.4,k.noise+dt*(d<2.4?1.3:.72)*(k===lera&&k.there?.85:1)*(k===step&&k.speed>1?0:1));else k.noise=max(0,k.noise-dt*.4);
       if(k.noise>=noisy&&!ahead&&d<2.6&&d>.9&&core.time-k.ahaAt>16&&(k!==tiny||k.pal!==h)){k.ahaAt=core.time;act(k,AHA,h)}
     }
   }
@@ -256,22 +256,22 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     k.y=floorY;
     if(k.code===DOWN){halt(k,dt);const a=chaser(k);k.look=a;if(tag.key!==CATCH)k.code=TAG;return}
     const a=chaser(k);k.look=a;if(!a){halt(k,dt);return}
-    const d=gap(k,a);
+    // Lili gallops: before and behind her they are quicker as well.
+    const d=gap(k,a),swift=clamp(a.pace/2.45,1,1.42);
     if(tag.key===CATCH){
-      if(core.time<k.safe){halt(k,dt);return}
       // «Меня нет!»: with his hands before his eyes nobody can see him.
       if(k===tiny&&(k.shy>0||d<1.9&&k.t>1.5)){k.shy=k.shy>0?max(0,k.shy-dt):2.6;halt(k,dt);if(k.shy>.4||d<1.5){k.shy=max(k.shy,.4);k.y=floorY;return}k.shy=0;k.t=0}
       if(k.puff>0){halt(k,dt);return}
       const run_=gap(k,k.to)>.3;
       if(!run_){halt(k,dt);face(k,a.x,a.z,dt);hops(k,dt,d>2.6);k.wind=min(1,k.wind+dt*.3);if(d<3&&boss())tag.beat=min(tag.beat,.2);return}
-      const fast=d<4;k.wind=clamp(k.wind-dt*(fast?.27:-.2),0,1);if(k.wind<=0){k.puff=1.5;k.wind=.62;cue(k,'puff')}
-      go(k,k.to.x,k.to.z,fast?burst[k.i]:pace[k.i],dt,.25)
+      const fast=d<4;k.wind=clamp(k.wind-dt*(fast?.21:-.2),0,1);if(k.wind<=0){k.puff=1.15;k.wind=.7;cue(k,'puff')}
+      go(k,k.to.x,k.to.z,(fast?burst[k.i]:pace[k.i])*(1+.05*tag.level)*min(1.24,swift),dt,.25)
     }else if(tag.key===FLEE){
       if(k.puff>0||k.win>0){halt(k,dt);hops(k,dt,k.win>0);return}
-      if(k.quick<=0&&d<4&&k.wind>=1){k.quick=1.1;k.wind=0;cue(k,'eek')}k.wind=min(1,k.wind+dt*.24);
+      if(k.quick<=0&&d<4&&k.wind>=1){k.quick=1.25;k.wind=0;cue(k,'eek')}k.wind=min(1,k.wind+dt*.27);
       // They do not all come from the same side.
       const side=(k.i-1)*.9*clamp((d-1.2)/3,0,1),l=d||1;
-      go(k,a.x+(a.z-k.z)/l*side,a.z-(a.x-k.x)/l*side,k.quick>0?burst[k.i]:pace[k.i]*.86,dt,.12)
+      go(k,a.x+(a.z-k.z)/l*side,a.z-(a.x-k.x)/l*side,(k.quick>0?burst[k.i]:pace[k.i]*.93)*swift,dt,.12)
     }else{
       // Before and after: in a row before us.
       const c=lead(),w=c.heading+(k.i-1)*.62,x=c.x+sin(w)*2.3,z=c.z+cos(w)*2.3;
@@ -285,7 +285,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     if(boss())pass()
   }
   const packed=()=>tag.by[0]+5*tag.by[1]+25*tag.by[2];
-  function pass(){tag.R.share(packed());if(tag.by.every(Boolean))tag.full=1.4}
+  function pass(){tag.R.share(packed());if(tag.by.every(Boolean)){tag.full=1.4;tag.spare=tag.R.left}}
   function tickled(k,h){
     tag.hits[h]=(tag.hits[h]||0)+1;k.win=1.5;k.puff=0;core.films[h]={code:TICKLE+90,t:0,k};cue(k,'tickle',{who:h,mine:h===me()})
   }
@@ -293,7 +293,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     const R=tag.R,h=me(),a=lead();tag.safe-=dt;tag.rest-=dt;tag.grab=max(0,tag.grab-dt);
     if(R.in(h)&&out(h))for(const k of kids){
       const d=gap(k,a);
-      if(tag.key===CATCH&&k.code===TAG&&!tag.by[k.i]&&core.time>k.safe&&d<(tag.grab>0?1.3:.7)){tell(TOUCH,k.i,r2(k.x),r2(k.z));caught(k,h,k.x,k.z);break}
+      if(tag.key===CATCH&&k.code===TAG&&!tag.by[k.i]&&core.time>k.safe&&d<(tag.grab>0?1.12:.66)){tell(TOUCH,k.i,r2(k.x),r2(k.z));caught(k,h,k.x,k.z);break}
       if(tag.key===FLEE&&tag.safe<=0&&!a.air&&d<.62&&k.win<=0&&k.puff<=0&&k.t>.6){tag.safe=2.8;tell(TICKLE,k.i);tickled(k,h);break}
     }
     if(tag.key===FLEE)tag.flee+=dt;
@@ -307,11 +307,14 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     ok:()=>!walk.over&&!(walk.car&&walk.car.riding()),
     // They come running from wherever they are. Those from far away have been round the corner all the time.
     call(){const h=me(),a=lead();for(const k of kids){let x=k.x,z=k.z;if(gap(k,a)>13){const w=nav.path(a,[k]);let l=9,p=a;for(const q of w){const d=gap(p,q);if(d>=l){x=p.x+(q.x-p.x)*l/d;z=p.z+(q.z-p.z)*l/d;l=0;break}l-=d;p=q}if(l>0){x=p.x;z=p.z}k.x=x;k.z=z}k.safe=0;act(k,CALL,h,0,x,z)}},
-    begin(r){Object.assign(tag,{on:true,R:r,by:[0,0,0],hits:{},safe:0,beat:0,full:0,flee:0,grab:0,rest:0});const a=body(r.host)||lead();tag.c.x=a.x;tag.c.z=a.z;for(const k of kids){k.code=TAG;k.who='';k.t=0;k.wind=1;k.puff=k.shy=k.quick=k.win=0;k.way=none;k.to.x=k.x;k.to.z=k.z;k.safe=core.time+1.1+.2*k.i;k.drift=null}},
+    begin(r){Object.assign(tag,{on:true,R:r,by:[0,0,0],hits:{},safe:0,beat:0,full:0,flee:0,grab:0,rest:0,spare:0});const a=body(r.host)||lead();tag.c.x=a.x;tag.c.z=a.z;for(const k of kids){k.code=TAG;k.who='';k.t=0;k.wind=1;k.puff=k.shy=k.quick=k.win=0;k.way=none;k.to.x=k.x;k.to.z=k.z;k.safe=core.time+1.2;k.quick=0;k.drift=null}},
     phase(r,key){tag.key=key;tag.R=r;tag.beat=0;tag.full=0;tag.safe=1;for(const k of kids){k.way=none;k.t=0;k.shy=0;k.puff=0;if(key!==CATCH&&k.code===DOWN)k.code=TAG;if(key==='bow'||key==='swap')k.wind=1}if(r.in(me()))emit('phase',{key,x:lead().x,z:lead().z})},
     tick(r,dt){tag.R=r;chase(dt)},
     extra(r){const n=r.extra,l=[n%5,floor(n/5)%5,floor(n/25)%5];l.forEach((q,i)=>{if(q&&!tag.by[i]){if(tag.key===CATCH)caught(kids[i],heroes[q-1]||'',kids[i].x,kids[i].z);else tag.by[i]=q}})},
-    end(){tag.on=false;tag.key='';tag.R=null;for(const k of kids)if(k.code===TAG||k.code===DOWN||k.code===CALL)set(k,LIFE,'',k.life||0,k.n+1,k.x,k.z);for(const k of kids){k.bother=0;k.fond=-99;k.glee=2}},
+    end(r){
+      // Alone it goes by how well he runs: a little faster next time, or a little slower. Nobody is told.
+      if(tag.on&&!company()&&tag.flee>1)tag.level=clamp(tag.level+(tag.by.every(Boolean)&&tag.spare>8?1:tag.by.filter(Boolean).length<2?-1.5:0),-4,4);
+      tag.on=false;tag.key='';tag.R=null;for(const k of kids)if(k.code===TAG||k.code===DOWN||k.code===CALL)set(k,LIFE,'',k.life||0,k.n+1,k.x,k.z);for(const k of kids){k.bother=0;k.fond=-99;k.glee=2}},
     label:()=>tag.key===CATCH?'Поймай ребят! '+tag.by.filter(Boolean).length+' из 3':tag.key===FLEE?'Убегай! Можно прыгать':tag.key==='swap'?'Теперь водят они!':'Ура!',
     awards:r=>r.players().map(h=>{
       const n=tag.by.filter(q=>q===heroes.indexOf(h)+1).length,t=tag.hits[h]||0,free=!t&&tag.flee>18;

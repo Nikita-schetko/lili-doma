@@ -125,7 +125,7 @@ export function makeKidsModel({season,lightDevice}){
     root.updateMatrixWorld(true);right.getWorldPosition(w0);own[HEAD].getWorldPosition(w1);w1.y+=(tiny.J.head-tiny.J.neck)+(winter?.150:.140)*tiny.B.big;
     const fly=c===1||c===2,f=clamp((T0-.10)/.85),over=fly&&T0>.1;
     if(winter){
-      if(over&&T0<2.5){const y=mix(w0.y,w1.y,f)+1.0*4*f*(1-f)*.62;at(cone,mix(w0.x,w1.x,f),y+(f>=1?-.012+.012*sin(t*20)*(T0<1.3):0),mix(w0.z,w1.z,f),small.heading,PI*3*min(1,f)*(f>=1?1:1),f>=1?.10*sin(t*9):0)}
+      if(over&&T0<2.5){const y=mix(w0.y,w1.y,f)+1.0*4*f*(1-f)*.62;at(cone,mix(w0.x,w1.x,f),y+(f>=1?.035+.02*abs(sin(t*16))*(T0<1.4):0),mix(w0.z,w1.z,f),small.heading,PI*3*f+(f>=1?.10*sin(t*5):0),f>=1?.12*sin(t*9):0,1+1.05*f)}
       else at(cone,w0.x,w0.y-.215,w0.z,small.heading+.3,.10*sin(t*3)*min(1,small.speed));
       for(let i=0;i<3;i++){const h=clamp(core.fort.k*3.3-i),j=core.fort.shake;at(thing[THINGS.FORT+i],fort.x+.03*sin(t*31+i)*j,-.05+(h-1)*.12-.0,fort.z,0,0,.03*sin(t*27+i*2)*j,h<=0?0:.35+.65*ease(0,1,h))}
     }else{
