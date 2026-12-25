@@ -9,7 +9,8 @@
 //                  An offer with `ride:true` puts one onto something: for `rest` seconds after one has got off again it
 //                  is not there, or a thumb that goes on pressing would be up again at once, for ever
 //   wish()         {id,icon,at,rank,say?}: rank 0 before everything (it is going on right now),
-//                  1 before the errands and jokes, 2 when there is nothing else, see choose()
+//                  1 before the errands and jokes, 2 when there is nothing else, see choose(). `endless:true`: a game
+//                  that never ends by itself, its rank 0 is good for 70 seconds
 //   has(body)      I move this body: the stick, the leash and the others keep their hands off
 //   tick(dt,push,input)  every small step, after the walk
 //   jump()         the arrow; true: it was mine
@@ -130,7 +131,13 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   // Of the wishes that can wait each has its turn, the one just played last.
   const patience=40,cold=150,again=60,onto=8,back=all.map(()=>({key:'',till:0})),played=all.map(()=>-again),road={key:'',by:-1,rank:0,from:0,best:0,mark:0,dull:0,moved:-onto};
   let clock=0,said=0;const rest=3;
-  const wishOf=i=>{const w=all[i].wish&&all[i].wish();return w||null},keyOf=(w,by)=>by+' '+w.id+' '+w.icon;
+  // A game without an end that goes on and on (`endless` in its wish) has been in the bubble long enough by and
+  // by: then the errands and whoever is waiting come before it, until one has been away from it for a while.
+  const spell=all.map(()=>({from:0,at:-99})),enough=70;
+  const wishOf=i=>{
+    const w=all[i].wish&&all[i].wish();if(!w||!w.endless||w.rank!==0)return w||null;
+    const q=spell[i];if(clock-q.at>20)q.from=clock;q.at=clock;return clock-q.from>enough?Object.assign({},w,{rank:2,quiet:false}):w
+  },keyOf=(w,by)=>by+' '+w.id+' '+w.icon;
   // The first one up to and with this rank. The last call (rank 2) never comes back empty-handed.
   let by=-1;
   function find(rank){
