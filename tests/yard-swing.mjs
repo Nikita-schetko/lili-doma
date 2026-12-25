@@ -5,10 +5,11 @@ import {post,nav,gap,reseed} from './yard-post.mjs';
 import {list} from '../src/yard/games.js';
 import {swingMedals,farJump} from '../src/yard/play/swing.js';
 import * as F from '../src/yard/play/swing-films.js';
+import {swingParts,swingRecipes,swingGaps,swingIcons} from '../src/yard/play/swing-parts.js';
 
 const {heroes,rig,zone}=F,rnd=(()=>{let s=9241;return ()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)})();
 const G=p=>p.walk.games.find('swing'),own=p=>p.walk.who==='cat'?p.walk.cat:p.walk[p.walk.who],say=t=>console.log('ok',t);
-const log=(p,what)=>p.log.filter(l=>l[0]==='game'&&l[1].game==='swing'&&l[1].what===what).map(l=>l[1]),medals=p=>log(p,'medal').map(d=>d.id);
+const events={},log=(p,what)=>p.log.filter(l=>l[0]==='game'&&l[1].game==='swing'&&l[1].what===what).map(l=>l[1]),medals=p=>log(p,'medal').map(d=>d.id);
 const place=(p,i,back)=>{const d=F.door(i,back),b=own(p);b.x=d.x;b.z=d.z;b.goal=null;b.way=[]};
 const until=(y,f,most,input)=>{for(let t=0;t<most;t+=.1){if(f())return t;y.run(.1,input)}return -1};
 const seat=p=>G(p).seats[G(p).my.seat],sits=p=>G(p).my.on==='ride'&&seat(p).stage==='on';
@@ -164,8 +165,26 @@ for(let round=0;round<4;round++){
     y.run(.25,p=>stick[ps.indexOf(p)]);
     for(const p of ps)for(const s of G(p).seats){assert(Number.isFinite(s.a+s.v+s.twist+s.side)&&Math.abs(s.a)<1.5&&Math.abs(s.twist)<13,'the seat went mad '+[s.a,s.v,s.twist])}
   }
-  ps.forEach(p=>p.walk.stop());y.run(3);same(y,'after the mashing '+round);ps.forEach(p=>grounded(p,'after the mashing '+round));
+  // An empty seat swings on for a while and may still bump somebody.
+  ps.forEach(p=>p.walk.stop());y.run(11);same(y,'after the mashing '+round);ps.forEach(p=>grounded(p,'after the mashing '+round));
+  for(const p of ps)for(const [n,d] of p.log)if(n==='game'&&d.game==='swing')events[d.what+(d.cue||'')+d.who+(d.best||'')+(d.second||'')]=d;
   // What it costs: events only.
   const told=ps.map(p=>p.sizes.length);assert(Math.max(...told)<64*40,'too many messages '+told)
 }
 say('anything goes');
+
+// ---- What one sees and hears of it: every event that has come up, both seasons, no page needed
+{
+  const sounds=new Set(),known=/^(burst|hearts|say|glass|woof|meow)$/;let calls=0;
+  for(const season of ['summer','winter']){
+    const parts=swingParts({season}),tools={winter:season==='winter',own:()=>'girl',loud:()=>1,play:(n,at,g)=>{sounds.add(n);assert(Number.isFinite(g)&&g>0&&Number.isFinite(at.x+at.z),n+' '+g);calls++}};
+    for(const n of ['burst','hearts','say','glass','woof','meow'])tools[n]=(...v)=>{assert(known.test(n)&&v.every(q=>typeof q!=='number'||Number.isFinite(q)),n+' '+v);calls++};
+    for(const d of Object.values(events))if(d.what!=='medal')for(const own of ['girl',d.who])parts.event(d.what,d,Object.assign(tools,{own:()=>own}));
+    parts.clear();parts.dispose()
+  }
+  const recipes=swingRecipes(new Proxy({},{get:()=>()=>{}}));for(const n of sounds)if(/^swing-/.test(n))assert(recipes[n]&&swingGaps[n],'no sound '+n);
+  for(const n in recipes)recipes[n](0,1,{note:0,voice:0,n:1});
+  for(const m of swingMedals)assert(swingIcons.includes(`id="${m.icon}-icon"`),'no picture '+m.icon);
+  for(const n of ['swing-ride','swing-pump','swing-push','swing-wake','swing-seat'])assert(swingIcons.includes(`id="${n}-icon"`),'no picture '+n);
+  say(calls+' noises and sparks, '+sounds.size+' sounds')
+}

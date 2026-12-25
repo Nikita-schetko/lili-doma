@@ -220,7 +220,7 @@ export function swingParts({season='summer'}){
       case 'aaa':k.play('sled-whee',d,1,{voice:v});k.play('sled-lift',d,.5);break;
       case 'step':k.play('thump',d,.4);break;
       case 'land':k.play('slide-flump',d,.6);dusty(k,x,z,.9);break;
-      case 'hooray':k.play('swing-hooray',d,.8);k.hearts(x,(over[who]||.9)+.42,z);break;
+      case 'hooray':k.play('swing-hooray',d,.8);k.hearts(x,(over[d.who]||.9)+.42,z);break;
       case 'dive':k.play('sled-crash',d,.8);dusty(k,x,z,1.3);dusty(k,x+.1,z+.2,1);if(winter&&k.loud(d)>.5)k.glass(.35);break;
       case 'kick':k.play('slide-mmf',d,.8);dusty(k,x,z,.4);break;
       case 'uncork':k.play('slide-uncork',d,1);dusty(k,x,z,.9);break;

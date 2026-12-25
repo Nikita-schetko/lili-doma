@@ -118,7 +118,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     const rider=on(s),coming=!!s.h&&!rider,n=max(1,Math.ceil(dt/.009)),d=dt/n,other=seats[1-s.i];
     // Two on one beam take each other along, if they are nearly in time already.
     // It only turns them a little on their way, so nobody gets any lower by it.
-    const pals=rider&&on(other)&&!s.braking&&!other.braking&&s.A>.2&&other.A>.2,late=pals?turn(phase(s),phase(other)):0,k=!pals?0:!played(s.h)?.55:played(other.h)&&abs(late)<1.5?.10:0;
+    const pals=rider&&on(other)&&!s.braking&&!other.braking&&s.A>.2&&other.A>.2,late=pals?turn(phase(s),phase(other)):0,k=!pals?0:!played(s.h)?.55:played(other.h)?.13:0;
     const D=s.braking?2.6:coming?3.4:rider?.045:.34,shift=clamp(late*1.5,-k,k)*d,sc=cos(shift),ss=sin(shift);
     for(let i=0;i<n;i++){
       let f=-W2*sin(s.a)-D*s.v;
@@ -282,7 +282,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   // ---- Nobody walks through a flying seat
   const tall={girl:1.12,dog:.72,cat:.36,red:.36};
   function knock(h,way,s,x,z){
-    const b=body(h);if(!b||knocks[h])return;let dz=way*.85;for(;abs(dz)>.1&&!nav.valid(b.x,b.z+dz,.24);)dz*=.8;
+    const b=body(h);if(!b||knocks[h])return;let dz=way*.85;while(abs(dz)>.1&&!nav.valid(b.x,b.z+dz,.24))dz*=.8;if(abs(dz)<=.1)dz=0;
     knocks[h]={h,t:0,x:b.x,z:b.z,dz,h0:b.heading};if(mine(b)){tell(10,heroes.indexOf(h),way);b.goal=null}
     if(h===me()&&my.on){my.on=''}if(s)s.v*=.72;emit('bump',{who:h,x:b.x,y:tall[h]*.6,z:b.z,me:h===me()})
   }
@@ -451,6 +451,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
       if(dir!==s.wind&&on(s)){if(dir&&!s.wind)fool(s,(s.trick+1)%3);s.wind=dir;tell(5,s.i,dir,s.trick)}
       my.tug=my.loose&&my.stick>.55&&!dir?my.tug+dt:0;if(my.tug>.42&&on(s)&&!s.braking){s.braking=true;emit('brake',here(s));tell(5,s.i,9,s.trick)}
     }else if(my.on==='push'){
+      if(!s.pusher||s.pusher.h!==me()){my.on='';return}
       my.tug=my.stick>.35?my.tug+dt:0;if(my.tug>(my.loose?.26:1.6))stepBack(s)
     }else if(my.on==='after'){
       if(my.stick>.3&&(my.loose||my.t>.5)||my.t>3.2)my.on='';else kit.rest(lead(),dt)
@@ -470,6 +471,13 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   }
 
   // ---- What the others say
+  // Two of them behind one swing: as with the seat, a player before a friend of the game, then the first
+  // in the row. False: he who stands there already is mine and stays.
+  function behindIt(s,who){
+    const p=s.pusher;if(p&&p.h===who)return true;
+    if(p){if(mine(body(p.h))&&played(p.h)&&heroes.indexOf(p.h)<heroes.indexOf(who))return false;stepBack(s)}
+    stand(s,who);return true
+  }
   function hear(...v){hearing=true;try{heard(...v)}finally{hearing=false}}
   function heard(h,kind,...v){
     const s=seats[v[0]],who=heroes[v[1]],b=who&&body(who);
@@ -494,7 +502,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
       if(!s||!b||mine(b))return;if(s.h!==who){if(!air[who]&&!s.h)begin(s,who,'on');else if(s.h!==who)return}
       s.stage='on';s.a=v[5];s.v=v[6];s.fix=s.fixv=0;F.fresh(spare);F.seated(s,who,spare);fly(s,who,v[2]%10,floor(v[2]/10),spare.x,spare.z,v[3],v[4])
     }else if(kind===4){
-      if(!s||!b||mine(b))return;if(!s.pusher||s.pusher.h!==who)stand(s,who);
+      if(!s||!b||mine(b)||!behindIt(s,who))return;
       if(v[2]>2)s.asleep=true;push(s,v[2]);if(on(s)&&mine(body(s.h)))say(s)
     }else if(kind===5){
       if(!s||!s.h||mine(body(s.h)))return;const dir=v[1];
@@ -502,7 +510,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
       if(dir===9){s.braking=true;s.wind=0;emit('brake',here(s));return}
       if(dir&&!s.wind)fool(s,v[2]);s.wind=dir===7?0:dir
     }else if(kind===6)clapped(v[0]);
-    else if(kind===7){if(!s||!b||mine(b))return;if(v[2]){if(!s.pusher||s.pusher.h!==who){if(s.pusher&&mine(body(s.pusher.h))){if(played(s.pusher.h)&&heroes.indexOf(s.pusher.h)<heroes.indexOf(who))return;stepBack(s)}stand(s,who)}}else if(s.pusher&&s.pusher.h===who)stepBack(s,false)}
+    else if(kind===7){if(!s||!b||mine(b))return;if(v[2])behindIt(s,who);else if(s.pusher&&s.pusher.h===who)stepBack(s,false)}
     else if(kind===8){if(s&&s.h===who&&b&&!mine(b))leaveSeat(s,false)}
     else if(kind===9){const q=heroes[v[0]];if(q&&(!flags[q]||v[1]>flags[q].paws))flags[q]={paws:v[1],x:F.edge[q],z:v[2],t:9}}
     else if(kind===10){const q=heroes[v[0]],a=q&&body(q);if(a&&!mine(a))knock(q,v[1],null)}
