@@ -38,6 +38,8 @@ assert(steps(nav,{x:0,z:-2},{x:8,z:-2.5},3).length>8);
   assert(downs>2&&far>40,downs+' '+far)
 }
 
+// Over something low, Lili's bowls for instance, a lens is in the open.
+const all=blocks(),above=v=>{const l=all.filter(b=>v.x>b.x0-.06&&v.x<b.x1+.06&&v.z>b.z0-.06&&v.z<b.z1+.06);return l.length>0&&l.every(b=>b.h<v.y-.3)};
 // ---- The page in short: the state, the host, the nooks, the stick. See play.js and main.js.
 const world=()=>({scene:new T.Scene(),camera:new T.PerspectiveCamera(),lightDevice:false,project:()=>({x:0,y:0,front:false,far:1}),sees:()=>true});
 function person(s){
@@ -70,7 +72,7 @@ function person(s){
       if(hypot(s.p.x-ox,s.p.z-oz)<2e-5&&!s.air)s.speed=0
     }
     const v=p.games.view();if(v)for(const k in v)assert(v[k]===undefined||typeof v[k]!=='number'||Number.isFinite(v[k]),'the lens '+k);
-    if(v&&v.tx!==undefined)assert(roomAt(v.x,v.z)&&(nav.valid(v.x,v.z,.05)||p.hide.g.shown>0)&&!walls.some(b=>v.x>b.x0-.04&&v.x<b.x1+.04&&v.z>b.z0-.04&&v.z<b.z1+.04)&&v.y>.3&&v.y<2,'the lens is in a wall '+JSON.stringify(v))
+    if(v&&v.tx!==undefined)assert(roomAt(v.x,v.z)&&(nav.valid(v.x,v.z,.05)||p.hide.g.shown>0||above(v))&&!walls.some(b=>v.x>b.x0-.04&&v.x<b.x1+.04&&v.z>b.z0-.04&&v.z<b.z1+.04)&&v.y>.3&&v.y<2,'the lens is in a wall '+JSON.stringify(v))
   };
   p.tap=()=>{const o=p.games.button();if(o)p.games.press();return o?o.id:''};
   p.count=what=>p.events.filter(e=>e.what===what).length;
