@@ -1,0 +1,3 @@
+#!/bin/sh
+# What is published once can never be taken back, see scripts/private-check.mjs.
+exec node "$(git rev-parse --show-toplevel)/scripts/private-check.mjs" --push "$1"

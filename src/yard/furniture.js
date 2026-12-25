@@ -746,7 +746,7 @@ function bin(g,p,winter){
   stack(g,c,0,.745,0,[[.2,0],[.2,.025],[.13,.075],[.05,.095]],14);
   if(winter){mound(g,0,0,.205,.1,9);stack(g,white,0,.77,0,[[.19,0],[.205,.03],[.15,.1],[.07,.13]],10)}
 }
-// A grey pole with a big white ball, as on every photograph of the yard.
+// A grey pole with a big white ball.
 const bulb=3.5;
 function lamp(g,p,winter){
   const c=0x9aa2ad;

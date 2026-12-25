@@ -1,8 +1,11 @@
 import './audio.js';
+import {holdSize} from './hold-size.js';
 import {makeSpectator} from './spectator.js';
 import {viewerInvite} from './share.js';
 import {viewer,findHome,yard,interrupted} from './family-room.js';
+import {hooray} from './own.js';
 import {makeSocial} from './social.js';
+import {askTwins} from './yard-link.js';
 import {makeHomeAntics} from './home-antics.js';
 import {makeHomeNooks} from './home-nooks.js';
 import {makeHomeVisit} from './home-visit.js';
@@ -36,6 +39,9 @@ function setSound(){
   try{localStorage.setItem('lili.3d.muted',muted?'1':'0')}catch(e){}
 }
 function announce(text,duration=2.5){tipUntil=time+duration;$('tip').textContent=text}
+const enlarged=holdSize();
+// The page itself is the same for everybody, see own.js.
+$('win').querySelector('h2').textContent=hooray;
 function startGame(){
  const world=stage($('world')),nav=navigation(world.blocks);
  const bones=world.bones,s=state;
@@ -82,7 +88,11 @@ function startGame(){
  // Behind the windows it is the season of the yard.
  world.street.follow(outing.season);
  // The yard for everybody who has the link, and the screen «Кто играет?».
- const social=makeSocial({sound,outing,home:yard.home,ui:{menu,flat:()=>chase.open(),hears:(h,m)=>party.take(h,m),seats:list=>party.seats(list),refused:h=>party.refused(h),say:announce,visit(team){
+ const social=makeSocial({sound,outing,home:yard.home,ui:{menu,flat:()=>chase.open(),
+   // Whoever waits for a full yard runs about at home meanwhile, see waiting.js. `free`: into the yard from there, or from the last bone.
+   roam(){if(s.mode==='free'||s.mode==='play'){hide();return}menu();play(false);setFree(true)},
+   free(){if(['menu','free','play','yard'].indexOf(s.mode)<0)menu()},
+   hears:(h,m)=>party.take(h,m),seats:list=>party.seats(list),refused:h=>party.refused(h),say:announce,visit(team){
    // Another hero, chosen at home, goes on from where the game had him.
    const was=party.house(),a=was&&was.here(team.hero)&&was.body(team.hero),at=a&&{x:a.x,z:a.z,heading:a.heading};
    antics.close();chase.close();
@@ -327,7 +337,8 @@ function startGame(){
    const moved=Math.hypot(p.x-ox,p.z-oz);
    if(moved<.00002&&!s.air)s.speed=0;
    const r=roomAt(p.x,p.z);if(r&&r.id!==s.room)location();
-   if(s.mode==='play')checkItems();
+   // Not behind the curtain of the yard: whoever is called there would win at home and never arrive.
+   if(s.mode==='play'&&!outing.busy())checkItems();
    if(s.mode==='free'||s.basket){
      toys.tick(dt);
      if(!kitchenHint&&s.room==='kitchen'&&s.speed===0&&!route.length&&time>tipUntil&&!ball.position()&&!toys.light.active()){
@@ -564,7 +575,7 @@ function startGame(){
        for(let j=0;j<e.changedTouches.length;j++){
          let t=e.changedTouches[j];input(Math.min(2,i),t.identifier,t.clientX,t.clientY,t.target)
        }
-       if(e.target===$('world')||e.target.closest('#stick'))e.preventDefault()
+       if((e.target===$('world')||e.target.closest('#stick'))&&!enlarged())e.preventDefault()
      },{passive:false})
    });
    ['mousedown','mousemove','mouseup'].forEach((name,i)=>window.addEventListener(name,e=>input(i,-1,e.clientX,e.clientY,e.target)))
@@ -611,6 +622,7 @@ function startGame(){
  $('tools').hidden=false;$('loading').hidden=true;
  if(!document.hidden)frame=requestAnimationFrame(animate);
 }
+askTwins();
 findHome().then(available=>{
  if(available===false){
    $('loading').innerHTML='<p>Не удалось открыть семейную комнату.</p><button class="cta" onclick="window.location.reload()">Обновить</button>';

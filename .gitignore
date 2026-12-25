@@ -1,10 +1,23 @@
 node_modules/
+.vercel/
+.DS_Store
+*.zip
+
+# What belongs to one family or to one computer. The examples say what is in them.
+.env*
+!.env.family.example
+!.env.work.example
+private/
+
+# Built by npm run build. The two sets of pictures are art/street and private/street.
 public/game.js
 public/game.js.LEGAL.txt
+public/street-*.jpg
+src/street-shapes.js
+# Pictures and archives stay plain folders
 preview/
 previous/
-.vercel/
-.env*
-*.zip
+.claude/*.lock
+__pycache__/
 *.log
-.DS_Store
+.claude/settings.local.json

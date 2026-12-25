@@ -32,13 +32,13 @@ export const pieces=[
   {id:'ground',boxes:[[-big,-20.6,...lawn,-big,big]],no:still,eye:E,look:west,f:555,mid:[0,-.4],rect:[-.86,.86,-.76,-.095],ground:1,strips:5},
   // The strip right below, with its low bushes, as one sees it from the balcony.
   {id:'ground-below',boxes:[[-36,-18.6,...lawn,-60,60],[-22.3,-20.4,.1,1.3,-60,60]],no:near,eye:[-23,9.45,-9.5],look:[0,-1,0],f:275,mid:[0,.35],rect:[-.92,1.02,-.29,.77],ground:1,strips:1},
-  ...house('house-18',[[-78,-37,.05,40,-88,-49]],E,[-.72,0,-.69],430,200,[(a,b)=>upright('z',-49.5,-76.7,-67.5,a,b),(a,b)=>upright('x',-67.5,-78.5,-49.5,a,b),(a,b)=>upright('z',-78.5,-67.5,-38.4,a,b),(a,b)=>upright('x',-38.4,-85.3,-78.5,a,b)]),
-  {id:'house-20',only:['houses'],no:still,boxes:[[-20.4,19,.05,40,-94,-57]],eye:[-18,9.45,-11.5],look:north,f:250,quads:[upright('z',-57.3,-19.9,-16.2,0,29)]},
+  ...house('house-10',[[-78,-37,.05,40,-88,-49]],E,[-.72,0,-.69],430,200,[(a,b)=>upright('z',-49.5,-76.7,-67.5,a,b),(a,b)=>upright('x',-67.5,-78.5,-49.5,a,b),(a,b)=>upright('z',-78.5,-67.5,-38.4,a,b),(a,b)=>upright('x',-38.4,-85.3,-78.5,a,b)]),
+  {id:'house-12',only:['houses'],no:still,boxes:[[-20.4,19,.05,40,-94,-57]],eye:[-18,9.45,-11.5],look:north,f:250,quads:[upright('z',-57.3,-19.9,-16.2,0,29)]},
   {id:'grove-far',grow:(x,z)=>x<-17&&z<66&&(x<-70||z>8)},
   {id:'glade',boxes:[[-41.3,-20.6,.1,9,47.4,66]],eye:[-17.6,9.45,-8],look:south,f:290,net:[10,4],no:still},
-  ...house('house-15-back',[[-74,-69,.05,40,-30,-.8]],E,west,780,300,[(a,b)=>upright('x',-70.1,-29.7,-1,a,b)],27.6),
-  ...house('house-15-side',[[-70.5,-39.4,.05,40,-4.4,8]],[-16,9.45,-15],west,400,200,[(a,b)=>upright('z',-.93,-70.5,-39.45,a,b)],27.6),
-  ...house('house-15-end',[[-39.6,-39,.05,40,-1.2,8]],E,west,280,100,[(a,b)=>upright('x',-39.45,-.93,7.65,a,b)],25.4),
+  ...house('house-3-back',[[-74,-69,.05,40,-30,-.8]],E,west,780,300,[(a,b)=>upright('x',-70.1,-29.7,-1,a,b)],27.6),
+  ...house('house-3-side',[[-70.5,-39.4,.05,40,-4.4,8]],[-16,9.45,-15],west,400,200,[(a,b)=>upright('z',-.93,-70.5,-39.45,a,b)],27.6),
+  ...house('house-3-end',[[-39.6,-39,.05,40,-1.2,8]],E,west,280,100,[(a,b)=>upright('x',-39.45,-.93,7.65,a,b)],25.4),
   // Thin posts and flat roofs: planes. A net over them would bend every lamp.
   {id:'grove-64',grow:(x,z)=>x<-64&&z>-27.5},
   flat('play-back',-64,[-69,-61.4,-21.4,-3.2],820),{id:'grove-58',grow:(x,z)=>x<-57.6&&z>-27.5},

@@ -1,5 +1,5 @@
-// The street side of the house, from OpenStreetMap (© contributors, ODbL), the
-// family's photos and old panoramas. Same axes and scale as layout.js, which
+// The street side of the house, simplified from OpenStreetMap (© contributors,
+// ODbL) and partly made up. Same axes and scale as layout.js, which
 // adds these places to the walkable world. The street itself is turned to
 // follow the axes; the dogs, the cats and the glade are made up.
 //   A real passage in the corner of the house leads here from the courtyard,

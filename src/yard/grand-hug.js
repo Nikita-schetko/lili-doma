@@ -2,8 +2,8 @@ import {turn} from '../navigation.js';
 import {auto,heroes,spot,before,gap,toward,ease,smooth,go,bump,hold,mix} from './grand-kit.js';
 
 // The first act of grand.js: «Обняться!» The door opens, grandma spreads her arms, the girl runs into
-// them, and they rock. Grandpa comes round and lays his arms about both, Lili sits down in front:
-// the photograph. Lili alone licks grandpa's moustache until his glasses hang from one ear. A cat has
+// them, and they rock. Grandpa comes round and lays his arms about both, Lili sits down in front.
+// Lili alone licks grandpa's moustache until his glasses hang from one ear. A cat has
 // his chin scratched, or goes round and round in grandma's dress. Read it as an example of an act.
 //
 // Stage 1: they come out, the hero runs up and can hardly wait. Stage 2: the touch. Stage 3, only for

@@ -1,5 +1,6 @@
 const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
 (async()=>{
+ const {child}=(await import('../build.mjs')).family(),caught=child?child+', ты поймала все три лапки!':'Ты поймала все три лапки!';
  const b=await webkit.launch();
  try{
    const p=await b.newPage({viewport:{width:1024,height:768},hasTouch:true,isMobile:true});
@@ -19,7 +20,7 @@ const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
        await p.screenshot({path:'preview/visit-'+room+width+'.jpg',quality:93});
      }
      if(room==='kitchen'){
-       for(const [x,y,text] of [[243,138,'Поймай три'],[509,222,'Есть!'],[385,602,'Осталась'],[548,412,'Соня, ты']]){
+       for(const [x,y,text] of [[243,138,'Поймай три'],[509,222,'Есть!'],[385,602,'Осталась'],[548,412,caught]]){
          await p.touchscreen.tap(x,y);
          await p.waitForFunction(t=>document.getElementById('tip').textContent.startsWith(t),text);
          await p.waitForTimeout(475);

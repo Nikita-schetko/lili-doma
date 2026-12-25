@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {plane,texture} from './kit.js';
+import {tell} from './own.js';
 
 // Localised in the kitchen: taps work both on the remote and on the lens.
 const lens=new T.Vector3(2.897,1.748,-3.445);
@@ -91,7 +92,7 @@ export function projector(world,s,{sound,announce,burst,go,stop,ball}){
     if(active()){
       announce(spots.length===2?'Есть! Ещё две!':'Осталась одна!',1.45);show();
     }else{
-      reset();announce('Ты поймала все три лапки!',3);
+      reset();announce(tell('Ты поймала все три лапки!'),3);
     }
   }
   return {pick,tick,active,reset,chase};

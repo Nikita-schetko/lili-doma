@@ -22,10 +22,11 @@ CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Восемь фрагментов собственных записей по 0,1 секунды. Убран фоновый шум и выровнена громкость.
 
 Двор
-Расположение домов, дорожек и площадок взято из OpenStreetMap и упрощено.
+Расположение домов, дорожек и площадок сделано на основе OpenStreetMap и упрощено.
+Двор в игре частично выдуман.
 © Участники OpenStreetMap. Данные доступны на условиях Open Database License (ODbL).
 https://www.openstreetmap.org/copyright
-Фотографии двора в игру не входят, по ним нарисованы модели.
+Фотографий в игре нет.
 
 QR Code Generator for JavaScript
 Copyright (c) 2009 Kazuhiko Arase

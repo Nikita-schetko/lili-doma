@@ -168,16 +168,16 @@ export function makeOuting({world,sound,s,ui}){
       crew=makeCrew({send:party.send,emit:news,hear:rumour});crew.open(party.hero,party.seats);vote=ballot(crew)
     }
     quiet=$('sound').classList.contains('off');noises.setEnabled(!quiet);
-    sound.unlock();noises.play('door');
+    sound.unlock();noises.play('door');const mine=party;
     change(moving?'Бежим в другой двор…':'Надеваем поводок…',function*(){
       if(moving){const c=crew,p=party;crew=party=null;close();crew=c;party=p}
       // The friends in there may have turned the weather while the curtain was falling.
       do{if(party&&season!==party.season){season=party.season;if(yard){yard.dispose();yard=null}}yield* build()}while(party&&season!==party.season);
       if(party)yard.adopt(world.ginger());
-      // The last bone may be caught while the curtain falls.
-      if(s.mode==='win')return;
+      // He has won at home while the curtain fell, or has gone back to the menu, see close().
+      if(s.mode==='win'||party!==mine){close();return}
       indoor=world.sharpness();
-      active=true;ui.enter();plainHud=$('hud').className.split(' ');s.mode='yard';world.scene.remove(world.dog.root);yard.mount();fresh();if(!party&&query.get('who')==='cat')walk.swap('cat');yield* yard.prepare(leader());if(hall){yard.follow.basis(0,0);doorway().appear(stays)}else if(!crew||!crew.company())yard.arrive();
+      active=true;ui.enter();plainHud=$('hud').className.split(' ');s.mode='yard';world.scene.remove(world.dog.root);yard.mount();fresh();if(!party&&query.get('who')==='cat')walk.swap('cat');yield* yard.prepare(leader());if(!active)return;if(hall){yard.follow.basis(0,0);doorway().appear(stays)}else if(!crew||!crew.company())yard.arrive();
       face.open(true);circle.open(true);dash.open(true);face.season(season==='winter');face.swap(walk.who);
       labels('Карта двора','Двор, прогулка с Лили','Идти');
       noises.play('leash');noises.ambience(true,season);
@@ -197,13 +197,16 @@ export function makeOuting({world,sound,s,ui}){
     face.calls(false);
     const hud=$('hud').classList;for(const c of $('hud').className.split(' '))if(c&&c!=='yard'&&plainHud.indexOf(c)<0)hud.remove(c)
   }
-  function close(){
-    if(!active)return;
-    active=turning=false;greeting=kept=null;next='';card.hide();walk&&walk.stop();sweep();yard&&yard.unmount();world.scene.add(world.dog.root);
-    face.open(false);circle.open(false);dash.open(false);circle.hidePhoto();showAlbum(false);face.card('');noises.ambience(false,season);
-    world.sharpness(indoor);
+  // Whoever goes, or does not even arrive, gives his hero back.
+  function part(){
     if(crew){crew.close();crew=vote=null}
     if(party){const p=party;party=null;p.leave()}
+  }
+  function close(){
+    if(!active){part();return}
+    active=turning=false;greeting=kept=null;next='';card.hide();walk&&walk.stop();sweep();yard&&yard.unmount();world.scene.add(world.dog.root);
+    face.open(false);circle.open(false);dash.open(false);circle.hidePhoto();showAlbum(false);face.card('');noises.ambience(false,season);
+    world.sharpness(indoor);part();
     labels('Карта квартиры','Трёхмерная квартира Лили','Двигать Лили')
   }
   function labels(map,view,stick){
@@ -424,8 +427,11 @@ export function makeOuting({world,sound,s,ui}){
   }
   // Another hero, for the same player. The server has already agreed.
   function seated(h){
-    if(!active||!crew||h===crew.me())return;
-    if(turning){next=h;return}
+    if(!crew)return;
+    // The curtain has not opened yet, and nobody has a body: he comes into the yard as that one, see gather().
+    if(!walk||walk.crew!==crew){crew.become(h);return}
+    if(turning){next=h===crew.me()?'':h;return}
+    if(!active||h===crew.me())return;
     // Between Lili and the girl what goes on goes on, see `swap` in walk.js.
     const slot=h==='red'?'cat':h;
     if(slot==='cat'||walk.who==='cat')walk.stop();

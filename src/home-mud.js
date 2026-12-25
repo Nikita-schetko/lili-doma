@@ -87,7 +87,7 @@ export function makeHomeMud({s,world,nav,fun,sound,noise=()=>{},season=()=>'summ
     if(!house||!(dt>0))return;
     if(since>1.7&&!s.wash&&mud.stage>1&&track.size>4){
       if(!laughed&&house.here('girl')&&house.crew.mine('girl')&&free('girl')&&!acts.girl){
-        const g=house.body('girl'),p=nearest(g,2.6);
+        const g=house.body('girl'),p=nearest(g,2.6)||nearest(g,5,true);
         if(p){laughed=true;react('girl',p);house.tell('mud',4,0,p.x,p.z)}
       }
       for(const h of ['cat','red'])if(sniffed<2&&!acts[h]&&house.here(h)&&house.crew.mine(h)&&free(h)&&(!sniffed||since>14)){

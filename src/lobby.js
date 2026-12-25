@@ -6,6 +6,7 @@ import qrcode from 'qrcode-generator';
 import {cleanName} from './yard-link.js';
 import {seasonSwitch} from './season.js';
 import {pointIcon} from './icon.js';
+import {lobbyLine,waitCSS} from './lobby-wait.js';
 
 // The number of a hero goes over the network, the order on the screen is another one.
 const heroes=[
@@ -48,7 +49,7 @@ const css=`
 #lobby-me svg{width:24px;height:24px;margin-left:8px;flex-shrink:0}
 #lobby-ask{display:flex;align-items:center;margin:0 0 14px;padding:8px 8px 8px 20px;border:3px solid #5aa899;border-radius:34px;background:#eefaf5}
 #lobby-ask label{font-size:21px;white-space:nowrap}
-#lobby-ask input{flex:1 1 0;width:0;min-width:0;height:48px;margin:0 10px 0 14px;padding:0 16px;border:2.5px solid #b9774f;border-radius:99px;background:#fff;color:#63362c;font:900 20px/1.2 Nunito,'Arial Rounded MT Bold',system-ui,sans-serif;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:manipulation}
+#lobby-ask input{flex:1 1 0;width:0;min-width:0;height:48px;margin:0 10px 0 14px;padding:0 16px;border:2.5px solid #b9774f;border-radius:99px;background:#fff;color:#63362c;font:900 20px/1.2 Nunito,'Arial Rounded MT Bold',system-ui,sans-serif;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:manipulation;touch-action:pan-y}
 #lobby-ask input:focus{outline:3px solid #21bcd0;outline-offset:1px}
 .lobby-yellow{border-radius:99px;border:2.5px solid #984925;background:linear-gradient(#ffe774,#ffb21a);box-shadow:0 3px #bf5824}
 #lobby-ask .lobby-yellow{height:48px;padding:0 20px;font-size:20px}
@@ -233,8 +234,9 @@ async function requestTicket(target){
 const until=time=>new Date(time).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
 
 // `onName` is not obligatory: the name was changed while the window is open.
-export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onName}){
-  document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
+// `wait`: the line before a full yard, see lobby-wait.js; without it nothing of that is offered.
+export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onName,wait}){
+  document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css+waitCSS}));
   const root=document.createElement('div');
   root.id='lobby';root.hidden=true;
   root.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="lobby-title" tabindex="-1">
@@ -259,8 +261,10 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
   document.body.appendChild(root);
   const $=id=>root.querySelector('#lobby-'+id),card=root.firstChild,news=$('news'),field=$('name'),url=root.querySelector('#lobby-words input');
 
-  let list=null,mood='wait',slow=false,my=null,shown=1,touched=false,own=false,pressing=false,busyNow=false,chosen=null;
+  let list=null,mood='wait',rests=false,slow=false,my=null,shown=1,touched=false,own=false,pressing=false,busyNow=false,chosen=null;
   let notice='',asking=false,sheet=false,direct=false,drift=0,back=null,noticeTimer,slowTimer,pressTimer,copyTimer;
+  // My turn in the line of a yard, {y,n}, see yard-link.js.
+  let turn=null;
   let called=cleanName(read('localStorage',nameKey)),later=!!read('sessionStorage',laterKey);
   const seen=[false,false,false,false]; // tabs that were on show since the window opened
 
@@ -292,6 +296,23 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
     $('tabs').appendChild(b);press(b,()=>{shown=y;render()});return b
   });
 
+  const queue=lobbyLine({card,seat:h=>seats[heroes.findIndex(q=>q.h===h)],press,breath:wait?wait.breath:0,
+    join(){if(asking){keepName(field.value);skipAsking();field.blur();asking=false}notice='';wait.join(shown);render(true)},
+    talk:n=>{sound.unlock();const ok=wait.talk(n);if(ok)sound.play('pop',n);return ok},home:()=>wait.home(),alone:()=>onAlone(),leave:()=>wait.leave()});
+  card.insertBefore(queue.root,$('off'));
+  // Who waits for this yard; nothing at all where one cannot wait.
+  const lineOf=y=>(list&&list[y-1].w||[]).map(q=>({w:q[0],name:q[1],h:q[2]})),mayWait=y=>!!wait&&!!list&&!!list[y-1].w;
+  const waits=y=>!!turn&&turn.y===y;
+  // This hero is kept for me.
+  const kept=(y,h)=>waits(y)&&lineOf(y).some(q=>q.w===turn.n&&q.h===h);
+  function lineState(y){
+    if(waits(y))return 'in';
+    // Whoever plays there sees who waits, or a picture of theirs would have no face.
+    if(my&&my.y===y)return lineOf(y).length?'see':'';
+    if(!mayWait(y)||guests(y).length<4)return '';
+    return lineOf(y).length<8?'offer':'full'
+  }
+
   // Who sits there: null for a free place, otherwise a name, perhaps an empty one.
   // The list may lag behind my own place.
   const isMe=(y,h)=>!!my&&my.y===y&&my.h===h;
@@ -301,14 +322,21 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
   // Where to play together at once; otherwise a yard without anybody.
   function best(){
     if(my)return my.y;
+    if(turn)return turn.y;
     let y=0,most=0;
     for(const i of yards){const n=guests(i).length;if(n>most&&n<4){y=i;most=n}}
-    return y||emptyYard()||1
+    if(y)return y;
+    // All of them are full: not into an empty yard, but to the friends, where the fewest wait.
+    const lines=yards.filter(i=>lineState(i)==='offer').sort((a,b)=>lineOf(a).length-lineOf(b).length||a-b);
+    return lines[0]||emptyYard()||1
   }
 
   function seatState(h){
     if(busyNow&&chosen&&chosen.y===shown&&chosen.h===h)return 'go';
     if(isMe(shown,h))return 'me';
+    if(kept(shown,h))return 'free';
+    // While I wait here, a hero without a name is only not back yet.
+    if(waits(shown)&&guest(shown,h)===null)return 'soon';
     return !list?'soon':guest(shown,h)===null?'free':'taken'
   }
   function headline(){
@@ -316,6 +344,7 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
     if(mood==='wait'&&slow)return ['Ищу связь…','wait'];
     if(!list)return ['',''];
     const here=guests(shown);
+    if(waits(shown))return [lineOf(shown).findIndex(q=>q.w===turn.n)?'Подождём вместе!':'Дальше твоя очередь!','on'];
     if(!here.length)return ['Выбери, за кого играть',''];
     if(here.length>1)return ['Сейчас играют '+crowd[here.length],'on'];
     if(isMe(shown,here[0].h))return ['Пока здесь только ты','on'];
@@ -342,20 +371,21 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
     $('tabs').className=count>2?'many':''
   }
   function paint(){
-    const off=mood==='off'&&!sheet,cards=!off&&!sheet;
-    card.className=(off?'off ':'')+(sheet?'sheet ':'')+(busyNow?'busy ':'')+(cards&&asking?'asking':'');
-    text($('title'),sheet?'Позвать в игру':off?'Пока нет связи':'Кто играет?');
+    const off=mood==='off'&&!sheet,cards=!off&&!sheet,row=cards?lineState(shown):'';
+    card.className=(off?'off ':'')+(row?'queue ':'')+(sheet?'sheet ':'')+(busyNow?'busy ':'')+(cards&&asking?'asking':'');
+    text($('title'),sheet?'Позвать в игру':off?rests?'Двор отдыхает':'Пока нет связи':'Кто играет?');
     hide($('me'),!cards||asking);hide($('back'),!sheet);hide($('line'),!cards);hide(sky.root,!list);sky.show(skyOf(shown));sky.still(!!guests(shown).length);$('line').className=guests(shown).length||!list?'told':'';hide($('ask'),!cards||!asking);
-    hide($('seats'),!cards);hide($('off'),!off);hide($('foot'),sheet);hide($('invite'),!sheet);
+    hide($('seats'),!cards);hide($('off'),!off);hide($('foot'),sheet||row==='in');hide($('invite'),!sheet);
     text($('me').firstChild,called?'Ты: '+called:'Твоё имя');
     label($('me'),called?'Ты: '+called+'. Поменять имя':'Написать своё имя');
     if(cards)drawTabs();else hide($('tabs'),true);
+    queue.paint(row,lineOf(shown),waits(shown)?turn.n:0);
     const [line,kind]=headline();
     if(news.className!==kind)news.className=kind;
     text(news.lastChild,line);
     heroes.forEach((hero,i)=>{
       const b=seats[i],state=seatState(hero.h),name=guest(shown,hero.h),pill=b.lastChild;
-      const words={go:'Идём…',me:'Это ты',soon:'…',free:'Играть',taken:name||'Занято'}[state];
+      const words={go:'Идём…',me:'Это ты',soon:'…',free:kept(shown,hero.h)?'Идём!':'Играть',taken:name||'Занято'}[state];
       if(b.dataset.state!==state)b.dataset.state=state;
       text(pill,words);pill.className=words.length>8?'long':'';
       b.setAttribute('aria-disabled',String(state==='taken'||state==='soon'||busyNow));
@@ -392,7 +422,8 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
     if(state==='soon')return;
     if(state==='taken'){
       b.classList.add('shy');
-      tell(guests(shown).length<4?'Тут уже играют. Выбери жёлтую!':emptyYard()?'Тут все места заняты. Нажми «Свой двор»!':'Все места заняты. Подожди немножко!');
+      if(waits(shown)){tell('Подожди немножко, тебя позовут!');return}
+      tell(guests(shown).length<4?'Тут уже играют. Выбери жёлтую!':lineState(shown)==='offer'?'Тут все места заняты. Нажми «Подождать»!':emptyYard()?'Тут все места заняты. Нажми «Свой двор»!':'Все места заняты. Подожди немножко!');
       return
     }
     // A name typed but not confirmed counts, and nobody is asked twice.
@@ -499,7 +530,7 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
   }
   function close(){
     if(root.hidden)return;
-    field.blur();root.hidden=true;busyNow=pressing=false;chosen=null;clearTimeout(noticeTimer);notice='';
+    field.blur();root.hidden=true;queue.hush();busyNow=pressing=false;chosen=null;clearTimeout(noticeTimer);notice='';
     if(back&&back.focus)back.focus({preventScroll:true});
     back=null
   }
@@ -546,13 +577,23 @@ export function makeLobby({sound,home,season,onPlay,onFlat,onAlone,onClose,onNam
       if(first||!touched&&!was&&!guests(shown).length)shown=best();
       render(!first)
     },
-    state(next){
-      if(next===mood)return;
+    // `why`: 'rest', the common yard has no strength left for a while. Nothing is broken, and nobody waits.
+    state(next,why){
+      if(next===mood&&rests===(why==='rest'))return;
+      rests=why==='rest';$('off').querySelector('p').innerHTML=(rests?'Общий двор отдыхает.':'Общий двор пока не отвечает.')+'<br>Можно погулять одному!';
       mood=next;searching();
       if(next==='off'){busyNow=false;chosen=null}
       render(true)
     },
     mine(place){my=place?{y:place.y,h:place.h}:null;if(my&&!touched)shown=my.y;render(true)},
+    // My turn in a line, or null, and why: 'missed', 'full', 'lost', 'rest', or nothing to be said.
+    line(next,why){
+      turn=next;if(turn&&!touched)shown=turn.y;
+      // 'rest': then the whole window says it, see state().
+      if(why&&why!=='rest')tell(why==='missed'?'Ты ещё хочешь к друзьям?':why==='full'?'Тут уже много ждут. Есть «Свой двор»!':'Связь пропала. Попробуй ещё раз!',5000);else render(true)
+    },
+    // It comes from the yard where I play or wait, perhaps another one is on show.
+    say(m){const at=my||turn;if(at&&at.y===shown)queue.hear(m)},
     // Somebody was quicker: that face shakes its head.
     no(p){busyNow=false;chosen=null;const i=p?heroes.findIndex(q=>q.h===p.h):-1;if(i>=0)seats[i].classList.add('shy');tell(mood==='open'?'Место уже заняли. Выбери другое!':'Связь пропала. Попробуй ещё раз!')}
   }

@@ -14,12 +14,17 @@ ASSETS = {
     'public/fonts/nunito-cyrillic-900-normal.woff2', 'public/fonts/nunito-latin-900-normal.woff2'
 }
 FILES = ASSETS | {
-    'server.mjs', 'middleware.js', 'lib/access.js', 'api/duo.js', 'api/yard.js', 'api/family.js',
-    'package.json', 'package-lock.json', 'vercel.json', '.vercelignore', '.gitignore',
+    'server.mjs', 'middleware.js', 'lib/access.js', 'lib/yard-post.js', 'api/duo.js', 'api/yard.js', 'api/family.js',
+    'package.json', 'package-lock.json', 'vercel.json', '.vercelignore', '.gitignore', 'build.mjs', '.env.family.example',
+    '.env.work.example', '.githooks/pre-push',
+    'art/street/street-summer.jpg', 'art/street/street-winter.jpg', 'art/street/street-shapes.js',
     'README.md', 'DUO.md', 'scripts/pack.py', 'scripts/check-vercel.mjs', 'scripts/check.mjs',
-    'scripts/street-photo.mjs', 'scripts/street-photo-page.js', 'scripts/street-photo-plan.js',
+    'scripts/private-check.mjs', 'scripts/street-photo.mjs', 'scripts/street-photo-page.js', 'scripts/street-photo-plan.js',
     'src/paws.ulaw', 'src/meow.ulaw', 'src/woof.ulaw', 'src/yip.ulaw'
 }
+# The archive of the family builds the game of the family. It is not for strangers.
+FAMILY = {'.env.family', 'private/street/street-summer.jpg', 'private/street/street-winter.jpg', 'private/street/street-shapes.js'}
+FILES |= {f for f in FAMILY if (ROOT/'.env.family').is_file() and (ROOT/f).is_file()}
 for pattern in ['src/*.js', 'src/yard/*.js', 'tests/*.cjs', 'tests/*.mjs']:
     FILES.update(str(f.relative_to(ROOT)) for f in ROOT.glob(pattern))
 
@@ -51,3 +56,5 @@ try:
 finally:
     Path(scratch).unlink(missing_ok=True)
 print(f'{archive.name} · {len(FILES)} files · {archive.stat().st_size:,} bytes')
+if '.env.family' in FILES:
+    print('It holds the name and the numbers of .env.family: do not give it to strangers.')

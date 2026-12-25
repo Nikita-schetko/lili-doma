@@ -104,7 +104,7 @@
 .invite-actions{flex:1;min-width:0;text-align:left}
 #zoom-qr:not([hidden])+.invite-actions{margin-left:16px}
 #invite-label{display:block;font-size:19px;line-height:1.15;margin-bottom:6px}
-#share #invite-url{background:white;font-size:16px;padding:8px 10px;text-overflow:ellipsis;touch-action:auto}
+#share #invite-url{background:white;font-size:16px;padding:8px 10px;text-overflow:ellipsis;touch-action:manipulation;touch-action:pan-x pan-y}
 #copy,#share #second{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.12;
   width:100%;min-height:50px;border:2px solid;border-radius:26px;font-size:19px}
 #copy{background:linear-gradient(#ffe777,#ffbe32);border-color:#a45223;box-shadow:inset 0 3px #fff5ae,0 3px #a45223;padding:7px 9px;margin-top:10px}
@@ -271,7 +271,7 @@
 #viewer-invite #viewer-note{font-size:15px;color:#845237}
 #viewer-qr{display:block;width:220px;height:220px;margin:12px auto;border-radius:18px;border:2px solid #d59470}
 #viewer-url{font:16px system-ui,sans-serif;border:2px solid #e0ba91;border-radius:14px;display:block;
- width:100%;-webkit-user-select:text;user-select:text;touch-action:auto;-webkit-touch-callout:default;padding:10px;color:#623626}
+ width:100%;-webkit-user-select:text;user-select:text;touch-action:manipulation;touch-action:pan-x pan-y;-webkit-touch-callout:default;padding:10px;color:#623626}
 #viewer-copy{margin:14px auto 0;font-size:20px;white-space:normal}
 #view-door .view-pets{width:10em;max-width:80%;margin:0 auto .45em}
 #view-door .cta{font-size:1em}

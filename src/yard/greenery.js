@@ -675,13 +675,13 @@ function horizon(winter){
   const paved=(x,z)=>front.roads.concat(front.sidewalks).some(q=>inside(x,z,q.x0,q.x1,q.z0,q.z1,.5));
   // The court of the neighbours is an open lawn with paths, see acrossTheLawn(): only
   // bushes grow by its walls, with gaps for the porches.
-  const court15=(x,z,cell)=>x>-70.6&&x<-41.2&&z>-27&&z<-.9&&(cell!=='shrub'||!(x<-67.2&&Math.abs(z+20.8)>2.6&&z<-5.4||z>-2.6&&x>-63&&Math.abs(x+48.4)>2.6));
+  const theirCourt=(x,z,cell)=>x>-70.6&&x<-41.2&&z>-27&&z<-.9&&(cell!=='shrub'||!(x<-67.2&&Math.abs(z+20.8)>2.6&&z<-5.4||z>-2.6&&x>-63&&Math.abs(x+48.4)>2.6));
   // Seen from two steps away a card is only paper. Round the hill grow real plants, see `wildwood`.
   const beside=(x,z)=>x>15.7&&x<38&&z>0&&z<49.4;
   let garden=false;
   const card=(cell,x,z,w,h,k=1,y=0,crop=0)=>{
     const [cx,cy,cw,ch]=cells[cell],flip=r()<.5,tint=[k*(.93+r()*.12),k*(.95+r()*.08),k*(.9+r()*.12)];
-    if(taken(x,z)||paved(x,z)||!garden&&court15(x,z,cell)||beside(x,z))return;
+    if(taken(x,z)||paved(x,z)||!garden&&theirCourt(x,z,cell)||beside(x,z))return;
     for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
       pos.push(x,y+h*v,z);aux.push((u-.5)*w,0);nor.push(-.35,.85,-.4);col.push(...tint);
       uv.push((cx+5+(flip?1-u:u)*(cw-10))/W,(cy+4+(crop+(1-crop)*(1-v))*(ch-8))/H)

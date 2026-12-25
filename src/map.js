@@ -34,7 +34,7 @@ const plan = `<defs>
  .lili-map .glass{fill:#a1e2ed;stroke:#4596ac;stroke-width:2}
  .lili-map .linen{stroke:#b1937c;stroke-width:1.6;fill:#fffaf1}
  .lili-map .wash{stroke:#82b0bc;stroke-width:1.7;fill:#fffef8}
- .lili-map .target{outline:none;cursor:pointer;touch-action:manipulation}
+ .lili-map .target{outline:none;cursor:pointer;touch-action:manipulation;touch-action:pan-y}
  .lili-map .target .area{fill:transparent;stroke:none;stroke-linejoin:round}
  .lili-map .target:focus .area,.lili-map .target:active .area{stroke:#118576;stroke-width:6;fill:#00ab93;fill-opacity:.12}
  @media(hover:hover){.lili-map .target:hover .area{fill:#fff3a1;fill-opacity:.28;stroke:#118576;stroke-width:4}}

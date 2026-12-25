@@ -1,8 +1,10 @@
 import {token} from './duo-link.js';
 import {watchHall} from './hall-link.js';
+import {title} from './own.js';
 
 const $=id=>document.getElementById(id);
-const title=document.title,query=new URLSearchParams(location.search);
+document.title=title;
+const query=new URLSearchParams(location.search);
 const code=/^[a-f0-9]{32}$/;
 const read=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
 function write(key,data){try{localStorage.setItem(key,JSON.stringify(data));return true}catch{return false}}

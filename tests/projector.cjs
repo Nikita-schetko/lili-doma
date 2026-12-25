@@ -1,5 +1,6 @@
 const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
 (async()=>{
+ const {child}=(await import('../build.mjs')).family(),caught=child?child+', ты поймала все три лапки!':'Ты поймала все три лапки!';
  const b=await webkit.launch();
  try{
    const p=await b.newPage({viewport:{width:1024,height:768},hasTouch:true,isMobile:true});
@@ -22,7 +23,7 @@ const {webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
    await tap([2.897,1.748,-3.445]);
    await p.waitForFunction(()=>liliTest.toys.light.active());
    await p.waitForTimeout(800);await p.screenshot({path:'preview/projector.jpg',quality:94});
-   for(const [i,t] of ['Есть!','Осталась','Соня, ты'].entries()){
+   for(const [i,t] of ['Есть!','Осталась',caught].entries()){
      if(i!==1)await tap(i===0?[5.04,.034,-4.08]:[5.19,.034,-2.24]);else await p.tap('#woof');
      await p.waitForTimeout(205);
      console.log('moved',await p.evaluate(()=>[liliTest.state.p,liliTest.toys.light.active(),document.getElementById('tip').textContent]));

@@ -3,18 +3,23 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {once} from 'node:events';
+import {existsSync,readFileSync} from 'node:fs';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
+import {parseEnv} from 'node:util';
 import {runInNewContext} from 'node:vm';
 import Redis from 'ioredis';
 import middleware, {config} from '../middleware.js';
 import family from '../api/family.js';
 import {authorized,makeTicket,matchesTicket,ticketExpiry,viewerRoom} from '../lib/access.js';
+import {family as own} from '../build.mjs';
 
 const origin='https://family.example.test';
+// Whoever makes a preview of a link must not learn whose game it is. The words stand in the private files.
+const secrets=[own().child].concat((existsSync('.env.work')&&parseEnv(readFileSync('.env.work','utf8')).PRIVATE_WORDS||'').split(',')).map(w=>w.trim().replace(/\*$/,'').toLowerCase()).filter(Boolean);
 const fake='только-для-теста-01';
 const path='/api/family';
 const url=origin+path;
@@ -69,7 +74,7 @@ async function checkCard() {
       const r=await middleware(bot('/',agent)),html=await r.text();
       assert.equal(r.status,200);assert.match(html,/og:title" content="Лили дома"/);
       assert(html.includes('og:image" content="'+origin+'/og.jpg"'));
-      assert(!/Тас|Глух|<script|game\.js|[a-f0-9]{32}/i.test(html));assert.equal(r.headers.has('set-cookie'),false);
+      assert(!/<script|game\.js|[a-f0-9]{32}/i.test(html));for (const w of secrets) assert(!html.toLowerCase().includes(w),'the preview says a private word');assert.equal(r.headers.has('set-cookie'),false);
       for (const resource of ['/game.js','/api/home','/api/duo','/api/yard','/style.css']) denied(await middleware(bot(resource,agent)),status);
     }
     pass(await middleware(get('/og.jpg')));

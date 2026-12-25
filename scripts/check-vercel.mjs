@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {
-  cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync,
+  cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync,
   realpathSync, rmSync, writeFileSync
 } from 'node:fs';
 import {homedir, tmpdir} from 'node:os';
-import {basename, dirname, isAbsolute, join, resolve, sep} from 'node:path';
+import {basename, dirname, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {parseEnv} from 'node:util';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const [cli,flag,...extra] = process.argv.slice(2);
@@ -31,28 +32,49 @@ const entry = join(support,'dist/vc.js');
 assert(existsSync(entry) && existsSync(join(root,'node_modules')),
   'The local CLI and project dependencies must already be installed.');
 
+// Which files go up is asked of the function that a deployment asks, with .vercelignore as it is.
+const chunks=join(support,'dist/chunks');
+let tree;
+for (const file of readdirSync(chunks)) {
+  if (tree || !readFileSync(join(chunks,file),'utf8').includes('buildFileTree:()=>')) continue;
+  for (const [name,load] of Object.entries(await import(join(chunks,file)))) if (/^require_dist/.test(name)) tree=tree || load().buildFileTree;
+}
+assert(tree,'This version of the Vercel tool keeps its list of files somewhere else');
+const up=new Set((await tree(root,{isDirectory:true,prebuilt:false},()=>{})).fileList.map(file=>relative(root,file)));
+const family=existsSync(join(root,'.env.family'));
+const street=['street-summer.jpg','street-winter.jpg','street-shapes.js'];
+for (const path of ['build.mjs',...street.map(f=>'art/street/'+f),...(family?['.env.family',...street.map(f=>'private/street/'+f).filter(f=>existsSync(join(root,f)))]:[])]) {
+  assert(up.has(path),path+' would not be uploaded');
+}
+for (const path of up) assert(!/(^|\/)\.env(?!\.family$)|^private\/(?!street(\/|$))|^(handoff|scripts|tests|previous|preview|\.vercel)\/|\.md$/.test(path),path+' would be uploaded');
+const files=(dir,from=dir)=>readdirSync(dir,{withFileTypes:true}).flatMap(f=>
+  f.isDirectory()?files(join(dir,f.name),from):[relative(from,join(dir,f.name))]);
+
 function build(temp) {
   const project = join(temp,'project'), home = join(temp,'home'), scratch = join(temp,'tmp');
   const config = join(project,'.vercel');
   for (const dir of [home,scratch,config]) mkdirSync(dir,{recursive:true});
   // Never copy account files, .env, a linked project, previous builds or git history.
-  const inputs = ['api','lib','middleware.js','node_modules','package.json','package-lock.json',
+  // .env.family is the exception: the build needs it, and it is no secret of the server.
+  const inputs = ['build.mjs','art','private/street','.env.family','api','lib','middleware.js','node_modules','package.json','package-lock.json',
     'public','server.mjs','vercel.json','.vercelignore'];
   if (!flag) inputs.push('src');
   for (const input of inputs) {
     const source = join(root,input);
     if (!existsSync(source)) continue;
+    mkdirSync(dirname(join(project,input)),{recursive:true});
     cpSync(source,join(project,input), {
       recursive:true, verbatimSymlinks:true,
       filter(file) {
         const name = basename(file);
-        if (name.startsWith('.env') || ['.git','.npmrc','.vercel','.DS_Store'].includes(name)) return false;
+        if (name.startsWith('.env') && input !== '.env.family' || ['.git','.npmrc','.vercel','.DS_Store'].includes(name)) return false;
         if (lstatSync(file).isSymbolicLink()) {
           const link = readlinkSync(file);
           assert(input === 'node_modules' && !isAbsolute(link) &&
             resolve(dirname(file),link).startsWith(source+sep),'Unexpected external symlink');
         }
-        return true;
+        // What stays here must not help the build.
+        return input === 'node_modules' || lstatSync(file).isDirectory() || up.has(relative(root,file));
       }
     });
   }
@@ -61,7 +83,8 @@ function build(temp) {
     const path = join(project,'vercel.json');
     writeFileSync(path,JSON.stringify({...json(path),buildCommand}));
   } else {
-    rmSync(join(project,'public/game.js'),{force:true});
+    // What a build has left here must not help the new one.
+    for (const file of ['public/game.js','src/street-shapes.js','public/street-summer.jpg','public/street-winter.jpg']) rmSync(join(project,file),{force:true});
   }
   // These dummy values exist only in the temporary, unlinked copy.
   writeFileSync(join(config,'project.json'),JSON.stringify({
@@ -106,7 +129,7 @@ function build(temp) {
   const builds=json(join(out,'builds.json'));
   assert.equal(builds.target,'production');
   assert.equal(builds.cliVersion,version);
-  for (const file of ['index.html','game.js','style.css']) assert(existsSync(join(out,'static',file)),file);
+  for (const file of ['index.html','game.js','style.css','street-summer.jpg','street-winter.jpg']) assert(existsSync(join(out,'static',file)),file);
   const functions=['api/duo','api/yard'];
   for (const name of ['api/family.js','middleware.js']) {
     if (!existsSync(join(project,name))) console.warn('Not checked (file absent): '+name);
@@ -128,7 +151,18 @@ function build(temp) {
     }
     console.log(name,details.runtime);
   }
-  console.log('PASS · offline Vercel production build · '+(flag?'existing public':'rebuilt from source'));
+  // The site shows what is in public/ and nothing else; the servers do not carry the family's files either.
+  const shown=files(join(out,'static')).sort(), meant=files(join(project,'public')).sort();
+  assert.deepEqual(shown,meant);
+  for (const file of files(out)) {
+    assert(!/(^|\/)\.env|(^|\/)(private|art|handoff)\//.test(file.replace(/^functions\/[^]*?node_modules\/.*/,'')),file+' must not be there');
+    if (!/node_modules/.test(file)) assert(!/CHILD_NAME\s*=|HOUSES\s*=/.test(readFileSync(join(out,file),'latin1')),file+' holds .env.family');
+  }
+  if (!flag) {
+    const set=join(root,family && parseEnv(readFileSync(join(root,'.env.family'),'utf8')).HOUSES?'private/street':'art/street');
+    for (const file of street.slice(0,2)) assert(readFileSync(join(out,'static',file)).equals(readFileSync(join(set,file))),file+' is of the other set');
+  }
+  console.log('PASS · offline Vercel production build · '+(flag?'existing public':'rebuilt from source, '+(family?'the game of the family':'the made-up game')));
 }
 
 const temp=realpathSync(mkdtempSync(join(tmpdir(),'lili-vercel-check-')));

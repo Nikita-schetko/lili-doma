@@ -6,6 +6,7 @@
 //   −z — basketball court and meadow, +z — the short wing
 // This file is the only source of positions. Models must fit these boxes.
 // The street side of the house lives in front.js and is joined to it below.
+import {number} from '../own.js';
 import * as front from './front.js';
 import {crest} from './terrain.js';
 
@@ -76,7 +77,7 @@ export const zones=[
   {id:'play',name:'Детская площадка',x0:4.1,x1:12.7,z0:-18,z1:-10.5},
   {id:'swings',name:'Качели',x0:4.1,x1:12.7,z0:-8.9,z1:-.3},
   {id:'sport',name:'Турники',x0:4.1,x1:12.7,z0:-.3,z1:5.5},
-  {id:'booth',name:'Будка',x0:4.1,x1:12.7,z0:7.1,z1:23.8},
+  {id:'booth',name:'Будка '+number('5А'),x0:4.1,x1:12.7,z0:7.1,z1:23.8},
   {id:'tree',name:'Ёлка',x0:-4.4,x1:2.1,z0:7.1,z1:23.8},
   {id:'garden',name:'Газон',x0:-4.4,x1:2.1,z0:-18,z1:5.5},
   {id:'porch',name:'У подъезда',x0:-12.3,x1:-4.4,z0:-18,z1:31.1},
@@ -126,7 +127,7 @@ export const props=[
 export const hillside=[
   {kind:'bench',x:crest.x+1.55,z:crest.z+.1,w:.55,d:1.7,h:.48,ry:-Math.PI/2},
   {kind:'flag',x:crest.x+1.5,z:crest.z-2.3,w:.2,d:.2,h:3.7},
-  // As in the real place: the bench at the edge of the path, the sand behind it, a lamp a few steps on.
+  // The bench at the edge of the path, the sand behind it, a lamp a few steps on.
   {kind:'bench',x:20.2,z:24.7,w:.55,d:1.7,h:.48,ry:-Math.PI/2},
   {kind:'bin',x:20.2,z:23.3,w:.4,d:.4,h:.85},
   {kind:'lamp',x:20.15,z:29,w:.18,d:.18,h:3.7},
@@ -246,15 +247,15 @@ export const rounds=[
 
 // Neighbours, seen over the fence. They are scenery outside the site.
 export const neighbours=[
-  // [x0,x1,z0,z1] of each wing
+  // [x0,x1,z0,z1] of each wing. The ids are made-up numbers, number() in own.js tells what is painted.
   {id:'3',levels:10,wings:[[-79,-70.6,-29.6,7.6],[-70.6,-39.5,-.9,7.6]]},
   {id:'10',levels:11,wings:[[-76.7,-67.5,-86,-49.5],[-67.5,-38.4,-85.3,-78.5]]},
   {id:'12',levels:11,wings:[[-19.9,-11,-93,-57.3],[-11,18.4,-92,-84.4]]},
   // Kept on this side of the straightened street.
   {id:'7',levels:10,wings:[[20.6,29.8,49.4,65.2],[29.8,76,56.4,65.2]]},
   {id:'14',levels:10,wings:[[37.2,46,-99,-63.3],[46,74.3,-98.8,-91.5]]},
-  {id:'25',levels:9,wings:[[110,123,22.6,78.4]]},
-  {id:'5',levels:18,wings:[[118.4,139.2,-16.7,3.8]]}
+  {id:'olive',levels:9,wings:[[110,123,22.6,78.4]]},
+  {id:'tall',levels:18,wings:[[118.4,139.2,-16.7,3.8]]}
 ];
 export const outside={
   // Car park between two houses, and the red pitch behind it.

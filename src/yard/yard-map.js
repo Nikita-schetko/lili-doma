@@ -1,6 +1,7 @@
 import {courtyard as site,house,entrances,homeId,home,substation,water,paving,rubber,court,zones as places,props,trees,thujas,spruce,bushes,sniffs,hoops,zoneAt,sideOf,front} from './layout.js';
 import {yardNavigation} from './nav.js';
 import {crest} from './terrain.js';
+import {number} from '../own.js';
 
 // The map has two sheets, one for each side of the house. Both lie the same
 // way, as if one had walked round a big table: the street is on the right, the
@@ -190,7 +191,7 @@ function defs(c,winter){
  .yard-map .ym-title{font-size:37px;letter-spacing:-.8px}
  .yard-map .ym-hint{font-size:25px;fill:#956043}
  .yard-map .ym-name{stroke:#fff8df;stroke-width:7;stroke-linejoin:round;paint-order:stroke}
- .yard-map .ym-target{outline:none;cursor:pointer;touch-action:manipulation}
+ .yard-map .ym-target{outline:none;cursor:pointer;touch-action:manipulation;touch-action:pan-y}
  .yard-map .ym-area{fill:transparent;stroke:none;stroke-linejoin:round}
  .yard-map .ym-target:focus .ym-area,.yard-map .ym-target:active .ym-area{stroke:#118576;stroke-width:6;fill:#00ab93;fill-opacity:.14}
  .yard-map .ym-tab:focus rect,.yard-map .ym-tab:active rect{stroke:#118576;stroke-width:5}
@@ -254,14 +255,14 @@ function building(c){
     <rect ${turned?'x="-13" y="-14" width="12" height="28"':'x="-14" y="-13" width="28" height="12"'} rx="3" fill="#fff" stroke="${ink}" stroke-width="2"/>
     <text x="${turned?20:0}" y="${turned?9:29}" text-anchor="middle" style="font-size:26px">${e.id}</text></g>`
   }).join('')}
-  <text x="${f(px(13.200))}" y="${f(py(-16.300)+21)}" text-anchor="middle" style="font-size:60px">17</text>
+  <text x="${f(px(13.200))}" y="${f(py(-16.300)+21)}" text-anchor="middle" style="font-size:60px">${number('5')}</text>
   <g transform="translate(${f(px(home.z))} ${f(py(L.x0)-31)})">${see('heart',-27,-1,27)}<text x="-9" y="8" style="font-size:25px">Дом</text></g>`
 }
 function booth(c){
   const b=substation,x0=px(b.z0)-4,x1=px(b.z1)+4,y0=py(b.x1)-4,y1=py(b.x0)+4,m=(y0+y1)/2,k=30;
   return `<g stroke="${ink}" stroke-width="3" stroke-linejoin="round"><rect x="${f(x0)}" y="${f(y0)}" width="${f(x1-x0)}" height="${f(y1-y0)}" rx="3" fill="#69748a"/>
   <path d="M${f(x0)} ${f(y0)}L${f(x0+k)} ${f(m)}L${f(x0)} ${f(y1)}ZM${f(x1)} ${f(y0)}L${f(x1-k)} ${f(m)}L${f(x1)} ${f(y1)}Z" fill="#7f8ba1"/><path d="M${f(x0+k)} ${f(m)}H${f(x1-k)}"/></g>
-  <text x="${f((x0+x1)/2)}" y="${f(m+9)}" text-anchor="middle" style="font-size:27px;fill:#fffdf4;stroke:#4c5468;stroke-width:6;stroke-linejoin:round;paint-order:stroke">5А</text>`
+  <text x="${f((x0+x1)/2)}" y="${f(m+9)}" text-anchor="middle" style="font-size:27px;fill:#fffdf4;stroke:#4c5468;stroke-width:6;stroke-linejoin:round;paint-order:stroke">${number('5А')}</text>`
 }
 const species={maple:'tree',rowan:'rowan',birch:'birch'};
 const greens=(P,bushes,trees)=>bushes.map(b=>P.put('bush',b.x,b.z)).join('')+trees.map(t=>P.put(species[t.kind],t.x,t.z)).join('');
@@ -303,7 +304,7 @@ function hill(P,c,winter,from){
   <g fill="${c.curb}" stroke="${c.curb}" stroke-width="3">${strips}</g><g fill="url(#ym-tile)">${strips}</g></g>`
 }
 // One can go round here: the same arrow as in the passage.
-const round17=(P,z,way)=>`<use xlink:href="#ym-arrow" transform="translate(${P.at(18.75,z)})${way<0?' rotate(180)':''} scale(.86)"/>`;
+const roundOurs=(P,z,way)=>`<use xlink:href="#ym-arrow" transform="translate(${P.at(18.75,z)})${way<0?' rotate(180)':''} scale(.86)"/>`;
 
 // ---- The other side of the house
 const cover=(x0,y0,x1,y1,more)=>`<rect x="${f(x0)}" y="${f(y0)}" width="${f(x1-x0)}" height="${f(y1-y0)}" ${more}/>`;
@@ -381,8 +382,8 @@ function streetSide(c,winter){
   <path d="M${at(L.x0,L.z0)}m0 ${-strip}H${f(X-strip)}V${f(py(S.x1))}" fill="none" stroke="${ink}" stroke-width="2" opacity=".5"/>
   <path d="${outline(footprint)}" fill="none" stroke="${ink}" stroke-width="6" stroke-linejoin="round"/>
   ${front.backDoors.map(d=>`<use xlink:href="#ym-door" transform="translate(${at(d.x,d.z)})${d.side==='z'?' rotate(-90)':''}"/>`).join('')}
-  <text x="${f(px(9))}" y="${f(py(-16)+16)}" text-anchor="middle" style="font-size:60px">17</text>
-  ${passage(P,-1)}${round17(P,41.8,-1)}
+  <text x="${f(px(9))}" y="${f(py(-16)+16)}" text-anchor="middle" style="font-size:60px">${number('5')}</text>
+  ${passage(P,-1)}${roundOurs(P,41.8,-1)}
   ${put('lime',front.lime.x-.7,front.lime.z+.2)}${put('shelter',front.shelter.x,front.shelter.z)}
   ${furniture(P,front.props.map(p=>p.kind==='stump'?{...p,x:p.x+1.6,z:p.z-.6}:p))}
   <use xlink:href="#ym-log" transform="translate(${at(-10.4,58.6)}) rotate(-66)"/></g>
@@ -581,7 +582,7 @@ const yardSide=(c,winter)=>`${ground(c)}
       <path d="${outline([[ridge,site.z0],[ridge,across.z1],[across.x1-1,across.z1],[across.x1-1,edge],[side,edge],[side,site.z0]])}" fill="${c.lawn}"/>${hill(back,c,winter,site.z0)}
       ${greens(back,bushes.filter(b=>b.x>side-1.500),[])}
       <path d="${outline([[ridge,site.z0],[ridge,across.z1],[across.x1-1,across.z1],[across.x1-1,edge],[site.x0,edge],[site.x0,site.z0]])}" fill="none" stroke="${ink}" stroke-width="6" stroke-linejoin="round"/>
-      ${building(c)}${round17(back,38.2,1)}${plants()}${furniture(back,props)}${booth(c)}
+      ${building(c)}${roundOurs(back,38.2,1)}${plants()}${furniture(back,props)}${booth(c)}
       ${winter?see('spruce',px(spruce.z),py(spruce.x)-10,86):put('fir',spruce.x,spruce.z)}
       ${put('water',water.x,water.z-1.35)}`;
 // Even-odd rule, good enough for shapes with straight sides.

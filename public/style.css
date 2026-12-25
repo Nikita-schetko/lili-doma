@@ -1,6 +1,8 @@
 @font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(fonts/nunito-latin-900-normal.woff2) format("woff2")}
 @font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(fonts/nunito-cyrillic-900-normal.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+2116}
-*{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:manipulation;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* Safari has enlarged the page all the same, see src/hold-size.js: let two fingers bring it back. */
+.enlarged,.enlarged *{touch-action:auto!important}
 html,body{margin:0;overflow:hidden;position:fixed;inset:0;width:100%;height:100%;background:#ffeaca;font:900 22px/1.22 Nunito,'Arial Rounded MT Bold',system-ui,sans-serif;color:#63362c}
 :root{--b:61px;--b:clamp(48px,7.5vmin,72px);--x:18px;--y:16px;--x:max(env(safe-area-inset-left),2.1vmin,12px);--y:max(env(safe-area-inset-top),2.1vmin,12px)}
 [hidden]{display:none!important}
@@ -69,7 +71,7 @@ body.in-game #help{display:none}
 @media(max-height:560px){#panel{font-size:16px;padding:14px}#start{font-size:24px}#stick,#actions{bottom:18px}#tip{bottom:auto;top:22%;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 #map-view svg{pointer-events:auto}
-#map-view .target{cursor:pointer;touch-action:manipulation}
+#map-view .target{cursor:pointer;touch-action:manipulation;touch-action:pan-y}
 @media(max-aspect-ratio:1/1){
  #hero{top:6%;max-width:43vh}
  #start{top:75vh}

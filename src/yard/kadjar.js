@@ -1,4 +1,4 @@
-// The family's Renault Kadjar, after the photos: one welded skin with a single
+// The Renault Kadjar of the game: one welded skin with a single
 // sheet of drawings, and a few numbers that move it (see KADJAR in YARD.md).
 //   Nose towards +z, origin on the ground in the middle, the car's left is +x.
 // Everything solid is one draw call: doors, wheels, mirrors and wipers follow
@@ -253,7 +253,7 @@ function sheetArt(c,W){
   const h=cell.hood;c.save();c.beginPath();c.rect(h[0]-EDGE,h[1]-EDGE,h[2]+2*EDGE,h[3]+2*EDGE);c.clip();c.translate(h[0],h[1]-.8*H);c.scale(H,H);c.save();c.scale(-1,1);drawHood(c);c.restore();drawHood(c);c.restore();
   drawGlass(c);
   c.fillStyle='#fff';c.fillRect(...cell.blank);
-  // The number plate: a Belarusian one, with her name on it
+  // The number plate, with her name on it
   let [x,y,w,q]=cell.plate;c.fillStyle='#15171b';c.fillRect(x-2,y-2,w+4,q+4);c.fillStyle='#fbfcfb';c.fillRect(x+6,y+6,w-12,q-12);
   c.fillStyle='#cf3b35';c.fillRect(x+16,y+20,44,18);c.fillStyle='#3f9a4c';c.fillRect(x+16,y+38,44,10);c.fillStyle='#1b1d22';c.textAlign='center';c.textBaseline='middle';
   c.font='700 28px Arial,sans-serif';c.fillText('BY',x+38,y+70);c.font='700 82px "Arial Narrow",Arial,sans-serif';c.fillText('ЛИЛИ 17',x+268,y+56,372);

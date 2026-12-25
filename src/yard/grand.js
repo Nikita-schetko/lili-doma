@@ -584,7 +584,7 @@ export function grandPlay({walk,nav,season='summer',random=Math.random,keep,emit
   }
   // Which hand to wave with: the lens hangs over the path, and nobody waves before her own face.
   const farHand=b=>turn(b.heading,PI/2)>0?-1:1;
-  // Out on the path, as on the photograph: his arm is round her shoulders.
+  // Out on the path: his arm is round her shoulders.
   function outside(dt){
     const p=gran.p,q=gramps.p;
     // A moment longer where they are: nobody turns away from you as soon as you let go.

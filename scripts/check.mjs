@@ -5,6 +5,7 @@
 //   LANES=2 node scripts/check.mjs    fewer at once
 import {existsSync,readdirSync} from 'node:fs';
 import {spawn,spawnSync} from 'node:child_process';
+import {hang} from '../build.mjs';
 const words=process.argv.slice(2),lanes=Number(process.env.LANES)||4;
 // Two of them need more than Node: a Redis server on this computer, a browser of Playwright.
 const has={redis:!spawnSync('redis-server',['--version']).error,playwright:existsSync('node_modules/playwright')};
@@ -17,6 +18,8 @@ const run=f=>new Promise(done=>{
   p.on('close',code=>done({f,code,text,s:Math.round((Date.now()-from)/1000)}))
 });
 let bad=0,left=0;
+// The game imports what a build lays there.
+hang();
 async function lane(){
   while(list.length){
     const f=list.shift(),want=needs[f];if(want&&!has[want]){console.log('NOT RUN '+f+': needs '+want);left++;continue}

@@ -2,10 +2,10 @@
 // places. Who comes by down there is checked too, and what the pictures weigh.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync,statSync} from 'node:fs';
+import {existsSync,readFileSync,statSync} from 'node:fs';
 import {anchor,eyeOf,leanOf,horizonOf,pane,rows,toFlat} from '../src/street-frame.js';
 import {makeStreetLife,lawn,sizes,sees,ways} from '../src/street-life.js';
-import {shapes,stamps} from '../src/street-shapes.js';
+import {album,family,pictures} from '../build.mjs';
 import {house,home} from '../src/yard/layout.js';
 import {cars,kadjar,west} from '../src/yard/front.js';
 
@@ -83,32 +83,41 @@ for(const p of lenses){
   assert(move(kadjar.x,-11)<move(-45,-11)*2&&move(-45,-11)<move(-62,-11)&&move(-62,-11)<move(-300,-11)&&move(-300,-11)<0)
 }
 
-// ---- The pictures: both seasons with everything, light enough
-for(const season of ['summer','winter']){
-  const have=shapes[season].map(q=>q.id);
-  assert.equal(createHash('md5').update(readFileSync(new URL('../public/street-'+season+'.jpg',import.meta.url))).digest('hex').slice(0,8),stamps[season],'the picture and its shapes come from different runs of scripts/street-photo.mjs');
-  for(const id of ['far-west','woods','ground','house-18-low','grove-far','grove-north','round','slim','fir','shrub','wood','bush','house-15-back-low','playground','arbour','kadjar-l','kadjar-n','kadjar-r','logan-r','tree-r','girl2','dog1','cat1','red1','pair3','bird1','fly1'])assert(have.includes(id),season+' has no '+id);
-  // Far trees are cards of the yard, not pictures drawn out over the ground, each
-  // with a picture, a size and a place on the street side, the farther ones first.
-  const groves=shapes[season].filter(q=>q.trees),leaf=shapes[season].filter(q=>q.leaf);let count=0;
-  for(const q of groves){
-    assert(q.trees.length&&q.trees.length%9===0,q.id);let last=1e9;
-    for(let i=0;i<q.trees.length;i+=9){
-      const [k,x,z,w,h]=q.trees.slice(i,i+9),far=Math.hypot(x/100+16.5,z/100+9.5);count++;
-      assert(leaf[k>>1]&&leaf[k>>1].id!=='wood'&&w>40&&h>60&&w<900&&h<900&&x<-1700,q.id+' '+i);assert(far<=last+.02,'the farthest tree is drawn first');last=far
+// ---- The pictures: both seasons with everything, light enough. There is a made-up set and, at the
+// family's, one with its own numbers; the game shows a copy of one of them, see build.mjs.
+const at=path=>new URL('../'+path,import.meta.url),real=family().houses,sets=album().endsWith('/art/street/')?['art/street/']:['art/street/','private/street/'];
+for(const name of pictures){const copy=at((/js$/.test(name)?'src/':'public/')+name);if(existsSync(copy))assert(readFileSync(copy).equals(readFileSync(album()+name)),name+' in the game is not that of the set in force: npm run build')}
+const {shapes:made}=await import('../art/street/street-shapes.js');
+for(const jpg of sets){
+  const {shapes,stamps}=await import(at(jpg+'street-shapes.js'));
+  // In the family's older set the houses are still called by the number that is painted on them.
+  const called=(n,part)=>{const old='house-'+real[n]+part;return jpg!=='art/street/'&&shapes.summer.some(q=>q.id===old)?old:'house-'+n+part};
+  for(const season of ['summer','winter']){
+    const have=shapes[season].map(q=>q.id);
+    assert.equal(createHash('md5').update(readFileSync(at(jpg+'street-'+season+'.jpg'))).digest('hex').slice(0,8),stamps[season],'the picture and its shapes come from different runs of scripts/street-photo.mjs');
+    for(const id of ['far-west','woods','ground',called('10','-low'),'grove-far','grove-north','round','slim','fir','shrub','wood','bush',called('3','-back-low'),'playground','arbour','kadjar-l','kadjar-n','kadjar-r','logan-r','tree-r','girl2','dog1','cat1','red1','pair3','bird1','fly1'])assert(have.includes(id),jpg+season+' has no '+id);
+    // Far trees are cards of the yard, not pictures drawn out over the ground, each
+    // with a picture, a size and a place on the street side, the farther ones first.
+    const groves=shapes[season].filter(q=>q.trees),leaf=shapes[season].filter(q=>q.leaf);let count=0;
+    for(const q of groves){
+      assert(q.trees.length&&q.trees.length%9===0,q.id);let last=1e9;
+      for(let i=0;i<q.trees.length;i+=9){
+        const [k,x,z,w,h]=q.trees.slice(i,i+9),far=Math.hypot(x/100+16.5,z/100+9.5);count++;
+        assert(leaf[k>>1]&&leaf[k>>1].id!=='wood'&&w>40&&h>60&&w<900&&h<900&&x<-1700,q.id+' '+i);assert(far<=last+.02,'the farthest tree is drawn first');last=far
+      }
+    }
+    assert(count>150,count+' trees');assert.equal(leaf[leaf.length-1].id,'wood');
+    assert.equal(shapes[season].find(q=>q.id==='woods').ring.length%6,0);
+    // Every point of a picture is where the thing stands: the Kadjar is on its place. (The clear
+    // rim of the picture may dip a little into the ground.)
+    for(const id of ['kadjar-l','kadjar-n','kadjar-r']){
+      const v=shapes[season].find(q=>q.id===id).v;
+      for(let i=0;i<v.length;i+=3){assert(Math.abs(v[i]/100-kadjar.x)<2.7&&Math.abs(v[i+2]/100-kadjar.z)<1.6,id+' is somewhere else');assert(v[i+1]>-60&&v[i+1]<200)}
     }
   }
-  assert(count>150,count+' trees');assert.equal(leaf[leaf.length-1].id,'wood');
-  assert.equal(shapes[season].find(q=>q.id==='woods').ring.length%6,0);
-  // Every point of a picture is where the thing stands: the Kadjar is on its place. (The clear
-  // rim of the picture may dip a little into the ground.)
-  for(const id of ['kadjar-l','kadjar-n','kadjar-r']){
-    const v=shapes[season].find(q=>q.id===id).v;
-    for(let i=0;i<v.length;i+=3){assert(Math.abs(v[i]/100-kadjar.x)<2.7&&Math.abs(v[i+2]/100-kadjar.z)<1.6,id+' is somewhere else');assert(v[i+1]>-60&&v[i+1]<200)}
-  }
+  const weight=['summer','winter'].reduce((n,s)=>n+statSync(at(jpg+'street-'+s+'.jpg')).size,0);
+  assert(weight<450*1024,'the pictures weigh '+Math.round(weight/1024)+' KB');
 }
-const weight=['summer','winter'].reduce((n,s)=>n+statSync(new URL('../public/street-'+s+'.jpg',import.meta.url)).size,0);
-assert(weight<450*1024,'the pictures weigh '+Math.round(weight/1024)+' KB');
 // They may be asked for by a guest who only watches, and they are packed.
 for(const [file,list] of [['../middleware.js',/viewerPaths = new Set\(\[([\s\S]*?)\]\)/],['../scripts/pack.py',/ASSETS = \{([\s\S]*?)\}/]]){
   const text=list.exec(readFileSync(new URL(file,import.meta.url),'utf8'))[1];
@@ -128,7 +137,7 @@ function watch(life,s,seconds,each){for(let t=0;t<seconds;t+=1/30)each(life.upda
   watch(life,flat(),600,list=>{
     const kind=life.guest();if(kind)kinds.add(kind);before=kind;
     assert(list.filter((q,i)=>q.on>0&&(i===0||i>3)).length<=1,'one small thing at a time');
-    for(const q of list)if(q.on>0){assert(q.on<=1&&Number.isFinite(q.x+q.y+q.z)&&shapes.summer.some(p=>p.id===q.cell),q.cell);assert.equal(q.flat,kind==='sill')}
+    for(const q of list)if(q.on>0){assert(q.on<=1&&Number.isFinite(q.x+q.y+q.z)&&made.summer.some(p=>p.id===q.cell),q.cell);assert.equal(q.flat,kind==='sill')}
     for(let i=1;i<4;i++)assert(!list[i].on,'nobody is out, nobody is seen')
   });
   assert.deepEqual([...kinds].sort(),['fly','sill','walk']);

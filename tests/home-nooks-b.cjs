@@ -33,5 +33,29 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',kind=process.env.ENGINE===
     }
     assert.deepEqual(errors,[]);await c.close();console.log(width+'x'+height+' OK')
   }
-  await b.close();console.log('PASS · five nooks with real fingers: button, in, the lens, out, nothing left')
+  // The real models in all nooks, drawn as the game draws them. What no walk ever moves (a shoe on its joint, a nose)
+  // may not move in there either: nothing sets it back. Once the clogs of the girl went round like fans, and stayed bent.
+  const {calm,plain}=await import('../src/yard/antics.js'),p=await b.newPage({viewport:{width:480,height:360}});
+  await p.goto(base);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);
+  const bent=await p.evaluate(([calm,plain])=>{
+    const {world,nooks,state}=liliTest,{rules}=nooks,look=rules.look,house=state.house,body={y:0,wave:0,bark:0},out=[];let seen=0;state.house={body:()=>body,here:()=>true};
+    const models={girl:world.kid(),dog:world.dog,cat:world.cat(),red:world.ginger()},walk=(h,m,i)=>{const v=i%80<30?0:i%80<60?1.6:3;if(h==='girl')m.update(.03,{speed:v/3,crouch:i%200>170?1:0});else m.update(.03,v,false,0)};
+    const off=r=>Math.max(2*Math.acos(Math.min(1,Math.abs(r[0].quaternion.dot(r[1])))),r[0].position.distanceTo(r[2])*20);
+    for(const h of Object.keys(models)){
+      const m=models[h];let still=[];m.root.traverse(n=>{if(n!==m.root)still.push([n,n.quaternion.clone(),n.position.clone()])});
+      for(let i=0;i<240;i++){walk(h,m,i);still=still.filter(r=>off(r)<1e-6)}
+      if(still.length<9)out.push(h+' has nothing to compare');
+      rules.list.forEach((n,i)=>{
+        if(n.who&&!n.who.includes(h))return;const spot=n.spots[0],q={o:{},f:{},cats:{},n:i,nook:n,slot:0,h,girl:h==='girl',dog:h==='dog',red:h==='red',cat:h==='cat'||h==='red',x:spot.x,z:spot.z,heading:spot.h,k:1,mate:'',how:-1,time:300};rules.look=()=>q;
+        const film=(phase,T)=>{for(let t=0;t<T;t+=.033){Object.assign(q.o,calm);for(const k in plain)q.f[k]=0;for(const k of ['crouch','launch','rise','tuck','reach','land','swat','creep','flop','wiggle','perk','sneeze'])q.cats[k]=0;
+          for(const k of ['wig','stir','knock','near','crowd','tower','found','peek','lift','rattle','toes','ground'])q[k]=0;q.tail=null;q.shade=1;q.near=phase==='stay'?.5+.5*Math.sin(t*3):0;Object.assign(q,{phase,t,T,time:q.time+.033});n.pose(q,q.o,q.f);q.f.k=1;nooks.draw(h,m,.033,null)}};
+        film('in',2.4);film('stay',2);film('out',2);for(let i=0;i<60;i++)walk(h,m,i);seen++;const worst=still.map(r=>[off(r),r[0].name]).sort((a,b)=>b[0]-a[0])[0];
+        // The happy eyes of a cat are not there at all before they are needed, and are set then.
+        if(worst[0]>.01&&worst[1]!=='Squint')out.push(h+' comes out of '+n.id+' with a bent '+worst[1]+': '+worst[0].toFixed(2))
+      })
+    }
+    rules.look=look;state.house=house;return {out,seen}
+  },[calm,plain]);
+  assert.deepEqual(bent.out,[]);assert(bent.seen>=48,'only '+bent.seen);
+  await b.close();console.log('PASS · five nooks with real fingers: button, in, the lens, out, nothing left; nobody comes out bent')
 })().catch(e=>{console.error(e);process.exit(1)});

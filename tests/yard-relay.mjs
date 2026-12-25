@@ -80,7 +80,9 @@ function socket(app, {path='/api/yard',origin=app.origin,headers={cookie}}={}) {
       await once(ws,'told');
     }
   })(),label,ms);
-  c.expect = async (wanted,ms) => assert.deepEqual(await c.see(m => m.t === wanted.t,wanted.t,ms),wanted);
+  // `p`: a move from another server says how often its packets come, see packets() below.
+  const plain = m => { if (m.t === 'm') delete m.d.p; return m; };
+  c.expect = async (wanted,ms) => assert.deepEqual(plain(await c.see(m => m.t === wanted.t,wanted.t,ms)),wanted);
   c.yard = (y,fits,label,ms) => c.see(m => m.t === 'yards' && fits(m.y[y-1].h,m.y[y-1].s),label,ms);
   return c;
 }
@@ -188,6 +190,9 @@ async function parallel(a, b) {
   await away.expect({t:'m',h:1,d:{k:7}});
   red.send({t:'m',e:[[1,2]]});
   for (const c of [girl,dog,cat]) await c.expect({t:'m',h:3,d:{e:[[1,2]]}});
+  // A page of before leaves out the zeros at the end. The friends need to know who, where and which way he looks.
+  dog.send({t:'m',k:8,b:[[1],[0,150],[4,1,2,3,4]]});
+  for (const c of [girl,cat,red]) await c.expect({t:'m',h:1,d:{k:8,b:[[1,0,0,0],[0,150,0,0],[4,1,2,3,4]]}});
   // Moves arrive in order, also from another server.
   for (let k = 0; k < 20; k++) girl.send({t:'m',k});
   for (let k = 0; k < 20; k++) for (const c of [dog,cat,red]) await c.expect({t:'m',h:0,d:{k}});
@@ -267,22 +272,23 @@ async function seasons(a, b) {
 
 async function badFrames(a) {
   const row = n => Array(n).fill(0), m = d => ({t:'m',...d});
-  const bad = [m({k:-1}),m({k:1.5}),m({k:2147483648}),m({k:'1'}),m({k:null}),m({x:1}),m({h:1}),m({b:1}),m({b:[1]}),m({b:{}}),
+  const bad = [m({b:[[1,2,3,4]]}),m({b:[[1,2,3,4]],e:[[1]],c:[0]}),m({k:-1}),m({k:1.5}),m({k:2147483648}),m({k:'1'}),m({k:null}),m({x:1}),m({h:1}),m({b:1}),m({b:[1]}),m({b:{}}),
     m({b:Array(5).fill([])}),m({b:[row(19)]}),m({e:Array(9).fill([])}),m({e:[row(11)]}),m({e:[['a']]}),m({e:[[null]]}),
     m({f:Array(9).fill([])}),m({f:[row(9)]}),m({f:[1]}),
     m({e:[[[]]]}),m({w:row(13)}),m({n:row(13)}),m({c:row(13)}),m({w:'123'}),m({w:[1000001]}),m({w:[true]}),
     '{"t":"m","w":[1e999]}','{"t":"m","__proto__":[1]}','{"t":"m","constructor":[1]}',
     {t:'sit',y:0,h:0,s:0},{t:'sit',y:5,h:0,s:0},{t:'sit',y:1,h:4,s:0},{t:'sit',y:1,h:-1,s:0},{t:'sit',y:1,h:0,s:2},
     {t:'sit',y:1,h:0},{t:'sit',y:'1',h:0,s:0},{t:'sit',y:1,h:0,s:0,take:1},{t:'up',y:1},{t:'season',s:'1'},{t:'season'},
-    {t:'hi',home:key(),peer:key(),name:''},{t:'toString'},{t:'yards'},{t:['up']},{},[],'null','1','"up"','{','',Buffer.from('{"t":"up"}')];
+    {t:'wait'},{t:'wait',y:0},{t:'wait',y:5},{t:'wait',y:'1'},{t:'wait',y:1,h:1},{t:'say'},{t:'say',n:-1},{t:'say',n:10},{t:'say',n:1.5},{t:'say',n:'1'},{t:'say',n:[1]},{t:'say',n:1,text:'Я'},
+    {t:'near',i:'0'.repeat(16)},{t:'hi',home:key(),peer:key(),name:''},{t:'toString'},{t:'yards'},{t:['up']},{},[],'null','1','"up"','{','',Buffer.from('{"t":"up"}')];
   await Promise.all(bad.map(async frame => {
     const c = await player(a,secret(),1,0);
     c.ws.send(typeof frame === 'string' || Buffer.isBuffer(frame) ? frame : JSON.stringify(frame));
     assert.equal(await within(c.closed,'bad frame '+JSON.stringify(frame)),1008);
   }));
   const hi = {t:'hi',home:key(),peer:key(),name:''};
-  await Promise.all([{...hi,home:'bad'},{...hi,home:[hi.home]},{...hi,peer:hi.peer.toUpperCase()+'g'},{...hi,x:1},{t:'hi'},
-    {t:'up'},{t:'sit',y:1,h:0,s:0},{t:'m',k:1}].map(async frame => {
+  await Promise.all([{...hi,home:'bad'},{...hi,home:[hi.home]},{...hi,peer:hi.peer.toUpperCase()+'g'},{...hi,x:1},{t:'hi'},{t:'near'},{t:'near',i:'x'},{t:'near',i:'0'.repeat(16),y:1},
+    {t:'up'},{t:'sit',y:1,h:0,s:0},{t:'m',k:1},{t:'wait',y:1},{t:'say',n:1}].map(async frame => {
     const c = await open(socket(a));
     c.send(frame);
     assert.equal(await within(c.closed,'bad first frame'),1008);
@@ -460,6 +466,262 @@ async function familyOnly(edge, store, db) {
   p.child.kill();q.child.kill();
 }
 
+// A yard on two servers: what one server says to the other, and what the version before says and hears.
+const prefix = 'lili:yard:v1:', tagOf = home => createHash('sha256').update(home).digest('hex');
+async function packets(a, b, db, overheard) {
+  const home = secret(), tag = tagOf(home), moves = prefix+tag+':1';
+  const on = channel => overheard.filter(line => line.startsWith(channel+' '));
+  const [one,two,three] = await Promise.all([player(a,home,1,0),player(a,home,1,1),player(b,home,1,2)]);
+  await three.yard(1,h => h[0] === '' && h[1] === '','the friends on the other server');
+  await sleep(300);
+  // Positions, and events in a row, from two heroes: all of them arrive, each one once and in order.
+  const before = on(moves).length, from = Date.now();
+  let k = 0;
+  for (let n = 0; n < 40; n++) {
+    k++;
+    for (const [i,c] of [one,two].entries()) c.send({t:'m',k,b:[[i,k,9]],...(n%2 ? {} : {e:[[7,k]]})});
+    await sleep(50);
+  }
+  for (const h of [0,1]) await three.see(m => m.t === 'm' && m.h === h && m.d.k === 40,'the last one');
+  for (const h of [0,1]) {
+    const got = three.log.filter(m => m.t === 'm' && m.h === h).map(m => m.d);
+    assert.deepEqual(got.map(d => d.k),Array.from({length:40},(_,i) => i+1),'a move is missing or comes twice');
+    assert.deepEqual(got.filter(d => d.e).map(d => d.e[0][1]),Array.from({length:20},(_,i) => 2*i+1));
+    assert(got.every(d => d.p === 300),'the page is not told how often the packets come');
+  }
+  const seconds = (Date.now()-from)/1000, packs = on(moves).length-before;
+  assert(packs <= seconds*3.6+2,packs+' packets in '+seconds.toFixed(1)+' s');
+  // Who is on the same server has it at once and without a word about packets.
+  assert(two.log.filter(m => m.t === 'm').every(m => !('p' in m.d)));
+  // The largest packet there is: a second full of the longest messages, and every number grows on the way.
+  const long = '{"t":"m","k":1000,"b":['+Array(4).fill('['+Array(18).fill('1e6').join()+']').join()+'],"e":['+Array(8).fill('['+Array(10).fill('1e6').join()+']').join()+'],"f":['+Array(7).fill('['+Array(8).fill('1e6').join()+']').join()+'],"w":['+Array(6).fill('1e6').join()+']}';
+  assert(long.length <= 1024);
+  // On a busy computer they may go out in two packets. Then once more, until all of them were in one.
+  for (let k = 1000; k < 4000 && !on(moves).some(line => line.length > 131072); k += 1000) {
+    await sleep(1100);
+    for (let n = 0; n < 92; n++) one.ws.send(long.replace('1000',String(k+n)));
+    await three.see(m => m.t === 'm' && m.h === 0 && m.d.k === k+91,'the last one of a long packet',3000);
+    assert.deepEqual(three.log.filter(m => m.t === 'm' && m.h === 0 && m.d.k >= k).map(m => m.d.k),Array.from({length:92},(_,i) => k+i));
+  }
+  assert(on(moves).some(line => line.length > 131072),'no packet was that long, so nothing is proved');
+  await sleep(1100);
+  // A server that he leaves at once has told his last word before.
+  three.send({t:'m',k:9,e:[[8,8]]});three.ws.close();
+  await one.see(m => m.t === 'm' && m.h === 2 && m.d.e?.[0][1] === 8,'the last word');
+
+  // An instance of the version before: its number is only dice, it says one move at a time and knows no packet.
+  const old = 'f'.repeat(16), place = prefix+'{'+tag+'}:4';
+  await db.set(place,old+key().slice(16)+key()+'Ия','PX',20000);
+  await db.publish(prefix+tag+':0','c'+old);
+  await one.yard(1,h => h[3] === 'Ия','a friend on a server of before');
+  await db.publish(moves,old+'3'+JSON.stringify({k:5,b:[[3,1,2]],e:[[1]]}));
+  assert.deepEqual((await one.see(m => m.t === 'm' && m.h === 3,'its move')).d.e,[[1]]);
+  const since = on(moves).length;
+  one.send({t:'m',k:70,b:[[0,1,1]]});two.send({t:'m',k:71,b:[[1,1,1]],e:[[2]]});
+  await sleep(700);
+  const single = on(moves).slice(since).map(line => line.slice(moves.length+1)).filter(p => p[16] !== undefined && !/^b/.test(p));
+  assert.deepEqual(single.map(p => [p[16],JSON.parse(p.slice(17)).k]),[['0',70],['1',71]],'the version before understands nothing');
+  // Nonsense on the channel does nothing at all.
+  for (const text of ['','B',old+'B',old+'B[]',old+'B{"a":1}',old+'B[[0]]',old+'B[[9,{"k":1}],[1,{"x":1}],null,[0,{"k":-1}]]',old+'B'+'['.repeat(900),old+'7{}',old+'0[']) await db.publish(moves,text);
+  await db.publish(moves,old+'B'+JSON.stringify([[2,{k:1}],[0,{b:[['x']]}],[3,{k:2}]]));
+  await one.see(m => m.t === 'm' && m.h === 3 && m.d.k === 2,'the good ones among them');
+  assert(!one.log.some(m => m.t === 'm' && m.d.x));
+  await db.del(place);
+  await leave(one,two);
+}
+// The word that somebody has taken his place comes late: he sits on another one by now, and that is his.
+async function oldWord(a, db) {
+  const home = secret(), tag = tagOf(home), one = await player(a,home,1,0,0,'Ли'), friend = await player(a,home,1,1);
+  const owner = async h => (await db.get(prefix+'{'+tag+'}:'+(h+1)))?.slice(0,32), mine = await owner(0);
+  one.send({t:'sit',y:1,h:2,s:0});
+  await one.expect({t:'in',y:1,h:2,s:0});
+  await db.publish(prefix+tag+':0','x'+mine);
+  await sleep(500);
+  assert(!one.log.some(m => m.t === 'out'),'an old word has thrown him out');
+  one.send({t:'m',k:4});
+  await friend.expect({t:'m',h:2,d:{k:4}});
+  // A true one counts at once.
+  await db.set(prefix+'{'+tag+'}:3',key()+one.peer+'Ли','PX',20000);
+  await db.publish(prefix+tag+':0','x'+mine);
+  await one.expect({t:'out'},1500);
+  // What he had sent before he heard of it is not lost: he has only gone over to a new line. Where he is, the new line says.
+  one.send({t:'m',k:5});one.send({t:'m',k:6,e:[[3]]});
+  await friend.expect({t:'m',h:2,d:{k:6,e:[[3]]}});
+  friend.send({t:'m',k:7});
+  await one.expect({t:'m',h:1,d:{k:7}});
+  await sleep(1600);
+  one.send({t:'m',k:8,e:[[3]]});friend.send({t:'m',k:9});
+  await sleep(300);
+  assert.equal(friend.log.filter(m => m.t === 'm').pop().d.k,6);
+  assert.equal(one.log.filter(m => m.t === 'm').pop().d.k,7);
+  await db.del(prefix+'{'+tag+'}:3');
+  await leave(one,friend);
+}
+// He goes over to the server of his friend, who has just said something: the packet with it goes to where he was.
+async function lastMoment(a, b) {
+  const home = secret(), one = await player(a,home,1,0), friend = await player(b,home,1,1);
+  await friend.yard(1,h => h[0] === '','both');
+  friend.send({t:'m',k:1});friend.send({t:'m',k:2,e:[[5]]});
+  const next = await hello(b,home,'',one.peer);
+  await next.expect({t:'in',y:1,h:0,s:0});
+  await next.expect({t:'m',h:1,d:{k:2,e:[[5]]}},250);
+  assert(!next.log.some(m => m.d?.k === 1),'a position of before is no news');
+  await leave(one,next,friend);
+  // What he has said over his old line, a packet is still waiting with it, comes before what he says over the new one.
+  // `late`: one more was on its way when his place was gone already.
+  for (const late of [false,true]) {
+    const place = secret(), old = await player(a,place,1,0), mate = await player(b,place,1,1);
+    await mate.yard(1,h => h[0] === '','both');
+    old.send({t:'m',k:1});await mate.expect({t:'m',h:0,d:{k:1}});
+    old.send({t:'m',k:2,e:[[5]]});
+    const line = await hello(b,place,'',old.peer);
+    await line.expect({t:'in',y:1,h:0,s:0});
+    await old.expect({t:'out'});
+    if (late) old.send({t:'m',k:3,e:[[6]]});
+    await sleep(60);
+    line.send({t:'m',k:4,e:[[7]]});
+    await mate.see(m => m.t === 'm' && m.d.k === 4,'the last word');
+    await sleep(500);
+    assert.deepEqual(mate.log.filter(m => m.t === 'm').map(m => m.d.k),late ? [1,2,3,4] : [1,2,4],'his words come in disorder');
+    await leave(old,line,mate);
+  }
+}
+// The old line of a page may speak for a moment longer. But not when his hero is somebody else's already. `drums`: more of
+// his words wait there, and he hears only after them that the place is lost.
+async function notHis(a, b, drums) {
+  const home = secret(), one = await player(a,home,1,0,0,'Ли'), friend = await player(a,home,1,1);
+  if (drums) { for (let k = 0; k < 11; k++) one.send({t:'sit',y:1,h:0,s:0}); await sleep(300); }
+  const next = await hello(b,home,'Ли',one.peer); await next.expect({t:'in',y:1,h:0,s:0}); if (!drums) await one.expect({t:'out'});
+  one.send({t:'m',k:1,e:[[1]]});
+  await friend.expect({t:'m',h:0,d:{k:1,e:[[1]]}});
+  next.send({t:'sit',y:1,h:2,s:0}); await next.expect({t:'in',y:1,h:2,s:0});
+  const other = await player(b,home,1,0,0,'Ия'); assert.equal(other.in.t,'in');
+  await friend.yard(1,h => h[0] === 'Ия' && h[2] === 'Ли','another child has him');
+  one.send({t:'m',k:2,e:[[1]]});one.send({t:'say',n:3});
+  await sleep(300);
+  assert(!friend.log.some(m => m.t === 'm' && m.d.k === 2 || m.t === 'say'),'he speaks as a hero who is not his');
+  other.send({t:'say',n:4}); await friend.expect({t:'say',h:0,n:4});
+  await leave(one,next,other,friend);
+}
+// A child has drummed on the buttons, so his last word has to wait a little on the server. Meanwhile his Wi-Fi is gone,
+// which that server does not know yet, and he is back on another one: what waits here takes nothing from him there.
+async function drummed(a, b) {
+  await Promise.all([{t:'sit',y:1,h:3,s:0},{t:'wait',y:3}].map(async word => {
+    const home = secret(), old = await lobby(a,home);
+    for (let k = 0; k < 10; k++) old.send({t:'sit',y:1,h:k%2,s:0});
+    old.send(word);
+    await sleep(500);
+    assert(!old.log.some(m => m.t === 'no' || m.t === 'line'),'the word has not waited, so nothing is proved');
+    const next = await hello(b,home,'',old.peer); await next.expect({t:'in',y:1,h:1,s:0});
+    next.send({t:'sit',y:2,h:2,s:0}); await next.expect({t:'in',y:2,h:2,s:0});
+    await sleep(2100);
+    assert(!next.log.some(m => m.t === 'out'),'a '+word.t+' of a dead line has put him out');
+    await old.see(m => m.t === 'no' || m.t === 'line' && !m.n && !m.o,'in vain: '+word.t,2000);
+    next.send({t:'up'}); await next.yard(2,h => h.every(n => n === null),'he has gone from there, and is nowhere');
+    assert.deepEqual(next.log[next.read-1],empty);
+    await leave(old,next);
+  }));
+}
+// The same, but the network itself has told his page, so the next line is there at once, and that may be less than two
+// clocks differ. There he has what he wished for last, or he goes. What waits on the old line is void as soon as the next
+// one has taken a place or a turn from it, and where there was nothing to take it still comes too late.
+async function drummedQuick(a, b) {
+  await Promise.all(['stays','goes','waits','nothing'].map(async how => {
+    const home = secret(), old = await lobby(a,home), word = {t:'sit',y:1,h:3,s:0}, wish = {y:1,h:3};
+    const mates = how === 'nothing' ? await Promise.all([0,1].map(h => player(b,home,1,h))) : [];
+    for (let k = 0; k < 10; k++) old.send(how === 'waits' ? {t:'wait',y:k%2+1} : {t:'sit',y:1,h:k%2,s:0});
+    for (let k = 0; k < 10; k++) await old.see(m => /^(in|no|line)$/.test(m.t),'an answer');
+    old.send(word);
+    await sleep(90);
+    const next = await hello(b,home,'',old.peer);
+    if (how === 'nothing') await next.see(m => m.t === 'yards','he has nothing');
+    else await next.expect(how === 'waits' ? {t:'line',y:2,n:1} : {t:'in',y:1,h:1,s:0});
+    assert(!old.log.some(m => m.t === 'in' && m.h === 3),'the word has not waited, so nothing is proved');
+    if (how === 'stays' || how === 'nothing') { next.send(word); await next.expect({t:'in',...wish,s:0}); }
+    else { next.send({t:'up'}); await next.see(m => m.t === 'yards' && !m.o,'he has gone'); }
+    await sleep(2300);
+    assert(!next.log.some(m => m.t === 'out'),'a word of a dead line has put him out: '+how);
+    if (how === 'goes' || how === 'waits') assert.deepEqual(next.log.filter(m => m.t === 'yards').pop(),empty,'he has gone, and a word of a dead line brings him back: '+how);
+    // It has its answer, once, and before the word that the place is lost.
+    assert.deepEqual(old.log.filter(m => m.h === 3 || m.t === 'out'),[{t:'no',...wish},...(how === 'stays' || how === 'goes' ? [{t:'out'}] : [])]);
+    // It was no dead line at all, but the same tab, opened twice: there a child taps, and it counts.
+    old.send({t:'sit',y:4,h:2,s:0}); await old.expect({t:'in',y:4,h:2,s:0},5000);
+    await leave(old,next,...mates);
+  }));
+}
+// A line says where it wants to go, before it says who it is.
+async function near(a, b) {
+  const born = (Date.now()+60000).toString(16).padStart(11,'0')+'00000', long = (Date.now()-86400000).toString(16).padStart(11,'0')+'00000';
+  // A younger one, the older one again, and one where none of his friends is: he would only run after them for ever.
+  for (const [i,friend,ok] of [[long,true,true],[born,true,false],[long,false,false]]) {
+    const home = secret(), other = friend ? await player(a,home,1,0) : await lobby(a,home), c = await open(socket(a));
+    c.send({t:'near',i});c.send({t:'hi',home,peer:secret(),name:''});
+    if (ok) { await c.see(m => m.t === 'yards','it stays'); await leave(c); }
+    else {
+      assert.equal(await within(c.closed,'refused'),4001);
+      assert.deepEqual(c.log,[],'the server has heard more than where he wants to go');
+    }
+    await leave(other);
+  }
+  // The ordinary change: only to somebody of ours, and he himself is one, on the line that he leaves.
+  const home = secret(), one = await player(a,home,1,0), again = await open(socket(a)), away = await open(socket(b));
+  for (const c of [again,away]) { c.send({t:'near',i:'0'.repeat(16)});c.send({t:'hi',home,peer:one.peer,name:''}); }
+  assert.equal(await within(away.closed,'nobody there'),4001);
+  await again.expect({t:'in',y:1,h:0,s:0});
+  // Somebody of the family plays there, but in another yard: with him it would cost no less than where he is.
+  const far = await player(b,home,2,0), astray = await open(socket(b)), right = await open(socket(b));
+  astray.send({t:'near',i:'0'.repeat(16)});astray.send({t:'hi',home,peer:one.peer,name:''});
+  assert.equal(await within(astray.closed,'only another yard'),4001);
+  const mate = await player(b,home,1,2); assert.equal(mate.in.t,'in');
+  right.send({t:'near',i:'0'.repeat(16)});right.send({t:'hi',home,peer:one.peer,name:''});
+  await right.expect({t:'in',y:1,h:0,s:0});
+  await leave(one,again,far,right,mate);
+  const late = await lobby(b,secret());
+  late.send({t:'near',i:long});
+  assert.equal(await within(late.closed,'too late'),1008);
+}
+
+// The same for those who wait: four play on b, one child waits on a and one on b.
+async function nearTheLine(a, b) {
+  const home = secret(), four = await Promise.all(['Ма','Лу','Па','Ян'].map((name,h) => player(b,home,1,h,0,name)));
+  const one = await waits(a,home,1,'Оля'), two = await waits(b,home,1,'Ия');
+  await row(one,w => w?.length === 2,'both on the list');
+  const go = async (app, peer) => { const c = await open(socket(app)); c.send({t:'near',i:'0'.repeat(16)});c.send({t:'hi',home,peer,name:''});return c; };
+  // Somebody who plays would be alone on a, and every step of his would cost a command there.
+  assert.equal(await within((await go(a,four[0].peer)).closed,'only a child who waits is there'),4001);
+  // Whoever waits is among his own there, also over the line that he leaves himself, and where the friends play.
+  const [same,other,play] = [await go(a,one.peer),await go(a,two.peer),await go(b,one.peer)];
+  await same.expect({t:'line',y:1,n:1});await other.expect({t:'line',y:1,n:2});await play.expect({t:'line',y:1,n:1});
+  await one.expect({t:'line',y:1,n:0,o:1});await two.expect({t:'line',y:1,n:0,o:1});
+  assert.deepEqual((await row(play,w => w?.length === 2,'the order')).w.map(q => q[0]),[1,2],'a change has cost him his turn');
+  await leave(one,two,same,other);
+  // Nobody of ours is there any more.
+  assert.equal(await within((await go(a,one.peer)).closed,'nobody waits there'),4001);
+  await leave(play,...four);
+}
+// A child who waits goes over to the server of the friend who has just said something, or says something himself.
+async function lastPicture(a, b) {
+  const home = secret(), four = await crew(b,b,home), one = await waits(a,home,1,'Оля'), eye = await waits(a,home,1,'Ия');
+  await row(one,w => w?.length === 2,'both on the list');
+  four[1].send({t:'say',n:6});four[1].send({t:'m',k:3,e:[[4]]});
+  const next = await hello(b,home,'Оля',one.peer);
+  await next.expect({t:'line',y:1,n:1});
+  await next.expect({t:'say',h:1,n:6},400);
+  await one.expect({t:'line',y:1,n:0,o:1});
+  assert(!next.log.concat(one.log).some(m => m.t === 'm'),'a move for somebody who waits');
+  // His own word was still on its way over the old line, and so was one for him.
+  one.send({t:'say',n:2});
+  for (const c of [eye,four[0],four[3]]) await c.see(m => m.t === 'say' && m.w === 1 && m.n === 2,'the last picture',1500);
+  eye.send({t:'say',n:8});
+  await one.see(m => m.t === 'say' && m.w === 2 && m.n === 8,'what comes in the last moment',500);
+  await sleep(1700);
+  one.send({t:'say',n:3});four[2].send({t:'say',n:9});
+  await next.see(m => m.t === 'say' && m.h === 2 && m.n === 9,'the friends');
+  await sleep(900);
+  assert(![eye,next,...four].some(c => c.log.some(m => m.t === 'say' && m.n === 3)) && !one.log.some(m => m.t === 'say' && m.n === 9),'the old line still counts');
+  await leave(one,next,eye,...four);
+}
+
 async function lostLease(a, db) {
   const home = secret(), c = await player(a,home,3,2,0,'Ия'), watch = await lobby(a,home);
   const tag = createHash('sha256').update(home).digest('hex');
@@ -467,12 +729,23 @@ async function lostLease(a, db) {
   assert.equal(mine.length,2,'one place and one season');
   for (const k of mine) {
     const ttl = await db.pttl(k);
-    assert(ttl > 0 && ttl <= 15000,'every key runs out by itself');
+    assert(ttl > 0 && ttl <= 25000,'every key runs out by itself');
   }
   await db.del(...mine);
   await c.expect({t:'out'},12000);
   await watch.yard(3,h => h[2] === null,'lost place');
-  await leave(c,watch);
+  // A turn in the line and a hero who is kept run out by themselves, too.
+  const w = await waits(a,home,4,'Лу'), other = secret(), ours = await waits(a,other,2,'Ян');
+  const left = await db.keys('*{'+createHash('sha256').update(other).digest('hex')+'}*');
+  assert.equal(left.length,2,'a turn and what is kept for it');
+  for (const k of left) {
+    const ttl = await db.pttl(k);
+    // A turn is renewed every ten seconds like a place, a hero who is kept never.
+    assert(ttl > 0 && ttl <= (/:c\d+$/.test(k) ? 15000 : 25000),'every key runs out by itself');
+  }
+  await db.del(...left);
+  await ours.expect({t:'line',y:2,n:0,o:1},12000);
+  await leave(c,watch,w,ours);
 }
 
 async function restart(store, b, watchers) {
@@ -504,9 +777,180 @@ async function restart(store, b, watchers) {
   await leave(again,friend);
 }
 
+// A full yard and those who wait before it.
+const crew = (a, b, home, y=1) => Promise.all(['Ма','Лу','Па','Ян'].map((name,h) => player(h%2 ? b : a,home,y,h,0,name)));
+async function waits(app, home, y, name, peer) {
+  const c = await lobby(app,home,name,peer);
+  c.send({t:'wait',y});
+  c.line = await c.see(m => m.t === 'line','answer to wait');
+  return c;
+}
+const row = (c, fits, label, ms) => c.see(m => m.t === 'yards' && fits(m.y[0].w,m.y[0].h),label,ms).then(m => m.y[0]);
+
+async function theLine(a, b) {
+  const home = secret(), watch = await lobby(b,home), players = await crew(a,b,home);
+  // Only where one may wait the list says anything of it. A page of before finds what it always found.
+  let list = await watch.yard(1,h => h.every(n => n !== null),'full');
+  assert.deepEqual(list.y,[{s:0,h:['Ма','Лу','Па','Ян'],w:[]},...empty.y.slice(1)]);
+  const one = await waits(a,home,1,'Оля'), two = await waits(b,home,1,''), three = await waits(a,home,1,'Юра');
+  assert.deepEqual([one,two,three].map(c => c.line),[1,2,3].map(n => ({t:'line',y:1,n})));
+  assert.deepEqual((await row(watch,w => w?.length === 3,'three wait')).w,[[1,'Оля',-1],[2,'',-1],[3,'Юра',-1]]);
+  // Whoever waits hears no moves and leads nobody.
+  players[0].send({t:'m',k:5});one.send({t:'m',k:6});
+  await players[3].expect({t:'m',h:0,d:{k:5}});
+  await sleep(200);
+  for (const c of [one,two,three]) assert(!c.log.some(m => m.t === 'm'),'a move for somebody who waits');
+  assert(!players.some(c => c.log.some(m => m.d?.k === 6)));
+  // The same tab asks once more, and with a new name: its turn stays.
+  two.send({t:'wait',y:1});await two.expect({t:'line',y:1,n:2});
+  two.send({t:'name',name:'Ия'});
+  assert.deepEqual((await row(watch,w => w?.[1]?.[1] === 'Ия','new name')).w.map(q => q[0]),[1,2,3]);
+  // Winter is free: he is kept for the first, and for nobody else.
+  players[2].send({t:'up'});
+  const kept = await row(watch,w => w?.some(q => q[2] >= 0),'called');
+  assert.deepEqual(kept,{s:0,h:['Ма','Лу','Оля','Ян'],w:[[1,'Оля',2],[2,'Ия',-1],[3,'Юра',-1]]});
+  for (const c of [two,three,watch,players[0],players[2]]) {
+    c.send({t:'sit',y:1,h:2,s:0});
+    await c.expect({t:'no',y:1,h:2});
+  }
+  assert.equal((await row(watch,w => w,'regular list')).h[0],'Ма','a player who asked for him has lost his own hero');
+  one.send({t:'sit',y:1,h:2,s:1});
+  await one.expect({t:'in',y:1,h:2,s:0});
+  assert.deepEqual(await row(watch,w => w?.length === 2,'in'),{s:0,h:['Ма','Лу','Оля','Ян'],w:[[2,'Ия',-1],[3,'Юра',-1]]});
+  // Two places at once, for two. The one says no: it is free for everybody.
+  players[0].send({t:'up'});players[3].send({t:'up'});
+  const both = await row(watch,w => w?.every(q => q[2] >= 0),'both called');
+  assert.deepEqual(both.w.map(q => q[1]),['Ия','Юра']);assert.deepEqual(both.w.map(q => q[2]).sort(),[0,3]);
+  const [,,his] = both.w[1];
+  three.send({t:'up'});
+  await row(watch,(w,h) => h[his] === null,'free');
+  three.send({t:'sit',y:1,h:his,s:0});
+  await three.expect({t:'in',y:1,h:his,s:0});
+  // From the line into a yard of one's own: the hero is free at once.
+  two.send({t:'sit',y:2,h:1,s:1});
+  await two.expect({t:'in',y:2,h:1,s:1});
+  list = await watch.yard(1,h => h[3-his] === null,'free again');
+  assert.equal(list.y[0].w,undefined);assert.equal(list.y[1].h[1],'Ия');
+  // From a place into a line: one person has one place.
+  const last = await player(b,home,1,3-his,0,'Ева');
+  two.send({t:'wait',y:1});await two.expect({t:'line',y:1,n:1});
+  list = await watch.see(m => m.t === 'yards' && m.y[0].w?.length === 1,'moved to the line');
+  assert.deepEqual(list.y[1],{s:0,h:[null,null,null,null]});
+  await leave(watch,one,two,three,last,...players);
+}
+
+// Leases: a broken line, a closed page, a child who does not answer. Nobody else waits for long.
+async function turns(a, b) {
+  const home = secret(), watch = await lobby(b,home), players = await crew(a,b,home);
+  const one = await waits(a,home,1,'Оля'), two = await waits(b,home,1,'Ия'), three = await waits(a,home,1,'Юра');
+  // Another line with the same number, here through the other server: the turn stays, the older one hears of it.
+  const again = await hello(b,home,'Оля',one.peer);
+  await again.expect({t:'line',y:1,n:1});
+  // `o`: that is no answer, he has not asked.
+  await one.expect({t:'line',y:1,n:0,o:1});
+  assert.equal(one.ws.readyState,WebSocket.OPEN);
+  await leave(one);
+  await sleep(300);
+  again.ws.terminate();
+  await sleep(1500);
+  const back = await hello(a,home,'Оля',one.peer);
+  await back.expect({t:'line',y:1,n:1});
+  await sleep(6500);
+  assert.deepEqual(watch.log.at(-1).y[0].w.map(q => q[1]),['Оля','Ия','Юра'],'nobody is overtaken because of a gap');
+  // The page of the second one is gone for good.
+  two.ws.terminate();
+  let from = Date.now();
+  await row(watch,w => w?.length === 2,'the grace of a turn');
+  assert(Date.now()-from > 5500 && Date.now()-from < 14000);
+  // Called and silent: after 15 seconds it is the turn of the next one, and the silent one hears why.
+  players[1].send({t:'up'});
+  await row(watch,w => w?.[0]?.[2] === 1,'called');
+  from = Date.now();
+  assert.deepEqual((await row(watch,w => w?.length === 1,'the next one',19000)).w,[[3,'Юра',1]]);
+  assert(Date.now()-from > 14000 && Date.now()-from < 17500,'kept for '+(Date.now()-from)+' ms');
+  await back.expect({t:'line',y:1,n:0,o:1});
+  back.send({t:'wait',y:1});
+  await back.expect({t:'line',y:1,n:1});
+  assert.deepEqual((await row(watch,w => w?.length === 2,'once more')).w,[[3,'Юра',1],[1,'Оля',-1]],'at the end');
+  // The one who is called closes his page: the hero comes to the next one with the grace, not later.
+  from = Date.now();
+  three.ws.terminate();
+  assert.deepEqual((await row(watch,w => w?.length === 1 && w[0][2] === 1,'the next one')).w,[[1,'Оля',1]]);
+  assert(Date.now()-from < 12000);
+  back.send({t:'sit',y:1,h:1,s:0});
+  await back.expect({t:'in',y:1,h:1,s:0});
+  await leave(watch,back,...players);
+}
+
+// Whoever plays while somebody waits: a gap in the Wi-Fi of some seconds does not cost him his hero, or he
+// would lose him only because there is a line. Whoever does not come back makes room after 20 seconds.
+async function blink(a, b) {
+  const home = secret(), watch = await lobby(b,home), players = await crew(a,b,home), one = await waits(b,home,1,'Оля');
+  const from = Date.now();
+  players[1].ws.terminate();players[2].ws.terminate();
+  await sleep(11000);
+  assert(!watch.log.some(m => m.t === 'yards' && m.y[0].w?.some(q => q[2] >= 0)),'called to the hero of somebody who is on his way back');
+  const back = await hello(a,home,'Лу',players[1].peer);
+  await back.expect({t:'in',y:1,h:1,s:0});
+  const called = await row(watch,w => w?.[0]?.[2] >= 0,'the other one is gone',20000);
+  assert.deepEqual(called,{s:0,h:['Ма','Лу','Оля','Ян'],w:[[1,'Оля',2]]});
+  assert(Date.now()-from > 19000 && Date.now()-from < 28000,'kept for '+(Date.now()-from)+' ms');
+  await leave(watch,back,one,players[0],players[3]);
+}
+
+async function fullLine(a, b) {
+  const home = secret(), players = await crew(a,b,home,3), all = [];
+  for (let n = 1; n <= 8; n++) all.push(await waits(n%2 ? a : b,home,3,'Я'+n));
+  assert.deepEqual(all.map(c => c.line.n),[1,2,3,4,5,6,7,8]);
+  const late = await waits(b,home,3,'Поздно');
+  assert.deepEqual(late.line,{t:'line',y:3,n:0},'eight are enough');
+  // Whoever has a place somewhere does not lose it for nothing.
+  late.send({t:'sit',y:1,h:0,s:0});await late.expect({t:'in',y:1,h:0,s:0});
+  late.send({t:'wait',y:3});await late.expect({t:'line',y:3,n:0});
+  late.send({t:'name',name:'Тут'});await late.see(m => m.t === 'yards' && m.y[0].h[0] === 'Тут','still there');
+  // Another eight may wait before another yard, and the first who goes makes room.
+  late.send({t:'wait',y:1});await late.expect({t:'line',y:1,n:1});
+  await late.see(m => m.t === 'yards' && m.y[0].w?.[0]?.[2] >= 0,'an empty yard calls at once');
+  all[2].send({t:'up'});await sleep(200);
+  late.send({t:'wait',y:3});await late.expect({t:'line',y:3,n:3});
+  const m = await late.see(m => m.t === 'yards' && m.y[2].w?.length === 8,'full again');
+  assert.deepEqual(m.y[2].w.map(q => q[0]),[1,2,4,5,6,7,8,3],'the number of a spot is not the turn');
+  assert.deepEqual(m.y[0],{s:0,h:[null,null,null,null]});
+  // All four go: four are called, in the order of the line.
+  for (const c of players) c.send({t:'up'});
+  const called = await late.see(m => m.t === 'yards' && m.y[2].w?.filter(q => q[2] >= 0).length === 4,'four called');
+  assert.deepEqual(called.y[2].w.filter(q => q[2] >= 0).map(q => q[0]),[1,2,4,5]);
+  await leave(late,...all,...players);
+}
+
+async function pictures(a, b) {
+  const home = secret(), players = await crew(a,b,home), one = await waits(b,home,1,'Оля'), two = await waits(a,home,1,'Ия');
+  const other = await player(a,home,2,0), looks = await lobby(b,home), stranger = await player(b,secret(),1,0);
+  one.send({t:'say',n:1});
+  for (const c of [...players,two]) await c.expect({t:'say',w:1,n:1});
+  players[1].send({t:'say',n:3});
+  for (const c of [players[0],players[2],players[3],one,two]) await c.expect({t:'say',h:1,n:3});
+  // A child who drums on them: one gets through, and nobody is thrown out.
+  await sleep(1600);
+  for (let k = 0; k < 40; k++) one.send({t:'say',n:k%10});
+  await sleep(1600);
+  one.send({t:'say',n:9});
+  await two.expect({t:'say',w:1,n:0});await two.expect({t:'say',w:1,n:9});
+  looks.send({t:'say',n:2});other.send({t:'say',n:4});
+  await sleep(300);
+  assert.equal(one.ws.readyState,WebSocket.OPEN);
+  for (const c of [other,looks,stranger]) assert(!c.log.some(m => m.t === 'say'),'heard in another yard, or without a place');
+  assert(![...players,one,two].some(c => c.log.some(m => m.t === 'say' && (m.n === 2 || m.n === 4))));
+  assert(!one.log.some(m => m.t === 'say' && m.w === 1) && !players[1].log.some(m => m.t === 'say' && m.h === 1),'my own word comes back');
+  // That is no child any more.
+  for (let k = 0; k < 97; k++) one.send({t:'say',n:1});
+  assert.equal(await within(one.closed,'97 pictures'),1008);
+  await leave(two,other,looks,stranger,...players);
+}
+
 async function game(a, b) {
-  await Promise.all([lobbies(a,b),race(a,b),changePlace(a,b),parallel(a,b),names(a,b),seasons(a,b),
-    badFrames(a),limits(a),shortGap(a,b)]);
+  await Promise.all([lobbies(a,b),race(a,b),changePlace(a,b),parallel(a,b),drummed(a,b),drummedQuick(a,b),names(a,b),seasons(a,b),
+    badFrames(a),limits(a),shortGap(a,b),theLine(a,b),turns(a,b),blink(a,b),fullLine(a,b),pictures(a,b)]);
 }
 
 async function main() {
@@ -534,13 +978,14 @@ async function main() {
     doomed.child.kill('SIGKILL');
     await one.closed;
     const from = Date.now();
-    const last = await watch.yard(1,h => h[2] === null,'lease ran out',30000);
-    assert(Date.now()-from > 8000,'a lease of 15 seconds');
+    const last = await watch.yard(1,h => h[2] === null,'lease ran out',40000);
+    assert(Date.now()-from > 8000,'a lease of 25 seconds, renewed every ten');
     assert.equal(last.y[0].h[3],'Ян','the friend still plays');
     assert(!friend.log.some(m => m.t === 'out'));
     await leave(watch,friend);
   }
-  await Promise.all([together,game(a,b),familyOnly(a,store,db),lostLease(b,db),killed()]);
+  await Promise.all([together,game(a,b),familyOnly(a,store,db),lostLease(b,db),killed(),
+    packets(a,b,db,overheard),oldWord(a,db),lastMoment(a,b),notHis(a,b),notHis(a,b,true),near(a,b),nearTheLine(a,b),lastPicture(a,b)]);
 
   const channels = new Set(overheard.map(line => line.split(' ')[0]));
   assert(overheard.length > 100 && [...channels].every(name => /^lili:(trial:)?yard:v1:[a-f0-9]{64}:[0-4]$/.test(name)));
@@ -556,7 +1001,7 @@ async function main() {
 
 try {
   const how = await main();
-  console.log('PASS · shared yard: lobby, places, names, seasons, moves, limits, short gaps, leases · '+how);
+  console.log('PASS · shared yard: lobby, places, names, seasons, moves, limits, short gaps, leases, the line before a full yard, pictures · '+how);
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

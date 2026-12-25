@@ -45,10 +45,12 @@ export function achoo(h,t,o,f){
   f.hx+=-.42*a+.62*b;f.mouth=max(f.mouth,.5*a);f.shut=max(f.shut,go(t,.1,.25)*(1-go(t,.62,.8)));f.squash+=.25*a-.4*b;f.lean+=h==='girl'?-.25*a+.6*b:0;o.f-=.05*b;f.neck+=.2*a
 }
 // Her toes: one foot after the other nods, both turn in and out, and by themselves they stop to listen.
+// Only the joints: her walk sets them anew in every frame. The shoe on a joint has the same name, and what
+// is turned there stays and adds up.
 const foot={};
 export function toes(q,m){
   if(!(q.toes>0))return;
-  const feet=foot[m.root.uuid]||(foot[m.root.uuid]=(()=>{const l=[];m.root.traverse(n=>{if(n.name==='Foot')l.push(n)});return l})()),c=q.time,busy=.35+.65*max(0,sin(c*.8))+q.near*.5+q.found;
+  const feet=foot[m.root.uuid]||(foot[m.root.uuid]=(()=>{const l=[];m.root.traverse(n=>{if(n.isGroup&&n.name==='Foot')l.push(n)});return l})()),c=q.time,busy=.35+.65*max(0,sin(c*.8))+q.near*.5+q.found;
   feet.forEach((n,i)=>{const s=i?1:-1,a=c*(5.2+4*q.near+7*q.found);n.rotateX(q.toes*(.16+.20*busy*sin(a+i*PI)));n.rotateY(q.toes*s*(.22+.26*busy*sin(a*.5)))})
 }
 export {PI,sin,cos,min,max,abs,atan2,hypot,clamp,turn};

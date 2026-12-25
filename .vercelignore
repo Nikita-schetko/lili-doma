@@ -1,0 +1,20 @@
+node_modules/
+.DS_Store
+**/.DS_Store
+preview/
+tests/
+*.zip
+*.md
+previous/
+
+.vercel/
+scripts/
+*.log
+handoff/
+.githooks/
+
+# The build needs the family's name, numbers and pictures. Only public/ is served.
+.env*
+!.env.family
+private/*
+!private/street

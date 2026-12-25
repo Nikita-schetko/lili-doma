@@ -6,6 +6,7 @@ import {plane} from './kit.js';
 import {shadowMap} from './surfaces.js';
 import {pops} from './pops.js';
 import {turn} from './navigation.js';
+import {hooray} from './own.js';
 
 const ground=.018, PI=Math.PI;
 const $=id=>document.getElementById(id);
@@ -175,7 +176,7 @@ export function makeFetch(world,nav,s,{go,stop,sound,announce,burst,ball}){
     flight=null;
     if(pack){
       t.done=true;sync();burst(basket);fx.play(2,basket,.34);sound.play(complete()?'win':'found',total());
-      announce(complete()?'Ура! Все игрушки в корзинке!':'В корзинке! Ищем дальше?',2.7);
+      announce(complete()?hooray+' Все игрушки в корзинке!':'В корзинке! Ищем дальше?',2.7);
     }else{
       t.x=f.end.x;t.z=f.end.z;place(t);sound.play(t.id);
     }

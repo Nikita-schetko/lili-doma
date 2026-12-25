@@ -672,7 +672,7 @@ function landChart(pieces,winter){
       for(const [x0,x1,z0,z1,n,v] of [[50,95,-62,30,90,.3],[26,95,-95,-54,60,.24],[-95,-52,56,95,30,.24],[20,45,-33,38,60,.26]])
         for(let i=0;i<n;i++)b.dab(mix(x0,x1,r()),mix(z0,z1,r()),4+r()*8,3+r()*5,1,v,r()*3);
       b.slab(62,67,-60,28,2,.5,1.5);b.slab(80,84,-60,28,2,.42,1.5);
-      // Sandy scars on the slope towards the yard, as on the photographs.
+      // Sandy scars on the slope towards the yard.
       for(let i=0;i<70;i++){const z=-32+r()*68,x=20+r()*r()*20;b.dab(x,z,.5+r()*1.2,.8+r()*2,2,.14+r()*.18,(r()-.5)*.7)}
       for(let i=0;i<60;i++)b.dab(19+r()*26,-33+r()*70,1+r()*2,1+r()*2,1,i%2?.2:-.4,r()*3);
       sandRun(b);

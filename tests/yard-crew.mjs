@@ -172,4 +172,30 @@ for(const season of ['summer','winter'])for(const high of [.6,1.3]){
   const c=y.join('cat','В'),d=y.join('red','Г');y.run(1.5);
   for(const p of [c,d])Object.assign(body(p,p.hero),{x:-9,z:14,way:[],goal:null});y.run(2);assert(gap(body(c,'cat'),body(d,'red'))>.25,'one cat inside the other '+gap(body(c,'cat'),body(d,'red')))
 }
+// ---- What an outside reader has found: messages that come late, or without a clock
+{
+  const y=post({lag:[.03,.03]}),a=y.join('girl','А'),b=y.join('dog','Б');y.run(3);const k=()=>Math.round(y.t*1000),from=(at,more={})=>a.crew.take(1,Object.assign({k:at,b:[[1,...['x','z','heading','pace'].map(q=>Math.round(b.walk.dog[q]*100))]],c:[0]},more));
+  // She goes over to my server and home. A packet from the server before comes a moment later.
+  b.crew.flush=()=>{};a.log.length=0;a.heard.length=0;const t=k();from(t,{c:[1]});assert.equal(a.crew.where('dog'),'home');
+  from(t-50,{b:[[1,900,900,0,0]],e:[[1]],w:[3,0,0,0,0]});assert.equal(a.crew.where('dog'),'home','she is in the yard again');assert(!a.log.some(q=>q[0]==='come'||q[0]==='world'),'she is greeted once more');
+  y.run(.4);assert.deepEqual(a.heard.map(q=>q[1]),['bark'],'what she did on her way is lost');
+  // What she did in the flat is not for the yard. And a page that was loaded anew has a clock of its own.
+  from(t+300);from(t+250,{c:[1],e:[[1]]});assert.equal(a.crew.where('dog'),'yard');y.run(.4);assert.equal(a.heard.length,1,'she barks out here');
+  y.run(1);from(500,{c:[1]});assert.equal(a.crew.where('dog'),'home');from(700);assert.equal(a.crew.where('dog'),'yard')
+}
+{
+  // A message without a clock, or with half a place: the next good one is as good as ever.
+  const y=post(),a=y.join('girl','А'),b=y.join('dog','Б');y.run(2);
+  for(const m of [{b:[[1,900,900,0,0]]},{k:null,b:[[1,900,900,0,0]]},{k:NaN,b:[]},{k:Math.round(y.t*1000),b:[[1,900],[1],[]]}])a.crew.take(1,m);
+  y.run(2,p=>p===b?{x:1,z:.3}:null);y.run(1);const d=body(a,'dog');assert(Number.isFinite(d.x+d.z+d.heading+d.y)&&gap(d,b.walk.dog)<.1,'she is gone for good: '+d.x)
+}
+// ---- Ten minutes before the photograph, and three go on playing: the noise is not kept, what they have done is not lost
+{
+  const y=post(),a=y.join('girl','А'),b=y.join('dog','Б'),c=y.join('cat','В');y.run(3);const {walk,crew}=c,tick=walk.tick;
+  walk.tick=()=>{};crew.freeze(true);let most=0;
+  for(let i=0;i<600;i++){for(const w of ['bark','love','climb','toot','seesaw','call'])b.crew.tell(w,1,1,1);if(i===3)a.crew.tell('mess',2,3);if(i===5)a.crew.tell('bagged');if(i%200===7)a.crew.tell('lights',(i-7)/200+1);y.run(1);most=Math.max(most,crew.pending())}
+  assert(most<40,'the noise of ten minutes piles up: '+most);assert.equal(crew.live('dog'),true);c.heard.length=0;walk.tick=tick;crew.freeze(false);y.run(.5);
+  assert.deepEqual(c.heard.filter(q=>q[0]==='girl').map(q=>q[1]),['mess','bagged','lights','lights','lights'],'what they have done is lost');assert(c.heard.filter(q=>q[0]==='dog').length<20,'all of it at once: '+c.heard.length);
+  assert(walk.bag&&!walk.mess&&walk.lights===3)
+}
 console.log('PASS · four yards, one world: owners, puppets, rides, snow, ball and four children')
