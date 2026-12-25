@@ -1024,18 +1024,24 @@ const none={};
 const RESTS={gramps:{summer:[.95,.04,.15,.166,.014,.030],winter:[.95,.06,.10,.180,.036,.030]},gran:{summer:[.85,.08,.10,.150,.047,.030],winter:[.85,.08,.10,.165,.050,.040]}};
 const moods=['browL','browR','worry','joy','puffL','puffR','open','round','side','shutL','shutR','arc','wide','gx','gy','flutter','phase','tashL','tashR'];
 
-export function makeGrand(kind='gran',season='summer'){
+// All at once behind a curtain. In the middle of a game `raiseGrand` is run a step for every frame: he takes as
+// long as ten of them on an old tablet.
+export function makeGrand(kind,season){
+  const work=raiseGrand(kind,season);for(;;){const {done,value}=work.next();if(done)return value}
+}
+export function* raiseGrand(kind='gran',season='summer'){
   if(!bodies[kind])kind='gran';
   const winter=season==='winter',gran=kind==='gran',B=bodies[kind],F=faces[kind],J=joints(B),K=makeSkull(kind,F),E=calm(),c=clay(blank),tight=tailor(c,B,J,F),big=B.big;
   const head=()=>{c.at(0,J.head,.006,big);c.grip(HEAD)};
-  head();buildHead(c,kind,F,K,E,winter);
+  yield;head();buildHead(c,kind,F,K,E,winter);yield;
   const palmC=winter?new T.Color(gran?0xd0528f:0x646b80):skinOf(F),rose=winter?new T.Color(gran?0xa03a72:0x4a5063):new T.Color(gran?0xe98f7c:0xd98068).multiply(MILK);
-  c.mark('hands',()=>{for(let i=0;i<2;i++)pourHand(c,i,B,J,winter,'rest',palmC,rose)});
-  wardrobe[kind](c,tight,K,F,B,J,winter);
+  c.mark('hands',()=>{for(let i=0;i<2;i++)pourHand(c,i,B,J,winter,'rest',palmC,rose)});yield;
+  wardrobe[kind](c,tight,K,F,B,J,winter);yield;
   head();const hair=makeHair(c,kind,F,K,winter);if(hair)hair.tuft(J.head,big);
   head();c.grip(GLASS);const glassAt=makeGlasses(c,kind,F,K);
   head();const hatAt=makeHat(c,kind,K,winter),flapAt=hatAt?makeFlaps(c,K):null;
   if(gran&&winter){head();makeKerchief(c,K)}
+  yield;
 
   // ---- bones
   const root=new T.Group();root.name=gran?'Grandma':'Grandpa';
@@ -1052,7 +1058,9 @@ export function makeGrand(kind='gran',season='summer'){
   // A hanging arm looks back with its elbow, see `reach`: the mesh is modelled that way round.
   for(let i=0;i<2;i++)bones[ARM+i*4].quaternion.setFromAxisAngle(axisY,PI);
   root.updateMatrixWorld(true);
-  const geo=c.geometry(),mesh=new T.SkinnedMesh(geo,cloth(paint(kind,F,winter)));mesh.name=gran?'Grandma':'Grandpa';
+  const geo=c.geometry();yield;
+  const mesh=new T.SkinnedMesh(geo,cloth(paint(kind,F,winter)));yield;
+  mesh.name=gran?'Grandma':'Grandpa';
   root.add(mesh);mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));
   // The yard draws its shadow map once, a walking shadow would stay behind.
   mesh.castShadow=false;mesh.receiveShadow=true;mesh.boundingSphere=new T.Sphere(V(0,J.hip,0),1.25);
@@ -1094,7 +1102,7 @@ export function makeGrand(kind='gran',season='summer'){
   }
 
   // ---- hands: three attitudes, melted finger by finger, so that one may point
-  const per=hands.parts.length/2,forms=['hold','flat'].map(form=>{const g=clay(blank);for(let i=0;i<2;i++)pourHand(g,i,B,J,winter,form,palmC,rose);return {pos:new Float32Array(g.pos),nor:new Float32Array(g.nor)}});
+  const per=hands.parts.length/2,forms=['hold','flat'].map(form=>{const g=clay(blank);for(let i=0;i<2;i++)pourHand(g,i,B,J,winter,form,palmC,rose);return {pos:new Float32Array(g.pos),nor:new Float32Array(g.nor)}});yield;
   const openP=position.array.slice(hands.a*3,hands.b*3),openN=normal.array.slice(hands.a*3,hands.b*3);
   function form(a,hold,flat,point){
     hold=round(clamp(hold)*40)/40;flat=round(clamp(flat)*40)/40;point=round(clamp(point)*40)/40;
@@ -1484,7 +1492,7 @@ export function makeGrand(kind='gran',season='summer'){
     fresh=false;return m>.3&&(before<.5)!==(stride<.5)
   }
   const settle=p=>{fresh=true;for(let i=0;i<24;i++)update(.06,p);fresh=true;update(.001,p)};
-  settle();time=quirk;blinkAt=time+1.4;
+  fresh=true;for(let i=0;i<24;i++){update(.06);if(i%6===5)yield}fresh=true;update(.001);time=quirk;blinkAt=time+1.4;
   return {root,hand:{l:arms[0].sock,r:arms[1].sock},head:bones[HEAD],lap,book,points,height:J.head+TOP*big,gap:B.gap,sitting:{y:-.27,z:B.gap},update,settle}
 }
 const yawOf=(swing,m)=>-.09*cos(swing)*m,l3=(a,b,t)=>a+(b-a)*t,win=(u,a,b)=>ease(a,a+.05,u)*ease(b,b-.05,u),turn=(a,b)=>atan2(sin(b-a),cos(b-a));

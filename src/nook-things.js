@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {texture} from './kit.js';
+import {someOf} from './some-of.js';
 
 // The tools of the nooks in nooks-b.js. `pieces`: many stiff things that move by themselves in one
 // draw call. `sheet`: a square of cloth that flies, falls over somebody and hangs in folds.
@@ -7,10 +8,13 @@ const {PI,sin,cos,max,min,abs,hypot,exp,sqrt}=Math;
 
 // `list`: builders, each fills a group of its own with box, ball, cyl … from kit.js. at(i) is the
 // matrix of thing i in the world; nothing is seen of it before it has been set, hide(i) puts it away.
-export function pieces(scene,list,name='Nook things'){
-  const pos=[],nor=[],col=[],part=[],index=[],P=new T.Vector3(),M=new T.Matrix3(),n=list.length;
+// Only the things that are out and in the picture go to the video card. `seen(x,z)`: whether one can look at
+// that place at all, or a wall stands before it. out(): is there anything to draw.
+const view=new T.Matrix4(),pane=new T.Frustum(),globe=new T.Sphere();
+export function pieces(scene,list,name='Nook things',seen=null){
+  const pos=[],nor=[],col=[],part=[],index=[],P=new T.Vector3(),M=new T.Matrix3(),n=list.length,first=[],hull=[];
   list.forEach((build,k)=>{
-    const g=new T.Group();build(g);g.updateMatrixWorld(true);
+    const g=new T.Group(),low=pos.length;build(g);g.updateMatrixWorld(true);first.push(index.length);
     g.traverse(m=>{
       if(!m.isMesh)return;
       const a=m.geometry.attributes,c=m.material.color,own=a.color,from=pos.length/3,ix=m.geometry.index;M.getNormalMatrix(m.matrixWorld);
@@ -21,10 +25,13 @@ export function pieces(scene,list,name='Nook things'){
         part.push(k)
       }
       for(let i=0,l=ix?ix.count:a.position.count;i<l;i++)index.push(from+(ix?ix.getX(i):i))
-    })
+    });
+    const box=new T.Box3().setFromArray(pos.slice(low));hull.push(box.isEmpty()?new T.Sphere():box.getBoundingSphere(new T.Sphere()))
   });
+  first.push(index.length);
   const g=new T.BufferGeometry(),put=(id,v,s)=>g.setAttribute(id,new T.Float32BufferAttribute(v,s));
   put('position',pos,3);put('normal',nor,3);put('color',col,3);put('part',part,1);g.setIndex(index);
+  const only=someOf(g,first),drawn=new Uint8Array(n);
   const at=Array.from({length:n},()=>new T.Matrix4().makeScale(0,0,0)),mat=new T.MeshLambertMaterial({vertexColors:true});
   mat.onBeforeCompile=q=>{
     q.uniforms.parts={value:at};
@@ -34,7 +41,13 @@ export function pieces(scene,list,name='Nook things'){
   };
   mat.customProgramCacheKey=()=>'pieces'+n;
   const mesh=new T.Mesh(g,mat);mesh.name=name;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.visible=false;scene.add(mesh);
-  return {mesh,at:i=>at[i],hide(i){at[i].makeScale(0,0,0)},clear(){for(const m of at)m.makeScale(0,0,0);mesh.visible=false},triangles:index.length/3}
+  const shut=k=>{const e=at[k].elements;return !(e[0]||e[1]||e[2]||e[4]||e[5]||e[6])||!!seen&&!seen(e[12],e[14])};
+  mesh.onBeforeRender=(r,s,camera)=>{
+    pane.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(let k=0;k<n;k++)drawn[k]=+(!shut(k)&&pane.intersectsSphere(globe.copy(hull[k]).applyMatrix4(at[k])));
+    only(drawn)
+  };
+  return {mesh,at:i=>at[i],out(){for(let k=0;k<n;k++)if(!shut(k))return true;return false},hide(i){at[i].makeScale(0,0,0)},clear(){for(const m of at)m.makeScale(0,0,0);mesh.visible=false},triangles:index.length/3}
 }
 // A place, turned Y X Z, and a size.
 const O=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler(),S=new T.Vector3();

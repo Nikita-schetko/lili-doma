@@ -67,7 +67,7 @@ function models(){
 }
 
 export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,tools}){
-  const set=pieces(scene,models(),'Hall things'),M=new T.Matrix4(),N=new T.Matrix4(),V=new T.Vector3(),U=new T.Vector3(),W=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler(),ONE=new T.Vector3(1,1,1);
+  const set=pieces(scene,models(),'Hall things',tools.seen),M=new T.Matrix4(),N=new T.Matrix4(),V=new T.Vector3(),U=new T.Vector3(),W=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler(),ONE=new T.Vector3(1,1,1);
   const ring=loose('hall',[-1.26,1.28,1.02],[-.92,1.50,1.44]),pivot=new T.Matrix4();
   let time=0,room=-1,lastDim=-1,grown={},click=[9,9,9],lampSwing=9;
   // Lili's body is put into its place only after this, so it is reckoned.
@@ -169,7 +169,7 @@ export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,too
   function update(dt,t,g,w,camera){
     if(!g||!g.umb)return;time+=dt;g.now.aspect=camera.aspect;const me=w.body(tools.own()),near=!!me&&me.z>-1.6&&me.x<3.2;
     for(const h in grown)grown[h]+=dt;for(let i=0;i<3;i++)click[i]+=dt;
-    set.mesh.visible=true;brolly(g,w);
+    brolly(g,w);
     const on={};for(const h of heroes)if(g.hat[h]&&w.here(h))on[g.hat[h]]=h;
     for(let i=1;i<hats.length;i++)if(on[i])hat(i,on[i],w);else{const [x,z,y,r]=[[.10,.06,0,.2],[-.03,.09,0,1.1],[-.06,-.08,0,-.6],[.09,-.12,0,.4],[-.02,.02,.105,.9]][i-1];place(set.at(P.hat+i-1),pile.x+x,pile.y+y,pile.z+z,r,0,0,.92)}
     g.toss.items.forEach((o,i)=>{const p=g.toss.where(o,V),m=set.at(P.slip+i),b=o.who&&w.body(o.who);
@@ -180,7 +180,7 @@ export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,too
     const k=g.tickle.h&&me?1:0;if(k){const v=w.body(g.tickle.h);if(v){const s=sin(time*17);place(set.at(P.feather),v.x-.10+.05*s,v.y+.36,v.z+.16+.03*s,.4,1.9+.3*s,.4*s)}}else set.hide(P.feather);
     // The keys on their hook.
     const r=g.ring.t,a=r<2.4?.55*sin(r*15)*exp(-r*1.6):0;ring.makeTranslation(-1.157,1.50,1.32).multiply(pivot.makeRotationX(a)).multiply(M.makeTranslation(1.157,-1.50,-1.32));
-    dreams(g,w,dt,camera);dark(g,w)
+    set.mesh.visible=set.out();dreams(g,w,dt,camera);dark(g,w)
   }
   const voice=h=>max(0,heroes.indexOf(h));
   function event(what,d,q){

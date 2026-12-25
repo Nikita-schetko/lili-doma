@@ -120,10 +120,28 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     if(!m.isMesh||m.isInstancedMesh||!m.frustumCulled||!m.matrixWorld.equals(origin))return;
     const g=m.geometry,p=g.attributes.position;if((g.index||p).count>7500)heavy.push({mesh:m,root,at:0,squares:chart(p.array,g.index&&g.index.array)})
   });
+  // What belongs to the games, once their parts are made: `small` in the same way. A mesh is as big as its ball; one
+  // that three may not judge by itself says in `userData.spots` where it is, six numbers for every place as in
+  // sight.js, or it is always drawn. `userData.only(list)` hears which of these places are in the picture.
+  const small=[],ball=new T.Sphere(),cube=new Float32Array(6),seenAt=new Uint8Array(16);
+  function hideSmall(){
+    for(const m of small){
+      let v=m.visible;for(let o=m.parent;v&&o&&o!==scene;o=o.parent)v=o.visible;if(!v)continue;
+      const spots=m.userData.spots;let any=false;
+      if(spots){for(let i=0,n=spots.length/6;i<n;i++){seenAt[i]=+sight.shown(spots,i*6);if(seenAt[i])any=true}if(any&&m.userData.only)m.userData.only(seenAt)}
+      else{
+        if(!m.frustumCulled||m.isInstancedMesh||m.isSkinnedMesh)continue;
+        const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const {center:c,radius:r}=ball.copy(g.boundingSphere).applyMatrix4(m.matrixWorld);
+        cube[0]=c.x-r;cube[1]=c.x+r;cube[2]=c.y-r;cube[3]=c.y+r;cube[4]=c.z-r;cube[5]=c.z+r;any=sight.shown(cube,0)
+      }
+      if(!any){m.visible=false;unseen.push(m)}
+    }
+  }
   function paint(){
     if(!renderer.shadowMap.needsUpdate){
       camera.updateMatrixWorld();sight.look(pane.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements,camera.position);
       for(const q of heavy)if(q.root.visible&&q.mesh.visible&&!sight.sees(q)){q.mesh.visible=false;unseen.push(q.mesh)}
+      hideSmall()
     }
     try{renderer.render(scene,camera)}finally{for(const m of unseen)m.visible=true;unseen.length=0}
   }
@@ -138,7 +156,7 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
   scene.add(snowfall.root);
   // The pictures of the later games, see game-parts.js.
   const parts=makeParts({season,lightDevice,reduced,models:{girl,dog,cat:tom,red:()=>red,cast:()=>company.cast},shake:greenery.shake});yield;
-  for(const r of parts.roots)scene.add(r);
+  for(const r of parts.roots){scene.add(r);r.traverse(m=>{if(m.isMesh)small.push(m)})}
   const head=dog.root.getObjectByName('Head'),spine=dog.root.getObjectByName('Spine'),ears=[],paws=[];
   dog.root.traverse(o=>{if(o.name==='Ear')ears.push(o);if(o.name==='Shoulder')paws.push(o)});
   auto.seats.child.add(extras.belt);

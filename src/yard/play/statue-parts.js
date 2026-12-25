@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {makeGrand} from '../grandfolk.js';
+import {raiseGrand} from '../grandfolk.js';
 import {smooth,hold,clamp,PI} from './party-kit.js';
 import {path,lines,chief,stop,breath,swing,SCARE,touch} from './statue.js';
 
@@ -93,7 +93,11 @@ export function statueParts({season='summer'}={}){
     if(!game){root.visible=false;return}
     const now=game.now,l=walk.lead(),near=Math.hypot(l.x-8,l.z-chief.z)<24,call=walk.games.rounds.now(),mine=call&&call.name==='statue';
     root.visible=true;ground.visible=near||now.on;
-    if((mine||now.on)&&!man){man=makeGrand('gramps',season);man.root.name='Grandpa who sings';man.root.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false}});root.add(man.root)}
+    // A step of him in every frame while the call goes round: all at once the picture would stand still.
+    if((mine||now.on)&&!man){
+      if(!work)work=raiseGrand('gramps',season);const q=work.next();
+      if(q.done){work=null;man=q.value;man.root.name='Grandpa who sings';man.root.visible=false;man.root.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false}});root.add(man.root)}
+    }
     const want=now.on||now.after>0;
     if(man){
       if(want&&!shown){shown=true;last='';still();man.root.position.set(chief.x,.018,chief.z);man.root.rotation.y=-PI/2;if(man.settle)man.settle(p);if(tools)tools.burst('puffs',chief.x,.4,chief.z,1.4)}

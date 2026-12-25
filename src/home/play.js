@@ -67,6 +67,8 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     // shall shine in the dark: a transparent material and renderOrder 62, see dim() in stage.js. Two games may want it
     // at once: each says who it is, `by`, and the darker wish counts.
     dim(k,{seconds=.8,windows=false,lamps=false,by=''}={}){dims[by]=max(0,min(1,k));light.to=0;for(const n in dims)light.to=max(light.to,dims[n]);light.time=max(.01,seconds);if(k>0){light.windows=windows;light.lamps=lamps}},
+    // Whether one can look at this place just now, or a wall is before it: the rooms that stage.js draws.
+    seen(x,z){const r=roomAt(x,z);return !r||!r.decor||r.decor.visible},
     // The shadows on the floor stand still. After a piece of furniture has moved: once, never in every frame.
     shadows(){world.renderer.shadowMap.needsUpdate=true}};
   function build(){

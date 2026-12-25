@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {texture} from '../../kit.js';
+import {someOf} from '../../some-of.js';
 import {floorY} from '../layout.js';
 import {heightAt} from '../terrain.js';
 import {paint,cloth,reach,blank,OPEN,GAPE} from '../people.js';
@@ -34,16 +35,23 @@ export function makeKidsModel({season,lightDevice}){
   root.updateMatrixWorld(true);
   // ---- one geometry out of four, one picture out of three
   const all=parts.map(p=>p.geometry).concat(things),count=all.reduce((n,g)=>n+g.attributes.position.count,0),geo=new T.BufferGeometry(),take=(name,size,Kind)=>{const a=new Kind(count*size);let k=0;for(const g of all){a.set(g.attributes[name].array,k);k+=g.attributes[name].array.length}return a};
-  const uv=take('uv',2,Float32Array),index=take('skinIndex',4,Uint8Array),ids=[];
+  const uv=take('uv',2,Float32Array),index=take('skinIndex',4,Uint8Array),ids=[],first=[];
   let from=0;all.forEach((g,n)=>{
     const m=g.attributes.position.count,q=min(n,2),white=n===3;
     for(let i=from;i<from+m;i++){const u=white?blank[0]:uv[i*2],v=white?blank[1]:uv[i*2+1];uv[i*2]=(u+q%2)/2;uv[i*2+1]=(v+1-(q>>1))/2;for(let k=0;k<4;k++)index[i*4+k]+=n*BONES}
-    const ix=g.index.array;for(let i=0;i<ix.length;i++)ids.push(ix[i]+from);from+=m
+    if(n<4)first.push(ids.length);const ix=g.index.array;for(let i=0;i<ix.length;i++)ids.push(ix[i]+from);from+=m
   });
   geo.setAttribute('position',new T.BufferAttribute(take('position',3,Float32Array),3));geo.setAttribute('normal',new T.BufferAttribute(take('normal',3,Float32Array),3));geo.setAttribute('color',new T.BufferAttribute(take('color',3,Float32Array),3));
   geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setAttribute('skinWeight',new T.BufferAttribute(take('skinWeight',4,Float32Array),4));geo.setAttribute('skinIndex',new T.BufferAttribute(index,4));geo.setIndex(ids);
   const px=lightDevice?512:1024,map=texture(px,px,g=>{g.fillStyle='#fff';g.fillRect(0,0,px,px);faces.forEach((F,i)=>{const t=paint('boy',F,winter);g.drawImage(t.image,(i%2)*px/2,(i>>1)*px/2,px/2,px/2);t.dispose()})});
   const mesh=new T.SkinnedMesh(geo,cloth(map,SIDE));mesh.name='Kids of the yard';mesh.castShadow=false;mesh.receiveShadow=true;mesh.frustumCulled=false;
+  // Three children in one skin, and their things: whoever is not in the picture is not drawn.
+  first.push(ids.length);const spots=mesh.userData.spots=new Float32Array(24);mesh.userData.only=someOf(geo,first);
+  function where(core){
+    core.kids.forEach((k,i)=>{const g=heightAt(k.x,k.z);spots.set([k.x-.9,k.x+.9,g-.2,g+k.y+2,k.z-.9,k.z+.9],i*6)});
+    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9,y1=-1e9;for(const b of thing){if(b.scale.x<.01)continue;const p=b.position;x0=min(x0,p.x);x1=max(x1,p.x);z0=min(z0,p.z);z1=max(z1,p.z);y0=min(y0,p.y);y1=max(y1,p.y)}
+    spots.set([x0-.9,x1+.9,y0-.6,y1+1.3,z0-.9,z1+.9],18)
+  }
   root.add(mesh);mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));
 
   // ---- One child
@@ -138,7 +146,7 @@ export function makeKidsModel({season,lightDevice}){
     }
   }
   return {root,mesh,kid,update(dt,t,core){
-    const steps=[];core.kids.forEach((k,i)=>{if(bend(kid[i],k,core,dt,t))steps.push(k)});carry(core,dt,t);root.updateMatrixWorld(true);return steps},
+    const steps=[];core.kids.forEach((k,i)=>{if(bend(kid[i],k,core,dt,t))steps.push(k)});carry(core,dt,t);root.updateMatrixWorld(true);where(core);return steps},
     // The middle of his head, for whatever flies round it.
     head(i,out){return kid[i].own[HEAD].getWorldPosition(out)},triangles:ids.length/3,
     dispose(){geo.dispose();map.dispose();mesh.material.dispose();mesh.skeleton.dispose()}}

@@ -56,7 +56,7 @@ function models(){
 }
 
 export function blocksParts({scene,reduced,tools}){
-  const set=pieces(scene,models(),'Nursery blocks'),V={x:0,y:0,z:0};let time=0,land=9,march=0,wag=0;
+  const set=pieces(scene,models(),'Nursery blocks',tools.seen),V={x:0,y:0,z:0};let time=0,land=9,march=0,wag=0;
   const rnd=(i,k)=>{const v=sin(i*91.7+k*37.1)*917.3;return v-floor(v)};
   // How a tower falls: from where each block stood, away from the paw, up a little, and it hops on the floor.
   function falling(i,g,o){
@@ -69,7 +69,7 @@ export function blocksParts({scene,reduced,tools}){
   const O={};
   function home(i,x,y,z,t){const u=soft((t-i*.09)/.42);return [mix(x,chest.x+.05,u),mix(y,.10,u)+.55*4*u*(1-u),mix(z,chest.z,u),1-.75*soft((u-.7)/.3)]}
   function update(dt,t,g,w,camera){
-    if(!g||!g.tw)return;time+=dt;land+=dt;g.now.aspect=camera.aspect;set.mesh.visible=true;const {tw,build}=g,me=w.body(tools.own());
+    if(!g||!g.tw)return;time+=dt;land+=dt;g.now.aspect=camera.aspect;const {tw,build}=g,me=w.body(tools.own());
     const s=lean(tw.code,tw.n),shaky=abs(s)>8?(abs(s)-8)/6:0,sway=reduced?0:(.004+.020*shaky)*sin(time*(2.2+shaky*2))+.03*sin(land*24)*exp(-land*6);
     for(let i=0;i<most;i++){
       if(i>=tw.n){set.hide(i);continue}
@@ -101,7 +101,8 @@ export function blocksParts({scene,reduced,tools}){
       if(o.kind===0)place(m,q.x,q.y,q.z,i?-.25:.3,0,.03*sin(time*1.3+i));else if(o.kind===3)place(m,q.x,.015,q.z,o.x*9,0,0);else if(o.kind===2)place(m,q.x,q.y,q.z,time*4,time*10,0);
       else if(o.kind===4)place(m,q.x+(c?sin(c.heading)*(o.who==='girl'?-.02:.26):0),q.y-(o.who==='girl'?.06:.04),q.z+(c?cos(c.heading)*(o.who==='girl'?-.02:.26):0),(c?c.heading:0)+.3*sin(o.t*9)*max(0,1-o.t*.4),0,.16*sin(o.t*8)*max(0,1-o.t*.3));
       else place(m,q.x,q.y-.10,q.z,(c?c.heading:0)+half*.7,.10*sin(time*9),.25)
-    })
+    });
+    set.mesh.visible=set.out()
   }
   const voice=h=>max(0,heroes.indexOf(h));
   function event(what,d,q){
