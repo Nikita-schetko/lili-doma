@@ -260,7 +260,7 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
     // He looks out now and then, and ducks when somebody comes near.
     const out=now.phase==='hide'||s.hop>0||D>3.4&&(time+heroes.indexOf(h)*1.7)%5.4<1.7;s.peep+=((out?1:0)-s.peep)*ease(dt,out?6:9);
     s.near=clamp((4.5-D)/2.5,0,1);
-    if(hidden(h)&&s.mode!=='place')trace(h,s,b);if(s.act&&(s.actT+=dt)>(s.act==='ear'?smell:1.5))s.act='';if(s.act==='nose'&&m)b.dip=max(b.dip||0,.85*max(0,sin(min(1,s.actT/1.4)*PI)));
+    if(hidden(h)&&s.mode!=='place')trace(h,s,b);if(s.act&&(s.actT+=dt)>(s.act==='ear'?smell:1.5))s.act='';if(s.act==='nose'&&m&&s.at&&(b.pace||0)<.6)b.heading+=turn(b.heading,atan2(s.at.x-b.x,s.at.z-b.z))*ease(dt,9);if(s.act==='nose'&&m)b.dip=max(b.dip||0,.85*max(0,sin(min(1,s.actT/1.4)*PI)));
     if(s.pop&&m){
       const p=s.pop;p.t+=dt;const u=min(1,p.t/popFor);b.x=p.x+(p.to.x-p.x)*u;b.z=p.z+(p.to.z-p.z)*u;b.heading+=turn(b.heading,p.h)*ease(dt,12);b.pace=b.speed=0;b.y=b.floor=floorY;if(u>=1)s.pop=null;return
     }
@@ -315,7 +315,9 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
   function hearing(dt){
     const m=me(),a=bodyOf(m),dark=m===now.seeker&&now.phase==='hide',ears=dark||now.phase==='seek'&&!hidden(m),q=seekerBody();
     for(const h of R.players()){
-      const b=bodyOf(h),s=st(h);if(!b)continue;const k=steps.move(h,b,dt);if(!k||s.mode!=='run'||s.pop)continue;
+      const b=bodyOf(h),s=st(h);if(!b)continue;const k=steps.move(h,b,dt);
+      if(dark&&hidden(h)&&!live(h)&&(s.tease=(s.tease===undefined?2+random()*3:s.tease)-dt)<0){s.tease=3.5+random()*4;const d=gap(a,b);emit('tease',{h,x:b.x,z:b.z,k:1-.6*min(1,d/30)})}
+      if(!k||s.mode!=='run'||s.pop)continue;
       if(h===m){if(hidden(m))emit('feet',{h,x:b.x,z:b.z,k,seek:now.phase==='seek',mine:true})}
       else if(ears&&hidden(h)){const d=gap(a,b),far=dark?30:16;if(d<far)emit('noise',{h,x:b.x,z:b.z,k:k*(1-.7*d/far),dark})}
       else if(hidden(m)&&h===now.seeker&&now.phase==='seek'){const d=gap(a,b);if(d<12)emit('noise',{h,x:b.x,z:b.z,k:k*(1-.7*d/12),foe:true})}
@@ -408,7 +410,7 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
       let v=h||now.nose;if(!v||!hidden(v)){let d=1e9;v='';for(const o of hiders())if(hidden(o)){const n=follow(scentOf(o),b,40)[0],k=n?gap(n,b):30+gap(bodyOf(o),b);if(k<d){d=k;v=o}}}
       now.nose=v;now.scent=v?follow(scentOf(v),b,h?99:8):[];now.scentAt=time;now.sense=''
     }
-    if(m==='red')shoutAt=time;
+    st(m).at=h?now.things.find(o=>o.h===h)||null:null;if(m==='red')shoutAt=time;
     if(m==='cat'&&!R.players().some(o=>hidden(o)&&gap(bodyOf(o),b)<11))emit('calm',{x:b.x,z:b.z});
     sniffing(m,m==='dog'?now.nose:'');tell(SNIFF,heroes.indexOf(m),m==='dog'?heroes.indexOf(now.nose)+1:0)
   }

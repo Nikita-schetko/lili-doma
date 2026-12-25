@@ -156,8 +156,9 @@ export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
       tell(SNIFF,no(m),m==='dog'?no(who)+1:0);if(m==='red')yell(b)
     }
     // Prints of his own feet, old ones pale; of the chick, or if there are none near, a few steps towards him.
-    const own=!gift&&m==='dog'&&who?follow(st(who).trail.l,b,h?99:3.6):[];
-    g.trail=m!=='dog'&&!gift?[]:own.length>1?own.slice(0,38):who?steps(nav,b,place(who),gift?8:2.4):[];g.real=own.length>1;
+    const own=!gift&&m==='dog'&&who?follow(st(who).trail.l,b,99):[];g.real=own.length>1;
+    // Are they further off or in another room, then first the way to where they begin.
+    g.trail=m!=='dog'&&!gift?[]:g.real?(gap(own[0],b)>1.1?steps(nav,b,own[0],5).map(p=>Object.assign(p,{t:own[0].t})):[]).concat(own).slice(0,60):who?steps(nav,b,place(who),gift?8:2.4):[];
     if(m==='cat'&&!gift&&!R.players().some(o=>hidden(o)&&gap(body(o),b)<5))emit('calm',at(m));
     emit('sniff',at(m,{gift:!!gift,kind:gift?'gift':senses[m],to:who&&(gift||m==='dog')?place(who):null,who,trail:g.trail,real:g.real,now:g.time}))
   }
@@ -171,6 +172,7 @@ export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
     for(const h of R.players()){
       const b=body(h);if(!b)continue;const k=legs.move(h,b,dt);
       if(hidden(h)&&!inNook(h)&&!w.other(b)&&!b.air){const was=leaveTrail(st(h).trail,b,g.time,b.y>.12||b.floor>.12?'high':'',.25);if(was&&h===m)emit('lost',at(h))}
+      if(dark&&hidden(h)&&!live(h)){const s=st(h);if((s.tease=(s.tease===undefined?2+random()*3:s.tease)-dt)<0){s.tease=3.5+random()*4;emit('tease',at(h,{k:1-.5*min(1,gap(a,b)/wide)}))}}
       if(!k||inNook(h)||w.other(b))continue;
       if(h===m){if(hidden(m))emit('feet',at(h,{k,seek:g.phase==='seek'}))}
       else if(ears&&hidden(h)){const d=gap(a,b),far=dark?wide:narrow;if(d<far)emit('noise',at(h,{k:k*(1-.6*d/far),dark}))}

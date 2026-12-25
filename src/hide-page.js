@@ -44,12 +44,12 @@ export const footOf=h=>feet[h]||'hush-boot';
 
 const css=`#hush-dark{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;pointer-events:none;overflow:hidden}
 #hush-dark[hidden],#hush-air[hidden],#hush-plus[hidden]{display:none}
-#hush-dark b{position:absolute;left:0;right:0;top:50%;margin-top:-.56em;text-align:center;font-size:300px;font-size:52vmin;line-height:1.1;font-weight:900;color:#fff3c9;-webkit-animation:hushBeat .5s cubic-bezier(.2,1.7,.5,1) both;animation:hushBeat .5s cubic-bezier(.2,1.7,.5,1) both}
+#hush-dark b{position:absolute;left:0;right:0;top:50%;margin-top:-.56em;text-align:center;font-size:380px;font-size:62vmin;line-height:1.1;font-weight:900;color:#fff3c9;-webkit-animation:hushBeat .5s cubic-bezier(.2,1.7,.5,1) both;animation:hushBeat .5s cubic-bezier(.2,1.7,.5,1) both}
 @-webkit-keyframes hushBeat{0%{-webkit-transform:scale(.55);opacity:.2}100%{-webkit-transform:none;opacity:1}}@keyframes hushBeat{0%{transform:scale(.55);opacity:.2}100%{transform:none;opacity:1}}
 #hush-air{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 #hush-air>i{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;opacity:0}
 #hush-air>i>svg:first-child{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-#hush-air>i>svg:last-child{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px}
+#hush-air>i>svg:last-child{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px}
 #hush-air>i.on{-webkit-animation:hushIn .95s ease-out both;animation:hushIn .95s ease-out both}
 @-webkit-keyframes hushIn{0%{opacity:0}18%{opacity:1}60%{opacity:.85}100%{opacity:0}}@keyframes hushIn{0%{opacity:0}18%{opacity:1}60%{opacity:.85}100%{opacity:0}}
 #hush-air>u{position:absolute;width:120px;height:48px;margin:-24px 0 0 -60px;box-sizing:border-box;border:5px solid #ff9a3d;border-radius:50%;opacity:0}
@@ -59,10 +59,12 @@ const css=`#hush-dark{position:absolute;left:0;top:0;width:100%;height:100%;back
 @-webkit-keyframes hushUp{0%{opacity:0;-webkit-transform:translateY(40px) scale(.5)}20%{opacity:1;-webkit-transform:none}75%{opacity:1}100%{opacity:0;-webkit-transform:translateY(-34px)}}@keyframes hushUp{0%{opacity:0;transform:translateY(40px) scale(.5)}20%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
 #hud.hush-dark>*{opacity:0!important;pointer-events:none}
 #hud.hush-dark>#yard-act,#hud.hush-dark>#play-round,#hud.hush-dark>#play-count{opacity:1!important;pointer-events:auto}#hud.hush-dark>#stick{pointer-events:auto}
-@media(max-width:600px){#hush-air>i{width:112px;height:112px;margin:-56px 0 0 -56px}#hush-air>i>svg:last-child{width:34px;height:34px;margin:-17px 0 0 -17px}}`;
+@media(max-aspect-ratio:1/1){#hush-plus{top:34%}}@media(max-width:600px){#hush-air>i{width:112px;height:112px;margin:-56px 0 0 -56px}#hush-air>i>svg:last-child{width:44px;height:44px;margin:-22px 0 0 -22px}}`;
 const NS='http://www.w3.org/2000/svg',XL='http://www.w3.org/1999/xlink';
 let made=null;
 // One for the whole page: the yard and the flat are never played at the same time.
+// How one creeps: said once in a while to whoever is too loud.
+export const softly=()=>'Топ-топ! Тебя слышно! '+(typeof matchMedia!=='undefined'&&matchMedia('(pointer:fine)').matches?'Зажми Shift и крадись.':'Крадись: стик чуть-чуть.');
 export const hidePage=()=>made||(made=typeof document==='undefined'?null:make());
 function make(){
   let pane=null,num=null,air=null,plus=null,rings=[],shown=0,want=0,digit=0,next=0,lit=false,step=0;const spot={x:0,y:0,on:false};
@@ -95,7 +97,7 @@ function make(){
     // Waves from there: `kind` 'steps', 'haha', 'leaf'. `at`: where; `k`: how loud.
     wave(camera,from,at,k=1,kind='steps'){
       if(!camera||!build())return;const {a}=bearing(camera.matrixWorld.elements,from,at),q=rings[next=(next+1)%rings.length],tall=innerHeight>innerWidth;air.hidden=false;
-      const s=.62+.55*k;q.e.style.left=50+sin(a)*(tall?37:41)+'%';q.e.style.top=50-cos(a)*(tall?33:31)+'%';
+      const s=.62+.55*k;q.e.style.left=50+sin(a)*(tall?37:41)+'%';q.e.style.top=(tall?46:49)-cos(a)*(tall?23:29)+'%';
       const t='rotate('+round(a*57.3+180)+'deg) scale('+s.toFixed(2)+')';q.s.style.webkitTransform=t;q.s.style.transform=t;
       if(q.kind!==kind){q.kind=kind;q.u.setAttributeNS(XL,'xlink:href','#hush-'+kind+'-icon');q.u.setAttribute('href','#hush-'+kind+'-icon')}again(q.e)
     },
@@ -107,7 +109,7 @@ function make(){
     plus(text){if(!build())return;plus.hidden=true;void plus.offsetWidth;plus.textContent=text;plus.hidden=false;clearTimeout(plus.timer);plus.timer=setTimeout(()=>{plus.hidden=true},1750)},
     // The same tools, but every sound comes from its side.
     ears(tools,camera,me){return Object.assign({},tools,{say:tools.say,play(name,at,gain,more){tools.play(name,at,gain,at&&camera?Object.assign({pan:bearing(camera.matrixWorld.elements,me,at).pan},more):more)}})},
-    clear(){if(!pane)return;shown=want=digit=0;num.textContent='';pane.hidden=air.hidden=plus.hidden=true;flag(false)}
+    clear(){if(!pane)return;shown=want=digit=0;num.textContent='';pane.hidden=air.hidden=plus.hidden=true;for(const e of Array.from(air.children))e.classList.remove('on');flag(false)}
   };
   function project(c,x,y,z){
     const v=c.matrixWorldInverse.elements,p=c.projectionMatrix.elements,X=v[0]*x+v[4]*y+v[8]*z+v[12],Y=v[1]*x+v[5]*y+v[9]*z+v[13],Z=v[2]*x+v[6]*y+v[10]*z+v[14];

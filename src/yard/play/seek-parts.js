@@ -11,7 +11,7 @@ import {makeVeil} from '../paws-veil.js';
 import {looks} from './seek-hands.js';
 import {places,kinds,sizes,cat} from './seek-places.js';
 import {numbers,smell} from './seek.js';
-import {hidePage,footOf,hushIcons,hushGaps,hushRecipes} from '../../hide-page.js';
+import {hidePage,softly,footOf,hushIcons,hushGaps,hushRecipes} from '../../hide-page.js';
 import {makeThings} from '../../hide-things.js';
 import {fresh} from '../../hide-senses.js';
 import {seekIcons as pictures} from './seek-icons.js';
@@ -322,7 +322,9 @@ export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
         for(let i=0;i<m;i++){
           const p=l[i],d=hypot(p.x-o.x,p.z-o.z);if(d<2.2)continue;const q=fresh(now.time-p.t),k=smooth((u-i*.014)/.25)*fade*(.4+.6*q)*(.55+.45*smooth((d-2.2)/1.4));if(k<.02)continue;
           const y=deep(p.x,p.z),beat=.5+.5*sin(t*7-i*.55),w=(h==='girl'?.36:h==='dog'?.30:.26)*(.75+.35*q);
-          quad('soft',p.x,y,p.z,.74,.74,p.a,tint[h],k*(.35+.45*beat));quad(h==='girl'?'shoe':'paw',p.x,y+.006,p.z,w+.08,w+.08,p.a,0xffffff,k*.95,p.s<0);quad(h==='girl'?'shoe':'paw',p.x,y+.012,p.z,w,w,p.a,tint[h],k,p.s<0)
+          quad('soft',p.x,y,p.z,1.0,1.0,p.a,tint[h],k*(.5+.45*beat));
+          // From so low down prints lie flat: a little cloud over every fourth of them shows the way as well.
+          if(i%4===1){const v=(t*.7+i*.13)%1;card('soft',p.x,.10+.42*v,p.z,(.20+.20*v)*(.7+.5*q),tint[h],k*.95*smooth(v/.2)*smooth((1-v)/.4))}quad(h==='girl'?'shoe':'paw',p.x,y+.006,p.z,w+.08,w+.08,p.a,0xffffff,k*.95,p.s<0);quad(h==='girl'?'shoe':'paw',p.x,y+.012,p.z,w,w,p.a,tint[h],k,p.s<0)
         }
         // Here it breaks off: a little cloud turns round and round.
         const e=l[m-1];if(e&&hypot(e.x-o.x,e.z-o.z)>3.2)for(let i=0;i<4;i++){const a=t*2.4+i*tau/4;card('soft',e.x+.34*sin(a),.28+.05*sin(t*5+i),e.z+.34*cos(a),.34,tint[h],fade*.8*smooth((u-m*.014)/.3))}
@@ -351,7 +353,9 @@ export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
           k.play(footOf(d.h),d,(d.dark?1.1:.8)*d.k);const n=when();if(!d.foe&&n-(lastWave[d.h]||0)>.42){lastWave[d.h]=n;wave('steps',d,d.k)}
           break}
         case 'feet':k.play(footOf(d.h),d,.35*d.k);if(page)page.foot(lens,d.x,.03+heightAt(d.x,d.z),d.z,d.k);
-          if(d.seek&&when()-toldLoud>14){toldLoud=when();say(k.touch===false?'Топ-топ! Тебя слышно!':'Топ-топ! Тебя слышно! Крадись.',2)}break;
+          if(d.seek&&when()-toldLoud>14){toldLoud=when();say(softly(),2.2)}break;
+        // Whom nobody plays cannot keep quiet in his hiding place while somebody counts.
+        case 'tease':wave('haha',d,d.k);if(d.h==='dog')k.play('yip',d,.8);else if(d.h==='girl')k.play('giggle',d,.9,{voice:0});else k.play('cat',d,.8,{voice:d.h==='red'?0:4});break;
         case 'wet':k.play('splash',d,.5+.4*d.k);k.burst(winter?'snow':'drops',d.x,.2,d.z,.8);break;
         case 'lost':k.play('hush-lost',d,.8);say(d.why==='wet'?'Хи-хи! След пропал!':'Прыг! След пропал!',1.8);break;
         case 'breath':wave('haha',d,d.k);k.play('hush-breath',d,1.2*d.k);if(d.k>.5)k.play('giggle',d,.35*d.k,{voice:order.indexOf(d.h)});break;

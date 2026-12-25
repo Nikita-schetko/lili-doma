@@ -5,7 +5,7 @@
 import * as T from 'three';
 import {group,ball,bake,texture} from '../kit.js';
 import {hook,numbers,smell,perches} from './hide.js';
-import {hidePage,footOf} from '../hide-page.js';
+import {hidePage,softly,footOf} from '../hide-page.js';
 import {makeThings} from '../hide-things.js';
 import {fresh} from '../hide-senses.js';
 import {makeVeil} from '../yard/paws-veil.js';
@@ -120,9 +120,10 @@ export function hideParts({scene,models,reduced,lightDevice,tools}){
     if(what==='noise'){
       q.play(footOf(d.h),d,(d.dark?1.4:.9)*d.k);if(!d.foe&&g.time-(lastWave[d.h]||-9)>.42){lastWave[d.h]=g.time;wave('steps',d,d.k)}return
     }
-    if(what==='feet'){q.play(footOf(d.h),d,.35*d.k);if(page)page.foot(lens,d.x,d.y+.02,d.z,d.k);if(d.seek&&g.time-toldLoud>14){toldLoud=g.time;q.say('Топ-топ! Тебя слышно! Крадись.',2)}return}
+    if(what==='feet'){q.play(footOf(d.h),d,.35*d.k);if(page)page.foot(lens,d.x,d.y+.02,d.z,d.k);if(d.seek&&g.time-toldLoud>14){toldLoud=g.time;q.say(softly(),2.2)}return}
     if(what==='lost'){q.play('hush-lost',d,.8);q.say('Прыг! След пропал!',1.8);return}
     if(what==='breath'){wave('haha',d,d.k);q.play('hush-breath',d,1.3*d.k);if(d.k>.5)q.play('giggle',d,.35*d.k,voice(d.h));return}
+    if(what==='tease'){wave('haha',d,d.k);if(d.h==='toy')q.play('tag-peep',d,.8);else if(d.h==='dog')q.play('yip',d,.8);else q.play(d.h==='girl'?'giggle':'cat',d,.8,d.h==='girl'?voice('girl'):{voice:d.h==='red'?0:4});return}
     if(what==='tremble'){q.play('rub',d,.6*d.k);q.burst('fluff',d.x,.25,d.z,.8);q.burst('stars',d.x,.5,d.z,.3);return}
     if(what==='calm'){q.say('Тут никто не дрожит. Беги дальше!',2);return}
     if(what==='plus'){if(page)page.plus('+'+d.n);q.play('hush-plus',mine||d,.8);return}
@@ -145,9 +146,9 @@ export function hideParts({scene,models,reduced,lightDevice,tools}){
       if(d.kind==='roar'){q.meow('red',1);q.play('whoosh',d,.7);q.burst('stars',d.x,d.y+.6,d.z,.8);if(d.mine)q.say('МЯ-А-АУ!',1.3);return}
       if(!d.gift){q.play('snuffle',d,.8);q.burst('puffs',d.x,.12,d.z,.3)}
       if(d.mine){
-        if(!prints)prints=makePrints(scene,40);const l=d.trail||[],hue=d.gift||!tint[d.who]?0xffc62e:tint[d.who];
+        if(!prints)prints=makePrints(scene,64);const l=d.trail||[],hue=d.gift||!tint[d.who]?0xffc62e:tint[d.who];
         // What is old is pale and small. The cloud at the end: here it breaks off.
-        l.forEach((p,i)=>{const k=p.t===undefined?1:fresh(d.now-p.t);prints.add(p.x,p.z,p.a,pale(hue,k),{life:smell-i*.03,size:.13+.07*k,wait:.12+i*.03})});
+        l.forEach((p,i)=>{const k=p.t===undefined?1:fresh(d.now-p.t);prints.add(p.x,p.z,p.a,pale(hue,k),{life:smell-i*.03,size:.13+.07*k,wait:.12+i*.025})});
         q.say(d.gift?'Кто-то хихикает… Иди по следам!':!d.who?'Никем не пахнет…':smells[d.who],d.gift?2.4:1.7);
         if(d.gift&&d.to){wave('haha',d.to,1);if(d.who==='toy')q.play('tag-peep',d.to,.8);else q.play('giggle',d.to,.5,voice(d.who||'dog'))}else if(d.who==='toy'&&d.to)q.play('tag-peep',d.to,.8)
       }
