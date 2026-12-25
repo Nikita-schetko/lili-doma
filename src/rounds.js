@@ -107,7 +107,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
   function quit(){
     if(!r||!r.in(w.me()))return false;
     const me=w.me(),id=r.id,others=r.players().filter(h=>h!==me&&w.live(h));
-    if(!others.length){tell(3,id);stop('quit');return true}
+    if(!others.length){tell(3,id,band);stop('quit');return true}
     r.away=true;tell(2,id,heroes.indexOf(me),0);const boss=r.host===me;leave(me);if(boss&&r)r.host=heir()||others[0];return true
   }
 
@@ -155,7 +155,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
         else if(all.length===1&&r.t<r.len-3.2)r.t=r.len-3.2;
       }
       if(r.t>=r.len){
-        if(r.at===0&&r.players().length<r.card.min){tell(3,r.id);stop('few');return}
+        if(r.at===0&&r.players().length<r.card.min){tell(3,r.id,band);stop('few');return}
         step(r.at+1);if(r)say();return
       }
       if(time-said>beat)say()
@@ -168,7 +168,8 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
 
   // ---- What the others say
   function hear(from,kind,...v){
-    if(kind===3){if(r&&r.id===v[0])stop('off');return}
+    // Over, says somebody. Has he been alone without a line, then it is over for him, and the others play on.
+    if(kind===3){if(r&&r.id===v[0]){if(v[1]<band)leave(from);else stop('off')}return}
     if(kind===2){
       if(!r||r.id!==v[0]||!heroes[v[1]])return;
       if(v[2])enter(heroes[v[1]]);else{leave(heroes[v[1]]);if(r&&r.host===heroes[v[1]])r.host=heir()||r.host}
@@ -187,7 +188,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
       if(!gone.mine&&!gone.swap&&his>=max(gone.band,1)&&(his>gone.band||his<2)&&!last&&!r)over.splice(over.indexOf(gone),1);
       else{
         // He plays on alone and has not heard that it is over. Or they believe that I am still in it.
-        const me=w.me();if(gone.swap||last);else if(gone.band>1&&his<=gone.band&&!gone.mine)todo.push(()=>tell(3,id));else if(gone.mine&&inside)todo.push(()=>tell(2,id,heroes.indexOf(me),0));
+        const me=w.me();if(gone.swap||last);else if(gone.band>1&&his<=gone.band&&!gone.mine)todo.push(()=>tell(3,id,gone.band));else if(gone.mine&&inside)todo.push(()=>tell(2,id,heroes.indexOf(me),0));
         return
       }
     }

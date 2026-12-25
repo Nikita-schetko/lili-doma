@@ -173,13 +173,16 @@ function alone(count){
     const p0=him(),off=kind==='all'?P:kind==='two'?[p0,P[(who+1)%4]]:[p0],was=p0.r.now()&&p0.r.now().in(p0.h);
     for(const p of off)if(kind==='hang')p.held=[];else if(kind==='mess')p.mess=true;else p.cut=true;
     run(T);
+    // Alone there he has had enough and presses the cross: that ends it for him, not for the others.
+    const quits=n%7===2&&n%3===1&&T<20&&p0.r.now()&&p0.r.now().in(p0.h)&&p0.r.now().key!=='end',others0=P.filter(p=>p!==p0&&p.r.now()&&p.r.now().in(p.h)&&p.r.now().left+(p.r.now().key==='b'?15:0)>14);if(quits)p0.r.quit();
     for(const p of off){const l=p.held||[];p.held=null;p.mess=p.cut=false;for(const [at,q,v] of p.kept.splice(0))if(t-at<news)send(p,q,v);let at=t+.05;for(const [a,q,v] of l){q.last=Math.max(q.last||0,at);mail.push({at:q.last,p:a,q,v})}}
     run(9);runs++;
     const s=P.map(p=>p.r.now()),on=s.filter(Boolean),others=s.filter((r,i)=>P[i]!==p0),mine=p0.r.now(),differ=f=>on.length>1&&new Set(on.map(f)).size>1,edge=r=>r.left<1.5||r.t<1.5;
     const say=s.map((r,i)=>P[i].h+': '+(r?`${r.key} ${r.t.toFixed(1)} ${r.host} [${r.players()}]`:'-')).join(' | ')+` (${p0.h} ${kind} ${T}, dice ${n})`;
     if(others.some(r=>!r)&&s.some((r,i)=>r&&P[i]!==p0&&r.key!=='end'&&r.in(P[i].h)))note('some of them are out of it',say);
+    if(quits&&others0.length>1&&others0.some(p=>!p.r.now()))note('his cross has ended it for the others',say);
     if(differ(r=>r.host))note('more than one boss',say);if(differ(r=>r.key)&&!on.every(edge))note('not in the same phase',say);if(differ(r=>r.players().slice().sort().join()))note('not the same players',say);
-    if(!mine&&others.every(r=>r&&r.in(p0.h)&&r.key!=='end'))note('they think he plays',say);if(mine&&was&&!mine.in(p0.h)&&others.every(r=>r&&r.key!=='end'))note('he is left out',say);
+    if(!mine&&others.every(r=>r&&r.in(p0.h)&&r.key!=='end'))note('they think he plays',say);if(mine&&was&&!quits&&!mine.in(p0.h)&&others.every(r=>r&&r.key!=='end'))note('he is left out',say);
     const plays=P.map(p=>!!p.r.now()&&p.r.now().in(p.h));run(70);if(P.some(p=>p.r.now()))note('it does not end',say);
     for(const [i,p] of P.entries()){if(p.begun!==p.ended)note('begun and not put away',say+' '+p.h);if(p!==p0&&plays[i]&&p.log.some(e=>e[0]==='off'&&e[1].why==='lost'))note('broken off for the others',say+' '+p.h)}
   }
