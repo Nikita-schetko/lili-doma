@@ -338,7 +338,8 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
     const b=body(me()),s=now.team,f=forward(s),tall=aspect<=1;
     if(now.phase==='cheer'||now.party>.35){
       const m=now.phase==='cheer'?{x:field.mid,z:(spots[0].z+spots[1].z)/2,side:s}:now.men.find(m=>m.full)||now.men[s];
-      lens.id='battle-man'+now.phase;lens.x=m.x;lens.z=m.z;lens.yaw=PI-f*PI/2+.35*f;lens.far=now.phase==='cheer'?4.6:3.6;lens.high=1.75;lens.y=.78;return lens
+      // Between the two walls in front, where nothing is in the way.
+      lens.id='battle-man'+now.phase;lens.x=m.x;lens.z=m.z;lens.yaw=atan2(4*f,-26.45-m.z);lens.far=now.phase==='cheer'?4.4:tall?3.1:3.6;lens.high=tall?2.2:1.8;lens.y=.78;return lens
     }
     lens.id='battle';lens.yaw=PI-f*PI/2;lens.far=tall?3.7:4.4;lens.high=tall?2.75:2.45;lens.y=.42;
     // A little ahead of him, and never beside the field.

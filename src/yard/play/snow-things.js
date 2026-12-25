@@ -33,18 +33,18 @@ export function stick(){
   const m=sculpt(),arm=(a,b,r0,r1)=>{const A=new T.Vector3(...a),d=new T.Vector3(...b).sub(A),l=d.length();m.add(new T.CylinderGeometry(r1,r0,l,5,1,true).translate(0,l/2,0).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())).translate(A.x,A.y,A.z),0x7a5236,(p,n,c)=>c.lerp(rgb(0xb98a5e),clamp(n.y*.5+.2)),.25)};
   arm([0,-.06,0],[.01,.38,0],.024,.018);arm([.01,.37,0],[-.07,.52,.02],.016,.008);arm([.01,.37,0],[.02,.55,.01],.016,.008);arm([.01,.36,0],[.10,.48,0],.015,.008);return pack(m)
 }
-export function coal(){const m=sculpt();m.add(new T.SphereGeometry(1,6,4),0x35323c,(p,n,c)=>c.lerp(rgb(0x6d6a7c),clamp(n.y*.7)),.12);return pack(m)}
+export function coal(){const m=sculpt();m.add(new T.SphereGeometry(1,5,3),0x35323c,(p,n,c)=>c.lerp(rgb(0x6d6a7c),clamp(n.y*.7)),.12);return pack(m)}
 // A bucket upside down, white where the colour of the team comes.
-export function bucket(){
+export function bucket(n=14){
   const m=sculpt(),line=[[.158,0],[.168,.013],[.150,.03],[.137,.12],[.116,.21],[0,.212]].map(p=>new T.Vector2(p[0],p[1]));
-  m.add(new T.LatheGeometry(line,14),0xffffff,(p,n,c)=>{if(p.y>.08&&p.y<.13)c.set(0xffe9a8);else if(p.y<.02)c.multiplyScalar(.82)},.16);
-  m.add(new T.TorusGeometry(.172,.008,4,10,PI).rotateX(PI*.32).translate(0,.022,0),0xfff2d4,null,.15);return pack(m)
+  m.add(new T.LatheGeometry(line,n),0xffffff,(p,q,c)=>{if(p.y>.08&&p.y<.13)c.set(0xffe9a8);else if(p.y<.02)c.multiplyScalar(.82)},.16);
+  if(n>8)m.add(new T.TorusGeometry(.172,.008,4,10,PI).rotateX(PI*.32).translate(0,.022,0),0xfff2d4,null,.15);return pack(m)
 }
 // Straw hat and sunglasses: a snowman in summer is one that somebody has blown up.
-export function straw(){
+export function straw(n=16){
   const m=sculpt(),line=[[.335,-.012],[.30,.006],[.17,.022],[.165,.05],[.15,.13],[.09,.165],[0,.17]].map(p=>new T.Vector2(p[0],p[1]));
-  m.add(new T.LatheGeometry(line,16),0xf3d489,(p,n,c)=>c.offsetHSL(0,0,.03*sin(p.x*70)*sin(p.z*70)),.18);
-  m.add(new T.CylinderGeometry(.170,.176,.045,16,1,true).translate(0,.052,0),0xffffff,null,.1);return pack(m)
+  m.add(new T.LatheGeometry(line,n),0xf3d489,(p,n,c)=>c.offsetHSL(0,0,.03*sin(p.x*70)*sin(p.z*70)),.18);
+  m.add(new T.CylinderGeometry(.170,.176,.045,n,1,true).translate(0,.052,0),0xffffff,null,.1);return pack(m)
 }
 export function shades(){
   const m=sculpt();for(const s of [-1,1]){m.add(new T.SphereGeometry(1,9,6).scale(.074,.060,.022).translate(s*.082,0,.0),0x28304a,(p,n,c)=>c.lerp(rgb(0x7fc4e8),clamp(p.y*9+p.x*s*2-.1)*.75),.1);m.add(new T.BoxGeometry(.012,.018,.16).translate(s*.155,.012,-.075),0xff5d8f,null,.1)}
@@ -66,8 +66,8 @@ export function flag(){
 }
 export function drop(){const m=sculpt();m.add(new T.SphereGeometry(1,5,3),0xffffff,(p,n,c)=>c.lerp(rgb(0x4fb4f2),clamp(.55-n.y*.6)),0);return pack(m)}
 // A knotted balloon.
-export function balloon(){
-  const m=sculpt(),g=new T.SphereGeometry(1,10,7),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),k=1-.2*smooth((y-.1)/.9);p.setXYZ(i,p.getX(i)*k,y*(y>0?1.12:.95),p.getZ(i)*k)}g.computeVertexNormals();
+export function balloon(w=10,h=7){
+  const m=sculpt(),g=new T.SphereGeometry(1,w,h),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),k=1-.2*smooth((y-.1)/.9);p.setXYZ(i,p.getX(i)*k,y*(y>0?1.12:.95),p.getZ(i)*k)}g.computeVertexNormals();
   m.add(g,0xffffff,(q,n,c)=>{c.multiplyScalar(mix(.82,1,clamp(n.y*.5+.6)));if(n.y>.55&&n.x<-.1&&n.x>-.6&&n.z>.05)c.set(0xffffff)},.05);m.add(new T.ConeGeometry(.2,.26,6,1,true).translate(0,1.2,0),0xffffff,(q,n,c)=>c.multiplyScalar(.75),.1);return pack(m)
 }
 
@@ -79,9 +79,9 @@ export function makeBatch(name,points,triangles,order=3.6){
   // The alpha comes with the colours, so shade, rings and snow are one draw.
   const mat=new T.MeshLambertMaterial({vertexColors:true,transparent:true}),mesh=new T.Mesh(g,mat);
   mesh.name=name;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=false;mesh.renderOrder=order;mesh.visible=false;
-  let v=0,ii=0;const white=rgb(0xffffff);
+  let v=0,ii=0,lost=0;const white=rgb(0xffffff);
   function stamp(m,M,tone=white,alpha=1,glow=0){
-    const n=m.n,J=m.i;if(alpha<.03||v+n>V||ii+J.length>I)return;
+    const n=m.n,J=m.i;if(alpha<.03)return;if(v+n>V||ii+J.length>I){lost++;return}
     const W=M.elements,a=W[0],d=W[1],h=W[2],b=W[4],e=W[5],j=W[6],c=W[8],f=W[9],k=W[10],x=W[12],y=W[13],z=W[14],p=m.p,q=m.q,s=m.c,snow=m.snow;
     // Cofactors keep the normals right on things that are squashed.
     const A=e*k-j*f,B=j*c-b*k,D=b*f-e*c,E=f*h-d*k,F=a*k-h*c,H=d*c-a*f,K=d*j-h*e,L=h*b-a*j,Q=a*e-d*b;
@@ -125,8 +125,10 @@ export function makeBatch(name,points,triangles,order=3.6){
   }
   const M=new T.Matrix4(),E=new T.Euler(0,0,0,'YXZ'),Q=new T.Quaternion(),S3=new T.Vector3(),O3=new T.Vector3();
   const place=(x,y,z,ry1=0,rx1=0,rz1=0,sx=1,sy=sx,sz=sx,out=M)=>out.compose(O3.set(x,y,z),Q.setFromEuler(E.set(rx1,ry1,rz1)),S3.set(sx,sy,sz));
+  const cost=()=>({draws:+(ii>0),triangles:ii/3,points:v,lost});mesh.userData.cost=cost;
   return {mesh,stamp,disc,ring,strip,spot,eye,place,M,get empty(){return !ii},
     begin(){v=ii=0},
     end(){mesh.visible=ii>0;g.setDrawRange(0,ii);if(ii)for(let k=0;k<4;k++){const q=spans[k];q.span.count=k===3?ii:v*q.itemSize;q.clearUpdateRanges();q.updateRanges.push(q.span);q.needsUpdate=true}},
-    cost:()=>({draws:+(ii>0),triangles:ii/3,points:v}),dispose(){g.dispose();mat.dispose()}}
+    // `lost`: shapes there was no room for, ever.
+    cost,dispose(){g.dispose();mat.dispose()}}
 }

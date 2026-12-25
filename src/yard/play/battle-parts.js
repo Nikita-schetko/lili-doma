@@ -21,18 +21,18 @@ function brick(){
 // A fat upright tube, tied off at both ends.
 function tube(){
   const m=sculpt(),line=[[.0,0],[.30,.015],[.46,.10],[.50,.30],[.485,.5],[.50,.70],[.46,.90],[.30,.985],[0,1]].map(p=>new T.Vector2(p[0],p[1]));
-  m.add(new T.LatheGeometry(line,10),0xffffff,(p,n,c)=>{if(p.y<.12)c.multiplyScalar(.86)},.16);return pack(m)
+  m.add(new T.LatheGeometry(line,8),0xffffff,(p,n,c)=>{if(p.y<.12)c.multiplyScalar(.86)},.16);return pack(m)
 }
 // Bricks of a wall: along, up, length, and how far the wall has to be shot away until this one falls.
 const row=.27,courses=[[-.72,0,.52,-1],[-.22,0,.50,-1],[.27,0,.50,-1],[.75,0,.46,-1],[-.50,1,.52,.05],[.0,1,.50,.22],[.49,1,.50,-1],[-.80,1,.30,.38],[.82,1,.28,.30],[-.30,2,.44,.62],[.62,2,.42,.50],[.16,2,.42,.80],[-.72,2,.36,.90]];
-const cream=rgb(0xfff2da),white=rgb(0xffffff),sunny=rgb(0xffc21f),grey=rgb(0x7f8fb0),earth=rgb(0x8a6a44);
+const cream=rgb(0xfff2da),white=rgb(0xffffff),sunny=rgb(0xffc21f),grey=rgb(0x7f8fb0),carroty=rgb(0xff8420);
 const toys=[0xf24c5e,0x37a8f0,0xffc531,0x59c45a,0xa978ec,0xff8b3d].map(rgb);
 
 export function battleParts({season,models,lightDevice}){
-  const winter=season==='winter',things={brick:winter?brick():null,tube:winter?null:tube(),ball:globe(12,9,winter?.03:0,winter?1:0),small:globe(8,6,.04,winter?1:0),nose:carrot(),arm:stick(),coal:coal(),hat:winter?bucket():straw(),glasses:winter?null:shades(),scarf:scarf(),tail:tail(),flag:flag(),rubber:winter?null:balloon()};
-  const B=makeBatch('BattleField',winter?9200:9800,winter?8600:9400,3.5),W=makeBatch('BattleTeams',2600,2600,3.7),top=new T.Group();top.name='Battle';top.add(B.mesh,W.mesh);
+  const winter=season==='winter',things={brick:winter?brick():null,tube:winter?null:tube(),ball:globe(12,9,winter?.03:0,winter?1:0),small:globe(8,6,.04,winter?1:0),pellet:winter?globe(7,4,.04):balloon(7,4),pellet2:globe(8,5,0,winter?1:0),nose:carrot(),arm:stick(),coal:coal(),hat:winter?bucket():straw(),hat2:winter?bucket(7):straw(7),glasses:winter?null:shades(),scarf:scarf(),tail:tail(),flag:flag(),rubber:winter?null:balloon()};
+  const B=makeBatch('BattleField',13500,14000,3.5),W=makeBatch('BattleTeams',2600,2600,3.7),top=new T.Group();top.name='Battle';top.add(B.mesh,W.mesh);
   const walls=[],P=new T.Matrix4(),v=new T.Vector3(),tone=rgb(0),snowy=[0,1].map(s=>white.clone().lerp(pales[s],.30));
-  let time=0,drawn=-1,dirty=true,arrow=0,tools=null;
+  const lazy=lightDevice?8:3;let time=0,drawn=-1,dirty=true,arrow=0,tools=null;
   const model=h=>h==='red'?models.red&&models.red():models[h],inside=(parent,x,y,z,ry,rx,rz,sx,sy,sz)=>W.place(x,y,z,ry,rx,rz,sx,sy,sz).premultiply(parent);
 
   // ---- A wall. What has been shot off falls outwards and is gone.
@@ -73,11 +73,17 @@ export function battleParts({season,models,lightDevice}){
       B.stamp(things.scarf,at(lean*.6,1.145,.01,0,.06,0,.205*k,.20*k,.205*k),c);B.stamp(things.tail,at(.10,1.10,.20,.3,.12,.10,1.1*k),c)
     }
   }
+  // One that was ready before: small, and drawn with little.
+  function small(x,z,h,s,side){
+    const c=colors[side],at=(y,k,sy=k)=>B.place(x,.018+y*s,z,h,0,0,k*s,sy*s,k*s);
+    B.stamp(things.pellet2,at(.36,.44,.40));B.stamp(things.pellet2,at(.93,.315,.295));B.stamp(things.pellet2,at(1.34,.225));B.stamp(things.hat2,at(1.49,.96),c);
+    B.stamp(things.pellet,B.place(x+sin(h)*.25*s,.018+1.34*s,z+cos(h)*.25*s,h,0,0,.04*s,.04*s,.10*s),carroty);for(const i of [-1,1])B.stamp(things.coal,B.place(x+(cos(h)*i*.085+sin(h)*.195)*s,.018+1.42*s,z+(-sin(h)*i*.085+cos(h)*.195)*s,h,0,0,.036*s))
+  }
   function heap(p,s,g,bump){
     const k=smooth((g-.3)/.6);if(!k)return;
     // Three below, then two, then one: it never gets less.
     const l=[[-.17,0,-.12],[.17,0,-.12],[0,0,.17],[-.30,0,.12],[.31,0,.14],[0,0,-.33],[-.09,.20,.0],[.12,.20,.03],[.01,.20,-.17],[.02,.38,-.04]];
-    l.forEach(([x,y,z],i)=>{const r=.135*spring(min(1.2,k*1.4-i*.03)),up=i>7?.10*bump:0;if(winter)B.stamp(things.small,B.place(p.x+x,.018+.115+y+up,p.z+z,i,0,0,r),snowy[s]);else B.stamp(things.rubber,B.place(p.x+x,.018+.12+y+up,p.z+z,i,.4*sin(i),.4*cos(i*2),r*.98),toys[(i+s*2)%6],1,.9)})
+    l.forEach(([x,y,z],i)=>{const r=.135*spring(min(1.2,k*1.4-i*.03)),up=i>7?.10*bump:0;if(winter)B.stamp(things.pellet,B.place(p.x+x,.018+.115+y+up,p.z+z,i,0,0,r),snowy[s]);else B.stamp(things.pellet,B.place(p.x+x,.018+.12+y+up,p.z+z,i,.4*sin(i),.4*cos(i*2),r*.98),toys[(i+s*2)%6],1,.9)})
   }
   const dashed=(x0,z0,x1,z1,n,c,a,w=.07)=>{for(let i=0;i<n;i++){const u=(i+.18)/n,q=(i+.82)/n;B.strip(mix(x0,x1,u),mix(z0,z1,u),mix(x0,x1,q),mix(z0,z1,q),w,c,a)}};
 
@@ -99,7 +105,7 @@ export function battleParts({season,models,lightDevice}){
       const k=m.full?parts:floor(m.units*parts/10),dance=(n.party>0&&m.full)||n.cheer,hop=(dance?.16*abs(sin(time*2.15*PI)):0)+.10*m.jolt*abs(sin(time*20));if(m.age<1.4||m.jolt>0)moving=true;
       if(g>.4)man(m,k,m.age,m.x,m.z,(n.cheer||dance)?PI/2+(n.team===1?0:PI)+.5*sin(time*2.15*PI/2)*(m.side?-1:1):m.side?PI/2:-PI/2,1,m.side,hop,dance?1:0);
       // Those that were ready before stand small in a row beside the heap.
-      for(let i=0;i<min(4,m.done);i++){const p=piles[m.side];man(m,parts,9,p.x+(m.side?.35:-.35),p.z+1.0+i*.52,m.side?-PI/2:PI/2,.40*spring(i===m.done-1&&n.party>0?(6-n.party)*.8:2),m.side)}
+      for(let i=0;i<min(3,m.done);i++){const p=piles[m.side];small(p.x+(m.side?-.1:.1),p.z+.95+i*.55,m.side?-PI/2:PI/2,.42*spring(i===m.done-1&&n.party>0?(6-n.party)*.8:2),m.side)}
     }
     for(const s of [0,1]){heap(piles[s],s,g,n.pile[s]);if(n.pile[s]>0)moving=true}
     B.end();return moving
@@ -120,7 +126,7 @@ export function battleParts({season,models,lightDevice}){
       W.stamp(things.flag,W.place(v.x,v.y,v.z,camera?Math.atan2(camera.matrixWorld.elements[8],camera.matrixWorld.elements[10])+.35:0,-.10-.16*run,.06*sin(time*4+heroes.indexOf(h)),w.k*g),c)
     }
     // My own balls over my head, one beside the other.
-    if(mine&&models){
+    if(mine&&models&&walk.antics&&walk.antics.acting(me)!=='frosty'){
       const m=model(me),k=n.ammo[me]||0;if(m&&m.points&&m.points.crown&&!(n.party>0)){v.setFromMatrixPosition(m.points.crown.matrixWorld);const e=camera.matrixWorld.elements,y=v.y+(me==='girl'?.30:.34),down=n.down[me]||0;
         for(let i=0;i<load;i++){const u=(i-(load-1)/2)*.125;if(i<k){if(winter)W.stamp(things.small,W.place(v.x+e[0]*u,y+.015*sin(time*4+i),v.z+e[2]*u,i,0,0,.052));else W.stamp(things.rubber,W.place(v.x+e[0]*u,y+.015*sin(time*4+i),v.z+e[2]*u,i,0,0,.052),toys[(i+1)%6],1,.9)}else W.spot(v.x+e[0]*u,y,v.z+e[2]*u,.030,grey,.45,1,8)}}
     }
@@ -131,8 +137,8 @@ export function battleParts({season,models,lightDevice}){
     update(dt,t,game,walk,camera){
       if(!game)return;const n=game.now;time+=dt;
       if(!n.on||n.grow<=0){if(drawn!==0){B.begin();B.end();W.begin();W.end();drawn=0;walls.length=0;arrow=0}return}
-      // Flags on the walls move a little: every third frame is enough for that.
-      drawn=drawn<=0?1:drawn+1;if(dirty||drawn%3===1)dirty=ground(n,n.grow,dt*(dirty?1:3));
+      // Flags on the walls move a little: now and then is enough for that.
+      drawn=drawn<=0?1:drawn+1;if(dirty||drawn%lazy===0)dirty=ground(n,n.grow,dt*(dirty?1:lazy));
       teams(n,walk,camera)
     },
     event(what,d,k){
@@ -151,5 +157,5 @@ export function battleParts({season,models,lightDevice}){
       }
     },
     clear(){B.begin();B.end();W.begin();W.end();drawn=0;walls.length=0},
-    cost:()=>{const a=B.cost(),b=W.cost();return {draws:a.draws+b.draws,triangles:a.triangles+b.triangles,points:[a.points,b.points]}},dispose(){B.dispose();W.dispose()}}
+    cost:()=>{const a=B.cost(),b=W.cost();return {draws:a.draws+b.draws,triangles:a.triangles+b.triangles,points:[a.points,b.points],lost:a.lost+b.lost}},dispose(){B.dispose();W.dispose()}}
 }
