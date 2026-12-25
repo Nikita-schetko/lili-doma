@@ -26,6 +26,7 @@
 //                  a last word. His body may be null now, or mine to lead: take him off whatever he sat on
 //   speed()        a factor for the pace of my own hero while the stick leads him
 //   steer(a,f,dt)  true: the game wants the raw stick itself, my hero stays where the game puts him
+//   whisper()      the yellow button although my hero sits in a nook: an offer with `hold`, or null
 //   nooks()        true: in the middle of this round the hiding places of nooks.js are open. They are `w.nooks`,
 //                  null in a test without them. The pink button only leads out of them then
 //   keeps(h)       a friend whom the game leads stays in his nook until the game calls nooks.leave(h)
@@ -195,6 +196,7 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   let stock=[];
   function action(){
     stock=[];const b=lead();if(!b)return null;
+    const soft=first('whisper');if(soft)return soft;
     if(amid())return first('prompt');
     if(!host.free())return null;
     const name=only(),room=host.room();
@@ -272,7 +274,7 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     jump:()=>any('jump')||drives(),voice:()=>any('voice',me()),
     tap:(p,px)=>all.some(g=>g.tap&&(!g.busy||g.busy()||g.name===only())&&g.tap(p,px)),
     things(){let out=none;const name=only();for(const g of all)if(g.things&&sole(g,name)){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
-    view:()=>first('view'),gauge:()=>first('gauge'),nameless:b=>any('nameless',b),secret:b=>any('secret',b),nooks:()=>any('nooks'),keeps:h=>any('keeps',h),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
+    whisper:()=>first('whisper'),view:()=>first('view'),gauge:()=>first('gauge'),nameless:b=>any('nameless',b),secret:b=>any('secret',b),nooks:()=>any('nooks'),keeps:h=>any('keeps',h),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
     menu(){
       const out=rounds.cards.map(c=>({id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.ticket,off:rounds.why(c.name),go:()=>rounds.start(c.name)})).filter(c=>c.off!=='summer'&&c.off!=='winter');
       for(const g of all)if(g.menu)for(const c of g.menu()||none)out.push(c);return out

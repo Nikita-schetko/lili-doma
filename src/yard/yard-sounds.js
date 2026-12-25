@@ -615,6 +615,12 @@ export function makeYardSounds(){
     }
   };
   Object.assign(recipes,moreRecipes({tone,puff,throat,flutter,spring,chime}));
+  // Old Safari has no createStereoPanner, but this one everywhere.
+  function aside(x){
+    let p;if(ctx.createStereoPanner){p=ctx.createStereoPanner();p.pan.value=x}
+    else{p=ctx.createPanner();p.panningModel='equalpower';p.distanceModel='linear';p.rolloffFactor=0;p.setPosition(x,0,-Math.sqrt(1-x*x))}
+    p.connect(master);return p
+  }
   let tock=false;
   // `options` picks one of several voices: {note:0..2,lili} of the howl, {voice:0..4}
   // of a cat, {voice:0..3} of a giggle, {voice:1} of the ducklings and of the slurp
@@ -629,7 +635,9 @@ export function makeYardSounds(){
     // twenty at once would be a crash.
     if(ctx.state!=='running'&&++waiting>2)return;
     last[who]=now;
-    try{recipes[name](ctx.currentTime+.006,g,{note,voice,n,lili,shut})}catch(_){/* Sound is optional. */}
+    // `pan` -1 left … 1 right: for as long as the recipe lays its notes out the way to the ear leads over there.
+    const pan=options&&Number(options.pan)||0,ear=master;
+    try{if(Math.abs(pan)>.03)master=aside(pan);recipes[name](ctx.currentTime+.006,g,{note,voice,n,lili,shut})}catch(_){/* Sound is optional. */}finally{master=ear}
   }
 
   // Only the music is long enough to be cut short: when the dance is called off.

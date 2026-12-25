@@ -40,6 +40,11 @@ export const kinds={winter:['snowman','drift','fir'],summer:['bush','box','gnome
 export const sizes={snowman:[.40,1.18,.86,.17],drift:[.50,.62,.36,.40],fir:[.42,1.25,.52,.33],bush:[.46,.92,.55,.40],box:[.36,.70,.42,.33],gnome:[.34,1.22,.66,.20]};
 // Where false ones may stand: on open ground beside the ways.
 export const spots=[[-.6,-4.4],[.9,.5],[-3.4,.4],[.9,11],[-3.5,9.6],[1.2,17.6],[-2.2,-11.6],[1.3,-14.8],[4.9,20.7],[11.4,21.6],[4.8,-7.7],[-8.3,-24.4],[-10.4,-28.9],[-9.3,-.9],[-9.3,16.7],[-9.4,21.1],[.9,28.2],[7.4,28.3],[11.8,.3],[3.2,-20.3]];
+// Puddles, in winter ice: whoever runs through one leaves no scent behind it. They lie there as long as the game lasts.
+export const pools=[{x:-5.9,z:1.4,r:.95},{x:2.5,z:6.6,r:.9},{x:-.4,z:-10.3,r:.95},{x:-5.8,z:12.8,r:.95},{x:4.7,z:-3.2,r:.9},{x:1.4,z:23.4,r:.95}];
+export const pool=p=>pools.some(q=>hypot(q.x-p.x,q.z-p.z)<q.r);
+// Where the things lie that Lili sniffs at, seen from where she has counted.
+export const lay={girl:[-1.25,-.35],cat:[1.25,-.35],red:[.55,-1.3],dog:[-.55,-1.3]};
 // The place on the ground for the body of `h` in place `p`, who hides from somebody at `from`.
 const seat={x:0,z:0,heading:0};
 export function sit(p,h,from,turn){
