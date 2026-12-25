@@ -184,6 +184,14 @@ export function makeYardSounds(){
     tone(t,hz,dur,vol);tone(t,hz*2.006,dur*.5,vol*.25);tone(t,hz*2.98,dur*.26,vol*.11)
   }
 
+  // A sound that a game has counted by itself: `data` samples at `rate`. What comes back ends it: (when, how softly).
+  function sample(t,data,rate,vol){
+    const src=ctx.createBufferSource(),env=ctx.createGain();
+    if(data.of!==ctx){data.of=ctx;data.clip=ctx.createBuffer(1,data.length,rate);data.clip.getChannelData(0).set(data)}
+    src.buffer=data.clip;env.gain.setValueAtTime(vol,t);src.connect(env);env.connect(master);src.start(t);
+    return (at,soft)=>{try{env.gain.setTargetAtTime(0,at,soft);src.stop(at+soft*7)}catch(_){}}
+  }
+
   let peal=0;
   const recipes={
     // The entry phone sings, the lock clicks, the heavy door sighs shut.
@@ -614,7 +622,7 @@ export function makeYardSounds(){
       throat(t+.03,.2,.22*g,{type:'triangle',pitch:[[0,330],[.3,300],[1,205]],mouth:[[0,560],[1,330]],rough:.25,hold:.35,attack:.02,q:1.2,top:1500})
     }
   };
-  Object.assign(recipes,moreRecipes({tone,puff,throat,flutter,spring,chime}));
+  Object.assign(recipes,moreRecipes({tone,puff,throat,flutter,spring,chime,sample}));
   let tock=false;
   // `options` picks one of several voices: {note:0..2,lili} of the howl, {voice:0..4}
   // of a cat, {voice:0..3} of a giggle, {voice:1} of the ducklings and of the slurp
