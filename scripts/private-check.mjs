@@ -65,6 +65,10 @@ if(existsSync(yonder)){
   for(const w of [].concat(...neighbours.map(b=>b.wings)))rule('a far house of far.json',row(w),undefined,false);
   for(const b of [school,pitch])if(b)rule('a place of far.json',`x0:\\s*${figure(b.x0)}\\s*,\\s*x1:\\s*${figure(b.x1)}\\s*,\\s*z0:\\s*${figure(b.z0)}(?![\\d.])`,undefined,false)
 }
+// The tunes of the family: a line of its notes is nobody else's business either. Their titles may be common words.
+const score=join(root,'private/music/songs.json');
+if(existsSync(score))for(const song of [].concat(JSON.parse(readFileSync(score,'utf8'))))for(const p of [song,...Object.values(song&&song.p||{})])for(const k of ['t','r','b'])
+  if(p&&typeof p[k]==='string'&&p[k].length>15)rule('a tune of the family',safe(p[k]),undefined,false);
 // Files that stay at home, whatever is in them, and pictures that only look different in the eye.
 const home=/^(private|previous|preview|\.vercel)(\/|$)|(^|\/)\.env(\.|$)(?!.*\.example$)|\.zip$/,own=new Map();
 const digest=b=>createHash('sha1').update(b).digest('hex');
