@@ -39,7 +39,7 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
   // For the pictures: everything that is going on, the same on every screen but for `mine`.
   const now={on:false,phase:'',seeker:'',st:{},fakes:[],checked:{},sniff:0,rest:0,heat:0,near:99,count:0,peek:0,look:0,aim:null,time:0,masks,places,left:0,of:0,late:0};
   let R=null,time=0,said={},beatAt=0,lookAt=0,busyTill=0,shoutAt=-9,done=0,openAt=0,armed=true,pushed=0;
-  const blank=()=>({mode:'run',i:-1,t:0,found:false,helper:false,by:'',foundAt:-99,pop:null,film:0,hop:0,shiver:0,peep:0,moved:0,dare:0,dareAt:0,brave:false,kuku:0,kukuAt:-9,trail:[],from:null,as:'',wrong:0});
+  const blank=()=>({mode:'run',i:-1,t:0,found:false,helper:false,by:'',foundAt:-99,pop:null,film:0,hop:0,shiver:0,peep:0,moved:0,dare:0,dareAt:0,brave:false,kuku:0,kukuAt:-9,trail:[],scent:null,from:null,as:'',wrong:0});
   const me=()=>walk.me?walk.me():walk.who,mine=h=>!R||R.mine(h),live=h=>!!R&&R.live(h);
   const playing=()=>!!R&&now.on&&(now.phase==='hide'||now.phase==='seek');
   const st=h=>now.st[h]||(now.st[h]=blank());
@@ -245,7 +245,7 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
     // He looks out now and then, and ducks when somebody comes near.
     const out=now.phase==='hide'||s.hop>0||D>3.4&&(time+heroes.indexOf(h)*1.7)%5.4<1.7;s.peep+=((out?1:0)-s.peep)*ease(dt,out?6:9);
     s.near=clamp((4.5-D)/2.5,0,1);
-    if(s.mode==='run'&&hidden(h)||h===now.seeker&&now.phase==='seek')trace(s,b);
+    if(hidden(h)&&s.mode!=='place')trace(s,b);
     if(s.pop&&m){
       const p=s.pop;p.t+=dt;const u=min(1,p.t/popFor);b.x=p.x+(p.to.x-p.x)*u;b.z=p.z+(p.to.z-p.z)*u;b.heading+=turn(b.heading,p.h)*ease(dt,12);b.pace=b.speed=0;b.y=b.floor=floorY;if(u>=1)s.pop=null;return
     }
@@ -351,12 +351,15 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
     return spot
   }
   const next=s=>s.last===undefined?s.last=floor(random()*3):s.last;
-  function sniff(){now.sniff=smell;now.rest=smell+pause;for(const h of hiders())trailOf(h);sniffing(me());tell(SNIFF,heroes.indexOf(me()))}
-  // Whoever has come late has not seen how they ran: then the way from the tree to him has to do.
-  function trailOf(h){
-    const s=st(h),b=bodyOf(h);if(s.trail.length>5||!hidden(h)||!b)return;
-    let a={x:base.x,z:base.z},k=1;s.trail.length=0;
-    for(const q of nav.path(a,[{x:b.x,z:b.z}])){const l=gap(a,q),x=(q.x-a.x)/(l||1),z=(q.z-a.z)/(l||1);for(let d=.3;d<l;d+=.46){k=-k;s.trail.push({x:a.x+x*d+z*.09*k,z:a.z+z*d-x*.09*k,a:atan2(x,z),s:k,t:0})}a=q}
+  function sniff(){now.sniff=smell;now.rest=smell+pause;for(const h of hiders())if(hidden(h))scentOf(h);sniffing(me());tell(SNIFF,heroes.indexOf(me()))}
+  // The scent begins at the tree, whoever seeks starts there: along the ways to where his own trail comes
+  // nearest, and from there as he has really run. Whoever has come late has not seen that: then all the way.
+  function scentOf(h){
+    const s=st(h),b=bodyOf(h),l=s.trail,out=s.scent=[];if(!b)return;
+    let j=-1,d=1e9;l.forEach((p,i)=>{const n=gap(p,base)-i*.05;if(n<d){d=n;j=i}});const end=l.length>5?l[j]:b;
+    let a={x:base.x,z:base.z},k=1;
+    for(const q of nav.path(a,[{x:end.x,z:end.z}])){const n=gap(a,q),x=(q.x-a.x)/(n||1),z=(q.z-a.z)/(n||1);for(let d=.3;d<n;d+=.46){k=-k;out.push({x:a.x+x*d+z*.09*k,z:a.z+z*d-x*.09*k,a:atan2(x,z),s:k})}a=q}
+    if(l.length>5)for(let i=j;i<l.length;i++)out.push(l[i])
   }
 
   // ---- The round voice button: the seeker makes the bushes giggle, a hidden one gives himself away.
@@ -370,18 +373,34 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
     return false
   }
   // ---- What the lens shows
-  const shot={id:'',x:0,z:0,yaw:0,far:2.2,y:.6,high:1.1,free:false,soft:true};
+  const shot={id:'',x:0,z:0,yaw:0,far:2.2,y:.6,high:1.1,free:false,soft:true},thrill={on:false,side:1,a:0,far:3,t:0};
+  // The middle of the picture must not lie in a wall: from in there the lens finds no way out. It moves
+  // towards the lens then, which stays where it is and looks the same way.
+  function before(a){
+    let r=0;while(r<shot.far-.8&&!nav.valid(shot.x+sin(a)*r,shot.z+cos(a)*r,.2))r+=.1;
+    shot.x+=sin(a)*r;shot.z+=cos(a)*r;shot.far-=r;shot.yaw=-a;return shot
+  }
   function view(aspect=1.3){
     if(!playing())return null;
     const m=me(),s=now.st[m],b=bodyOf(m);if(!s||!b)return null;
     if(!hidden(m)||s.mode==='run'||walk.ordered&&walk.ordered())return null;
     const p=s.mode==='place'?places[s.i]:null,q=seekerBody(),girl=m==='girl';
+    // In the little house nothing but the round window shows him: from there, all the time, and no wall pushes the lens.
+    if(p&&p.kind==='castle'){shot.id='seek-castle';shot.x=b.x;shot.z=b.z;shot.far=girl?3.1:2.7;shot.y=.95;shot.high=1.5;thrill.on=false;return before(p.a-.25)}
     // First a look at his face among the leaves.
     if(s.t<2.3&&(p||b.pace<.1)){
       const a=p&&p.kind==='trunk'?b.heading+PI*.62:b.heading+(p&&p.kind==='wall'?.85:.4);
-      shot.id='seek'+s.mode+s.i;shot.x=b.x;shot.z=b.z;shot.yaw=-a;shot.far=girl?2.5:2.1;shot.y=girl?.8:.45;shot.high=girl?1.25:.95;shot.soft=true;return shot
+      shot.id='seek'+s.mode+s.i;shot.x=b.x;shot.z=b.z;shot.yaw=-a;shot.far=girl?2.5:2.1;shot.y=girl?.8:.45;shot.high=girl?1.25:.95;shot.soft=true;thrill.on=false;return shot
     }
-    return null
+    // The seeker is quite near: both in one picture, from the side, his held breath and her nose.
+    const d=q&&now.phase==='seek'?gap(q,b):99,near=p&&s.t>2.3&&d>.7&&d<(thrill.on?6.4:4.4);
+    if(!near){thrill.on=false;return null}
+    const x=(b.x+q.x)/2,z=(b.z+q.z)/2,line=atan2(q.x-b.x,q.z-b.z),far=max(2.6,1.7+d*.78),clear=k=>{let n=0;for(let i=1;i<6;i++)if(nav.valid(x+sin(line+k*PI/2)*far*i/5,z+cos(line+k*PI/2)*far*i/5,.12))n++;return n};
+    // With a wall at his back only the side before it is any good.
+    const wall=p.kind==='wall';
+    if(!thrill.on){const l=wall?cos(line+PI/2-p.a):clear(1),r=wall?-l:clear(-1);thrill.on=true;thrill.side=l===r?(abs(turn(b.heading,line+PI/2))<PI/2?1:-1):l>r?1:-1;thrill.a=line+thrill.side*PI/2;if(wall)thrill.a=p.a+clamp(turn(p.a,thrill.a),-.8,.8);thrill.far=far;thrill.t=time}
+    const k=ease(min(.1,max(0,time-thrill.t)),1.8),to=line+thrill.side*PI/2;thrill.t=time;thrill.a+=turn(thrill.a,wall?p.a+clamp(turn(p.a,to),-.8,.8):to)*k;thrill.far+=(far-thrill.far)*k;
+    shot.id='seek-near'+s.i;shot.x=x;shot.z=z;shot.far=thrill.far;shot.y=.55;shot.high=1.25+.12*thrill.far;shot.soft=true;return before(thrill.a)
   }
   const wish=()=>{
     if(!playing()||now.phase!=='seek'||hidden(me())||!R.in(me()))return null;

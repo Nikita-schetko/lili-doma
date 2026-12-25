@@ -66,22 +66,27 @@ const build={
     const frill=(y,r,h,c,n)=>{const m=turned(g,c,0,y,0,[[r*.55,.03],[r,0],[r*.98,.04],[r*.6,h*.5],[r*.16,h]],16),p=m.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),q=hypot(x,z);if(q>r*.7){const a=Math.atan2(z,x),k=1+.10*cos(a*8+n);p.setX(i,x*k);p.setZ(i,z*k)}}m.geometry.computeVertexNormals()};
     frill(.14,.44,.42,0x3f8a4c,0);frill(.40,.355,.40,0x479653,1);frill(.66,.27,.36,0x4f9f5b,2);frill(.90,.17,.32,0x5aab66,3);
     // Snow on the tips, balls, a star.
-    for(const [y,r,n] of [[.19,.41,8],[.45,.33,8],[.71,.25,6],[.94,.16,5]])for(let i=0;i<n;i++){const a=i*tau/n;lump(g,white,r*cos(a),y,r*sin(a),.066,.030,.066)}
+    for(const [y,r,n] of [[.19,.41,8],[.45,.33,8],[.71,.25,6],[.94,.16,5]])for(let i=0;i<n;i++){const a=i*tau/n;orb(g,white,r*cos(a),y,r*sin(a),.070,.032,.070,6)}
     const c=[0xffd04a,0xe8524f,0x6fb4f0,0xff8fc0];for(let i=0;i<9;i++){const a=i*2.4+.9,y=.25+.075*i,r=.40-.032*i;if(abs(Math.atan2(cos(a),sin(a)))<.55&&y<.6)continue;orb(g,c[i%4],r*sin(a),y,r*cos(a),.036,.036,.036,7)}
     orb(g,0x1f4a30,0,.515,.275,.165,.090,.10,12);
     for(let i=0;i<5;i++){const a=i*tau/5+PI/2,m=slab(g,0xffd04a,.045*cos(a),1.26+.045*sin(a),0,.10,.036,.03);m.rotation.z=a}
   },
   bush(g){
-    // Many small tufts with edges, dark inside and light on top: from afar it is one of the bushes of the yard.
-    const rnd=seed(9),green=[0x3f8a38,0x4c9a40,0x5cab4a,0x72bf58,0x8acd68];orb(g,0x2b5f2c,0,.36,0,.36,.40,.36,10);
-    for(let i=0;i<64;i++){
-      const u=(i+.5)/64,y=1.06-1.02*u,a=i*2.39996,q=Math.sqrt(max(0,1-Math.pow((y-.30)/.80,2)))*.43,x=q*sin(a),z=q*cos(a);
+    // Leaves one by one, dark inside and light on top: from afar it is one of the bushes of the yard.
+    const rnd=seed(9),green=[0x3c8434,0x4c9a3e,0x5fae4b,0x78c25a,0x93d06c],P=green.map(()=>[]),N=green.map(()=>[]),n=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),c=new T.Vector3(),q=new T.Vector3(),count=430;
+    orb(g,0x2a6029,0,.42,0,.385,.43,.385,12);
+    for(let i=0;i<count;i++){
+      const y=1-1.86*(i+.5)/count,a=i*2.39996,r=Math.sqrt(1-y*y),bump=1+.09*sin(a*3+y*4)+.07*rnd();n.set(r*sin(a),y,r*cos(a));c.set(n.x*.43*bump,.43+n.y*.50*bump,n.z*.43*bump);
       // The hollow with the eyes stays open.
-      if(z>.18&&abs(x)<.17&&y>.36&&y<.60)continue;
-      const r=.115+.05*rnd(),m=new T.Mesh(new T.IcosahedronGeometry(r,0),new T.MeshLambertMaterial({color:green[min(4,floor(clamp(y*1.05)*3.4+rnd()*1.7))]}));m.position.set(x,.05+y*.80,z);m.rotation.set(rnd()*6,rnd()*6,rnd()*6);m.scale.set(1.15,.85,1.15);g.add(m)
+      if(c.z>.10&&abs(c.x)<.20&&c.y>.385&&c.y<.60)continue;
+      u.set(rnd()-.5,rnd()*.9-.75,rnd()-.5).cross(n).normalize();v.copy(n).cross(u).normalize();const long=.095+.05*rnd(),wide=.050+.018*rnd(),lift=.03+.05*rnd(),k=min(4,max(0,floor((n.y*.5+.5)*3.6+rnd()*1.9-.25)));
+      // Two sides, folded along the middle; the light falls on them as on the whole bush.
+      const at=(x,y,z)=>q.copy(c).addScaledVector(u,x).addScaledVector(v,y).addScaledVector(n,z),put=(...l)=>{for(const [x,y,z] of l){at(x,y,z);P[k].push(q.x,q.y,q.z);N[k].push(n.x,n.y+.25,n.z)}};
+      put([0,-long,-.02],[wide,0,lift*.4],[0,long,lift+.02],[0,-long,-.02],[0,long,lift+.02],[-wide,0,lift*.4])
     }
-    orb(g,0x18391d,0,.475,.300,.165,.095,.09,12);
-    for(let i=0;i<11;i++){const a=i*2.4+.5,y=.22+.06*i,r=.50-.018*i-(y>.66?.12:0);if(cos(a)>.72&&y>.3&&y<.66)continue;orb(g,i%3?0xffffff:0xffb3d4,r*sin(a),y,r*cos(a),.034,.034,.034,6);orb(g,0xffcf3e,r*1.06*sin(a),y+.004,r*1.06*cos(a),.016,.016,.016,5)}
+    P.forEach((l,k)=>{if(!l.length)return;const m=new T.BufferGeometry();m.setAttribute('position',new T.Float32BufferAttribute(l,3));m.setAttribute('normal',new T.Float32BufferAttribute(N[k],3));g.add(new T.Mesh(m,new T.MeshLambertMaterial({color:green[k]})))});
+    orb(g,0x18391d,0,.49,.265,.190,.110,.13,12);
+    for(let i=0;i<9;i++){const a=i*2.4+.5,y=.24+.075*i,r=.47-.020*i-(y>.66?.12:0);if(cos(a)>.72&&y>.3&&y<.66)continue;orb(g,i%3?0xffffff:0xffb3d4,r*sin(a),y,r*cos(a),.034,.034,.034,6);orb(g,0xffcf3e,r*1.06*sin(a),y+.004,r*1.06*cos(a),.016,.016,.016,5)}
   },
   box(g){
     const card=0xd3a062,dark=0xa87642;
@@ -113,7 +118,8 @@ function heapOf(winter){
   const g=new T.Group(),c=winter?white:0xe6c25c,m=new T.Mesh(new T.SphereGeometry(1,24,13),new T.MeshLambertMaterial({color:c})),p=m.geometry.attributes.position;m.scale.set(.80,.66,.80);g.add(m);
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.08*sin(x*5+1)*sin(z*5)+.05*sin(x*11+z*8);p.setXYZ(i,x*k*(y<.3?1.14-.45*y:1),max(0,y>.80?1.60-y:y)*k,z*k*(y<.3?1.14-.45*y:1))}m.geometry.computeVertexNormals();
   const rnd=seed(31);if(winter)for(let i=0;i<9;i++){const a=i*.7;lump(g,i%3?white:blue,.82*sin(a),.03,.82*cos(a),.12+.10*rnd(),.07+.07*rnd(),.12+.08*rnd())}
-  else for(let i=0;i<70;i++){const a=rnd()*tau,u=rnd(),r=.86*Math.sqrt(1-u*u*.9),s=slab(g,[0xf2d67c,0xd2a83f,0xe9c65a,0xb9c45a][i%4],r*sin(a),.03+.52*u,r*cos(a),.022,.012,.26);s.rotation.set((rnd()-.5)*1.4,rnd()*tau,(rnd()-.5)*.6)}
+  else for(let i=0;i<120;i++){const a=rnd()*tau,u=rnd(),r=.86*Math.sqrt(1-u*u*.9),s=slab(g,[0xf2d67c,0xd2a83f,0xe9c65a,0xb9c45a][i%4],r*sin(a),.03+.52*u,r*cos(a),.022,.012,.26);s.rotation.set((rnd()-.5)*1.4,rnd()*tau,(rnd()-.5)*.6)}
+  if(!winter)for(let i=0;i<14;i++){const a=i*2.4,y=.10+.028*i,r=.74-.026*i;lump(g,[0xf0cf70,0xd9ac45,0xe2ba50][i%3],r*sin(a),y,r*cos(a),.20,.11,.20)}
   if(!winter)for(let i=0;i<6;i++){const a=i*1.1+.3,y=.14+.05*i,r=.80-.05*i;orb(g,0xffffff,r*sin(a),y,r*cos(a),.045,.02,.045,7);orb(g,0xffcf3e,r*sin(a),y+.018,r*cos(a),.018,.014,.018,6)}
   return bake(g)
 }
@@ -144,11 +150,11 @@ function sheet(){
   return c
 }
 const MAX=460,css=`#seek-number{position:absolute;left:0;right:0;top:20%;text-align:center;font-weight:bold;font-size:calc(var(--b,60px)*2.5);line-height:1;color:#fff8dc;-webkit-text-stroke:4px #7a3a28;text-shadow:0 7px 0 #7a3a2855;pointer-events:none;animation:seekNumber .5s cubic-bezier(.2,1.7,.5,1) both}
-#seek-number[hidden]{display:none}@keyframes seekNumber{0%{transform:scale(.4)}100%{transform:none}}@media(prefers-reduced-motion:reduce){#seek-number{animation:none}}`;
+@media(max-aspect-ratio:1/1){#seek-number{top:32%}}@media(max-height:500px){#seek-number{top:26%;font-size:calc(var(--b,60px)*2)}}#seek-number[hidden]{display:none}@keyframes seekNumber{0%{transform:scale(.4)}100%{transform:none}}@media(prefers-reduced-motion:reduce){#seek-number{animation:none}}`;
 
 export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
   const winter=season==='winter',list=kinds[winter?'winter':'summer'],root=new T.Group();root.name='Seek';
-  const paint=new T.MeshLambertMaterial({vertexColors:true}),dress=list.map(k=>{const m=new T.InstancedMesh(solid(k),paint,10);m.name='Seek '+k;return m});
+  const paint=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),dress=list.map(k=>{const m=new T.InstancedMesh(solid(k),paint,10);m.name='Seek '+k;return m});
   const heap=heapOf(winter),bucket=bucketOf(),bits=new T.InstancedMesh(new T.SphereGeometry(1,9,7),new T.MeshLambertMaterial({color:0xffffff}),120);bits.name='Seek bits';
   bits.instanceColor=new T.InstancedBufferAttribute(new Float32Array(360),3);
   heap.name='Seek heap';bucket.name='Seek bucket';
@@ -182,14 +188,17 @@ export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
     const blink=((t+q.o)%3.7)<.13?0:1,o=open*blink;
     for(const k of [-1,1]){
       if(o>.05){
-        const X=k*gap,Y=kind==='snowman'?1.065:kind==='gnome'?.768:z[2]-(kind==='box'?.045:kind==='drift'?0:.03),Z=kind==='snowman'?.180:kind==='gnome'?.190:kind==='box'?.306:kind==='drift'?.530:.355,l=.018*sin(t*.9+q.o);
+        const X=k*gap,Y=kind==='snowman'?1.065:kind==='gnome'?.768:z[2]-(kind==='box'?.045:kind==='drift'?0:.03),Z=kind==='snowman'?.180:kind==='gnome'?.190:kind==='box'?.306:kind==='drift'?.530:kind==='bush'?.390:.355,l=.018*sin(t*.9+q.o);
         bit(X,Y,Z,r,r*1.22*o,r*.42,0xffffff);bit(X+l,Y-.004,Z+r*.30,r*.56,r*.70*o,r*.24,iris);bit(X+l*1.25,Y-.004,Z+r*.42,r*.36,r*.46*o,r*.20,0x15101a);bit(X+l-.014,Y+.018*o,Z+r*.60,r*.15,r*.17*o,r*.10,0xffffff)
       }
       // Ears stand up, Lili's hang; the girl has two tufts of hair.
       const f=.10*sin(t*9+k)*min(1,s.shiver*2);
       if(cat(h)){bit(k*ex,ey+.05,ez,.045,.105,.030,coat,0,0,-k*(.28+f));bit(k*ex*1.02,ey+.045,ez+.020,.026,.070,.018,inner,0,0,-k*(.28+f))}
       else if(h==='dog'){bit(k*(ex+.05),ey+.01,ez,.060,.130,.050,coat,0,0,k*(2.0+lean*.4+f));bit(k*(ex+.12),ey-.05,ez+.012,.050,.090,.045,inner,0,0,k*(2.6+f))}
-      else{bit(k*ex*.55,ey+.03,ez,.040,.095,.040,coat,0,0,-k*(.5+f));bit(k*ex*.95,ey+.10,ez,.032,.075,.032,coat,0,0,-k*(1.15+f));bit(k*ex*.42,ey-.015,ez+.02,.045,.026,.045,0xff7fae)}
+      // The girl: two pigtails under a hat; the eyes of her winter cap, or a tuft with a bow on top.
+      else if(kind==='snowman'||kind==='gnome'||kind==='fir'){bit(k*(ex+.035),ey-.01,ez+.02,.040,.040,.040,0xff7fae);bit(k*(ex+.075),ey-.09,ez+.02,.044,.095,.044,coat,0,0,k*(.34+f));bit(k*(ex+.10),ey-.19,ez+.02,.030,.055,.030,coat,0,0,k*(.15+f))}
+      else if(winter){if(k<0)bit(0,ey-.02,ez,.170,.105,.150,0x5f8f3a);bit(k*.085,ey+.085,ez+.03,.052,.056,.050,0xf7f7f0);bit(k*.085,ey+.092,ez+.070,.024,.028,.020,0x1c1a1a)}
+      else{bit(k*.052,ey+.105,ez,.036,.090,.036,coat,0,0,-k*(.62+f));bit(k*.050,ey+.028,ez+.030,.050,.030,.022,0xff7fae,0,0,k*.35);if(k<0){bit(0,ey+.115,ez,.036,.100,.036,coat,.12,0,f);bit(0,ey+.028,ez+.034,.022,.022,.022,0xff5f9a)}}
     }
     if(cat(h))for(let i=0;i<5;i++){const u=i/4;bit(.05*sin(u*3+t*3)*2*u+wag*.12*u,ty+.30*u*u+.06*u,tz-.06-.17*sin(u*PI*.62),.040-.006*u,.058,.040-.006*u,i===4?(h==='red'?0xfff0da:0xe8dccc):coat)}
     else if(h==='dog'){for(let i=0;i<3;i++)bit(wag*.10*i,ty+.07*i,tz-.05-.05*i,.055,.060,.055,i===2?0xd8d3d3:coat)}
@@ -292,7 +301,9 @@ export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
     if(hunting&&now.sniff>0){
       const u=smell-now.sniff,fade=smooth(now.sniff/.7);
       for(const h in now.st){
-        const q=now.st[h],o=game.bodyOf(h);if(!game.hidden(h)||!o)continue;const l=q.trail,m=l.length;
+        const q=now.st[h],o=game.bodyOf(h);if(!game.hidden(h)||!o)continue;const l=q.scent||[],m=l.length,b0=game.bodyOf(me);
+        // And a breath of it comes flying to the nose from where he is.
+        if(b0){const X=o.x-b0.x,Z=o.z-b0.z,D=hypot(X,Z)||1,L=min(D-.6,5.5);if(L>1)for(let i=0;i<6;i++){const f=1-((t*.55+i/6)%1),r=.45+L*f,side=.22*sin(f*7+t*2+i),y=.16+.30*(1-f);card('soft',b0.x+X/D*r+Z/D*side,y,b0.z+Z/D*r-X/D*side,.30+.34*f,tint[h],fade*smooth(u/.3)*.95*smooth((1-f)/.2)*smooth(f/.12))}}
         for(let i=max(0,m-110);i<m;i++){
           const p=l[i],d=hypot(p.x-o.x,p.z-o.z);if(d<2.2)continue;const from=(i-max(0,m-110))*.012,k=smooth((u-from)/.25)*fade*(.55+.45*smooth((d-2.2)/1.4));if(k<.02)continue;
           const y=deep(p.x,p.z),beat=.5+.5*sin(t*7-i*.55),w=h==='girl'?.36:h==='dog'?.30:.24;
