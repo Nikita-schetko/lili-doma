@@ -272,6 +272,6 @@ export function makePlaythings(world,s,{sound,go,stop,frame,announce,burst,send,
     tricks.update(dt,enabled&&!wash.busy(),!tricks.selected()&&(pending?.music||alive(bass)||alive(treble))&&s.room==='lounge');
     show(enabled&&!tricks.selected()&&!wash.waiting()&&!(s.wash&&nearby()===foam))
   }
-  return {reset,use,tap,update,receive,pack,companionMusic,shelf:tricks.shelf,hit:tricks.hit,leave:tricks.leave,cancel:()=>{pending=null;tricks.cancel();wash.cancel()},busy:()=>locked>0||wash.busy(),wash,
+  return {place:()=>button.hidden||!focus?null:focus.point,reset,use,tap,update,receive,pack,companionMusic,shelf:tricks.shelf,hit:tricks.hit,leave:tricks.leave,cancel:()=>{pending=null;tricks.cancel();wash.cancel()},busy:()=>locked>0||wash.busy(),wash,
     paper,foam,bubbles:bath.bubbles}
 }

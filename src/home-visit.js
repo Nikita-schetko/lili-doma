@@ -33,9 +33,9 @@ export function makeHomeVisit({s,nav,world,sound,fun,face,noise,antics,say,run,s
     // The clock begins anew with every hero, so does the pause between two touches of a portrait.
     time=announced=placed=touched=0;key='';others=[];steps={};known={};if(performance.now()-parted>1500)met=[];
     house=makeHousehold({s,nav,hero,seats,send,light:world.lightDevice,now:()=>performance.now()/1000,emit:news,hear,
-      occupied,held:a=>s.nooks&&s.nooks.held(a)?2:!!s.antics&&s.antics.held(a)||!!s.door&&s.door.holds(a)||!!s.mud.holds&&s.mud.holds(a),music:fun.companionMusic,bathing:fun.wash.waiting,toys:{pack:fun.pack,receive:fun.receive,reset:fun.reset,help:fun.wash.help},
-      eyes:()=>s.antics&&s.antics.view()||s.door&&s.door.busy()||s.activity||s.wash||s.projecting?null:world.camera.position,
-      quiet:()=>!!s.activity||!!s.wash||s.room==='bath'||s.room==='wc'||fun.busy()||!!s.antics&&s.antics.held(house.body(house.hero))});
+      occupied,held:a=>s.nooks&&s.nooks.held(a)?2:s.games&&s.games.holds(a)||!!s.antics&&s.antics.held(a)||!!s.door&&s.door.holds(a)||!!s.mud.holds&&s.mud.holds(a),music:fun.companionMusic,bathing:fun.wash.waiting,toys:{pack:fun.pack,receive:fun.receive,reset:fun.reset,help:fun.wash.help},
+      eyes:()=>s.antics&&s.antics.view()||s.games&&s.games.view()||s.door&&s.door.busy()||s.activity||s.wash||s.projecting?null:world.camera.position,
+      quiet:()=>!!s.activity||!!s.wash||s.room==='bath'||s.room==='wc'||fun.busy()||!!s.games&&s.games.drives()||!!s.antics&&s.antics.held(house.body(house.hero))});
     s.house=house;hud.classList.add('visit');hud.classList.toggle('kid',hero==='girl');
     return house
   }
@@ -50,7 +50,7 @@ export function makeHomeVisit({s,nav,world,sound,fun,face,noise,antics,say,run,s
   function news(name,d){
     if(!house)return;
     switch(name){
-      case 'come':world.burst(house.body(d.hero),time);if(s.mud.greet)s.mud.greet();break;
+      case 'come':world.burst(house.body(d.hero),time);if(s.mud.greet)s.mud.greet();if(s.games)s.games.greet(d.hero);break;
       // By his own name, see crew.js. Whoever has only changed his hero is somebody else now.
       case 'hello':
         // I have only become somebody else: whom I have just seen here is no news.
@@ -78,6 +78,8 @@ export function makeHomeVisit({s,nav,world,sound,fun,face,noise,antics,say,run,s
     if(name==='antic')antics().hear(v);
     else if(name==='mud'){if(s.mud.hear)s.mud.hear(from,v)}
     else if(name==='nook'){if(s.nooks)s.nooks.hear(v)}
+    else if(name==='game'){if(s.games)s.games.hear(from,v)}
+    else if(name==='keep'){if(s.games)s.games.hearKeep(v)}
     else if(name==='bark'||name==='meow'){const h=v.length?heroes[v[0]]:from;if(h&&h!==house.hero)voice(h)}
     else if(name==='wave'){hello(from);if(gap(house.body(from),s.p)<5)say(called(from)+': привет!',1.6)}
   }
@@ -151,7 +153,7 @@ export function makeHomeVisit({s,nav,world,sound,fun,face,noise,antics,say,run,s
     const film=!!s.antics&&!!s.antics.view();
     if(time>placed){placed=time+.6;plate=$('room').getBoundingClientRect()}
     // Nor over somebody who has hidden: only his tail may tell.
-    if(!film)for(const q of others)if(q.here&&house.here(q.hero)&&!antics().acting(q.hero)&&!(s.nooks&&s.nooks.inside(q.hero))){
+    if(!film)for(const q of others)if(q.here&&house.here(q.hero)&&!antics().acting(q.hero)&&!(s.nooks&&s.nooks.inside(q.hero))&&!(s.games&&s.games.nameless(house.body(q.hero)))){
       const a=house.body(q.hero),v=map.project(a.x,a.y+tall[q.hero],a.z);
       if(plate&&v.y<plate.bottom+30&&v.x>plate.left-34&&v.x<plate.right+34)v.y=plate.bottom+30;
       tags.push({id:q.hero,name:called(q.hero),x:v.x,y:v.y,front:v.front&&map.sees(a.x,a.y+tall[q.hero]*.8,a.z),scale:Math.max(.62,Math.min(1,1.2-v.far/12))})
