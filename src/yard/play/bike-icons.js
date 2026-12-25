@@ -5,10 +5,11 @@ const shape=(d,fill,more='')=>`<path fill="${fill}" d="${d}" ${more}/>`;
 const line=(d,width=3,color=ink)=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
 const dot=(x,y,r,fill,more='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${more}/>`;
 const wheel=(x,y,r=11)=>dot(x,y,r,'#fff',`stroke="${tyre}" stroke-width="5"`)+dot(x,y,2.5,sun,'stroke-width="2"');
-// The bicycle looks to the right: two wheels, a bow, and a basket with a face.
-const smile=shape('M39 14H60L57 30H42Z',wicker)+dot(45.5,20.5,3,'#fff','stroke-width="1.5"')+dot(53.5,20.5,3,'#fff','stroke-width="1.5"')+dot(46.2,21,1.3,ink,'stroke="none"')+dot(54.2,21,1.3,ink,'stroke="none"')+line('M46.500 25.500Q49.500 28 52.500 25.500',2);
-const cycle=(basket=smile)=>wheel(15,48)+wheel(49,48)+line('M15 48 26 47Q38 44 38 24M15 48 21 30M26 47 21 32M38 24 49 48',5.5,ink)+line('M15 48 26 47Q38 44 38 24M15 48 21 30M26 47 21 32M38 24 49 48',3,red)+shape('M13 27Q20 23 29 27 25 32 15 31Z',ink)+line('M38 24V13L31 11',3.5)+basket;
-const cat=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})">`+shape('M-10-3-10-15-3-10H3L10-15 10-3Q11 8 0 8T-10-3Z',milk)+shape('M-10-7V-15L-4-10ZM10-7V-15L4-10Z',grey)+shape('M-6-3Q0-7 6-3 6 5 0 6-6 5-6-3Z','#a7a2ad','stroke="none"')+dot(-4,-2,2,'#58a9f0','stroke-width="1.5"')+dot(4,-2,2,'#58a9f0','stroke-width="1.5"')+line('M-2 3Q0 5 2 3',1.8)+'</g>';
+// The bicycle looks to the right: thick tyres on red rims, a low red frame, a white fork, a high white bar.
+const tyred=(x,y)=>dot(x,y,11,'#fff',`stroke="${tyre}" stroke-width="6"`)+dot(x,y,6.5,'#fff',`stroke="${red}" stroke-width="3"`)+dot(x,y,1.8,tyre,'stroke="none"');
+const cycle=()=>tyred(15,48)+tyred(49,48)+line('M15 48 26 40M42 24 49 48',7.5)+line('M42 24 49 48',4,'#fff')+line('M15 48 27 45',7)+line('M15 48 27 45',3.500,red)+line('M41 25Q34 40 25 40V32',9.500)+line('M41 25Q34 40 25 40V32',5.500,red)+shape('M14 28Q21 23 33 27 29 33 16 32Z',tyre)+line('M42 24 40 11 31 8',7)+line('M42 24 40 11 33 8.700',3.500,'#fff')+line('M34 9 29 7.500',5.500,red)+line('M27 45 32 50',4,tyre)+line('M29 51H36',4,red);
+const star=(x,y,q)=>{const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,l=i%2?q*.5:q;p.push((x+Math.cos(a)*l).toFixed(1)+' '+(y+Math.sin(a)*l).toFixed(1))}return shape('M'+p.join('L')+'Z',sun)+dot(x-q*.19,y,1.8,ink,'stroke="none"')+dot(x+q*.19,y,1.8,ink,'stroke="none"')+line(`M${x-q*.18} ${y+q*.22}Q${x} ${y+q*.42} ${x+q*.18} ${y+q*.22}`,2)};
+const pad=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" stroke-width="4">`+shape('M-11 8Q-10-3 0-3T11 8Q9 15 0 12-9 15-11 8Z','#ff9a3d')+dot(-13,-6,4.500,'#ff9a3d')+dot(-5,-13,4.500,'#ff9a3d')+dot(5,-13,4.500,'#ff9a3d')+dot(13,-6,4.500,'#ff9a3d')+'</g>';
 const wind=line('M3 12H15M6 20H13',3,teal);
 const note=(x,y,c=ink)=>line(`M${x} ${y}V${y-14}L${x+8} ${y-16}V${y-3}`,2.6,c)+`<ellipse cx="${x-2.500}" cy="${y}" rx="3.400" ry="2.600" fill="${c}" stroke="none"/><ellipse cx="${x+5.500}" cy="${y-3}" rx="3.400" ry="2.600" fill="${c}" stroke="none"/>`;
 const ball=(x,y,r)=>dot(x,y,r,'#d6f3ff',`stroke="${teal}" stroke-width="2.600"`)+line(`M${x-r*.55} ${y-r*.1}Q${x-r*.5} ${y-r*.55} ${x-r*.05} ${y-r*.6}`,2.400,'#ff9ac2');
@@ -24,6 +25,8 @@ export const bikeIcons=
   icon('bike-ramp',shape('M2 62 27 47V62Z',wicker)+line('M9 62V58M18 62V53',2.500,'#a8743a')+'<g transform="translate(8 -5) rotate(-17 32 32) scale(.86)">'+cycle()+'</g>'+line('M36 60 46 54M50 62 58 56',3,teal))+
   // A row of bubbles, and a tune comes out of it.
   icon('bike-tune',ball(14,46,11)+ball(34,34,9)+ball(51,23,7)+note(16,20)+note(47,53,red))+
-  // A cat on the best seat.
-  icon('bike-basket',cat(32,24,1.500)+shape('M9 33H55L50 58H14Z',wicker)+line('M12 42H52M13 50H51',2.200,'#b98046')+shape('M19 30Q19 26 23 26T27 30V36H19ZM37 30Q37 26 41 26T45 30V36H37Z',grey)+line('M6 14H14M4 22H11',3,teal))+
-  icon('bike-out',shape('M4 40H34L30 60H8Z',wicker)+line('M7 48H32M8 54H31',2.200,'#b98046')+cat(41,22,1.250)+line('M22 34Q24 22 28 18',3,teal)+line('M50 40Q56 46 54 55M48 51 54 56 59 50',3.500,teal));
+  // Head down and off: a sprint.
+  icon('bike-fast','<g transform="translate(11 3) rotate(-6 32 32) scale(.86)">'+cycle()+'</g>'+line('M3 18H19M2 28H14M4 38H11',4,teal))+
+  // Round and round past all the stars.
+  icon('bike-lap',line('M32 6A26 26 0 1 1 9 20',5,teal)+shape('M4 9 7 25 20 16Z',teal)+star(32,33,17))+
+  icon('bike-pro',star(32,20,17)+pad(13,48,.52)+pad(32,53,.52)+pad(51,48,.52));

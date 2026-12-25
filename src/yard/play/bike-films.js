@@ -1,11 +1,11 @@
 import {plain} from '../antics.js';
-import {cycle,sit,sledge,feet,hands} from '../poses.js';
+import {cycle,sledge,feet,hands} from '../poses.js';
 import {turn} from '../../navigation.js';
 import {bike as B} from './bike-places.js';
 
-// How the bicycle, the girl on it and the cat in its basket look at any moment, as numbers: a hop
-// into the saddle, tricks in the air, head first into a bush, off behind from a wheelie that was too
-// high. No three and no page. Every screen plays the same films from a few numbers of the rider.
+// How the bicycle and the girl on it look at any moment, as numbers: a hop into the saddle, tricks in
+// the air, head first into a bush, off behind from a wheelie that was too high, round and round on her
+// bottom in a puddle. No three and no page. Every screen plays the same films from a few numbers of the rider.
 const {PI,sin,cos,abs,min,max,exp,atan2}=Math,tau=2*PI;
 export const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 export const go=(t,a,b)=>smooth((t-a)/(b-a)),bump=(t,a,b)=>t<=a||t>=b?0:sin(PI*(t-a)/(b-a)),hold=(t,a,b,e=.2)=>smooth((t-a)/e)*smooth((b-t)/e);
@@ -30,11 +30,13 @@ export function riding(b,r,o,time){
   o.x=b.x;o.z=b.z;o.y=b.y;o.h=b.h;o.tilt=b.tilt;o.bank=b.bank;o.tumble=b.tumble;o.sink=-(b.rise||0);o.air=!!r.air;
   // Whoever starts off stands on the pedals and leans into it.
   const heave=r.push?(1-go(v,1.2,3.4))*go(v,.05,.5):0,soft=r.soft?go(v,.6,2):0;
-  cycle(f,{saddle:B.saddle,bar:B.bar,cy:B.crank.y,cz:B.crank.z,r:B.crank.r,half:B.crank.half,turn:b.pedal,lean:.20+.10*fast+.12*heave});
+  cycle(f,{saddle:B.saddle,bar:B.bar,cy:B.crank.y,cz:B.crank.z,r:B.crank.r,half:B.crank.half,turn:b.pedal,lean:.20+.10*fast+.12*heave+.13*(r.sp||0)});
   f.hipy+=.045*heave*(1+sin(b.pedal*2))+.012*soft*sin(time*21);f.hy=clamp(-s*.2+r.w*.26,-.5,.5);
   // The bar turns about the head of the frame, her hands go along.
   const px=f.rx,pz=f.rz-B.axle,c=cos(s),n=sin(s);f.rx=px*c+pz*n;f.rz=B.axle-px*n+pz*c;f.lx=-px*c+pz*n;f.lz=B.axle+px*n+pz*c;
   f.whee=max(.85*fast*(1-.35*r.calm),r.air?.9:0,r.mirth>.25?.55:0);f.laugh=.6*clamp(r.mirth)*(1-fast);f.wide=r.air?.7:0;
+  // The bar pulls to one side: big eyes, and she leans against it.
+  const oops=go(abs(r.sway||0),.26,.62);if(oops){f.wide=max(f.wide,oops);f.whee*=1-.8*oops;f.mouth=.7*oops;f.hy-=.35*r.sway}
   // Leaning back on the hind wheel she is all concentration, and very proud.
   const w=go(r.o,.12,.5);if(w){f.bend-=.16*w;f.hx+=.10*w;f.whee=max(f.whee*(1-w),.7*w);f.wide=.5*w}
   // It stands still: one foot on the ground, a look round.
@@ -122,18 +124,23 @@ export function toppling(b,r,o,time){
   f.hip=1;f.hipy=mix(.14,f.hipy,k);f.feet=1;f.right*=k;f.left*=k;f.grip*=k;f.laugh=.6;arc(o,g,z,go(u,.05,1),.30);return o
 }
 
-// ---- The cat in the basket: on his haunches, both paws on the rim, his ears in the wind.
-export const LEAP=.46;
-export function basket(b,r,seat,o,time){
-  const v=r?r.v:0,pop=seat.y||0;fresh(o);on(b,0,B.basket.y+pop,B.basket.z-.01,o);o.h=b.h;o.tilt=b.tilt+(b.tumble||0)*tau*(pop>.12?0:1);o.bank=b.bank;
-  const f=o.f,fast=go(v,2.4,4.6),s=time+seat.n*1.7,up=clamp(pop/.25);
-  f.sit=1;f.hands=1-up;f.hh=.155;f.hd=.155;f.wind=fast;f.whee=max(.8*fast,up);f.hx=-.06;f.hy=(1-fast)*.6*sin(s*.7)+clamp(r?r.w*.3:0,-.4,.4);f.wag=.4;
-  f.shut=.6*fast*hold(s%7,3,5.4,.3);f.wide=max(up,go(r?r.o:0,.2,.6));f.squash=clamp(seat.v*-.12,-.5,.5);if(up){f.sit=1-up;f.splat=.8*up}
-  // On the hind wheel he holds on as well as he can.
-  const w=go(r?r.o:0,.25,.7);if(w)f.hx+=.2*w;
-  if(seat.paw>0){f.hands*=1-smooth(seat.paw*3);f.rear=.45*smooth(seat.paw*3)}
-  if(seat.t<LEAP&&seat.from){
-    const t=clamp(seat.t/LEAP),z={x:o.x,y:o.y,z:o.z,h:o.h};f.sit=go(t,.6,1);f.hands=go(t,.7,1);f.squash=.5*bump(t,-.02,.22)-.3*bump(t,.2,.9);arc(o,seat.from,z,go(t,.12,1),.30);const k=go(t,.5,1);o.tilt*=k;o.bank*=k
+// ---- Slipped: the bicycle goes down on its side and slides on, she whirls round on her bottom beside it.
+// `r.into` is where she ends up, `r.reach` how far the bicycle slides, `r.side` 1: down to the left.
+// `r.wet`: all of it in a puddle, and a frog finds a new place to sit.
+export const SLIDE=3.05;
+export const slideCues=[[.03,'skid'],[.46,'bottom'],[1.02,'frog'],[1.30,'laugh'],[2.02,'ring'],[2.52,'back']];
+export function sliding(b,r,o,time){
+  const t=r.t,q=r.at,p=r.into,s=r.side,h=q.h,far=r.reach*go(t,-.18,.62),up=go(t,1.95,2.30);
+  b.x=q.x+sin(h)*far;b.z=q.z+cos(h)*far;b.h=h+s*(.95*go(t,.05,.62))*(1-up);b.bank=-s*(1.36*go(t,.02,.24)*(1-up)-.10*bump(t,.24,.44)-.16*bump(t,2.26,2.5));b.y=.05*go(t,.05,.24)*(1-up);b.tilt=b.rise=b.tumble=0;b.steer=-.5*s*go(t,.05,.3)*(1-up);
+  fresh(o);const back=h+PI+(r.face||s*.5),round=back+s*2*PI;
+  if(t<2.5){
+    const u=go(t,-.12,.52),f=o.f,sat=go(t,.02,.30),j=t-.46;arc(o,{x:q.x,y:.30*(1-sat),z:q.z,h},{x:p.x,y:0,z:p.z,h},u,.10);o.h=mix(h,round,go(t,.04,.86));o.y=max(0,.30*(1-sat))+.06*bump(t,.10,.46);o.air=t<.42;
+    sledge(f,{deck:.42*(1-sat)-.022*sat,reins:0,lean:-.14});if(sat>.5){f.uy=f.vy=0;f.uz=.44;f.vz=.38;f.ux=-.085;f.vx=.085;f.toe=-.15}
+    f.squash=j>0?.7*exp(-6*j)*cos(15*j):0;
+    // Both arms up as long as it whirls, then she shakes the water out of her hair, then she laughs and slaps on it.
+    const spin=1-go(t,.62,.9),shaking=r.wet?hold(t,.80,1.28,.10):0,joy=go(t,1.28,1.44);f.wide=1-go(t,1.2,1.4);f.mouth=.8*spin;f.shut=.95*shaking;f.hy=.62*sin(t*34)*shaking;f.hx=-.08*(1-shaking);f.laugh=joy;f.whee=.65*joy;
+    const slap=joy*max(0,sin((t-1.3)*13));f.right=f.left=sat;f.rx=mix(-.27,-.40,spin);f.lx=-f.rx;f.ry=mix(.10+.42*slap,.92,spin);f.ly=mix(.10+.42*joy*max(0,-sin((t-1.3)*13)),.92,spin);f.rz=f.lz=mix(.12,.02,spin);f.flat=.5*(1-spin);return o
   }
-  return o
+  const u=clamp((t-2.5)/(SLIDE-2.5));r.v=0;b.bank=mix(b.bank,-.07,u);riding(b,r,o,time);const f=o.f,k=go(u,.25,.92),z={x:b.x,y:0,z:b.z,h};
+  f.hip=1;f.hipy=mix(.14,f.hipy,k);f.feet=1;f.right*=k;f.left*=k;f.grip*=k;f.laugh=.7;arc(o,{x:p.x,y:0,z:p.z,h:back},z,go(u,.05,1),.42);o.bank=b.bank*k;return o
 }
