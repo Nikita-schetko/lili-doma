@@ -191,7 +191,8 @@ function alone(count){
 const ids=Object.keys(scenes).filter(n=>!env.GAME||env.GAME.split(',').includes(n)),names=Object.keys(weathers).filter(n=>env.WEATHER?env.WEATHER.split(',').includes(n):env.ALL||!weathers[n].rare);
 const plan=[],base=+env.SEED||0;
 if(env.ALL||env.GAME||env.WEATHER||env.VICTIM)for(const id of ids)for(const w of names)for(const v of env.VICTIM?env.VICTIM.split(','):env.ALL?heroes:[heroes[(ids.indexOf(id)+names.indexOf(w)+base)%4]])plan.push([id,w,v,base+plan.length%7]);
-else ids.forEach((id,i)=>{for(let k=0;k<2;k++)plan.push([id,names[(i*3+k*4+base)%names.length],heroes[(i+k*2+base)%4],base+i+k])});
+// Under a minute: the rounds are long, one storm for each of them, two for the others.
+else ids.forEach((id,i)=>{for(let k=0;k<(scenes[id].round?1:2);k++)plan.push([id,names[(i*3+k*4+base)%names.length],heroes[(i+k*2+base)%4],base+i+k])});
 const began=Date.now();
 if(!env.GAME||env.GAME==='rounds')faults.push(...alone(+env.ALONE||(env.ALL?6000:500)));
 for(const [id,w,v,seed] of plan){

@@ -1,10 +1,10 @@
 // The storm on real lines: two browsers in one yard, each on a server of its own, the two servers share a disposable
-// Redis. In the middle of a round one tablet goes offline for 15 s and for 60 s, a server is started anew, Redis does not
-// answer. Ten seconds after the line is back both are in the same round, see each other and walk.
-// It starts everything by itself and stops it again. Debug build, real time, about four minutes.
-//   PORT=4340 PART=15,60,server,redis SHOTS=/folder node tests/yard-storm.cjs
-const {chromium}=require('./browser.cjs'),assert=require('node:assert/strict'),{spawn,spawnSync}=require('node:child_process'),{mkdtempSync,rmSync}=require('node:fs'),{tmpdir}=require('node:os'),{join}=require('node:path');
-const port=+process.env.PORT||4340,shots=process.env.SHOTS,parts=(process.env.PART||'15,60,server,redis').split(','),root=join(__dirname,'..');
+// Redis. In the middle of a round one tablet goes offline for 15 s and for 60 s, the Wi-Fi of one hangs for 8 s and for 20 s
+// without a word (everything comes in a heap), the host cuts all lines, a server is started anew, Redis does not answer. Ten seconds after the line is back both are in the same round, see each other and walk.
+// It starts everything by itself and stops it again. Debug build, real time, about six minutes, by parts.
+//   PORT=4340 PART=15,60,hang,cut,server,redis SHOTS=/folder node tests/yard-storm.cjs
+const {chromium}=require('./browser.cjs'),assert=require('node:assert/strict'),{spawn,spawnSync}=require('node:child_process'),{mkdtempSync,rmSync}=require('node:fs'),{tmpdir}=require('node:os'),{join}=require('node:path'),net=require('node:net');
+const port=+process.env.PORT||4340,shots=process.env.SHOTS,parts=(process.env.PART||'15,60,hang,cut,server,redis').split(','),root=join(__dirname,'..');
 const home=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join(''),wait=ms=>new Promise(r=>setTimeout(r,ms)),say=(...v)=>console.log(((Date.now()-began)/1000).toFixed(0)+' s',...v),began=Date.now();
 const kids=new Set();
 function start(command,args,options,ready){
@@ -13,16 +13,21 @@ function start(command,args,options,ready){
 }
 const both=spawnSync('redis-server',['--version']).status===0,redisPort=port+20;
 const server=n=>start(process.execPath,['server.mjs'],{cwd:root,env:Object.assign({PATH:process.env.PATH,HOST:'127.0.0.1',PORT:String(port+n)},both?{REDIS_URL:'redis://127.0.0.1:'+redisPort}:{})},/Listening/);
+// Between the page and its server: a Wi-Fi that hangs. Nobody hears that it does, and afterwards all comes at once.
+const wifi={hangs:false,lines:new Set(),
+  open(from,to){return new Promise(done=>{wifi.server=net.createServer(a=>{const b=net.connect(to,'127.0.0.1'),q=[a,b];wifi.lines.add(q);a.on('error',()=>b.destroy());b.on('error',()=>a.destroy());a.on('close',()=>{b.destroy();wifi.lines.delete(q)});b.on('close',()=>a.destroy());
+    a.on('data',d=>b.write(d));b.on('data',d=>a.write(d));if(wifi.hangs){a.pause();b.pause()}}).listen(from,'127.0.0.1',done)})},
+  hang(on){wifi.hangs=on;for(const l of wifi.lines)for(const s of l)if(on)s.pause();else s.resume()},cut(){for(const [a,b] of wifi.lines){a.destroy();b.destroy()}}};
 const stop=child=>new Promise(r=>{child.once('exit',r);child.kill('SIGTERM');setTimeout(()=>child.kill('SIGKILL'),4000).unref()});
 (async()=>{
   const folder=mkdtempSync(join(tmpdir(),'lili-storm-'));let browser,step='start',redis;const errors=[],pages=[];
   try{
     if(both)redis=await start('redis-server',['--bind','127.0.0.1','--port',String(redisPort),'--save','','--appendonly','no'],{cwd:folder,env:{PATH:process.env.PATH}},/ready to accept/i);else say('no redis-server here: both of them on one server');
-    const servers=[await server(0)];if(both)servers.push(await server(1));
+    const servers=[await server(0)];if(both)servers.push(await server(1));await wifi.open(port+2,port+(both?1:0));
     browser=await chromium.launch({args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
     async function guest(name,n,h){
       const context=await browser.newContext({viewport:{width:900,height:600},deviceScaleFactor:1,isMobile:true,hasTouch:true}),p=await context.newPage();p.who=name;p.n=n;p.context_=context;
-      p.on('pageerror',e=>errors.push(name+': '+(e.stack||e.message)));p.setDefaultTimeout(20000);await p.goto(`http://127.0.0.1:${port+(both?n:0)}/#yard=${home}`);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);
+      p.on('pageerror',e=>errors.push(name+': '+(e.stack||e.message)));p.setDefaultTimeout(20000);await p.goto(`http://127.0.0.1:${port+(n?2:0)}/#yard=${home}`);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);
       if(!await p.evaluate(()=>liliTest.social.showing()))await p.tap('#duo');
       if(await p.locator('#lobby-ask').isVisible()){await p.fill('#lobby-name',name);await p.tap('#lobby-ask .lobby-yellow')}
       await p.waitForFunction(i=>document.querySelectorAll('.lobby-seat')[i].dataset.state==='free',[2,0,1,3][h]);await p.locator('#lobby-seats .lobby-seat').nth([2,0,1,3][h]).tap();
@@ -58,6 +63,15 @@ const stop=child=>new Promise(r=>{child.once('exit',r);child.kill('SIGTERM');set
       await who.waitForFunction(()=>liliTest.outing.debug().crew.view().some(q=>q.live&&!q.me),null,{timeout:12000});say('sees the other again after '+((Date.now()-back)/1000).toFixed(1)+' s');
       await roam(Math.max(0,8500-(Date.now()-back)));await same(step);await walks(step);await shot(who,'back-'+seconds+'-'+pages.indexOf(who))
     }
+    if(parts.includes('hang'))for(const seconds of [8,20]){
+      step='the Wi-Fi hangs for '+seconds+' s';const name=await round(girl,dog);say(step+', round',name);await roam(3000);wifi.hang(true);const t=Date.now();await roam((seconds-1)*1000);const alone=await Promise.all(pages.map(look));console.log('     meanwhile',JSON.stringify(alone.map(q=>[q.me,q.round,q.live,q.tip])));
+      await wait(Math.max(0,seconds*1000-(Date.now()-t)));wifi.hang(false);const back=Date.now();for(const p of pages)await p.waitForFunction(()=>liliTest.outing.debug().crew.view().some(q=>q.live&&!q.me),null,{timeout:12000});say('both see each other after '+((Date.now()-back)/1000).toFixed(1)+' s');
+      await roam(Math.max(0,8500-(Date.now()-back)));await same(step);await walks(step)
+    }
+    if(parts.includes('cut')){
+      step='the host cuts the line four times';const name=await round(girl,dog);say(step+', round',name);for(let i=0;i<4;i++){await roam(4000);wifi.cut()}
+      const back=Date.now();await wait(400);for(const p of pages)await p.waitForFunction(()=>liliTest.outing.debug().crew.view().some(q=>q.live&&!q.me),null,{timeout:12000});await roam(Math.max(0,8500-(Date.now()-back)));await same(step);await walks(step)
+    }
     if(parts.includes('server')){
       step='the server starts anew';const name=await round(girl,dog);say(step+', round',name);await roam(2500);await stop(servers[0]);await roam(3000);servers[0]=await server(0);const back=Date.now();
       for(const p of pages)await p.waitForFunction(()=>liliTest.outing.debug().crew.view().some(q=>q.live&&!q.me),null,{timeout:20000});say('both see each other after '+((Date.now()-back)/1000).toFixed(1)+' s');await roam(9000);await same(step);await walks(step)
@@ -68,5 +82,5 @@ const stop=child=>new Promise(r=>{child.once('exit',r);child.kill('SIGTERM');set
     }
     assert.equal(errors.length,0,errors.join('\n'));say('PASS · yard storm,',both?'two servers':'one server')
   }catch(e){console.error('FAIL at «'+step+'»',e.message,'\n'+errors.join('\n'));for(const [i,p] of pages.entries()){if(shots)await p.screenshot({path:shots+'/fail-'+i+'.jpg',type:'jpeg',quality:84}).catch(()=>{})}process.exitCode=1}
-  finally{if(browser)await browser.close().catch(()=>{});if(redis)redis.kill('SIGCONT');for(const c of kids)c.kill('SIGTERM');await wait(400);for(const c of kids)c.kill('SIGKILL');rmSync(folder,{recursive:true,force:true})}
+  finally{if(browser)await browser.close().catch(()=>{});if(redis)redis.kill('SIGCONT');wifi.cut();if(wifi.server)wifi.server.close();for(const c of kids)c.kill('SIGTERM');await wait(400);for(const c of kids)c.kill('SIGKILL');rmSync(folder,{recursive:true,force:true})}
 })();

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {navigation} from '../src/navigation.js';
 import {resetJump,settle,leapStep,driveScale,settleTimers,prepareJump} from '../src/leap.js';
-import {makeHousehold,paces} from '../src/home-crew.js';
+import {makeHousehold,mats,paces} from '../src/home-crew.js';
 import {makeHomeGames,list} from '../src/home/games.js';
 import {roomAt} from '../src/world.js';
 import {blocks} from './home-floor.mjs';
@@ -111,7 +111,10 @@ function play(id,weather,victim,dice){
   still=true;for(const p of P){p.rounds.quit();if(p.hand.up){p.hand.up=0;p.games.grab(false)}p.hand.x=p.hand.z=0}
   // Each gets off as a child does: the button, the arrow, and in the end the menu.
   for(let k=0;k<8&&P.some(p=>p.games.busy());k++){for(const p of P)if(p.games.busy()&&!p.games.jump()){const a=p.games.action();if(a&&!a.hold)p.games.use()}y.run(1.6)}
-  for(const p of P)p.games.stop();y.run(11);for(const p of P)p.games.stop();y.run(2.5);
+  for(const p of P)p.games.stop();y.run(11);for(const p of P)p.games.stop();
+  // As long as a film runs in the dark whoever stands there looks at it. So they go out into the hall.
+  if(id==='cinema')for(const p of P){const [x,z]=mats[p.hero];put(p,x,z)}
+  y.run(2.5);
   for(const t of clean(y))bad.push(why+': afterwards '+t);for(const t of walks(y))bad.push(why+': '+t);
   storms++;played+=y.t-50;if(env.LOG)console.log(bad.length?'BAD':'ok ',why,((Date.now()-t0)/1000).toFixed(1)+' s of',(y.t-50).toFixed(0),'playing '+amid);return bad
 }
