@@ -132,6 +132,7 @@ function scene(name,phase,way,role,seed){
 
 // ---- The other games: somebody begins, a friend gets on too, others stand by. Then one of them goes in his way.
 const rides={swing:'summer',spin:'summer',climb:'winter',gym:'summer',hoop:'summer',bells:'winter',bike:'summer',sleigh:'winter',slip:'winter',slide:'summer',sled:'winter',snow:'winter',snowman:'winter',seesaw:'summer'},hours=[.8,3,7,14];
+const crews={sleigh:g=>g.run.on?g.run.acts:{},sled:g=>g.run.ride?g.run.ride.acts:{},slip:g=>g.run.acts,spin:g=>g.on,gym:g=>g.on,climb:g=>g.on,swing:g=>g.seats.reduce((o,s)=>{if(s.h)o[s.h]=1;return o},{})};
 // To the place, and whatever the yellow button says there.
 function begin(p,name){
   const w=p.walk,g=w.games,card=g.menu().find(c=>c.id===name),wish=card?null:name==='seesaw'?null:g.find(name).wish&&g.find(name).wish(),at=card&&card.at||wish&&wish.at||name==='seesaw'&&{x:9.4,z:-1.7};
@@ -170,6 +171,8 @@ function outing(name,hour,way,role,seed){
   else{who.asleep=true;play(10);y.silence(who);y.forget(hero);play(20);y.players.push(who);y.seats[heroes.indexOf(hero)]=who.name;who.asleep=false;for(const p of y.players)p.crew.sit(y.seats)}
   if(back){step(y,3,still);walks(y,[back],why+', back');known(y,back,why)}
   play(4);
+  // Who sits on it is no secret: all of them see the same riders, though one has slept.
+  if(crews[name]){let l;for(let i=0;i<8;i++){step(y,1,still);l=y.players.map(p=>heroes.filter(h=>crews[name](p.walk.games.find(name))[h]).join('+')||'nobody');if(l.every(q=>q===l[0]))break}assert(l.every(q=>q===l[0]),why+': they see different riders: '+l)}
   // Those who are still up there get off as the page lets them: the cross, the door home and the weather all do this.
   for(const p of y.players){p.walk.grab(false);p.walk.stop();R(p).quit()}
   step(y,6,still);clean(y,why);walks(y,y.players,why);return why
