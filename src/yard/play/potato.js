@@ -11,8 +11,8 @@ import {heroes,names,gap,smooth,hold,dicer,put,pace,face,step,runTo,apart,mask,j
 // for. When it bursts says the boss, and once in a while he repeats where we are (`STATE`): whoever knows of a later
 // hand than he answers. No polygons, no page and no sounds in here, see potato-parts.js.
 const {sin,cos,min,max,abs,hypot,atan2,floor}=Math,none=[];
-export const field={x0:1.8,x1:9.4,z0:-31.0,z1:-27.0},stop={x:1.1,z:-21.55};
-const mid={x:(field.x0+field.x1)/2,z:(field.z0+field.z1)/2};
+export const field={x0:1.8,x1:9.4,z0:-31.0,z1:-27.3},stop={x:1.1,z:-21.55};
+const box={x0:0,x1:0,z0:0,z1:0},mid={x:(field.x0+field.x1)/2,z:(field.z0+field.z1)/2};
 export const READY=3.2,RUN=118,BEST=4.4,BOOM=3.7,potatoes=3,reach=3.7,fly=.62,home=.8;
 const quick=3.2,plain=2.72,leap=4.9;
 // The words for the others. New ones go to the end.
@@ -64,7 +64,7 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
   function toss(c){
     if(!has(c)||now.born<.3)return false;const q=nearest(c,reach);if(!q)return false;
     // It flies to where he is going to be, but only half believes it: whoever turns round gets away.
-    const b=q.body,v=(b.glide||b.pace||0)*.30;pass(c.i,q.i,1,clamp(b.x+sin(b.heading)*v,field.x0,field.x1),clamp(b.z+cos(b.heading)*v,field.z0,field.z1));return true
+    const b=q.body,v=(b.glide||b.pace||0)*.38;pass(c.i,q.i,1,clamp(b.x+sin(b.heading)*v,field.x0,field.x1),clamp(b.z+cos(b.heading)*v,field.z0,field.z1));return true
   }
   function dash(c){if(c.rest>0||has(c)||now.key!=='run'||now.stage)return false;c.dash=.34;c.rest=1.9;feel(c,'dash');say('dash',c);tell(DASH,c.i);return true}
   function press(){const c=own();if(!playing())return;if(now.key==='ready'){feel(c,'hop');return}if(now.stage)return;if(has(c)){if(!toss(c)&&now.born>.3)say('far',c)}else dash(c)}
@@ -88,7 +88,7 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
   function burst(){
     const c=kids[now.holder];now.stage=1;now.t=0;now.air=null;if(!c||!c.on||!c.body)return;c.booms++;for(const q of kids)if(q.on){q.dash=0;feel(q,q===c?'boom':'laugh')}
     // The others make a half circle round him, behind him from where the lens is.
-    let k=0;for(const q of ons())if(q!==c){const s=[[-1.25,-.35],[1.25,-.35],[0,-1.25]][k++%3];q.seat.x=clamp(c.body.x+s[0],field.x0-.6,field.x1+.6);q.seat.z=clamp(c.body.z+s[1],field.z0-.3,field.z1)}
+    let k=0;const room=c.body.z-1.3>field.z0-.3;for(const q of ons())if(q!==c){const s=[[-1.4,-.3],[1.4,-.3],room?[.15,-1.3]:[2.3,.1]][k++%3];q.seat.x=c.body.x+s[0];q.seat.z=max(field.z0-.3,c.body.z+s[1])}
     say('boom',c,{k:now.k})
   }
 
@@ -96,7 +96,9 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
   function run(c,dt,a,v){
     // Whoever has just got rid of it runs for his life.
     const b=c.body,top=c.dash>0?leap:has(c)?quick*(now.born<.6?.55:1):plain*(c.mood==='phew'&&c.moodT<1?1.22:1);
-    if(a!==null&&(c.dash<=0||c.dash>.30))face(b,a,dt,c.dash>0?40:13);pace(b,c.dash>0?leap:a===null?0:top*v,dt,c.dash>0?26:a===null?13:9);step(b,field,dt);apart(b,ons().filter(q=>q!==c).map(q=>q.body),.42,field)
+    if(a!==null&&(c.dash<=0||c.dash>.30))face(b,a,dt,c.dash>0?40:13);pace(b,c.dash>0?leap:a===null?0:top*v,dt,c.dash>0?26:a===null?13:9);
+    // From the circle round the mashed one he may still stand outside: he runs in, he does not jump in.
+    box.x0=min(field.x0,b.x);box.x1=max(field.x1,b.x);box.z0=min(field.z0,b.z);box.z1=max(field.z1,b.z);step(b,box,dt);apart(b,ons().filter(q=>q!==c).map(q=>q.body),.42,box)
   }
   // Which way is the most air? Seen from him who has it.
   function away(b,h){let best=0,cost=-99;for(let k=0;k<12;k++){const a=k*PI/6,x=clamp(b.x+sin(a)*1.6,field.x0,field.x1),z=clamp(b.z+cos(a)*1.6,field.z0,field.z1),s=hypot(x-h.x,z-h.z)+.55*hypot(x-b.x,z-b.z)-.10*hypot(x-mid.x,z-mid.z)-.25*abs(turn(b.heading,a));if(s>cost){cost=s;best=a}}return best}
@@ -135,7 +137,7 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
     const a=now.air,c=kids[a.to];a.t+=dt;if(!c.on||!c.body){now.air=null;return}
     if(a.kind!==1){a.x1=c.body.x;a.z1=c.body.z}
     if(a.t<a.T)return;now.air=null;now.born=0;
-    if(a.kind===1&&mine(c)&&hypot(c.body.x-a.x1,c.body.z-a.z1)>.74&&kids[a.from]&&kids[a.from].on){if(c===own()&&playing())say('dodged',c);pass(c.i,a.from,2,a.x1,a.z1);return}
+    if(a.kind===1&&mine(c)&&hypot(c.body.x-a.x1,c.body.z-a.z1)>.8&&kids[a.from]&&kids[a.from].on){if(c===own()&&playing())say('dodged',c);pass(c.i,a.from,2,a.x1,a.z1);return}
     c.had++;feel(c,'hot');
     if(a.kind===1){const f=kids[a.from];if(f&&f.on&&f.body){f.aimed++;say('hit',c,{from:f.hero});if(f===own()&&playing()&&f.aimed===5)emit('medal',{id:'potatoAim'})}}else say('caught',c,{back:a.kind===2})
   }
@@ -156,7 +158,7 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
     else if(hot){
       // From one hand into the other, «уй-уй-уй!»; the animals toss it up with their noses.
       const h=heat(),w=sin(time*(11+7*h));on=1;f.mouth=.5+.3*w;f.wide=.5+.5*h;f.puff=.5*h;
-      if(girl){f.right=f.left=1;f.rx=-.15;f.lx=.15;f.ry=.98+.07*w;f.ly=.98-.07*w;f.rz=f.lz=.28;f.hx=.1}else{f.hx=-.55-.18*w;f.neck=.3}
+      if(girl){f.right=f.left=1;f.rx=-.15;f.lx=.15;f.ry=.84+.06*w;f.ly=.84-.06*w;f.rz=f.lz=.30;f.hx=.12}else{f.hx=-.55-.18*w;f.neck=.3}
     }else if(c.mood==='phew'&&t<.7){giggle(1);on=1-smooth((t-.5)/.2);if(girl)up(1,1.1)}
     else if(c.mood==='throw'&&t<.35){f.right=girl?1:0;f.rx=-.1;f.ry=1.2;f.rz=.3;f.hx=girl?0:-.6*(1-t/.35);on=1}
     else if(c.mood==='tease'&&t<1.1){f.tongue=1;f.mouth=.4;f.hz=.3*sin(time*9);on=1;if(girl){f.right=f.left=1;f.rx=-.17;f.lx=.17;f.ry=f.ly=1.13;f.rz=f.lz=.02;f.flat=1}}
@@ -217,7 +219,7 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
     // Held upright the phone looks along the court. Whoever has it is always in the picture as well.
     const q=h&&h.on&&h.body?h.body:b;
     if(tall){lens.yaw=PI/2;lens.x=clamp(b.x*.6+q.x*.4+.5,field.x0+2.0,field.x1-2.4);lens.z=mid.z+(b.z-mid.z)*.6;lens.far=4.4;lens.high=4.9}
-    else{lens.yaw=0;lens.x=mid.x+(b.x*.7+q.x*.3-mid.x)*.72;lens.z=mid.z-.45+(b.z-mid.z)*.35;lens.far=4.3;lens.high=3.5}
+    else{lens.yaw=0;lens.x=mid.x+(b.x*.7+q.x*.3-mid.x)*.72;lens.z=mid.z-.25+(b.z-mid.z)*.35;lens.far=4.7;lens.high=3.9}
     return lens
   }
   const at={x:stop.x,z:stop.z},call={id:'potato-go',label:'Горячая картошка!',icon:'potato',at,range:1.7,bias:-.4,tap:()=>rounds.start('potato')};

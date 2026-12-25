@@ -69,7 +69,7 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
   }
   function begin(r){
     for(const c of kids){c.on=false;c.face.bare(c.body)}
-    Object.assign(now,{on:true,r,key:r.key,n:0,race:0,t:0,stage:0,who:-1,film:0,after:0});dice.seed(r.seed+r.id);song(r.dice,0,0,s);told=time;ask=false;news=null;
+    Object.assign(now,{on:true,r,key:r.key,n:0,race:0,t:0,stage:0,who:-1,film:0,after:0,prize:false});dice.seed(r.seed+r.id);song(r.dice,0,0,s);told=time;ask=false;news=null;
     let k=0;for(const h of r.order)enter(kids[heroes.indexOf(h)],k++);for(const h of r.late)enter(kids[heroes.indexOf(h)],k++);
     emit('begin',{mine:r.in(me()),x:lines[0],z:chief.z})
   }
@@ -109,7 +109,7 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
   function caught(c){let l=0;for(let i=0;i<lines.length;i++)if(lines[i]<c.body.x-1.4)l=i;l=max(0,c.race?l-1:l);catchIt(c,l);tell(CAUGHT,c.i,l)}
   function catchIt(c,l){c.what='back';c.t=0;c.line=l;c.caught++;c.race++;say('caught',c,{n:c.caught})}
   function reached(c){
-    c.touched++;tell(TOUCH,c.i,now.race,c.touched);if(c===own()&&playing()&&c.race===0&&now.race===c.clean)emit('medal',{id:'statueMouse'});
+    c.touched++;tell(TOUCH,c.i,now.race,c.touched);if(c===own()&&playing()&&c.race===0&&now.race===c.clean)now.prize=true;
     if(now.r.boss())news={i:c.i,race:now.race};c.what='wait';c.t=0
   }
   // `v` 0…1 forward and sideways. Whoever has run needs a moment to stand.
@@ -200,6 +200,8 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
     // Only a race that one has run from its first line can be a clean one.
     if(now.stage===0&&now.t<.4)for(const c of kids)if(c.on&&c.body.x<lines[1]&&!c.race)c.clean=now.race;
     if(r.key==='best'&&r.t>1.05&&!now.photo){now.photo=true;emit('photo',{x:chief.x,z:chief.z,mine:playing()})}if(r.key!=='best')now.photo=false;
+    // The medal waits until his face has been seen.
+    if(now.prize&&(now.stage!==1||now.t>2)){now.prize=false;emit('medal',{id:'statueMouse'})}
     if(r.key==='run'&&r.left<.5&&!r.extra&&r.boss())r.share(judge(kids.filter(c=>c.on),tests,6))
   }
   const words=[null,['Тише всех','statue-mouse'],['Лучшая статуя','statue'],['Больше всех хохота','statue-laugh'],['Железное терпение','statue-stop'],['Самый быстрый шажок','statue-step'],['Мастер замирать','statue']];

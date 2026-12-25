@@ -47,7 +47,7 @@ export function potatoParts({season='summer',models={}}={}){
   // Where the hot one is in his hands: from palm to palm in small bows, or up from the nose and down again.
   function inHand(game,i,t,out){
     const a=game.kids[i],b=a.body,k=game.heat(),r=t*(11+7*k)/PI,u=r-floor(r),bow=4*u*(1-u);
-    if(i===0&&point(0,'palm',floor(r)%2,v)&&point(0,'palm',1-floor(r)%2,w)){out.copy(v).lerp(w,smooth(u));out.y+=.07+.17*bow;return}
+    if(i===0&&point(0,'palm',floor(r)%2,v)&&point(0,'palm',1-floor(r)%2,w)){out.copy(v).lerp(w,smooth(u));out.y+=.07+.14*bow;return}
     if(point(i,'nose',0,out)){out.y+=.075+.26*bow;return}
     out.set(b.x,.9,b.z)
   }
@@ -64,7 +64,7 @@ export function potatoParts({season='summer',models={}}={}){
         w.set(a.x0+(a.x1-a.x0)*u,y0+(y1-y0)*u+(a.kind===3?0:4*(a.kind===2?.95:.55)*u*(1-u)),a.z0+(a.z1-a.z0)*u);
         if(a.kind===1)ringAt(a.x1,a.z1,1.15-.35*u,0xff5a3a)
       }else if(h&&h.on&&h.body)inHand(game,now.holder,t,w);else w.set(0,-9,0);
-      const r=.125*(1+.38*k)*(1+.07*sin(t*(6+26*k))*k);warm(k,c);lay(spuds,n++,w.x,w.y,w.z,r,t*(2+6*k),c);cooked.emissive.setRGB(.42*k*k*(.75+.25*sin(t*(6+26*k))),.06*k*k,0);
+      const r=.112*(1+.36*k)*(1+.07*sin(t*(6+26*k))*k);warm(k,c);lay(spuds,n++,w.x,w.y,w.z,r,t*(2+6*k),c);cooked.emissive.setRGB(.42*k*k*(.75+.25*sin(t*(6+26*k))),.06*k*k,0);
       if(!a&&h&&h.body)ringAt(h.body.x,h.body.z,1.15+.12*sin(t*(6+14*k)),k>.7?0xff3a24:0xff9d2e);
       const to=game.aim();if(to&&to.body)ringAt(to.body.x,to.body.z,.95+.10*sin(t*9),0x4fd04a);else if(own&&own.body&&h!==own)ringAt(own.body.x,own.body.z,.72,0xfff3b8);
       if(tools&&(puffed-=dt)<0){puffed=.42-.27*k;tools.burst('puffs',w.x,w.y+.1,w.z,.22+.22*k)}
