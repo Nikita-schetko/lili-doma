@@ -46,6 +46,7 @@ export function gymParts({season='summer',models={}}){
       case 'rep':k.play('gym-clank',d,.7,{n:d.n});if(d.n%4===0)k.play('gym-huff',d,.4+.4*d.heat);break;
       case 'miss':k.play('gym-slip',d,.8);if(who==='girl')k.play('giggle',d,.4,{voice:0});k.burst('puffs',x,.3,z,.5);break;
       case 'strong':k.play('spin-space',d,1);k.hearts(x,y+.4,z);k.burst('stars',x,y+.5,z,1.2);if(own)k.say(who==='girl'||who==='dog'?'Вот это силачка!':'Вот это силач!',2.4);break;
+      case 'enough':k.play('swing-hooray',d,1);k.hearts(x,y+.4,z);k.burst('stars',x,y+.5,z,1);if(own)k.say('Уф! Тридцать шагов!',2.4);break;
       case 'yawn':k.play('swing-yawn',d,.8,{voice:v});break;
       case 'asleep':if(own)k.say('Хр-р-р…',2);break;
       case 'snore':k.play('snore',d,.6);break;

@@ -15,7 +15,7 @@ import {makeStand,heroes,gap} from './spin-kit.js';
 const {PI,abs,min,max,exp,floor,sin,atan2}=Math,none=[];
 const {rig}=F;
 export const gymMedals=[{id:'gym-strong',name:'Силач',hint:'Сделай на тренажёре двенадцать шагов подряд и ни разу не сбейся.',icon:'gym-strong'}];
-export const inRow=12,callAt=17;const near=13;
+export const inRow=12,callAt=17,enough=30;const near=13;
 // How strong they are, and nobody would have thought it of the small ones.
 const force={girl:1,dog:1.08,cat:.95,red:1.02};
 
@@ -60,7 +60,7 @@ export function makeGym(given){
   const duel=()=>up(who(0))&&up(who(1));
   function stroke(h,q,by=1){
     const p=on[h];if(!p||p.stage!=='on')return;p.idle=0;
-    if(p.sleep>.35)emit('wake',spotOf(h));p.sleep=0;p.glad=0;
+    if(p.sleep>.35)emit('wake',spotOf(h));if(p.done>0)return;p.sleep=0;p.glad=0;
     if(q<=0){p.miss=0;p.kick=0;m.wob=1;if(duel())m.pull+=(p.i?.06:-.06);else if(p.i===0){m.row=0;m.heat=max(0,m.heat-.12)}emit('miss',spotOf(h));return}
     p.kick=1;
     if(duel()){m.pull=clamp(m.pull+(p.i?-1:1)*.17*q*by*force[h],-1.05,1.05);emit('pull',Object.assign(spotOf(h),{k:abs(m.pull)}));return}
@@ -68,6 +68,8 @@ export function makeGym(given){
     m.from=m.swing;m.way=-m.way;m.at=0;m.rep++;m.row=q>=1?m.row+1:m.row;m.heat=min(1,m.rep/16);m.shown=time;
     emit('rep',Object.assign(spotOf(h),{n:m.rep,row:m.row,heat:m.heat}));
     if(m.row===inRow){p.glad=1.7;emit('strong',spotOf(h));if(h===me())emit('medal',{id:'gym-strong'})}
+    // That is enough for today: arms up, and down one gets.
+    if(m.rep===enough){p.glad=1.7;p.done=1.5;emit('enough',Object.assign(spotOf(h),{n:enough}))}
   }
   const period=()=>1.5-.52*m.heat,value=()=>{const k=my.beat%2;return k<1?k:2-k};
   function press(){
@@ -86,7 +88,8 @@ export function makeGym(given){
     if(duel()&&m.fight>1.2&&abs(m.pull)>=1&&mine(body(a)))won(m.pull>0?a:who(1),m.pull>0?who(1):a,true)
   }
   function feel(q,dt){
-    const h=q.h;q.t+=dt;q.miss+=dt;q.kick*=exp(-dt*3.4);q.glad=max(0,q.glad-dt);q.idle+=dt;q.duel=duel();
+    const h=q.h;if(q.done>0&&(q.done-=dt)<=0&&mine(body(h))){launch(h,F.STEP);return}
+    q.t+=dt;q.miss+=dt;q.kick*=exp(-dt*3.4);q.glad=max(0,q.glad-dt);q.idle+=dt;q.duel=duel();
     // A cat with nothing to do. The others only yawn.
     const cat=F.isCat(h);q.yawn=cat?F.bump(q.idle,2.6,4.2):F.bump(q.idle,5,6.6);
     if(cat&&!q.duel){const was=q.sleep;q.sleep=clamp(q.sleep+(q.idle>3.8?dt*.7:-dt*3),0,1);if(was<.6&&q.sleep>=.6)emit('asleep',spotOf(h));if(q.sleep>.9&&floor(q.idle/2.9)!==floor((q.idle-dt)/2.9))emit('snore',spotOf(h))}else q.sleep=max(0,q.sleep-dt*3);
@@ -126,7 +129,7 @@ export function makeGym(given){
       const j=jobs[h]||(jobs[h]={t:0,at:1.2,there:false,tired:0});j.t+=dt;const q=on[h];
       if(!q){
         // Behind the post it needs somebody on the machine at once, on it a rival when I am warm.
-        const want=!who(1-i)&&up(me())&&(i===1||(m.row>=inRow&&m.duels<1||m.rep>=m.next)&&on[me()].glad<=0);
+        const want=!who(1-i)&&up(me())&&(i===1||(m.row>=inRow&&m.duels<1||m.rep>=m.next)&&m.rep<enough&&on[me()].glad<=0);
         if(want&&j.t>.4&&!list.some(o=>on[o])){begin(h,1-i);tell(1,heroes.indexOf(h),1-i,0);emit('rival',spotOf(h));continue}
         const b=body(h),p=[{x:rig.x-.2,z:rig.z-1.65},{x:rig.x+1.6,z:rig.z-1.1},{x:rig.x+1.9,z:rig.z+.2}][k++%3];
         if(walk.kit.go(b,p,2.6,dt,.25)){walk.kit.rest(b,dt);walk.kit.face(b,rig,dt,5);j.there=true}else j.there=false;

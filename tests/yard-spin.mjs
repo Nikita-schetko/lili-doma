@@ -89,6 +89,10 @@ for(const season of ['summer','winter'])for(const hero of heroes){
 }
 assert(gymMedals.length===1);say('the machine, every hero: twelve in a row, a rival comes, somebody wins, nobody is stuck');
 {
+  // Thirty strides, and down one gets, also in the middle of the row.
+  reseed(4);const y=post(),p=y.join('girl','Соня');y.run(2);for(const h of ['dog']){p.walk[h].x=-20;p.walk[h].z=-4}by(p);y.run(.1);G(p).come();until(y,()=>up(p),6);y.each=()=>beat(p);assert(until(y,()=>!G(p).my.on,140)>0,'no end '+G(p).m.rep);y.each=null;y.run(5);clean(p,'enough')
+}
+{
   // A cat who does nothing falls asleep, and only hammering gives nothing.
   reseed(9);const y=post(),p=y.join('cat','К');y.run(2);by(p);y.run(.1);G(p).come();until(y,()=>up(p),6);y.run(7);assert(G(p).on.cat.sleep>.9,'he does not sleep');G(p).press();y.run(.3);assert(G(p).on.cat.sleep<.4,'he sleeps on');
   p.log.length=0;let n=0;y.each=()=>{if(n++%8===0)G(p).press()};y.run(40);y.each=null;assert(!log(p,'gym','medal').length,'hammering is enough');p.walk.stop();y.run(4);
