@@ -127,7 +127,9 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
   // `mine`: he did not want to any more. `swap`: another call has won.
   function past(id,why){over.push({id,band,mine:why==='quit',swap:why==='swap',in:r.in(w.me())&&!r.away||!!r.wanted});if(over.length>8)over.shift()}
   function stop(why='off'){
-    if(!r)return;tidy();past(r.id,why);const {name}=r;if(r.paid&&!r.at)tickets.back(r.paid);r=null;emit('off',{name,why})
+    if(!r)return;tidy();past(r.id,why);const {name}=r;
+    // Nobody pays for a round that has not begun, or that the line has torn.
+    if(r.paid&&(!r.at||why==='lost'))tickets.back(r.paid);r=null;emit('off',{name,why})
   }
   function tick(dt){
     time+=dt;const jobs=todo;todo=[];for(const f of jobs)f();
@@ -197,7 +199,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
       make(c,id,host,seed,crewOf(mask&15),crewOf(mask>>4),0,t);emit('call',{name:c.name,host,mine:false});
       // Whoever wanted to play wants to play this one too.
       if(was)todo.push(join)
-    }else if(!r){make(c,id,host,seed,crewOf(mask&15),crewOf(mask>>4),0,t);if(at<steps(c).length-1)emit('call',{name:c.name,host,mine:false})}
+    }else if(!r){make(c,id,host,seed,crewOf(mask&15),crewOf(mask>>4),0,t);if(at<steps(c).length-1&&!r.in(w.me()))emit('call',{name:c.name,host,mine:false})}
     if(!r||r.id!==id)return;
     if(gone&&gone.in&&!r.in(w.me())){r.wanted=true;todo.push(join)}
     // He is not as far as I have come alone: I go back to him, as somebody who comes in the middle.
