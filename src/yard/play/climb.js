@@ -105,7 +105,7 @@ export function makeClimb(given){
   }
   function landed(q){
     if(q.h===me())renew();if(q.go<last)return;
-    q.glad=2;emit('across',Object.assign(spotOf('girl'),{mine:me()==='girl'}));
+    q.glad=2;emit('across',Object.assign(spotOf('girl'),{mine:me()==='girl'}));for(const h in jobs)if(mine(body(h)))body(h).cheer=1;
     if(me()==='girl'&&my.clean&&my.row>=last){emit('medal',{id:'climb-across'})}my.clean=false
   }
 
@@ -156,7 +156,7 @@ export function makeClimb(given){
     }
     if(!m)return;
     if(!aloft()){q.wait+=dt;if(q.wait>1.4)leave('dog',true);return}q.wait=0;
-    if(is('girl','bat')&&on.girl.t>.4&&q.stage==='snap'){q.x=F.barX(Math.round(on.girl.pos)+1)+.46;q.z=rig.z;stage(q,'nose');return}
+    if(is('girl','bat')&&on.girl.t>.4&&q.stage==='snap'){q.x=F.barX(Math.round(on.girl.pos)+1)+.40;q.z=rig.z;stage(q,'nose');return}
     if(q.stage==='nose'&&!is('girl','bat')){q.z=rig.z+q.side*1.02;stage(q,'snap');return}
     if(q.stage==='snap'){q.x+=clamp(clamp(g.x,rig.x-1,rig.x+1)-q.x,-dt*1.3,dt*1.3);q.z=rig.z+q.side*1.02}
   }
@@ -171,7 +171,7 @@ export function makeClimb(given){
     if(!to){leave(h,true);return true}
     if(mine(b))tell(3,idx(h),kind+10*n+100*flips,to.x,to.z);fly(h,kind,n,o,to.x,to.z,flips);return true
   }
-  function fly(h,kind,n,o,x,z,flips){air[h]=F.drop(h,kind,n,o,x,z,flips);const bot=on[h]&&on[h].bot;air[h].bot=bot;delete on[h];if(h===me()){my.on='fly';my.t=0}emit('off',Object.assign(spotOf(h),{kind,flips}))}
+  function fly(h,kind,n,o,x,z,flips){if(h==='girl')called=time;air[h]=F.drop(h,kind,n,o,x,z,flips);const bot=on[h]&&on[h].bot;air[h].bot=bot;delete on[h];if(h===me()){my.on='fly';my.t=0}emit('off',Object.assign(spotOf(h),{kind,flips}))}
   function soar(dt){
     for(const h of heroes){
       const f=air[h];if(!f)continue;const b=body(h),was=f.t;f.t+=dt;if(!b||!there(h)||!mine(b)&&!live(h)&&f.t>4){delete air[h];if(b)bare(b);continue}
@@ -187,6 +187,8 @@ export function makeClimb(given){
   function friends(dt){
     const g=on.girl,busy=aloft()||is('girl','up');
     // Lili below, one cat on top, the rest look on.
+    // A cat's player alone up there gets company: whom else should he tickle?
+    if(isCat(me())&&is(me(),'top')&&on[me()].t>1.6&&!on.girl&&!air.girl&&!shoe.by&&time-called>9)callGirl();
     let k=0,cats=heroes.filter(h=>isCat(h)&&isUp(h)||is(h,'go')&&isCat(h)).length;
     for(const h of ['dog','cat','red','girl']){
       const b=body(h);if(!b||h===me()||live(h)||!mine(b)||air[h])continue;
@@ -318,15 +320,16 @@ export function makeClimb(given){
   }
   function greet(){state();if(shoe.by&&mine(body('dog')))tell(5)}
 
-  // ---- The lens: from the open side, a little ahead of her, so that one sees her face
+  // ---- The lens: from the open side, a little ahead of her, so that one sees her face. No post in between:
+  // at either end the lens stands on the inner side of it.
   const eye={x:0,z:0,y:1,far:3,high:1.3,yaw:0,id:''};
   function shoot(dt){
     const h=me(),q=on[h],b=lead();let x=0,z=rig.z+.2,y=1.28,far=3.15,high=1.5,yaw=.42,id='';
     if(q&&q.stage!=='go'){
       id='climb';x=b.x;
-      if(h==='girl'){if(q.stage==='up'){yaw=-.30;y=.95+q.way*.4;x=rig.x+.55}else if(q.stage==='bat'){yaw=-.42;y=1.45;far=3.1;high=1.5;x=F.barX(Math.round(q.pos)+1)+.15}else x-=.15}
+      if(h==='girl'){if(q.stage==='up'){yaw=.02;y=.95+q.way*.4;x=rig.x+.55}else if(q.stage==='bat'){yaw=-.42;y=1.45;far=3.1;high=1.5;x=F.barX(Math.round(q.pos)+1)+.15}else{x-=.15;yaw=.42-.62*clamp((q.pos-3)/3,0,1)}}
       else if(h==='dog'){x=q.stage==='nose'?b.x-.25:b.x;y=1.05;far=3.2;high=1.15;yaw=.35}
-      else{x=rig.x+(q.x-rig.x)*.8;y=q.stage==='post'?1.4:1.95;far=3.3;high=2.35;yaw=.25}
+      else{x=q.stage==='post'?b.x-q.a*.25:rig.x+(q.x-rig.x)*.8;y=q.stage==='post'?1.4:1.95;far=3.3;high=2.35;yaw=.25}
     }else if(air[h]){id='climb';x=b.x;z=min(b.z,rig.z+1.0);y=.9;far=3.5;high=1.45;yaw=eye.yaw}
     if(!id){lens=null;eye.id='';return}
     if(!eye.id){eye.id='climb'+(++film);Object.assign(eye,{x,z,y,far,high,yaw});lens={id:eye.id,x,z,yaw,far,y,high,free:false,own:true,melt:true}}

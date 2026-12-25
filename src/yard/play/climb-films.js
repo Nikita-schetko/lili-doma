@@ -99,7 +99,7 @@ function dog(q,o,f,t,time){
   const k=hold(time%2.6,.5,1.7,.25);o.x=q.x;o.z=q.z;o.h=q.side>0?PI:0;f.rear=.9*k;f.hands=.6*k;f.hh=.52+.05*sin(time*11)*k;f.hd=.20;f.hw=.08;f.neck=.5;f.hx=-.42;f.mouth=.35;f.tongue=.6;f.lap=.4*sin(time*13);f.squash=.12*sin(time*7)*(1-k);
   if(q.stage==='nose'){
     // Nose to nose with somebody who is upside down.
-    const r=go(t,.1,.5);f.rear=r;f.hands=.75*r;f.hh=.50;f.hx=-.30;f.neck=.8*r;o.h=-PI/2;const l=q.lick<1.2?hold(q.lick,0,1.2,.1):0;f.tongue=.3+.7*l;f.lap=l*sin(time*15);f.aim=0;f.mouth=.25+.3*l;f.shut=.7*l
+    const r=go(t,.1,.5),l=q.lick<1.2?hold(q.lick,0,1.2,.1):0,j=l>0?bump((q.lick%.6),.04,.52):.35*bump(t%1.9,1.1,1.6);f.rear=r;f.hands=.75*r;f.hh=.50;f.hx=-.30;f.neck=.8*r;o.h=-PI/2;o.y=.36*j;o.x-=.10*j;o.air=j>.05;f.squash=-.15*j;f.tongue=.3+.7*l;f.lap=l*sin(time*15);f.aim=0;f.mouth=.25+.3*l;f.shut=.7*l
   }
 }
 // From the ground onto the thing: a little leap.

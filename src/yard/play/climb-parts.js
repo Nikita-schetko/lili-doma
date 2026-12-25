@@ -53,7 +53,7 @@ export function climbParts({season='summer',models={}}){
         break;
       case 'rung':k.play('climb-rung',d,.8,{n:d.n});break;
       case 'grab':k.play('climb-grab',d,.8,{n:d.n,hit:d.hit});if(d.hit>=2)k.burst('stars',x-.1,2.1,z,.35);break;
-      case 'across':k.play('swing-hooray',d,1);k.hearts(x,1.9,z);k.burst('stars',x,2.1,z,1.2);if(d.mine)k.say('До самого конца!',2.2);break;
+      case 'across':k.play('swing-hooray',d,1);k.hearts(x,1.9,z);k.burst('stars',x,2.1,z,1.2);if(d.mine){k.woof();k.say('До самого конца!',2.2)}break;
       case 'top':k.play('thump',d,.35);call(k,who,d);if(mine&&!taught){taught=1;k.say('Тихо-тихо по самому верху!',2.6)}break;
       case 'walker':k.play('spin-space',d,.8);k.burst('stars',x,y+.4,z,1);if(mine)k.say('Туда и обратно!',2);break;
       case 'swat':k.play('climb-swat',d,.8);k.play('giggle',{x,y:1.6,z},.6,{voice:0});break;
