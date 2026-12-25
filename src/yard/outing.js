@@ -1201,7 +1201,7 @@ export function makeOuting({world,sound,s,ui}){
     circle.bubble(b,b&&yard.project(find(b.id).x,tall(find(b.id))+.12,find(b.id).z));
     marks.length=0;
     // A close-up has the picture for itself: no portrait and no house lies on a face.
-    const close=walk.act==='guest'||!!walk.guests.shot(yard.view.yaw)||!!(walk.antics&&walk.antics.view())||yard.arriving();
+    const close=walk.act==='guest'||!!walk.guests.shot(yard.view.yaw)||!!(walk.antics&&walk.antics.view())||!!(walk.games&&walk.games.view(yard.camera.aspect))||yard.arriving();
     if(side==='front'&&!mode&&!close)for(const q of everyone){
       const d=Math.hypot(q.x-lead.x,q.z-lead.z);
       // No question marks for somebody who cannot answer them alone.

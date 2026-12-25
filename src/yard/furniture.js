@@ -875,9 +875,7 @@ function basket(g,h,winter){
   const frame=(w,h0,h1,r,c)=>pipe(a,c,[[0,h0,.576],[w,h0,.576],[w,h1,.576],[-w,h1,.576],[-w,h0,.576],[0,h0,.576]],r,4);
   frame(.63,y-.09,y+.68,.017,red);frame(.23,y+.06,y+.4,.013,red);
   brick(a,red,0,y,.6,.14,.09,.07,.016);hoop(a,orange,0,y,.84,.215,.017,18,6);
-  // Net
-  const rows=[[.205,0],[.175,-.11],[.145,-.22],[.13,-.33]],n=10,at=(i,k)=>{const t=(k+(i%2)/2)*tau/n;return [cos(t)*rows[i][0],y-.012+rows[i][1],.84+sin(t)*rows[i][0]]};
-  for(let i=0;i<3;i++)for(let k=0;k<n;k++){pipe(a,cream,[at(i,k),at(i+1,k)],.0055,3);pipe(a,cream,[at(i,k),at(i+1,(k+(i%2?1:n-1))%n)],.0055,3)}
+  // The net gives way when a ball goes through: it is in play/hoop-parts.js.
   if(winter){cap(a,0,y+.7,.55,1.3,.07,.07,14);mound(a,0,0,.26,.17,10);crest(a,arc(8,-.4,PI+.4,t=>[cos(t)*.215,y+.008,.84+sin(t)*.215]),.02,.2);
     for(let i=0;i<5;i++)icicle(a,-.5+i*.24,y-.12,.55,.07+.05*abs(sin(i*2)))}
 }
