@@ -54,6 +54,9 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
     if(role===LEAD)emit('take',{h,x:1.6,z:p.z});
     return q
   }
+  // The pose goes, also from a body that is not here just now.
+  const free=q=>{if(q.body&&q.body.fun===q.f)q.body.fun=null};
+  const sits=h=>paws(h)?1.84:1.58;
   const report=(h,to)=>{const q=on[h];tell(1,idx(h),q&&!q.out?q.spot:-1,q?q.role:0,q?q.mode:0,q?q.tune:-1,q?q.bar:0)};
   function enter(h,role){
     const s=seatFor(role,h);if(s<0||!mine(h))return false;
@@ -63,10 +66,10 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
   }
   // Out of it at once, back where one can stand.
   function off(h,told=true){
-    const q=on[h];if(!q)return;delete on[h];
+    const q=on[h];if(!q)return;delete on[h];free(q);
     if(h===me()||desk&&desk.h===h)closeDesk();
     for(let i=queue.length;i--;)if(queue[i].h===h)queue.splice(i,1);
-    const b=w.body(h);if(b){if(b.fun===q.f)b.fun=null;if(!w.away(b)){const p=down(q);b.x=p.x;b.z=p.z;b.y=b.floor=ground;b.air=false;b.v=0;b.windup=0;b.speed=b.pace=0}}
+    const b=w.body(h);if(b){if(!w.away(b)){const p=down(q);b.x=p.x;b.z=p.z;b.y=b.floor=ground;b.air=false;b.v=0;b.windup=0;b.speed=b.pace=0}}
     if(told)tell(1,idx(h),-1,0,0,-1,0)
   }
   function down(q){
@@ -103,9 +106,9 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
       if(sing>0&&h==='red'){f.hx=-.5*sing;f.neck=.7*sing;f.mouth=.9*sing;f.shut=sing;f.paw*=1-sing;f.squash=.12*sing}
       if(sing>0&&h==='cat'){f.droop=sing;f.shut=0;f.wide=sing;f.hy=(on.red&&spots[on.red.spot].z>p.z?.6:-.6)*sing*(plays?.4:1)}
     }
-    b.fun=f;
+    b.fun=f;q.body=b;
     if(w.away(b))return;
-    const x=p.rug?p.x:kid?1.58:1.84,y=p.rug||kid?ground:seat+.01,face=p.rug?atan2(1.5-p.x,spots[0].z-p.z):-PI/2+(q.role===EAR?p.z>spots[0].z?-.3:.3:0);
+    const x=p.rug?p.x:sits(h),y=p.rug||kid?ground:seat+.01,face=p.rug?atan2(1.5-p.x,spots[0].z-p.z):-PI/2+(q.role===EAR?p.z>spots[0].z?-.3:.3:0);
     const a=q.from,hop=kid||p.rug?0:.30*sin(PI*e);let turn=face-a.heading;turn-=2*PI*round(turn/(2*PI));
     b.x=mix(a.x,x,e);b.z=mix(a.z,p.z,e);b.y=mix(a.y,y,e)+hop;b.heading=a.heading+turn*e;b.floor=p.rug?ground:max(b.y,seat);
     b.tilt=b.bank=b.tumble=0;b.air=false;b.v=0;b.windup=b.impact=0;b.speed=b.pace=0
@@ -279,7 +282,7 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
     const L=lead();
     for(const h of heroes){
       const q=on[h];if(!q)continue;const b=w.body(h);
-      if(!b){delete on[h];if(desk&&desk.h===h)desk=null;continue}
+      if(!b){free(q);delete on[h];if(desk&&desk.h===h)desk=null;continue}
       q.t+=dt;q.hit+=dt;
       if(q.out){q.out+=dt;q.k=max(0,q.k-dt/.32);if(q.k<=0){off(h,false);continue}}
       else q.k=min(1,q.k+dt/.42);
@@ -287,10 +290,12 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
       if(own&&!q.out){
         // A friend who listens gets a player, a round wants him, something stronger has him, the guitar is gone.
         if(h!==me()&&(w.live(h)||taken(b)||!L||w.other(b))){off(h);continue}
-        if(h===me()&&q.role===BASS){alone=L?0:alone+dt;if(alone>.8){alone=0;leave(h)}}
+        // The guitar is free again: whoever sits beside it takes it and goes on.
+        if(h===me()&&q.role===BASS){alone=L?0:alone+dt;if(alone>.9){alone=0;closeDesk();free(q);begin(h,0,LEAD);openDesk(LEAD);report(h);continue}}
       }else if(!own){
         // His own screen says every few seconds that he is still there. A lost word must not leave him in the air.
-        if(time-q.heard>9||q.k>=1&&hypot(b.x-1.3,b.z-spots[q.spot].z)>1.5&&(q.lost+=dt)>1){delete on[h];if(b.fun===q.f)b.fun=null;continue}
+        const p=spots[q.spot];q.lost=q.k>=1&&hypot(b.x-(p.rug?p.x:sits(h)),b.z-p.z)>.4?q.lost+dt:0;
+        if(time-q.heard>9||q.lost>1.3){free(q);delete on[h];continue}
       }
       pose(q,b,dt)
     }
@@ -318,23 +323,26 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
   const join=[];
   function settle(){while(join.length){const h=join.shift();if(!on[h]&&lead()&&mine(h)&&!w.live(h))enter(h,EAR)}}
 
-  const walkTo=role=>function*(k){
-    const s=seatFor(role,me());if(s<0)return;const p=spots[s],b=w.lead(),to={x:p.rug?p.x:front,z:p.z};
-    yield* k.bring(b,to,2.3,.1,8);if(gap(b,to)>.6)return;
-    if(role===LEAD&&lead()||role===BASS&&!lead())return;
-    yield* k.look(b,{x:3,z:p.z},.12);sat=role
-  };
-  let sat=-1;
-  const start=()=>{if(!on[me()])w.play(walkTo(lead()?BASS:LEAD),{soft:true,name:'strings'})};
+  // Whoever comes too late for the guitar sits down beside it.
+  function* walk(k){
+    for(let n=0;n<2;n++){
+      const role=lead()?BASS:LEAD,s=seatFor(role,me());if(s<0)return;const p=spots[s],b=w.lead(),to={x:p.rug?p.x:front,z:p.z};
+      yield* k.bring(b,to,2.3,.1,8);if(gap(b,to)>.6)return;
+      if((lead()?BASS:LEAD)!==role)continue;
+      yield* k.look(b,{x:3,z:p.z},.12);sat=true;return
+    }
+  }
+  let sat=false;
+  const start=()=>{if(!on[me()])w.play(walk,{soft:true,name:'strings'})};
   return {on,spots,now,have,queue,lead,touch,lift,strum,light,mode,pick,record,keepSong,playSong,dropSong,leave,ring,
     again(){if(desk&&desk.echo&&desk.echo.phase==='play'){desk.echo.phase='show';desk.echo.t=0;desk.echo.k=-1}},
     board:()=>desk,flip(){have.flip=!have.flip;save();return have.flip},
     has:b=>!!on[heroOf(b)],busy:()=>!!my(),
-    tick(dt){if(sat>=0){const r=sat;sat=-1;if(!on[me()]&&(r===BASS)===!!lead())enter(me(),r)}settle();tick(dt)},
+    tick(dt){if(sat){sat=false;if(!on[me()])enter(me(),lead()?BASS:LEAD)}settle();tick(dt)},
     offers(b){
       if(on[me()])return none;
-      return lead()?[{id:'strings-join',label:'Вместе!',icon:'strings-duo',at:{x:front,z:spots[0].z},range:1.7,bias:-.4,soft:true,scene:walkTo(BASS)}]:
-        [{id:'strings-take',label:'Гитара',icon:'strings',at:{x:front,z:-2.55},range:1.05,bias:.05,soft:true,scene:walkTo(LEAD)}]
+      return lead()?[{id:'strings-join',label:'Вместе!',icon:'strings-duo',at:{x:front,z:spots[0].z},range:1.7,bias:-.4,soft:true,scene:walk}]:
+        [{id:'strings-take',label:'Гитара',icon:'strings',at:{x:front,z:-2.55},range:1.05,bias:.05,soft:true,scene:walk}]
     },
     prompt:()=>null,nameless:b=>!!desk&&!!on[heroOf(b)],jump(){if(!my())return false;leave();return true},
     // A finger beside the neck does nothing: only the cross puts the guitar away.
@@ -348,9 +356,9 @@ export function makeStrings({w,rounds,random=Math.random,emit=()=>{},tell=()=>{}
         if(mine(h))return;
         if(!(s>=0)){const q=on[h];if(q&&!q.out){q.out=1e-6;if(q.role===LEAD)emit('back',{h,x:1.6,z:-2.2})}return}
         // Two take the guitar in the same moment: the first in the list has it, the other one plays along.
-        if(role===LEAD){const l=lead();if(l&&l!==h){if(idx(l)<idx(h))return;if(l===me()){off(me());sat=BASS;emit('late',{})}else off(l,mine(l))}}
-        let q=on[h];if(q&&q.out){delete on[h];q=null}if(!q||q.role!==role||q.spot!==s)q=begin(h,s,role);
-        if(q){q.heard=time;q.lost=0;q.mode=m;q.tune=tune;q.bar=max(0,bar|0)}
+        if(role===LEAD){const l=lead();if(l&&l!==h){if(idx(l)<idx(h))return;if(l===me()){off(me());sat=true;emit('late',{})}else off(l,mine(l))}}
+        let q=on[h];if(q&&(q.out||q.role!==role||q.spot!==s)){free(q);q=null}if(!q)q=begin(h,s,role);
+        if(q){q.heard=time;q.mode=m;q.tune=tune;q.bar=max(0,bar|0)}
       }else if(n===2){
         const q=on[h];if(!q||mine(h))return;q.heard=time;const [from,...list]=v,k=clocks[h];
         // His clock and mine: the beat of his notes stays as it was, a slow post only shifts all of them.

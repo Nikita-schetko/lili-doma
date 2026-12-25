@@ -27,9 +27,9 @@ export function pluck(hz,seconds=2.6){
     const w=2*PI*f/rate,al=sin(w)/(2*q),a0=1+al,b=al/a0,a1=-2*cos(w)/a0,a2=(1-al)/a0;let x1=0,x2=0,y1=0,y2=0;
     for(let i=0;i<n;i++){const x=out[i],y=b*x-b*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;wood[i]+=y*g*3}
   }
-  let top=0;for(let i=0;i<n;i++){out[i]+=wood[i];top=max(top,abs(out[i]))}
+  let top=0;for(let i=0;i<n;i++){out[i]=(out[i]+wood[i])*(1-exp(-i/14));top=max(top,abs(out[i]))}
   const fade=floor(rate*.35),k=.9/(top||1);
-  for(let i=0;i<n;i++)out[i]*=k*(1-exp(-i/14))*(i>n-fade?(n-i)/fade:1);
+  for(let i=0;i<n;i++)out[i]*=k*(i>n-fade?(n-i)/fade:1);
   return out
 }
 
