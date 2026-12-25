@@ -227,6 +227,8 @@ export function play(h,e,o,f,me,he){
       if(e.left){touch(1,'left',arm,e.left==='dog'?'nape':'back',-1,.02);o.touch[1].to=e.left;f.left=arm}else{f.left=hail;f.flat=hail;f.lx=.27;f.ly=.92+.03*sin(t*13);f.lz=.12}
     }else{f.sit=s*(1-.6*b);f.mouth=.6*press;f.tongue=dog?.55*press:0;f.neck=.15*press;f.droop=.25*press;f.hx=-.10*press}
   }else if(kind==='ball'){
+    // Wherever he runs, he looks to whom he throws.
+    if(he)face(.9*go(t,0,.12)*go(L-t,0,.3));
     if(girl)o.throw=clamp(t/.78,0,1);
     else{f.k=smooth(t/.08)*smooth((L-t)/.2);f.squash=-.3*bump(t,0,.2)+.3*bump(t,.18,.5);f.paw=hold(t,.05,.55,.1);f.px=mix(-.12,.04,go(t,.12,.4));f.py=mix(dog?.3:.2,dog?.6:.44,go(t,.1,.35));f.pz=mix(.16,dog?.5:.34,go(t,.12,.35));o.y+=.1*bump(t,.15,.55);f.wide=.5}
   }else if(kind==='splat'){

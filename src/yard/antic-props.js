@@ -853,24 +853,24 @@ export function makeAnticProps({scene,season='summer',lightDevice=false}){
   }
 
   // ---- What is in the air between two friends
-  const none=[],slots=[];for(let i=0;i<6;i++)slots.push({ref:null,on:false,seen:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,age:0,tone:0,drip:0});
+  const SLOTS=10,none=[],slots=[];for(let i=0;i<SLOTS;i++)slots.push({ref:null,on:false,seen:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,age:0,tone:0,drip:0});
   let flying=none,tossed=0;
   const balls=list=>{flying=list||none};
   function throwing(dt,t){
-    for(let i=0;i<6;i++)slots[i].seen=false;
-    for(let i=0;i<min(6,flying.length);i++){
+    for(let i=0;i<SLOTS;i++)slots[i].seen=false;
+    for(let i=0;i<min(SLOTS,flying.length);i++){
       const b=flying[i];if(!b||b.age<0)continue;
       // The same ball keeps its colour, even if the list is made anew.
-      let s=null;for(let j=0;j<6;j++)if(slots[j].on&&!slots[j].seen&&slots[j].ref===b){s=slots[j];break}
-      if(!s){let best=.7;for(let j=0;j<6;j++){const q=slots[j];if(q.on&&!q.seen&&!has(q.ref)){const d=hypot(q.x+q.vx*dt-b.x,q.y+q.vy*dt-b.y,q.z+q.vz*dt-b.z);if(d<best){best=d;s=q}}}}
-      if(!s)for(let j=0;j<6;j++)if(!slots[j].on&&!slots[j].seen){s=slots[j];s.on=true;s.x=b.x;s.y=b.y;s.z=b.z;s.vx=s.vz=0;s.vy=.01;s.age=0;s.tone=tossed++;break}
+      let s=null;for(let j=0;j<SLOTS;j++)if(slots[j].on&&!slots[j].seen&&slots[j].ref===b){s=slots[j];break}
+      if(!s){let best=.7;for(let j=0;j<SLOTS;j++){const q=slots[j];if(q.on&&!q.seen&&!has(q.ref)){const d=hypot(q.x+q.vx*dt-b.x,q.y+q.vy*dt-b.y,q.z+q.vz*dt-b.z);if(d<best){best=d;s=q}}}}
+      if(!s)for(let j=0;j<SLOTS;j++)if(!slots[j].on&&!slots[j].seen){s=slots[j];s.on=true;s.x=b.x;s.y=b.y;s.z=b.z;s.vx=s.vz=0;s.vy=.01;s.age=0;s.tone=tossed++;break}
       if(!s)continue;
       if(dt>0&&hypot(b.x-s.x,b.y-s.y,b.z-s.z)<2){const k=min(1,dt*30);s.vx+=((b.x-s.x)/dt-s.vx)*k;s.vy+=((b.y-s.y)/dt-s.vy)*k;s.vz+=((b.z-s.z)/dt-s.vz)*k}
       s.ref=b;s.seen=true;s.x=b.x;s.y=b.y;s.z=b.z;s.age=b.age===undefined?s.age+dt:b.age;
       if(b.tone!==undefined)s.tone=b.tone;
       missile(s,dt,t)
     }
-    for(let i=0;i<6;i++)if(!slots[i].seen){slots[i].on=false;slots[i].ref=null}
+    for(let i=0;i<SLOTS;i++)if(!slots[i].seen){slots[i].on=false;slots[i].ref=null}
   }
   const has=ref=>{for(let i=0;i<flying.length;i++)if(flying[i]===ref)return true;return false};
   function missile(s,dt,t){

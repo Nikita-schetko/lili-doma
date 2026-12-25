@@ -890,6 +890,9 @@ export function makeOuting({world,sound,s,ui}){
       case 'yard-act-down':return walk.grab(true);
       case 'yard-act-up':return walk.grab(false);
       case 'yard-prank':if(walk.antics&&walk.antics.press())sound.play('tap');return true;
+      // The same for a snowball, see grab() in antics.js.
+      case 'yard-prank-down':return !!walk.antics&&walk.antics.grab(true);
+      case 'yard-prank-up':return !!walk.antics&&walk.antics.grab(false);
       case 'friends':showAlbum(!album);return true;
       case 'yard-crew':ui.hide();party.lobby();return true;
       case 'yard-red':portraitOf(2);return true;
@@ -943,7 +946,7 @@ export function makeOuting({world,sound,s,ui}){
     if(play.showing())return;
     if(code==='KeyX'||code==='Enter'){if(!click('yard-act-down'))click('yard-act')}
     else if(code==='KeyG')playroom();
-    else if(code==='KeyZ')click('yard-prank');
+    else if(code==='KeyZ'){if(!click('yard-prank-down'))click('yard-prank')}
     else if(code==='Space')click('jump');
     else if(code==='KeyB')click('woof');
     else if(code==='KeyC')center();
@@ -952,7 +955,7 @@ export function makeOuting({world,sound,s,ui}){
     else if(code==='KeyM'&&!walk.car.riding())ui.reveal('map-view')
   }
   // A key goes up again, or the window has lost the keyboard.
-  function keyup(code){if(active&&(code==='KeyX'||code==='Enter'||!code))walk.grab(false)}
+  function keyup(code){if(!active)return;if(code==='KeyX'||code==='Enter'||!code)walk.grab(false);if((code==='KeyZ'||!code)&&walk.antics)walk.antics.grab(false)}
   function center(){
     const lead=leader();
     yard.view.heading=lead.heading;yard.follow.center()
@@ -1119,7 +1122,7 @@ export function makeOuting({world,sound,s,ui}){
         if(turned>0){turned=x||z||walk.busy()||walk.ordered()?0:turned-dt/n;lead.heading+=turn(lead.heading,turnBy)*(1-Math.exp(-dt/n*9))}
         yard.view.heading=lead.heading;
         const moving=Math.hypot(x,z)>.1,auto=!moving&&lead.pace>.5&&Math.hypot(lead.x-ox,lead.z-oz)>1e-4;
-        yard.follow.update(dt/n,moving?x:auto?Math.sin(lead.heading):0,moving?z:auto?Math.cos(lead.heading):0,input.drag||input.yaw||walk.act==='guest'||walk.games.busy()&&!walk.roams,auto)
+        yard.follow.update(dt/n,moving?x:auto?Math.sin(lead.heading):0,moving?z:auto?Math.cos(lead.heading):0,input.drag||input.yaw||walk.act==='guest'||walk.games.busy()&&!walk.roams||walk.games.steady(),auto)
       }
     }
     if(crew&&!busy){crew.freeze(mode==='photo');crew.flush()}
