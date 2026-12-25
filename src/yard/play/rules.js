@@ -20,6 +20,7 @@ import {makeSums,sumsMedals} from './sums.js';
 import {makeStatue,statueMedals} from './statue.js';
 import {makePotato,potatoMedals} from './potato.js';
 import {makeHuntHelp} from '../hunt-help.js';
+import {makeCats,catsMedals} from './cats.js';
 export const rules=[
   ['snow',makeSnow],
   ['battle',makeBattle],
@@ -41,6 +42,7 @@ export const rules=[
   ['statue',makeStatue],
   ['potato',makePotato],
   // What friends do for a cat who hunts, and all that his hunt has to tell. His medals are in hunt.js.
-  ['hunt',makeHuntHelp]
+  ['hunt',makeHuntHelp],
+  ['cats',makeCats]
 ];
-export const medals=[].concat(snowMedals,battleMedals,bikeMedals,sleighMedals,swingMedals,spinMedals,climbMedals,gymMedals,seekMedals,marksMedals,washMedals,wormMedals,kidsMedals,hoopMedals,bellsMedals,slipMedals,sumsMedals,statueMedals,potatoMedals);
+export const medals=[].concat(snowMedals,battleMedals,bikeMedals,sleighMedals,swingMedals,spinMedals,climbMedals,gymMedals,seekMedals,marksMedals,washMedals,wormMedals,kidsMedals,hoopMedals,bellsMedals,slipMedals,sumsMedals,statueMedals,potatoMedals,catsMedals);
