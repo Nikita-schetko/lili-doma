@@ -11,6 +11,9 @@ import {acts,last} from '../src/home/shelf-films.js';
 import {roomAt} from '../src/world.js';
 import {heroes} from '../src/yard/crew.js';
 import {blocks} from './home-floor.mjs';
+import {cues} from '../src/home/shelf-films.js';
+import {shelfRecipes,shelfGaps,shelfIcons} from '../src/home/shelf-parts.js';
+import {gaps} from '../src/yard/sounds-more.js';
 
 const nav=navigation(blocks()),{hypot,sin,cos,abs}=Math,gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),roomOf=p=>{const r=roomAt(p.x,p.z);return r?r.id:''};
 let seed=+process.env.SEED||31;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -24,6 +27,14 @@ for(const o of things){
 }
 const games=[['rounds',()=>({})],['shelf',makeShelf]];
 
+// Every sound has a recipe of sound numbers, every medal and button a picture.
+{
+  let n=0;const fine=v=>{n++;assert(Number.isFinite(v)&&v>0,'a sound with the number '+v)},kitchen={};
+  for(const k of ['tone','puff','throat','flutter','chime'])kitchen[k]=(t,a,b,c,d)=>{fine(t);const [hz,time,loud,more]=k==='throat'||k==='flutter'?[1,a,b,c]:[a,b,c,d];fine(hz);fine(time);fine(loud);assert(loud<1.2,k+' is too loud');if(more){for(const w of ['to','q','attack'])if(more[w]!==undefined)fine(more[w]);for(const w of ['pitch','mouth'])if(more[w])for(const q of more[w])fine(q[1])}};
+  const all=shelfRecipes(kitchen);for(const id in all){assert(shelfGaps[id]>0,id+' may come again and again');for(let k=0;k<10;k++)all[id](1,1,{n:k,voice:k%4})}assert(n>400);assert.deepEqual(Object.keys(all).sort(),Object.keys(shelfGaps).sort());
+  for(const k in cues)for(const [t,name] of cues[k])assert(t<last[k]&&(all[name]||gaps[name]!==undefined||['lap','sneeze','brr','flaps','oof','gasp','giggle','dizzy'].includes(name)),k+' '+name);
+  for(const m of shelfMedals)assert(shelfIcons.includes('id="'+m.icon+'-icon"'),m.icon)
+}
 // ---- The page in short, as in home-games.mjs
 function person(s){
   const p={s,route:[],events:[],stick:null,raw:null,busy:false};
@@ -176,6 +187,8 @@ const agree=(f,why)=>{for(let k=0;k<60;k++){try{same(f,why);return}catch(e){if(k
   assert(c.shelf.now[LID].kind===FALL,'let go in the green, and nothing '+c.shelf.now[LID].p);f.run(1.2);assert.equal(g.medal('shelf-catch'),1);assert.equal(d.shelf.now[LID].who,'girl');same(f,'caught');f.run(3);
   // The pot onto whoever stands below.
   const mount=i=>{if(!c.shelf.up.cat){put(c,5.3,things[i].z);f.run(.5);c.games.use();f.run(1.6)}let n=0;while(c.shelf.up.cat.i!==i&&n++<8){const dir=things[i].z>things[c.shelf.up.cat.i].z?1:-1;c.raw={a:dir,f:0};f.run(.1);c.raw=null;f.run(1.4)}assert.equal(c.shelf.up.cat.i,i)};
+  // Hands that go up while it is already in the air are in time as well.
+  if(c.shelf.up.cat.i!==LID)mount(LID);c.press();f.run(until(c,LID,.8));o=g.games.action();assert.equal(o.id,'shelf-catch');c.let();f.run(.12);g.games.use();f.run(1.6);for(const p of f.players)assert.deepEqual([p.shelf.now[LID].kind,p.shelf.now[LID].who,p.shelf.now[LID].mode],[WORN,'girl','hold'],p.hero+' does not see that she has caught it late');f.run(3.2);assert.equal(c.kinds()[LID],HOME);
   c.press();f.run(until(c,LID,.8));c.let();f.run(.3);assert(c.shelf.now[LID].kind!==HOME);
   put(g,4.5,-1);f.run(1);const e=f.join('red','D');f.run(2);same(f,'one who comes late');put(e,5.15,-3.4);f.run(.6);if(c.shelf.up.cat.i!==POT)mount(POT);c.press();f.run(until(c,POT,.8));c.let();f.run(1.5);
   for(const p of f.players){assert.equal(p.shelf.now[POT].kind,WORN,p.hero);assert.equal(p.shelf.now[POT].who,'red')}

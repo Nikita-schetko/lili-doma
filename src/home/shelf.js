@@ -13,6 +13,8 @@ import {clamp,turn} from '../navigation.js';
 import {acts as kinds,last,still,cues,act as play,perch,beg,hide,sweeping,worn,soften,fresh} from './shelf-films.js';
 const {PI,sin,cos,min,max,abs,hypot,atan2,floor}=Math;
 export const heroes=['girl','dog','cat','red'];
+// The broom leans in the corner beside the fridge.
+export const corner={x:2.86,z:-1.42};
 export const HOME=0,FALL=1,FLOOR=2,WORN=3;
 export const CUP=0,SPOON=1,LID=2,FLOUR=3,COOKIES=4,MILK=5,POT=6,PEAS=7;
 const ground=.018,W=-PI/2,E=PI/2,puss=h=>h==='cat'||h==='red',gap=(a,b)=>hypot(a.x-b.x,a.z-b.z);
@@ -162,7 +164,20 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     }
     const e=up[h];if(e){e.press=false;e.idle=0;e.after=.9;if(puss(h))begin(h,late?'whoops':'sly',i)}
   }
+  // Hands that go up while it is still in the air have caught it as well.
+  function rescue(h){
+    const b=body(h);if(worns(h))return;
+    for(let i=0;i<q.length;i++){const o=q[i];if(o.kind!==FALL||o.c>=20||gap(b,things[i].land)>=catching)continue;const neat=o.c>=10;o.ord=(floor(o.ord/4)+1)*4+idx(me());o.c=idx(h)+(neat?30:20);row(i);return}
+  }
   const worns=h=>q.some(o=>o.kind===WORN&&o.who===h);
+  // Whoever is hit turns his face to the room, there the lens is.
+  const lens={girl:1.50,dog:1.34,cat:1.15,red:1.15};
+  function star(h,i){
+    const e=doing[h],b=body(h);if(!e||!b)return;let best=null,most=-9;
+    const far=lens[h];
+    for(let k=-6;k<7;k++){const a=(things[i].dx>0?E:W)+k*.32,u={x:b.x+sin(a)*far,z:b.z+cos(a)*far},m=(inside(u)&&u.x<5.45&&u.x>3.0&&u.z>-4.5&&u.z<-.15&&hypot(u.x-3.55,u.z+3.1)>.55?3:0)+cos(turn(b.heading,a))*.5-abs(k)*.1;if(m>most){most=m;best=a}}
+    if(most>1.5)e.lens={a:best}
+  }
   // «Ой!» And whoever it did not hit finds it funny.
   function echo(p,h,i){
     const g=body('girl');if(g&&mine('girl')&&h!=='girl'&&!doing.girl&&!up.girl&&!sweep.girl&&!w.other(g)&&!w.given(g)&&gap(g,p)<4)begin('girl','oi',i);
@@ -173,11 +188,11 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     const o=q[i],h=heroes[o.c%10]||'',code=o.c,neat=code>=10&&code<20||code>=30,caught=code>=20,p=here(i),y=p.y,ok=h&&present(h);
     emit('land',{i,x:p.x,z:p.z,y,h,neat,caught});o.from={x:p.x,y,z:p.z};o.t=0;live.since=0;
     if(ok&&caught){
-      o.kind=WORN;o.who=h;o.mode='hold';begin(h,'caught',i,false);if(h===me())emit('medal',{id:'shelf-catch'});if(i===FLOUR&&mine(h)){flour(h);tell(7,idx(h),1)}return
+      o.kind=WORN;o.who=h;o.mode='hold';begin(h,'caught',i,false);star(h,i);if(h===me())emit('medal',{id:'shelf-catch'});if(i===FLOUR&&mine(h)){flour(h);tell(7,idx(h),1)}return
     }
-    if(ok&&(i===CUP&&neat||i===POT&&(neat||h!=='dog'||o.by!=='dog'))&&!worns(h)){o.kind=WORN;o.who=h;o.mode=i===POT?'helm':'nose';begin(h,i===POT?'helm':'bonk',i,false);echo(p,h,i);return}
+    if(ok&&(i===CUP&&neat||i===POT&&(neat||h!=='dog'||o.by!=='dog'))&&!worns(h)){o.kind=WORN;o.who=h;o.mode=i===POT?'helm':'nose';begin(h,i===POT?'helm':'bonk',i,false);star(h,i);echo(p,h,i);return}
     o.kind=FLOOR;o.c=start(i,ok?code:0);o.glide=ok?.55:.34;
-    if(ok)begin(h,i===FLOUR?'ghost':i===MILK?'splash':i===COOKIES&&neat?'munch':'bonk',i,false);
+    if(ok)begin(h,i===FLOUR?'ghost':i===MILK?'splash':i===COOKIES&&neat?'munch':'bonk',i,false);if(ok)star(h,i);
     if(i===FLOUR)for(const g of heroes)if(present(g)&&mine(g)&&!ghost[g]&&gap(body(g),p)<1.3&&body(g).y<.6){flour(g);tell(7,idx(g),1);if(g!==h&&!w.other(body(g)))begin(g,'ghost',i)}
     echo(p,h,i)
   }
@@ -380,9 +395,9 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     for(const h of heroes){
       const e=sweep[h];if(!e)continue;e.t+=dt;
       if(!e.own){if(time-e.said>4)delete sweep[h];continue}
-      const b=body(h);if(!b||w.away(b)||w.other(b)||h!==me()){delete sweep[h];continue}
+      const b=body(h);if(!b||w.away(b)||w.other(b)||h!==me()&&!w.alone(b)){delete sweep[h];continue}
       if(time-e.said>1.6){e.said=time;tell(9,idx(h),1)}
-      if((e.beat-=dt)<=0){const o=mess(b,1.15);e.beat=.55;if(o){put(o.i,HOME,0,1);quiet=0}else if(e.t>e.until)broom(h,false)}
+      if((e.beat-=dt)<=0){const o=mess(b,1.15);e.beat=.55;if(o)put(o.i,HOME,0,1);else if(e.t>e.until)broom(h,false)}
       if(e.t>e.until&&!mess(b,1.15))broom(h,false)
     }
   }
@@ -392,7 +407,7 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     if(wand){wand.t+=dt;if(!boss()){if(wand.t>4)wand=null;return}}
     else if(!boss())return;
     const lying=q.filter(o=>o.kind===FLOOR&&o.t>1||o.kind===HOME&&o.p>.01&&!heroes.some(h=>up[h]&&up[h].i===o.i));
-    const amid=heroes.some(h=>up[h]&&up[h].mode!=='down'||sweep[h]||doing[h]&&doing[h].kind!=='laugh')||!!tease;
+    const amid=heroes.some(h=>up[h]&&up[h].mode!=='down'&&home(up[h].i)||sweep[h]||doing[h]&&doing[h].kind!=='laugh')||!!tease;
     if(!lying.length){if(wand&&wand.t>1.1){wand=null;tell(10,0);emit('wand',{on:false})}return}
     // Nobody is in the kitchen, and nobody will know how it came to be tidy again.
     if(!wand&&quiet>14&&!heroes.some(h=>present(h)&&w.live(h)&&inside(body(h)))){for(const o of lying)put(o.i,HOME,0,0);return}
@@ -404,8 +419,8 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     }else next(lying)
   }
   function next(lying){
-    const p=wand||{x:5.2,z:-.6},o=lying.sort((a,b)=>hypot(a.x-p.x,a.z-p.z)-hypot(b.x-p.x,b.z-p.z))[0],x=o.kind===HOME?things[o.i].land.x:o.x,z=o.z;
-    const first=!wand;wand={own:true,i:o.i,x,z,t:0,done:false};tell(10,1,o.i,x,z);if(first)emit('wand',{on:true,x:5.2,z:-.6})
+    const p=wand||corner,o=lying.sort((a,b)=>hypot(a.x-p.x,a.z-p.z)-hypot(b.x-p.x,b.z-p.z))[0],x=o.kind===HOME?things[o.i].land.x:o.x,z=o.z;
+    const first=!wand;wand={own:true,i:o.i,x,z,t:0,done:false};tell(10,1,o.i,x,z);if(first)emit('wand',{on:true,x:corner.x,z:corner.z})
   }
 
   // ---- Lili without a player: under the cat with an open mouth, or at the milk
@@ -424,6 +439,18 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       const p={x:o.x,z:o.z};yield* k.bring(d,before(d,p,reach('dog')),1.9,.10,5);yield* k.look(d,p,.2);if(o.kind!==FLOOR||!o.c||gap(d,p)>.8)return;
       const eat=o.i===COOKIES;begin('dog',eat?'munch':'lap',o.i);yield* k.wait(eat?.4:1.3);const was=quiet;if(o.kind===FLOOR&&o.c)(eat?bite:lick)(o);quiet=was;yield* k.wait(.5)
     },'dog',{name:'shelf-snack'})
+  }
+  // The girl without a player: when it has been quiet for a moment she shakes her finger and takes the broom.
+  let sigh=0;
+  function maid(dt){
+    const b=body('girl');if(!b||me()==='girl'||!w.alone(b)||!w.here('girl')||tease||w.other(b)||doing.girl||worns('girl')||ghost.girl){sigh=0;return}
+    if(w.aide.busy('girl')||taken(b)||quiet<7||!heroes.some(g=>w.live(g)&&present(g)&&inside(body(g))))return;
+    const o=q.filter(o=>o.kind===FLOOR&&o.t>2).sort((x,y)=>hypot(x.x-b.x,x.z-b.z)-hypot(y.x-b.x,y.z-b.z))[0];if(!o){sigh=0;return}
+    w.aide.start(function*(k){
+      const p={x:o.x,z:o.z};yield* k.bring(b,()=>before(b,p,.62),1.9,.12,7);yield* k.look(b,p,.2);
+      if(!sigh){sigh=1;const c=heroes.find(h=>puss(h)&&present(h)&&up[h])||me();if(body(c)){yield* k.look(b,body(c),.25);begin('girl','spy',o.i);yield* k.wait(1.5);yield* k.look(b,p,.2)}}
+      if(!mess(b,1.2))return;broom('girl',true);if(sweep.girl)sweep.girl.until=1;yield* k.wait(1.5);while(sweep.girl&&sweep.girl.own)yield
+    },'girl',{name:'shelf-sweep'})
   }
   function below(i){const n=things[i];return {x:n.dx>0?4.62:5.06,z:clamp(n.z,-4.3,-.6)}}
   const begging=h=>h==='dog'&&!up.dog&&!!body('dog')&&w.alone(body('dog'))&&heroes.some(g=>puss(g)&&up[g]&&up[g].mode==='sit'&&gap(body('dog'),below(up[g].i))<.35);
@@ -477,6 +504,7 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
         d.t+=dt;const b=body(h),list=cues[d.kind];
         if(b&&list)while(d.cue<list.length&&d.t>=list[d.cue][0]){const c=list[d.cue++];emit('cue',{name:c[1],gain:c[2],h,x:b.x,z:b.z,y:b.y})}
         const s=slide[h];if(s&&b&&!w.away(b)&&d.t<.7&&!up[h]){const v=.95*(1-d.t/.7)*dt;b.floor=nav.move(b,s.x*v,s.z*v);if(!b.air)b.y=b.floor;b.speed=.0}
+        if(d.lens&&b&&!w.away(b)&&!up[h]&&b.pace<.3&&d.t<.9)b.heading+=turn(b.heading,d.lens.a)*min(1,dt*12);
         // A firm push gets my hero out of everything that lasts.
         d.push=h===me()&&push>.5?d.push+dt:0;
         if(!b||d.t>=last[d.kind]||d.push>.25&&d.t>.9||b.air&&d.t>.4&&!up[h])finish(h);
@@ -485,10 +513,10 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       bumped(h,dt);
       const g=ghost[h];if(g){g.t+=dt;const b=body(h);if(!b||g.t>white+4)clean(h);else if(g.t>white&&!doing[h]&&!up[h]&&mine(h)&&b.pace<.3&&!w.other(b))begin(h,'shake')}
     }
-    tricks(dt);brush(dt);magic(dt);helper(dt);
-    // Who has touched a thing last says it again for a while, the first player whatever does not stand in its place:
-    // one thing at a time.
-    if((said-=dt)<=0){said=1.35;for(let k=0;k<q.length;k++){const o=q[turnOf=(turnOf+1)%q.length];if(o.ord&&o.kind!==FALL&&(time-o.at<9&&keeper(o)===me()||boss()&&o.kind!==HOME)){const at=o.at;row(o.i,true);o.at=at;break}}}
+    tricks(dt);brush(dt);magic(dt);helper(dt);maid(dt);
+    // Who has touched a thing last says it again for a while, and as long as it does not stand in its place: one at a time.
+    // Whoever knows better answers, see hear().
+    if((said-=dt)<=0){said=1.35;for(let k=0;k<q.length;k++){const o=q[turnOf=(turnOf+1)%q.length];if(o.ord&&o.kind!==FALL&&keeper(o)===me()&&(time-o.at<9||o.kind!==HOME)){const at=o.at;row(o.i,true);o.at=at;break}}}
     for(const h of heroes)dress(h,dt)
   }
 
@@ -503,7 +531,7 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       // The far side of it for a cat, its near side for Lili, who pulls.
       const X=p.x-n.dx*n.r*(puss(h)?.9:-.15)-b.x,Y=p.y+min(n.h*.62,.13)-b.y,Z=p.z-b.z,c=cos(b.heading),s=sin(b.heading);
       e.k+=((e.press?1:0)-e.k)*min(1,dt*9);if(!e.own&&e.press&&bump)e.gather=(e.gather||0)+dt;
-      perch(h,ask(),{t:e.c,press:home(e.i)?e.k:0,p:q[e.i].p,side:n.side,at:[X*c-Z*s,Y,X*s+Z*c],hh:n.y-b.y+(e.i===LID?-.18:0),hd:abs(n.rim-b.x)+.02,look:gaze(h,e.i),gather:bump?e.press?min(1,(e.gather||0)*2.2):0:-1});
+      perch(h,ask(),{t:e.c,press:home(e.i)?e.k:0,p:q[e.i].p,side:n.side,at:[X*c-Z*s,Y,X*s+Z*c],hh:n.y-b.y+(e.i===LID?-.18:0),hd:abs(n.rim-b.x)+.02,look:gaze(h,e.i,b),gather:bump?e.press?min(1,(e.gather||0)*2.2):0:-1});
     }else if(tease&&tease.on&&h==='girl'&&!d)hide(ask(),tease.t,q[tease.i].p>green[0]?1:0);
     else if(sweep[h])sweeping(ask(),sweep[h].t);
     else if(!d&&begging(h)&&b.pace<.15)beg(ask(),time);
@@ -513,8 +541,19 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     if(!f){if(!want)return;f=films[h]=fresh()}
     if(soften(f,want,dt))b.fun=f;else{if(b.fun===f)b.fun=null}
   }
-  // On which side of him the lens stands, for the innocent look.
-  const gaze=(h,i)=>puss(h)?things[i].place==='shelf'?things[i].side*-.60:-.10*things[i].side:i===LID||i===POT?-.90:i===COOKIES?-.60:i===MILK?.60:.90;
+  // Where the lens stands while somebody is at the thing `i`: a little to the side of it, so that one sees his
+  // face, the thing, the edge and who waits below. It is also where he looks so innocently.
+  function eye(h,i,wide=true){
+    const n=things[i],side=n.z<n.cat.z?-1:1,c=n.cat.z;
+    if(puss(h))return n.place==='table'?[wide?5.50:5.54,1.38,c+.62*side,3.96,.80,c+.06*side,wide?54:70]:
+      n.place==='shelf'?[wide?3.60:3.52,1.46,c+.62*side,5.92,1.36,c+.08*side,wide?66:82]:
+      [wide?4.12:4.02,1.46,c+.86*side,5.70,.92,c+.13*side,wide?55:72];
+    if(n.place==='shelf')return [3.72,1.22,n.z+(wide?.75:.5),5.72,1.06,n.z,wide?62:80];
+    if(n.place==='table')return [3.44,1.30,n.z+(i===COOKIES?-.66:.66),4.36,.74,n.z+.02,wide?54:70];
+    // Along the front of the worktop: her face from the side, her paws, and the floor below.
+    const s=i===LID||i===POT?1:-1;return [wide?5.42:5.36,1.24,n.dog.z+(wide?1.40:1.50)*s,5.50,wide?.74:.70,n.dog.z+.06*s,wide?54:66]
+  }
+  const gaze=(h,i,b)=>{const v=eye(h,i);return clamp(turn(b.heading,atan2(v[0]-b.x,v[2]-b.z))*.86,-1.05,1.05)};
 
   // ---- The lens
   const shot={x:0,y:0,z:0,tx:0,ty:0,tz:0,fov:50,time:.6,follow:4.5};
@@ -524,25 +563,18 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     const h=me(),e=up[h],wide=live.wide,b=body(h);if(!b)return null;
     if(tease){
       // Her face before, and behind her back the things take their course.
-      const n=things[tease.i],east=n.dx>0,x=east?6.10:wide?3.42:3.34,m=tease.z*.55+n.dog.z*.45;
-      return aim(x,1.30,tease.z+.30*tease.side,tease.x*.6+n.dog.x*.4,.86,m,wide?56:74)
+      const n=things[tease.i],east=n.dx>0,x=east?wide?5.78:5.70:wide?3.42:3.34,m=tease.z*.5+n.dog.z*.5;
+      return aim(x,1.62,tease.z+.30*tease.side,tease.x*.6+n.dog.x*.4,.86,m,wide?56:74)
     }
     if(e&&e.own){
-      const n=things[e.i],down=live.since<1.4&&dropped>=0&&group(dropped)===group(e.i);
-      if(puss(h)){
-        if(n.place==='table')return aim(wide?5.52:5.56,1.36,n.z*.3-3.125*.7+.10,3.95,down?.52:.70,-3.10,wide?50:66);
-        if(n.place==='shelf')return aim(wide?3.62:3.60,1.26,-1.98,5.95,down?1.02:1.16,-1.98,wide?62:78);
-        return aim(wide?4.05:3.98,1.42,n.z*.5+n.cat.z*.5,5.72,down?.60:.76,n.cat.z*.6+n.z*.4,wide?52:70)
-      }
-      if(n.place==='shelf')return aim(3.72,1.22,n.z+(wide?.75:.5),5.72,1.06,n.z,wide?62:80);
-      if(n.place==='table')return aim(3.44,1.30,n.z+(e.i===COOKIES?-.66:.66),4.36,.74,n.z+.02,wide?54:70);
-      const s=e.i===LID||e.i===POT?1:-1;return aim(6.02,1.40,n.z+.92*s,5.42,.80,n.z-.04,wide?54:70)
+      // When something has just fallen a look down after it.
+      const v=eye(h,e.i,wide),down=puss(h)&&live.since<1.5&&dropped>=0&&group(dropped)===group(e.i)?things[e.i].place==='shelf'?.14:.20:0;
+      return aim(v[0],v[1],v[2],v[3],v[4]-down,v[5],v[6])
     }
     const d=doing[h];
-    if(d&&(d.kind==='ghost'||d.kind==='bonk'||d.kind==='splash'||d.kind==='helm'||d.kind==='caught')&&d.t<last[d.kind]-.25&&d.i<things.length&&inside(b)&&b.y<.3){
+    if(d&&d.lens&&d.t<last[d.kind]-.2&&inside(b)&&b.y<.3){
       // What has just come down on me: my face, from the middle of the kitchen.
-      if(!d.lens){const k=before(b,b,1);let best=null,most=-1;for(let i=0;i<12;i++){const a=i*PI/6,u=b.x+sin(a)*1.35,v=b.z+cos(a)*1.35,free=nav.valid(u,v,.12)&&inside({x:u,z:v})?2:0,m=free+cos(turn(b.heading,a));if(m>most){most=m;best=a}}d.lens={a:most>=1?best:null}}
-      if(d.lens.a!==null){const a=d.lens.a,t=h==='girl'?1.0:h==='dog'?.44:.34,r=h==='girl'?1.55:1.30;return aim(b.x+sin(a)*r,t+.42,b.z+cos(a)*r,b.x,t,b.z,wide?46:60)}
+      const a=d.lens.a,t=h==='girl'?1.0:h==='dog'?.46:.34,far=lens[h];return aim(b.x+sin(a)*far,t+.40,b.z+cos(a)*far,b.x,t,b.z,wide?48:62)
     }
     return null
   }
@@ -578,7 +610,7 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       floorOffers(b,h,list);
       // Somebody up there has his paw on something.
       const g=heroes.find(g=>g!==h&&up[g]&&present(g)&&home(up[g].i)&&(up[g].press||q[up[g].i].p>.3));
-      if(g&&!worns(h)){const i=up[g].i,p=below(i);p.x=things[i].dx>0?4.62:5.14;list.push({id:'shelf-catch',label:'Лови!',icon:'shelf-catch',at:p,range:1.8,bias:-1.2,soft:true,scene:function*(k){yield* k.bring(b,p,2.4,.10,3);yield* k.look(b,things[i],.14);begin(h,'catch',i)}})}
+      if(g&&!worns(h)){const i=up[g].i,p=below(i);p.x=things[i].dx>0?4.62:5.14;list.push({id:'shelf-catch',label:'Лови!',icon:'shelf-catch',at:p,range:1.8,bias:-1.2,soft:true,scene:function*(k){yield* k.bring(b,p,2.4,.10,3);yield* k.look(b,things[i],.14);begin(h,'catch',i);rescue(h)}})}
       if(h==='girl'){
         const o=mess(b,1.45);if(o){sweeper.at={x:o.x,z:o.z};list.push(sweeper)}
         const d=body('dog');if(d&&w.alone(d)&&w.here('dog')&&!taken(d)&&!up.dog&&!w.other(d)&&!doing.dog){const i=nearest('dog',b,fits);if(i>=0){hush.at={x:things[i].dog.x,z:things[i].dog.z};list.push(hush)}}
@@ -624,10 +656,14 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     hear(from,op,a,b,c,d,e,f,by){
       const h=heroes[a];
       if(op===5){
-        const o=q[a];if(!o||c<0||c>3||!(b>o.ord||b===o.ord&&c!==o.kind&&c!==FALL&&o.kind!==FALL&&o.t>1.2&&keeper(o)===from))return;
-        o.ord=b;take(a,c,d,e,f,heroes[by]||from);
+        const o=q[a];if(o&&b<o.ord&&o.kind!==FALL&&keeper(o)===me()&&time-(o.told||-9)>.5){o.told=time;row(a,true)}
+        if(!o||c<0||c>3||!(b>o.ord||b===o.ord&&c!==o.kind&&c!==FALL&&o.kind!==FALL&&o.t>1.2&&keeper(o)===from))return;
+        o.ord=b;
+        // Hands under it while it falls: it goes on falling, only somewhere else.
+        if(c===FALL&&o.kind===FALL&&f>=20)o.c=f;else take(a,c,d,e,f,heroes[by]||from);
+        if(c===FALL&&doing[me()]&&doing[me()].kind==='catch')rescue(me());
       }else if(op===10){
-        if(a)emit('wand',{on:!wand,x:5.2,z:-.6});else if(wand)emit('wand',{on:false});
+        if(a)emit('wand',{on:!wand,x:corner.x,z:corner.z});else if(wand)emit('wand',{on:false});
         wand=a?{own:false,i:clamp(b|0,0,things.length-1),x:c,z:d,t:0}:null
       }else if(op===1){
         const o=things[b];if(!h||!o||!body(h)||!w.away(body(h)))return;const s=up[h];

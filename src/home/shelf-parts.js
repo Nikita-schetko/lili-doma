@@ -2,9 +2,9 @@
 // beside it, the rules are in shelf.js. All the things are one mesh and one draw call, the peas and the
 // white cloud are two more, and only while there are any.
 import * as T from 'three';
-import {group,box,ball,cyl,torus,rod} from '../kit.js';
+import {group,box} from '../kit.js';
 import {pieces,place,joint,fresh} from '../nook-things.js';
-import {things,heroes,HOME,FALL,FLOOR,WORN,CUP,SPOON,LID,FLOUR,COOKIES,MILK,POT,PEAS,green} from './shelf.js';
+import {things,heroes,HOME,FALL,FLOOR,WORN,CUP,SPOON,LID,FLOUR,COOKIES,MILK,POT,PEAS,green,corner} from './shelf.js';
 const {PI,sin,cos,min,max,abs,hypot,exp,atan2,round,random}=Math,half=PI/2;
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,k)=>a+(b-a)*k,go=(x,a,b)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 
@@ -71,37 +71,50 @@ export const shelfRecipes=({tone,puff,throat,flutter,chime})=>{
   }
 };
 
-// ---- Models. Each stands on y 0 where it stands on the shelf.
+// ---- Models. Each stands on y 0 where it stands on the shelf. All of them together have about three thousand
+// triangles: they are drawn all the time.
 const P={cup:0,spoon:1,lid:2,flour:3,plate:4,cookie:5,jug:10,puddle:11,pot:12,jar:13,heap:14,broom:15,crumbs:16};
 const enamel=0xffc34d,blue=0x3f7fb5,white=0xfffaf0,silver=0xc3ccd4,shade=0x8f9ba8,sage=0x86ad92,sageDark=0x5f8a70,coral=0xee6a55,doughs=[0xe0a058,0xe8b06a,0xd99650];
 function models(){
-  const flat=(g,c,r,y,n=18,h=.004)=>cyl(g,c,0,y,0,r,r,h,n);
+  const kept={},shared=(k,f)=>kept[k]||(kept[k]=f()),paint={};
+  const put=(g,c,geo,x,y,z,sx=1,sy=sx,sz=sx)=>{const m=new T.Mesh(geo,paint[c]||(paint[c]=new T.MeshLambertMaterial({color:c})));m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m};
+  // A wall without lids from y0 to y1, a round face up or down, a small ball, a bead, half a ball.
+  const tube=(g,c,y0,r0,y1,r1,n=14)=>put(g,c,new T.CylinderGeometry(r1,r0,y1-y0,n,1,true),0,(y0+y1)/2,0);
+  const face=(g,c,y,r,n=14,down=false)=>put(g,c,shared('f'+n+down,()=>new T.CircleGeometry(1,n).rotateX(down?half:-half)),0,y,0,r,1,r);
+  const lump=(g,c,x,y,z,rx,ry=rx,rz=rx,n=7)=>put(g,c,shared('l'+n,()=>new T.SphereGeometry(1,n,n>7?5:4)),x,y,z,rx,ry,rz);
+  const bead=(g,c,x,y,z,rx,ry=rx,rz=rx)=>put(g,c,shared('b',()=>new T.OctahedronGeometry(1,0)),x,y,z,rx,ry,rz);
+  const dome=(g,c,x,z,r,h)=>put(g,c,shared('d',()=>new T.SphereGeometry(1,8,3,0,PI*2,0,half)),x,0,z,r,h,r);
+  const block=(g,c,x,y,z,w,h,d)=>put(g,c,shared('x',()=>new T.BoxGeometry(1,1,1)),x,y,z,w,h,d);
+  const stick=(g,c,a,b,r,n=6)=>{const s=new T.Vector3(...a),v=new T.Vector3(...b).sub(s),l=v.length();s.addScaledVector(v,.5);const m=put(g,c,shared('s'+n,()=>new T.CylinderGeometry(1,1,1,n)),s.x,s.y,s.z,r,l,r);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return m};
+  const grip=(g,c,x,y,z,r,t,sy=1)=>{const m=put(g,c,new T.TorusGeometry(r,t,4,8,PI*1.16),x,y,z,1,sy,1);m.rotation.set(0,0,-PI*.58);return m};
   const list=[
     // An enamel mug: it does not break, it rings.
-    g=>{cyl(g,enamel,0,.050,0,.050,.044,.098,18);cyl(g,white,0,.0985,0,.044,.044,.002,18);torus(g,blue,0,.099,0,.048,.0045).rotation.x=half;torus(g,enamel,0,.052,.062,.027,.0075).rotation.y=half;for(let i=0;i<5;i++){const a=i*1.257+.5;ball(g,white,.0475*sin(a),.052,.0475*cos(a),.010,.010,.006).rotation.y=a}},
-    g=>{ball(g,silver,-.065,.008,0,.036,.008,.024);ball(g,0xe3e9ee,-.065,.0125,0,.028,.005,.018);rod(g,silver,[-.032,.008,0],[.105,.012,0],.006);ball(g,silver,.108,.012,0,.014,.006,.009)},
-    g=>{cyl(g,shade,0,.006,0,.139,.136,.012,26);cyl(g,sage,0,.021,0,.088,.134,.020,26);cyl(g,0xb9d3bf,0,.0335,0,.042,.088,.006,22);cyl(g,coral,0,.043,0,.012,.012,.016,10);ball(g,coral,0,.058,0,.025,.017,.025)},
+    g=>{tube(g,enamel,0,.044,.094,.050);tube(g,blue,.094,.0515,.102,.0515);face(g,0x7a5038,.090,.047);tube(g,white,.102,.0505,.088,.0465);face(g,white,.0005,.044,14,true);grip(g,enamel,.047,.050,0,.027,.0075);
+      for(let i=0;i<5;i++){const a=i*1.257+.9,m=put(g,white,shared('dot',()=>new T.CircleGeometry(1,7)),.0492*sin(a),.052+.012*(i%2),.0492*cos(a),.0105);m.rotation.y=a}},
+    g=>{lump(g,silver,-.065,.009,0,.036,.009,.024,8);face(g,0xe9eef2,.0145,.022,8).position.x=-.065;stick(g,silver,[-.032,.009,0],[.105,.013,0],.0058,5);bead(g,silver,.108,.013,0,.016,.007,.010)},
+    g=>{face(g,shade,.0005,.136,20,true);tube(g,shade,0,.136,.012,.139,20);tube(g,sage,.012,.137,.031,.088,20);tube(g,0xb9d3bf,.031,.088,.037,.040,16);tube(g,coral,.034,.012,.048,.013,7);lump(g,coral,0,.058,0,.025,.017,.025,8)},
     // A paper bag with an ear of wheat on it.
-    g=>{box(g,0xf3e2c0,0,.078,0,.118,.156,.128,.016);const f=group(g,0,.158,0);box(f,0xe9d3a8,0,.006,0,.122,.026,.052,.008);box(f,0xf8ecd2,0,.021,0,.118,.012,.034,.005);
-      for(const s of [-1,1]){const w=group(g,s*.0605,.082,0,s*half);rod(w,0xc98a2e,[0,-.052,0],[0,.040,0],.0035);for(let i=0;i<4;i++)for(const k of [-1,1])ball(w,0xe3a53a,k*.015,-.012+i*.018,.001,.012,.008,.004).rotation.z=k*.9;ball(w,0xe3a53a,0,.056,.001,.008,.014,.004)}box(g,coral,0,.026,0,.121,.012,.131,.004)},
-    g=>{cyl(g,0xfbf2dc,0,.009,0,.118,.072,.018,28);cyl(g,0xfffaf1,0,.0185,0,.098,.098,.002,28);torus(g,0x6fa3c4,0,.0185,0,.112,.0035).rotation.x=half}
+    g=>{box(g,0xf3e2c0,0,.078,0,.118,.156,.128,.016);block(g,0xe9d3a8,0,.164,0,.120,.024,.050);block(g,0xf8ecd2,0,.178,0,.116,.012,.032);block(g,coral,0,.026,0,.121,.011,.131);
+      for(const s of [-1,1]){const w=group(g,s*.0605,.082,0,s*half);stick(w,0xc98a2e,[0,-.046,0],[0,.040,0],.0032,3);for(let i=0;i<4;i++)for(const k of [-1,1])bead(w,0xe3a53a,k*.015,-.012+i*.018,.001,.014,.009,.004).rotation.z=k*.9;bead(w,0xe3a53a,0,.056,.001,.009,.017,.004)}},
+    g=>{tube(g,0xfbf2dc,0,.072,.018,.118,20);face(g,0xf3e8cf,.0005,.072,16,true);face(g,0xfffaf1,.0165,.116,20);put(g,0x6fa3c4,new T.RingGeometry(.103,.1165,20).rotateX(-half),0,.0172,0);tube(g,0xfffaf1,.0165,.117,.019,.1185,20)}
   ];
-  for(let k=0;k<5;k++)list.push(g=>{cyl(g,doughs[k%3],0,.009,0,.036,.040,.018,12);for(let i=0;i<5;i++){const a=i*2.4+k,r=.008+.022*((i*.37)%1);ball(g,0x5e3a26,r*sin(a),.0185,r*cos(a),.0065,.004,.0065)}});
+  for(let k=0;k<5;k++)list.push(g=>{tube(g,doughs[k%3],0,.036,.017,.037,10);face(g,doughs[k%3],.017,.037,10);face(g,0xb9793c,0,.036,10,true);for(let i=0;i<5;i++){const a=i*2.4+k,r=.008+.021*((i*.37)%1);const m=put(g,0x5e3a26,shared('chip',()=>new T.CircleGeometry(1,5).rotateX(-half)),r*sin(a),.0180,r*cos(a),.0068);m.rotation.y=i}});
   list.push(
     // A jug of milk, with a cow's spots.
-    g=>{cyl(g,white,0,.046,0,.056,.046,.092,18);cyl(g,white,0,.120,0,.038,.056,.056,18);cyl(g,white,0,.160,0,.046,.038,.026,18);cyl(g,0xfffef8,0,.166,0,.039,.039,.004,16);ball(g,white,-.044,.166,0,.018,.010,.016);torus(g,white,.062,.100,0,.036,.008).scale.y=1.25;torus(g,blue,0,.172,0,.045,.0035).rotation.x=half;
-      for(const [a,y,r] of [[.3,.055,.022],[2.0,.080,.019],[3.6,.045,.024],[4.9,.085,.016]])ball(g,0x4f4a55,.0515*sin(a),y,.0515*cos(a),r,r*.85,.007).rotation.y=a},
+    g=>{tube(g,white,0,.046,.060,.056);tube(g,white,.060,.056,.092,.056);tube(g,white,.092,.056,.148,.038);tube(g,white,.148,.038,.172,.046);tube(g,blue,.170,.0465,.176,.0475);face(g,0xfffef8,.168,.044);face(g,0xf0e8d8,.0005,.046,14,true);lump(g,white,-.044,.166,0,.018,.010,.016);grip(g,white,.052,.102,0,.036,.008,1.25);
+      for(const [a,y,r] of [[.3,.055,.022],[2.0,.080,.019],[3.6,.045,.024],[4.9,.085,.016]])lump(g,0x4f4a55,.0510*sin(a),y,.0510*cos(a),r,r*.85,.007).rotation.y=a},
     // Round and with a few arms, as milk runs.
-    g=>{for(const [x,z,a,b] of [[0,0,.62,.55],[.46,.16,.34,.26],[-.40,.30,.32,.30],[-.34,-.34,.30,.26],[.28,-.42,.28,.24],[.70,.34,.13,.12],[-.10,.66,.12,.11]]){const m=ball(g,0xfffdf4,x,0,z,a,.02,b);m.scale.y=.016}},
+    g=>{for(const [x,z,a,b] of [[0,0,.62,.55],[.46,.16,.34,.26],[-.40,.30,.32,.30],[-.34,-.34,.30,.26],[.28,-.42,.28,.24],[.70,.34,.13,.12],[-.10,.66,.12,.11]])put(g,0xfffdf4,shared('f14false',()=>new T.CircleGeometry(1,14).rotateX(-half)),x,.0004*(1+list.length%2),z,a,1,b)},
     // The pot: hollow, so that a head fits in.
-    g=>{const wall=new T.CylinderGeometry(.137,.128,.150,28,1,true),inner=new T.CylinderGeometry(.131,.122,.144,28,1,true),i=inner.index.array;for(let k=0;k<i.length;k+=3){const a=i[k];i[k]=i[k+1];i[k+1]=a}const n=inner.attributes.normal;for(let k=0;k<n.count;k++)n.setXYZ(k,-n.getX(k),-n.getY(k),-n.getZ(k));
-      const put=(geo,c,y)=>{const m=new T.Mesh(geo,new T.MeshLambertMaterial({color:c}));m.position.y=y;g.add(m)};put(wall,sage,.081);put(inner,0x4a5d55,.083);flat(g,sageDark,.128,.004,26,.008);flat(g,0x55695f,.121,.010,22,.003);torus(g,sageDark,0,.156,0,.135,.007).rotation.x=half;
-      torus(g,0xb9d3bf,0,.060,0,.1335,.004).rotation.x=half;for(const s of [-1,1]){rod(g,sageDark,[-.028,.122,s*.134],[-.028,.126,s*.168],.008);rod(g,sageDark,[.028,.122,s*.134],[.028,.126,s*.168],.008);rod(g,sageDark,[-.034,.126,s*.170],[.034,.126,s*.170],.010)}},
-    g=>{cyl(g,0xb9dbd6,0,.012,0,.053,.050,.024,16);cyl(g,0x8fc24e,0,.072,0,.050,.050,.098,16);for(let i=0;i<26;i++){const a=i*2.4,y=.030+.0034*i;ball(g,i%3?0x9ccf57:0x7db43e,.0475*sin(a),y,.0475*cos(a),.0125)}cyl(g,0xcfe8e4,0,.127,0,.044,.052,.014,16);cyl(g,coral,0,.144,0,.047,.047,.024,18);cyl(g,0xf48a76,0,.157,0,.040,.047,.004,18)},
-    g=>{for(const [x,z,r,h] of [[0,0,.80,.30],[.42,.20,.44,.15],[-.38,.32,.42,.17],[-.24,-.44,.40,.14],[.34,-.38,.36,.12]]){const m=ball(g,0xfffdf8,x,0,z,.2);m.scale.set(r,h,r)}},
+    g=>{tube(g,sage,.006,.128,.156,.137,20);tube(g,sageDark,0,.120,.006,.128,20);face(g,sageDark,.0005,.121,20,true);face(g,0x55695f,.010,.123,20);
+      const inner=new T.CylinderGeometry(.131,.122,.146,20,1,true),i=inner.index.array,n=inner.attributes.normal;for(let k=0;k<i.length;k+=3){const a=i[k];i[k]=i[k+1];i[k+1]=a}for(let k=0;k<n.count;k++)n.setXYZ(k,-n.getX(k),-n.getY(k),-n.getZ(k));put(g,0x4a5d55,inner,0,.083,0);
+      put(g,sageDark,new T.RingGeometry(.130,.1405,20).rotateX(-half),0,.157,0);tube(g,sageDark,.150,.1405,.157,.1405,20);tube(g,0xb9d3bf,.057,.1325,.064,.1330,20);
+      for(const s of [-1,1]){stick(g,sageDark,[-.028,.122,s*.130],[-.030,.126,s*.170],.008,5);stick(g,sageDark,[.028,.122,s*.130],[.030,.126,s*.170],.008,5);stick(g,sageDark,[-.037,.126,s*.170],[.037,.126,s*.170],.010,6)}},
+    g=>{tube(g,0xb9dbd6,0,.050,.024,.053,14);face(g,0xa7cdc7,.0005,.050,14,true);tube(g,0x8fc24e,.024,.0505,.120,.0505,14);for(let i=0;i<13;i++){const a=i*2.4;bead(g,i%3?0xa6d862:0x77ad3a,.0475*sin(a),.032+.0064*i,.0475*cos(a),.0145)}tube(g,0xcfe8e4,.120,.052,.134,.044,14);tube(g,coral,.132,.048,.156,.047,14);face(g,0xf48a76,.156,.047)},
+    g=>{for(const [x,z,r,h] of [[0,0,.80,.30],[.42,.20,.44,.15],[-.38,.32,.42,.17],[-.24,-.44,.40,.14],[.34,-.38,.36,.12]])dome(g,0xfffdf8,x,z,r,h)},
     // The broom. Bristles at the bottom, the handle goes up.
-    g=>{for(let i=0;i<7;i++)rod(g,i%2?0xe5b24c:0xf0c463,[(i-3)*.036,.0,(i%2-.5)*.022],[(i-3)*.020,.150,0],.017);box(g,0xe5b24c,0,.075,0,.20,.11,.042,.012);box(g,coral,0,.158,0,.150,.036,.050,.012);box(g,0xffe2a0,0,.100,.0,.205,.010,.047,.003);rod(g,0xd9a066,[0,.165,0],[0,.90,0],.0125);ball(g,coral,0,.905,0,.019,.022,.019)},
-    g=>{for(let i=0;i<9;i++){const a=i*2.4,r=.35+.6*((i*.61)%1);ball(g,0xe0a864,r*sin(a),.008,r*cos(a),.05+.04*(i%3),.03,.05)}}
+    g=>{for(let i=0;i<7;i++)stick(g,i%2?0xe5b24c:0xf0c463,[(i-3)*.036,.0,(i%2-.5)*.022],[(i-3)*.020,.150,0],.017,5);block(g,0xe5b24c,0,.080,0,.19,.10,.036);block(g,coral,0,.158,0,.150,.036,.050);block(g,0xffe2a0,0,.106,0,.196,.010,.042);stick(g,0xd9a066,[0,.165,0],[0,.90,0],.0125,7);lump(g,coral,0,.905,0,.019,.022,.019)},
+    g=>{for(let i=0;i<9;i++){const a=i*2.4,r=.35+.6*((i*.61)%1);bead(g,0xe0a864,r*sin(a),.008,r*cos(a),.05+.04*(i%3),.03,.05)}}
   );
   return list
 }
@@ -154,7 +167,6 @@ export function shelfParts({models:cast,scene,lightDevice,reduced,decor,loose,wo
   peas.name='Shelf peas';peas.frustumCulled=false;peas.visible=false;peas.castShadow=false;scene.add(peas);
   const coats={},M=new T.Matrix4(),N=new T.Matrix4(),V=new T.Vector3(),U=new T.Vector3(),W=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler(),ONE=new T.Vector3(1,1,1),UP=new T.Vector3(0,1,0),X=new T.Vector3(),Z=new T.Vector3();
   let on=false,time=0,lidTurns=0,lidWas=0,scrape=0,swish=0,broomAt=null,homes=0,hushed=0;
-  const swept={x:2.86,z:-1.42};
   function swap(mine){if(mine===on)return;on=mine;set.mesh.visible=mine;if(mine){pan.makeTranslation(0,-.34,0);tea.makeScale(0,0,0);jar.makeScale(0,0,0)}else{pan.identity();tea.identity();jar.identity()}}
 
   // ---- On a head, on a nose, between two hands. Lili's body is put into its place only after this, so it is reckoned.
@@ -243,9 +255,9 @@ export function shelfParts({models:cast,scene,lightDevice,reduced,decor,loose,wo
   }
 
   // ---- The broom: in its corner, in her hands, or on its own way
-  const stick={x:swept.x,y:.02,z:swept.z,tx:2.70,ty:.92,tz:-1.46,turn:half};
+  const stick={x:corner.x,y:.02,z:corner.z,tx:2.70,ty:.92,tz:-1.46,turn:half};
   function sweeper(g,w,dt){
-    const h=heroes.filter(h=>g.sweep[h]&&w.body(h))[0],a=g.wand();let k=1-exp(-dt*11),x=swept.x,z=swept.z,y=.02,tx=2.705,ty=.90,tz=swept.z-.03,turn=half;
+    const h=heroes.filter(h=>g.sweep[h]&&w.body(h))[0],a=g.wand();let k=1-exp(-dt*11),x=corner.x,z=corner.z,y=.02,tx=2.705,ty=.90,tz=corner.z-.03,turn=half;
     if(h){
       const b=w.body(h),t=g.sweep[h].t,s=.17*sin(t*6.2),c=cos(b.heading),n=sin(b.heading);k=1-exp(-dt*22);
       x=b.x+n*.46+c*s;z=b.z+c*.46-n*s;y=.022+.02*abs(cos(t*6.2));tx=b.x+n*.20+c*.05;ty=.96;tz=b.z+c*.20-n*.05;turn=b.heading;
