@@ -63,18 +63,24 @@ function flag(s,k,h){
   dot(.10,.478,.026);for(const [x,y] of [[-.036,.030],[0,.044],[.036,.030]])dot(.10+x,.478+y,.0115)
 }
 // The soft place in the lane: sand from many shoes, in winter a drift that everybody has jumped into.
-export const soft={x:rig.x,z:rig.z+4.0,a:.98,b:1.85,h:.055};
+export const soft={x:rig.x-.02,z:rig.z+3.86,a:1.0,b:1.62,h:.05};
+// Where others have come down before: a round one from a behind, two feet, a slide. x, z, size, how long.
+const dents=[[-.18,-.62,.21,1],[.36,.02,.19,1.1],[-.42,.42,.085,1.7],[-.24,.46,.085,1.7],[.12,.80,.24,1],[.52,-.70,.08,1.6],[.36,-.74,.08,1.6],[-.05,1.18,.07,1.6],[-.60,-.18,.07,1.3],[.62,.62,.07,1.3]];
 function patch(s,winter){
-  const m=26,rows=winter?[0,.3,.58,.80,.93,1]:[0,.28,.55,.78,.92,1],C=new T.Color(winter?0xffffff:0xf1d596),D=new T.Color(winter?0xd6e4f7:0xdcb673),c=new T.Color(),ring=[];
-  const wob=a=>1+.07*sin(3*a+.7)+.05*sin(5*a+2.1)+.035*sin(8*a),high=(x,z,k)=>soft.h*(1-k*k)*(1+.32*sin(x*7.3+z*2.1)*sin(z*5.1-x*1.7))+(winter?.010:.004);
-  rows.forEach((k,j)=>{const row=[];for(let i=0;i<(j?m:1);i++){
-    const a=i/m*tau+(j%2)*PI/m,R=k*wob(a),x=cos(a)*soft.a*R,z=sin(a)*soft.b*R,y=j===rows.length-1?-.012:high(x,z,k),e=.05,nx=(high(x-e,z,k)-high(x+e,z,k))/e*1.6+cos(a)*k*k*.35,nz=(high(x,z-e,k)-high(x,z+e,k))/e*1.6+sin(a)*k*k*.25;
-    c.copy(C).lerp(D,clamp(.5+.5*sin(x*9.1+z*3.7)*sin(z*7.7-x*2.3)+.35*k*k));row.push(s.v(soft.x+x,y,soft.z+z,nx,1,nz,c,1,STILL))}ring.push(row)});
+  const m=40,n=11,light=new T.Color(winter?0xffffff:0xf0dcae),dark=new T.Color(winter?0xcbdcf3:0xd3b17a),rim=new T.Color(winter?0xf4f8ff:0xb08d58),c=new T.Color(),ring=[];
+  const wob=a=>1+.07*sin(3*a+.7)+.05*sin(5*a+2.1)+.04*sin(9*a)+.025*sin(17*a+1);
+  // Lumpy, not smooth: three sizes of waves, and hollows with a small wall around.
+  const rough=(x,z)=>.5*sin(x*5.3+z*2.1)*sin(z*4.1-x*1.7)+.3*sin(x*11.7-z*3.3)*sin(z*9.7+x*4.9)+.2*sin(x*23+1)*sin(z*21+2);
+  const hollow=(x,z)=>{let h=0;for(const [u,v,r,l] of dents){const d=hypot((x-u)/r,(z-v)/r/l);if(d<1.7)h+=d<1?-(1-d*d):.35*sin((d-1)/.7*PI)}return h};
+  const high=(x,z,k)=>soft.h*(1-k*k*k)*(1+.30*rough(x,z))+.026*hollow(x,z)*(1-k*k)+(winter?.012:.006);
+  for(let j=0;j<=n;j++){const k=Math.pow(j/n,.85),row=[];for(let i=0;i<(j?m:1);i++){
+    const a=i/m*tau+(j%2)*PI/m,R=k*wob(a),x=cos(a)*soft.a*R,z=sin(a)*soft.b*R,y=j===n?-.012:high(x,z,k),e=.035,nx=(high(x-e,z,k)-high(x+e,z,k))/e*1.1+cos(a)*k*k*k*.3,nz=(high(x,z-e,k)-high(x,z+e,k))/e*1.1+sin(a)*k*k*k*.2;
+    c.copy(light).lerp(dark,clamp(.34+.55*rough(x,z)-.5*min(0,hollow(x,z)),0,.95)).lerp(rim,(winter?.3:.75)*ease(.86,1,k));row.push(s.v(soft.x+x,y,soft.z+z,nx,1,nz,c,1,STILL))}ring.push(row)}
   for(let i=0;i<m;i++)s.idx.push(ring[0][0],ring[1][(i+1)%m],ring[1][i]);
-  for(let j=1;j<ring.length-1;j++)for(let i=0;i<m;i++){
-    const o=j%2,p=ring[j],q=ring[j+1],i1=(i+1)%m;
+  for(let j=1;j<n;j++)for(let i=0;i<m;i++){
+    const p=ring[j],q=ring[j+1],i1=(i+1)%m;
     // Every second ring is turned by half a step.
-    if(o){s.idx.push(p[i],p[i1],q[i1],p[i],q[i1],q[i])}else{s.idx.push(p[i],p[i1],q[i],p[i1],q[i1],q[i])}
+    if(j%2)s.idx.push(p[i],p[i1],q[i1],p[i],q[i1],q[i]);else s.idx.push(p[i],p[i1],q[i],p[i1],q[i1],q[i])
   }
 }
 
@@ -133,7 +139,7 @@ function swarm(geo,n,name){
 // The steps of the ladder of stars, the last one says: that is too much.
 const steps=[.24,zone.good,.66,.87,zone.fine,zone.high+.06],tints=[0xffffff,0xffe27a,0xffd23f,0xffc02e,0xff9f2e,0xff5a4d].map(c=>new T.Color(c)),dull=new T.Color(0xb9c4d4),notes=[0xff6f9f,0x4cc4e0,0xffb52e,0x7cc84e,0xb98bf0].map(c=>new T.Color(c));
 
-export function swingParts({season='summer',models={}}){
+export function swingParts({season='summer'}){
   const winter=season==='winter',root=new T.Group();root.name='Swings';
   const s=collect();seat(s,0,winter);seat(s,1,winter);heroes.forEach((h,k)=>flag(s,k,h));patch(s,winter);
   const mat=material(),mesh=s.build(mat),u=mat.userData.u;mesh.name='Swing';mesh.castShadow=false;mesh.receiveShadow=true;mesh.frustumCulled=true;
@@ -172,7 +178,7 @@ export function swingParts({season='summer',models={}}){
   function sing(x,y,z,c){
     const i=next=(next+1)%fliers.length,f=fliers[i],k=(random()<.5?-1:1);Object.assign(f,{age:0,life:1.5+.4*random(),x:x+k*(.22+.1*random()),y:y+.55,z:z+.1,vx:k*.16,size:1.25+.4*random()});tunes.setColorAt(i,notes[c%notes.length]);tunes.instanceColor.needsUpdate=true
   }
-  const voiceOf={girl:0,dog:1,cat:2,red:3},faces=h=>h==='girl'?models.girl:h==='dog'?models.dog:h==='cat'?models.cat:models.red&&models.red();
+  const voiceOf={girl:0,dog:1,cat:2,red:3},over={girl:1.08,dog:.82,cat:.66,red:.66};
   function event(what,d,k){
     const {x=rig.x,y=.6,z=rig.z,who}=d,own=!!who&&who===k.own(),v=voiceOf[who]||0;
     switch(what){
@@ -182,8 +188,8 @@ export function swingParts({season='summer',models={}}){
       case 'behind':if(own&&hint<1){hint=1;k.say('Толкай, когда качели рядом!',3)}break;
       case 'creak':k.play('swing-creak',d,.35+.4*min(1,d.A),{n:d.front?1:0});break;
       case 'rush':k.play('sled-rush',d,.35+.4*(d.A-.7),{n:round(9*min(1,d.A/1.3))});break;
-      case 'note':if(d.second)k.play('swing-along',d,.7,{n:d.n%3,voice:d.chord});else k.play('swing-note',d,.85,{n:d.step+1,voice:d.chord});sing(x,y,z,d.n);if(d.n%8===7)k.hearts(x,y+.75,z+.15);break;
-      case 'sung':k.play('swing-sung',d,1);k.hearts(x,y+.8,z);k.burst('stars',x,y+.7,z,1);if(own)k.say('Песенка до конца! Браво!',2.6);for(let i=0;i<5;i++)sing(x,y,z,i);break;
+      case 'note':if(d.second)k.play('swing-along',d,.7,{n:d.n%3,voice:d.chord});else k.play('swing-note',d,.85,{n:d.step+1,voice:d.chord});sing(x,y,z,d.n);if(d.n%8===7)k.hearts(x,y+(over[who]||.9),z);break;
+      case 'sung':k.play('swing-sung',d,1);k.hearts(x,y+(over[who]||.9),z);k.burst('stars',x,y+.7,z,1);if(own)k.say('Песенка до конца! Браво!',2.6);for(let i=0;i<5;i++)sing(x,y,z,i);break;
       case 'up':k.play('swing-up',d,.5+.35*min(1,d.q),{n:min(9,round(d.A*7))});if(d.q>1.5)k.burst('puffs',x,y+.2,z-.3,.8);break;
       case 'shove':k.play('hup',{x,y,z:z-.4},.3);break;
       case 'miss':k.play('swing-miss',d,.8);break;
@@ -214,7 +220,7 @@ export function swingParts({season='summer',models={}}){
       case 'aaa':k.play('sled-whee',d,1,{voice:v});k.play('sled-lift',d,.5);break;
       case 'step':k.play('thump',d,.4);break;
       case 'land':k.play('slide-flump',d,.6);dusty(k,x,z,.9);break;
-      case 'hooray':k.play('swing-hooray',d,.8);k.hearts(x,.9,z);break;
+      case 'hooray':k.play('swing-hooray',d,.8);k.hearts(x,(over[who]||.9)+.42,z);break;
       case 'dive':k.play('sled-crash',d,.8);dusty(k,x,z,1.3);dusty(k,x+.1,z+.2,1);if(winter&&k.loud(d)>.5)k.glass(.35);break;
       case 'kick':k.play('slide-mmf',d,.8);dusty(k,x,z,.4);break;
       case 'uncork':k.play('slide-uncork',d,1);dusty(k,x,z,.9);break;
@@ -289,6 +295,6 @@ export const swingIcons=
   icon('swing-seat',line('M19 6V40M45 6V40',4,grey)+shape('M8 38H56V51H8Z',green)+line('M20 45H22M31 45H33M42 45H44',3))+
   icon('swing-wake',`<g transform="translate(24 52)">${ropes(48)}${board}${shape('M-7-2C-10-14-6-17-1-17 5-17 8-13 8-3Z','#ff8fb4')}${at(1,-24,1.05,face(true),14)}</g>`+line('M44 6H55L45 17H56',4,teal)+line('M50 24H58L51 32H59',3.200,teal))+
   // Out of the seat and through the air, and there stands the flag.
-  icon('swing-fly',shape('M2 60Q32 50 62 60V63H2Z',green)+line('M4 44Q16 6 40 24',3,teal)+at(33,24,1,shape('M-9 8C-10-1-5-4 0-4S10-1 9 8Z','#ff8fb4')+line('M-8 3-17-5M8 3 17-6',4.5,'#ff8fb4')+line('M-4 9-10 17M4 9 9 17',5,'#6fc3b4')+at(0,-10,.95,face()),16)+line('M54 58V34',3.500)+shape('M54 33 41 38 54 44Z',red))+
-  icon('swing-tune',`<g transform="translate(24 53) rotate(-9)">${ropes(50)}${board}${rider}</g>`+note(50,18,.95,red)+note(55,42,.70,teal))+
+  icon('swing-fly',shape('M2 60Q32 50 62 60V63H2Z',green)+line('M4 44Q16 6 40 24',3,teal)+at(33,27,.95,shape('M-9 8C-10-1-5-4 0-4S10-1 9 8Z','#ff8fb4')+line('M-8 3-17-5M8 3 17-6',4.5,'#ff8fb4')+line('M-4 9-10 17M4 9 9 17',5,'#6fc3b4')+at(0,-10,.95,face()),16)+line('M54 58V34',3.500)+shape('M54 33 41 38 54 44Z',red))+
+  icon('swing-tune',`<g transform="translate(24 53) rotate(-9)">${ropes(50)}${board}${rider}</g>`+note(47,18,.85,red)+note(52,43,.65,teal))+
   icon('swing-paws',line('M8 3V20M56 3V20',2.600,grey)+pad(19,34,18,'#d3c9cd','#6a5c69')+pad(45,34,-18,milk,'#8b7b77')+star(32,11,.66)+line('M18 9 21 13M46 9 43 13',3,teal));

@@ -86,7 +86,7 @@ for(const hero of ['girl','dog','cat']){
   // Alone he gets high as well.
   assert(until(y,()=>{alone(p);return seat(p).A>.75},30,q=>{swingTo(q,.8)})>=0,hero+' alone: '+seat(p).A);
   // The stick to the side: the ropes wind up, a joke, and back with a whirl.
-  y.run(4.5,()=>({x:1,z:0}));assert(Math.abs(seat(p).twist)>5&&seat(p).tk>.9&&sits(p),hero+' does not twist: '+seat(p).twist);y.run(5);assert(log(p,'giddy').length===1&&Math.abs(seat(p).twist)<1.2,'it does not unwind '+seat(p).twist);
+  y.run(.7,()=>({x:1,z:0}));assert(seat(p).tk>.9&&Math.abs(seat(p).twist)<.9&&log(p,'fool').length===1,hero+' does not play the fool');y.run(4,()=>({x:1,z:0}));assert(Math.abs(seat(p).twist)>5&&seat(p).tk<.1&&sits(p),hero+' does not twist: '+seat(p).twist);y.run(5);assert(log(p,'giddy').length===1&&Math.abs(seat(p).twist)<1.2,'it does not unwind '+seat(p).twist);
   assert(until(y,()=>{alone(p);return seat(p).A>.75},30,q=>{swingTo(q,.8)})>=0);
   // Backwards: plop, and the seat comes back.
   assert(until(y,()=>seat(p).a<-.2&&seat(p).v<-.8,5)>=0);p.walk.hop();y.run(.1);assert.equal(log(p,'off').pop().kind,F.SLIP);y.run(4.5);assert(log(p,'film').some(o=>o.cue===(hero==='cat'?'whizz':'bonk')),hero+' is missed by the seat');until(y,()=>quiet(p),6);grounded(p,hero+' slipped');

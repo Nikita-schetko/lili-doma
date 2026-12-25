@@ -29,6 +29,8 @@ export const zone={low:.25,good:.45,fine:1.07,high:1.12,off:1.27,most:1.36};
 // The yawns before he falls asleep, and how far his eyes are shut. `low`: seconds without a real swing.
 export const yawnAt=low=>max(bump(low,4.3,6.1),bump(low,7.6,9.4));
 export const sleepAt=low=>max(.22*go(low,5.5,7),go(low,9,10.6));
+// The flags stand at the edge of the lane, each in its own row: never between the lens and a face.
+export const edge={girl:rig.x-1.0,dog:rig.x-1.13,cat:rig.x+.80,red:rig.x+.93};
 export const heroes=['girl','dog','cat','red'],isCat=h=>h==='cat'||h==='red';
 
 // ---- Where things are
