@@ -719,9 +719,6 @@ function porch(root,e,f,winter,rnd,l){
   if(!mine){rod(g,0xdfe4e7,[.36,.82,back+.13],[.36,1.52,back+.13],.018);for(const y of [.9,1.44])rod(g,0xdfe4e7,[.36,y,back+.05],[.36,y,back+.13],.011)}
   // Yellow dots keep people from walking into the glass.
   for(const [x,d] of [[0,.062],[-.97,.02],[.97,.02]])if(x||!mine){const m=cyl(g,0xffd62e,x,1.5,back+d,.085,.085,.012,16);m.rotation.x=PI/2}
-  // Entry phone on the pier.
-  box(g,0xc3cace,1.317,1.32,-.25,.03,.33,.19);box(g,0x35404a,1.299,1.42,-.25,.01,.06,.11);
-  for(let i=0;i<9;i++)box(g,0xf4f6f6,1.299,1.345-Math.floor(i/3)*.045,-.25+(i%3-1)*.045,.01,.028,.028);
   // Flat white canopy with a dark metal edge.
   const w=3.5,front=1.2,y=2.86;
   box(g,0xfafbfc,0,y,(front-R)/2,w,.42,front+R,.02);

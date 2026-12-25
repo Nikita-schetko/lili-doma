@@ -162,7 +162,9 @@ export function makeCrew({send=()=>{},emit=()=>{},hear=()=>{},now=()=>performanc
   // After a pause the noise of long ago is not played all at once. The bow (13) still counts.
   // Nor does an old word of a vote: whoever comes out of his curtain is told anew.
   const noise=/^(antic|bark|meow|wave|love|season|hop|call|toot|climb|down|seesaw)$/;
-  const stale=({at,from,e})=>clock(from)-at>2&&noise.test(signs[e[0]])&&!(signs[e[0]]==='antic'&&e[1]===13);
+  // `passing`: a game that says everything again anyway, see games.js.
+  const passing=e=>signs[e[0]]==='game'&&!!walk&&!!walk.games&&!!walk.games.passing&&walk.games.passing(e[1]);
+  const stale=({at,from,e})=>clock(from)-at>2&&(noise.test(signs[e[0]])&&!(signs[e[0]]==='antic'&&e[1]===13)||passing(e))
   // What he has done waits until his clock comes to it, in his own order.
   function note(from,m){
     if(!m.e||!m.e.length)return;

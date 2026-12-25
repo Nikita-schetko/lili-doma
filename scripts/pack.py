@@ -8,13 +8,14 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = {
     'public/index.html', 'public/game.js', 'public/game.js.LEGAL.txt',
+    'public/parent.html', 'public/parent.js', 'public/parent.css',
     'public/style.css', 'public/races.css', 'public/icon.png', 'public/og.jpg', 'public/robots.txt',
     'public/street-summer.jpg', 'public/street-winter.jpg',
     'public/CREDITS.txt', 'public/LICENSE-three.txt', 'public/fonts/OFL.txt',
     'public/fonts/nunito-cyrillic-900-normal.woff2', 'public/fonts/nunito-latin-900-normal.woff2'
 }
 FILES = ASSETS | {
-    'server.mjs', 'middleware.js', 'lib/access.js', 'lib/yard-post.js', 'api/duo.js', 'api/yard.js', 'api/family.js',
+    'server.mjs', 'middleware.js', 'lib/access.js', 'lib/base.js', 'lib/yard-post.js', 'api/duo.js', 'api/yard.js', 'api/family.js', 'api/parent.js',
     'package.json', 'package-lock.json', 'vercel.json', '.vercelignore', '.gitignore', 'build.mjs', '.env.family.example',
     '.env.work.example', '.githooks/pre-push',
     'art/street/street-summer.jpg', 'art/street/street-winter.jpg', 'art/street/street-shapes.js',

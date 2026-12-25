@@ -263,5 +263,5 @@ if(part!=='tag'){
     for(const p of f.players){p.stick=null;p.games.stop()}f.run(108);for(const p of f.players){assert(!p.rounds.now(),p.hero+' '+(p.rounds.now()||{}).key);clean(p)}
   }
 }
-assert.deepEqual(list.map(g=>g[0]).slice(-2),['tag','hide']);
+assert.deepEqual(list.map(g=>g[0]).slice(9,11),['tag','hide']);
 console.log('PASS · tag and hide and seek at home: alone with the chick, with a led friend, four players on a slow line, leaving, coming, «Бу!», lost words')

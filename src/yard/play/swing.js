@@ -1,13 +1,19 @@
 import {floorY} from '../layout.js';
 import {clamp,turn} from '../../navigation.js';
 import {resetJump} from '../../leap.js';
+import {makeSkill} from '../../skill.js';
+import {freely} from '../../tickets.js';
+import {amateur} from '../../pro.js';
 import * as F from './swing-films.js';
 
 // The two swings on their ropes. Any of the four sits down on one, and it is a real pendulum: «Качай!»
-// pressed when it is furthest back takes it higher, so does a friend who stands behind it and pushes in
-// the same moment. Hardly moving one yawns and falls asleep. Just right it sings, a note at each turn.
-// Too high, and he flies off in a big arc, head first into something soft. The arrow is a jump on
-// purpose, best half way up in front, and a flag stands where the longest one of the day has ended.
+// pressed when it is nearly at the back takes it higher, so does a friend who stands behind it and
+// pushes in the same moment. The green part of the scale is that moment, and the higher one is the
+// narrower it gets. Music is made of good pushes only: each brings the next bar, eight of them the whole
+// song, the more in a row the richer it sounds. In the orange it goes flat, beside it the song breaks off.
+// In the red, or too often up there, and he flies off in a big arc, head first into something soft.
+// Hardly moving one yawns and falls asleep. The arrow is a jump on purpose, best half way up in front,
+// and a flag stands where the longest one of the day has ended. «Профи»: ten times at the very top.
 // Two side by side in time reach out and clap paws. The stick to the side winds up the ropes.
 //
 // Every screen lets both swings go by itself. The owner of whoever sits there says when he sits down,
@@ -24,10 +30,13 @@ export const swingMedals=[
 // How much one good push gives, what a poor one costs, how far the ropes can be wound up, and from
 // how far away the friends come along.
 const gain=.16,poor=.03,wound=11.5,call=14,fooling=1.35;
+// How long after each other two pushes are still the same beat, on a slow line as well. And how many
+// times at the very top make a star of him.
+const beat=.95;export const ten=10;
 // A jump as far as this is one to be proud of. In paws, as they stand on the flag.
 export const farJump=17;
 
-export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=()=>{},taken=()=>false}){
+export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=()=>{},taken=()=>false,tickets=freely,pro=amateur,rounds=null}){
   const winter=season==='winter',{girl,dog,cat}=walk,kit=walk.kit;
   // What follows from a message of somebody else is only told, and a medal only given, in the next step:
   // until then the yard takes everything for an echo of him.
@@ -35,10 +44,11 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   const tell=(...v)=>{if(hearing)later.push(()=>post(...v));else post(...v)},emit=(what,d)=>{if(hearing&&what==='medal')later.push(()=>show(what,d));else show(what,d)};
   // games.js makes a copy of what comes out of here, so everything that changes lives one step deeper.
   const seats=[0,1].map(i=>({i,kind:F.kinds[i],a:.05*(i?-1:1),v:0,A:.05,goal:0,till:0,twist:0,tv:0,peak:0,held:0,show:0,side:0,slack:0,hit:9,h:'',stage:'',t:0,from:null,low:0,sleep:0,yawn:0,joy:0,fear:0,
-    huh:9,wob:9,kick:0,brake:0,braking:false,wind:0,trick:-1,tk:0,out:0,meet:rig.x,beat:0,note:0,off:0,hits:0,pusher:null,lost:0,said:0,rope:[0,0,0,0,0,0,0,0],good:0,fix:0,fixv:0}));
-  const air={},knocks={},flags={},jobs={},clear={},now={near:9,aspect:1.33,claps:0,pair:0,pairT:0,clap:9,chord:0,rode:0,time:0};
+    huh:9,wob:9,kick:0,brake:0,braking:false,wind:0,trick:-1,tk:0,out:0,meet:rig.x,beat:0,note:0,off:0,hits:0,pusher:null,lost:0,said:0,rope:[0,0,0,0,0,0,0,0],good:0,fix:0,fixv:0,charge:0,row:0,sour:9,hitAt:-9,over:-9,wild:0,m:F.marks(.05)}));
+  const air={},knocks={},flags={},jobs={},clear={},now={near:9,aspect:1.33,claps:0,pair:0,pairT:0,clap:9,chord:0,rode:0,time:0,both:-9,duo:0,count:0,most:0,countT:9};
   const game={seats,air,flags,knocks,jobs,now};
-  const my={on:'',seat:0,t:0,tug:0,loose:true,stick:0,x:0,z:0,side:0,ahead:0,pushes:0};
+  const my={on:'',seat:0,t:0,tug:0,loose:true,stick:0,x:0,z:0,side:0,ahead:0,pushes:0,pro:false,want:false};
+  let skill=null;const eased=()=>skill?skill.help:1;
   const pose=F.pose(),spare=F.pose(),spot={x:0,z:0};
   let time=0,film=0,lens=null,last=-1;
 
@@ -57,6 +67,8 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   const on=s=>s.stage==='on';
   // Dice of its own: nobody else's walk goes another way because somebody swings.
   let dice=0;const random=()=>{if(!dice)dice=floor(abs(girl.x*7919.3+dog.z*104729.7+cat.x*1299.7+time*15485.9))%2147483646+1;dice=(Math.imul(dice,48271)>>>0)%2147483647||1;return dice/2147483647};
+  // The colours of the scale stand still while the mark comes: they change in front only.
+  const paint=s=>F.marks(s.A,s.i===my.seat&&(my.on==='ride'||my.on==='push')?eased():1,my.pro&&my.on==='ride'&&s.i===my.seat,s.m);
   const here=(s,more)=>{F.hang(s,0,-rig.board,0,spot);return Object.assign({x:spot.x,y:spot.y,z:spot.z,i:s.i,who:s.h},more)};
   const say=(s,force)=>{if(!on(s)||!mine(body(s.h)))return;s.said=time;tell(2,s.i,heroes.indexOf(s.h),s.a,s.v,s.goal>0&&time<s.till?s.goal:0,s.low,s.twist)};
 
@@ -75,11 +87,11 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     const s=i!==undefined&&free(seats[i])?seats[i]:nearest(lead());if(!s)return false;
     if(walk.busy())walk.stop();if(walk.tom&&walk.tom.on&&walk.who==='cat')walk.tom.alight();
     if(s.h)leaveSeat(s,true);
-    begin(s,me(),'go');lead().goal=null;my.on='ride';my.seat=s.i;my.t=my.tug=0;my.loose=my.stick<.2;now.rode++;tell(1,s.i,heroes.indexOf(me()),0);
+    begin(s,me(),'go');lead().goal=null;my.pro=my.want;my.want=false;now.count=now.most=0;now.countT=9;skill=makeSkill({random});now.given=my.pro?9:0;my.on='ride';my.seat=s.i;my.t=my.tug=0;my.loose=my.stick<.2;now.rode++;tell(1,s.i,heroes.indexOf(me()),0);
     emit('come',{x:F.seatX(s.i),z:rig.z,who:me()});return true
   }
   function begin(s,h,stage){
-    Object.assign(s,{h,stage,t:0,low:0,sleep:0,yawn:0,joy:0,fear:0,slack:0,hits:0,off:0,note:0,brake:0,braking:false,brakeT:0,asleep:false,giddy:0,wind:0,held:0,show:0,tk:0,out:0,good:0,lost:0,wob:9,huh:9,kick:0})
+    Object.assign(s,{h,stage,t:0,low:0,sleep:0,yawn:0,joy:0,fear:0,slack:0,hits:0,off:0,note:0,brake:0,braking:false,brakeT:0,asleep:false,giddy:0,wind:0,held:0,show:0,tk:0,out:0,good:0,lost:0,wob:9,huh:9,kick:0,charge:0,row:0,sour:9,hitAt:-9,over:-9,wild:0});paint(s)
   }
   // From the ground, up and round, and plump.
   function hop(s,quiet){
@@ -104,7 +116,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     if(up){s.v*=.25;s.a*=.35;clear[h]=time+3}
     if(b&&up){bare(b);if(mine(b))ground(b,F.door(s.i,false))}
     if(tellIt&&b&&mine(b))tell(8,s.i,heroes.indexOf(h));
-    if(h===me()&&my.on==='ride')my.on='';delete jobs[h]
+    if(h===me()&&my.on==='ride'){my.on='';if(my.pro){reckon();my.pro=false}}delete jobs[h]
   }
   // On his own feet in a free place near `to`, or near where he is.
   function ground(b,to){
@@ -118,7 +130,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     const rider=on(s),coming=!!s.h&&!rider,n=max(1,Math.ceil(dt/.009)),d=dt/n,other=seats[1-s.i];
     // Two on one beam take each other along, if they are nearly in time already.
     // It only turns them a little on their way, so nobody gets any lower by it.
-    const pals=rider&&on(other)&&!s.braking&&!other.braking&&s.A>.2&&other.A>.2,late=pals?turn(phase(s),phase(other)):0,k=!pals?0:!played(s.h)?.55:played(other.h)?.13:0;
+    const pals=rider&&on(other)&&!s.braking&&!other.braking&&s.A>.2&&other.A>.2,late=pals?turn(phase(s),phase(other)):0,k=!pals?0:!played(s.h)?.55:!mine(body(s.h))?.4:played(other.h)?.13:0;
     const D=s.braking?2.6:coming?3.4:rider?.045:.34,shift=clamp(late*1.5,-k,k)*d,sc=cos(shift),ss=sin(shift);
     for(let i=0;i<n;i++){
       let f=-W2*sin(s.a)-D*s.v;
@@ -144,7 +156,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     if(s.giddy>0)s.giddy=max(0,s.giddy-dt)
   }
   const phase=s=>atan2(-s.v/W,s.a);
-  // How far back it is just now: 0 in front, 1 at the very back. It is what the scale shows.
+  // How far back it is just now, for the friends: they look at the seat and not at the scale.
   const backness=s=>clamp(.5-.5*s.a/max(s.A,.13),0,1);
   // What happens to whoever sits there: noises, notes, sleep, joy, fear.
   function feel(s,dt){
@@ -156,7 +168,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     if(s.asleep&&!was)emit('asleep',here(s));if(was&&!s.asleep){s.huh=0;emit('huh',here(s))}
     if(s.low>4.3&&s.low-dt<=4.3||s.low>7.6&&s.low-dt<=7.6)emit('yawn',here(s));
     if(s.asleep){s.a*=1-ease(.5);if(floor(s.low/3.1)!==floor((s.low-dt)/3.1))emit('snore',here(s))}
-    const sings=A>zone.good&&A<zone.fine&&!s.braking;s.joy+=((sings?1:0)-s.joy)*ease(2.2);s.fear+=(clamp((A-zone.fine)/(zone.off-zone.fine),0,1)-s.fear)*ease(5);
+    const over=time-s.over<4;s.joy+=((A>zone.good&&!over&&!s.braking?s.charge>0?1:.55:0)-s.joy)*ease(2.2);s.fear+=(max(over?1:0,clamp((A-zone.fine)/(zone.off-zone.fine),0,1))-s.fear)*ease(5);
     s.brake+=((s.braking?1:0)-s.brake)*ease(7);
     s.show=max(0,s.show-dt);s.tk=s.show>0&&abs(s.twist)<1.4?min(1,s.tk+dt*4.5):max(0,s.tk-dt*2.6);
     s.slack=max(0,s.slack-dt*2.4);
@@ -164,12 +176,14 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
       const turned=q===1||q===3;s.beat=q;
       if(turned&&A>.12)emit('creak',here(s,{A,front:q===1}));
       if(!turned&&A>.7)emit('rush',here(s,{A}));
-      if(sings){s.off=0;const n=s.note%F.tune.length,first=leads(s);if(first)now.chord=F.tune[n][1];emit('note',here(s,{n,step:F.tune[n][0],chord:first?F.tune[n][1]:now.chord,second:!first,A}));s.note++;if(n===F.tune.length-1)sung(s)}
-      // A little too low or too high for a moment: the tune waits. For longer: from the beginning of the line.
-      else if(++s.off>3)s.note=floor((s.note%F.tune.length)/8)*8;
+      if(s.charge>0&&!s.braking){s.charge--;s.off=0;const n=s.note%F.tune.length,first=leads(s);if(first)now.chord=F.tune[n][1];emit('note',here(s,{n,step:F.tune[n][0],chord:first?F.tune[n][1]:now.chord,second:!first,A,rich:s.row>5?2:s.row>2?1:0}));s.note++;if(n===F.tune.length-1)sung(s)}
+      // No push came: the tune waits. For longer: from the beginning of the line.
+      else{s.off++;if(s.off===6)s.row=0;if(s.off>11)s.note=floor((s.note%F.tune.length)/8)*8}
       if(q===1){
+        paint(s);
         if(A>zone.high){s.slack=1;s.hit=-.18;s.hits++;emit('slack',here(s,{A}))}else s.hits=0;
-        if(own&&s.t>1&&(A>zone.off||s.hits>3))return launch(s,F.THROWN)
+        if(own&&s.t>1&&(over||A>zone.off||s.hits>3))return launch(s,F.THROWN);
+        if(my.pro&&s.h===me())tally(A)
       }
     }
     if(own&&s.braking&&(A<.24||s.brakeT>1.5))return launch(s,F.STEP);
@@ -179,23 +193,52 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   // Two of them sing: one has the tune, mine if I sit there, the other goes along softly.
   const leads=s=>{const q=seats[1-s.i];return !on(q)||q.joy<.4||(my.on==='ride'||my.on==='push'?my.seat===s.i:s.i===0)};
   // The whole tune, from the first note to the last one.
-  function sung(s){emit('sung',here(s));if(s.h===me()||my.on==='push'&&my.seat===s.i&&my.pushes>2){emit('medal',{id:'swing-tune'});my.pushes=0}}
+  function sung(s){
+    emit('sung',here(s));if(s.h!==me()&&!(my.on==='push'&&my.seat===s.i&&my.pushes>2))return;
+    emit('medal',{id:'swing-tune'});my.pushes=0;
+    // From the first note to the last without a wrong one: that is what opens the harder one.
+    if(s.h===me()&&!s.sour)pro.grant('swing','Качели','swing-ride');s.sour=0
+  }
+  // «Профи»: how often in a row it has been up there. Not high enough once, and it begins anew.
+  function tally(A){
+    if(A>=zone.proud){now.count++;now.countT=0;now.most=max(now.most,now.count);const s=seats[my.seat];emit('count',here(s,{n:now.count}));if(now.count===ten)emit('ten',here(s,{first:!(pro.best('swing')>=ten)}))}
+    else if(now.count){reckon();emit('lost',here(seats[my.seat],{n:now.count}));now.count=0}
+  }
+  const reckon=()=>{if(now.most&&pro.record('swing',now.most))emit('best',{n:now.most,x:rig.x,y:1,z:rig.z})};
 
   // ---- Higher! `q` 0…1 is how good the moment was.
   function heave(s,q,by){
-    const A=s.A,from=s.asleep?.5:A,to=min(zone.most-.02,max(.22,from+gain*q));
+    const A=s.A,from=s.asleep?.5:A,to=min(zone.top,max(.22,from+(from<.45?gain:from<.85?.13:.10)*(my.pro&&s.h===me()&&A<.85?1.35:1)*q));
     if(s.low>3)s.low=0;s.goal=max(to,time<s.till?s.goal:0);s.till=time+1.3;s.kick=q;s.good++;emit('up',here(s,{q,by:by||s.h,A}))
   }
-  const value=s=>s.A<.15?.9:backness(s);
-  function quality(s){const v=value(s);return v>=.8?1:v>.6&&s.v>0?.55:0}
+  const grade=s=>s.asleep||s.A<.15?2:F.gradeOf(F.beatOf(s),s.m);
+  // Just right: the next bar, and the other one beside him in the same beat makes a chord of it.
+  function exact(s,by){
+    if(!(s.note%F.tune.length))s.sour=0;s.charge=min(5,s.charge+4);s.off=0;s.row++;s.wild=0;s.hitAt=time;s.over=-9;
+    emit('exact',here(s,{row:s.row,chord:F.tune[s.note%F.tune.length][1],by:by||s.h}));
+    const q=seats[1-s.i];if(on(s)&&on(q)&&time-q.hitAt<beat&&time-now.both>1.5){now.duo=time-now.both<4?now.duo+1:1;now.both=time;emit('both',{x:rig.x,y:1.1,z:rig.z+.2,n:now.duo,chord:F.tune[s.note%F.tune.length][1]})}
+  }
+  // Nearly: half a push and a bent note. Beside it: the song breaks off.
+  function flat(s,much){s.sour++;s.row=0;if(much){s.charge=0;s.note=floor((s.note%F.tune.length)/8)*8}else{s.charge=min(2,s.charge);if(s.A>1){s.slack=1;s.hit=-.18}}}
+  // In the red, or too often: up it goes, and in front he is on his own.
+  function overdo(s){s.over=time;s.goal=zone.most-.02;s.till=time+2;s.kick=1;s.wob=9;flat(s,true);emit('over',here(s,{A:s.A}))}
   function pump(){
     const s=seats[my.seat];if(!on(s)||s.h!==me())return true;
     if(s.asleep){s.pumpAt=time;s.low=0;heave(s,1);say(s);return true}
     if(s.braking){s.braking=false;return true}
-    // One push for every time it comes back. Whoever only hammers on the button gets half way up.
-    const m=quality(s),q=m*(time-(s.badAt||-9)<1.3?.4:1);if(m<=0)s.badAt=time;
-    if(q>0&&time>s.till-.35&&time-(s.pumpAt||-9)>.9){s.pumpAt=time;heave(s,q);say(s)}
-    else if(q<=0&&time-(s.missAt||-9)>1&&time-(s.pumpAt||-9)>.7){s.missAt=time;s.wob=0;s.tv+=(s.i?-1:1)*1.7;s.v*=1-poor;emit('miss',here(s));tell(5,s.i,0,-1)}
+    if(time-s.over<4)return true;
+    const g=grade(s),since=time-(s.pumpAt||-9),hasty=time-(s.badAt||-9)<1.3,high=s.A>.92;
+    // A finger that bounces. And once for every time it comes back: up there more is too much.
+    if(since<.35)return true;
+    if(since<1.5){if(!high)s.badAt=time;else if(++s.wild>2){overdo(s);tell(11,s.i,3,s.note,0)}else if(s.wild>1){s.slack=.7;emit('rattle',here(s))}return true}
+    // Whoever only hammers on the button gets half way up, no further and not off either.
+    if(g===3&&(high||!hasty)){s.pumpAt=time;skill.done(false);overdo(s);tell(11,s.i,3,s.note,0)}
+    else if(g===2){s.pumpAt=time;if(!hasty){skill.done(true);exact(s);tell(11,s.i,2,s.note,s.row)}heave(s,hasty?.4:1);say(s)}
+    else if(g===1&&time>s.till-.35){s.pumpAt=time;if(!hasty){skill.done(false);flat(s);emit('near',here(s));tell(11,s.i,1,s.note,0)}s.badAt=time;heave(s,hasty?.3:.5);say(s)}
+    else{
+      s.badAt=time;
+      if(time-(s.missAt||-9)>1){s.missAt=time;skill.done(false);flat(s,true);s.wob=0;s.tv+=(s.i?-1:1)*1.7;s.v*=1-poor;emit('miss',here(s));tell(5,s.i,0,-1)}
+    }
     return true
   }
 
@@ -216,7 +259,8 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     F.fresh(spare);F.seated(s,h,spare);
     const f=air[h]=F.flight(h,s.i,kind,n,x0,max(0,spare.y),z0,s.a,x1,z1,kind===F.SLIP?F.returns(s.a,s.v):0);f.score=F.score(f);
     if(kind===F.JUMP)f.paws=F.paws(z1);
-    s.h='';s.stage='';s.t=0;s.goal=0;s.wind=0;s.braking=false;s.low=s.sleep=0;delete jobs[h];
+    if(h===me()&&my.pro){reckon();my.pro=false;my.again=true}
+    s.charge=0;s.over=-9;s.h='';s.stage='';s.t=0;s.goal=0;s.wind=0;s.braking=false;s.low=s.sleep=0;delete jobs[h];
     // The empty seat goes on, but not for long.
     if(h===me()){my.on='fly';my.t=0}
     emit('off',{who:h,x:x0,y:f.y0+.4,z:z0,kind,n,i:s.i})
@@ -252,19 +296,19 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   function stand(s,h){s.pusher={h,t:0,k:9,miss:9,z:body(h)?body(h).z:rig.z-1.4,n:0}}
   function push(s,q){
     const p=s.pusher;if(!p)return;p.n++;
-    if(q>0){p.k=0;if(on(s))heave(s,q,p.h);else{s.goal=max(.42,min(.7,s.A+.2));s.till=time+1.2}emit('shove',here(s,{by:p.h,q}))}
+    if(q>0){p.k=0;if(on(s)&&q>=4)overdo(s);else if(on(s)){if(q>=1)exact(s,p.h);else flat(s);heave(s,q,p.h)}else{s.goal=max(.42,min(.7,s.A+.2));s.till=time+1.2}emit('shove',here(s,{by:p.h,q}))}
     else{p.miss=0;emit('air',{who:p.h,x:F.seatX(s.i),y:.5,z:p.z})}
   }
   function shove(){
     const s=seats[my.seat],p=s.pusher;if(!p||p.h!==me()||p.t<.25||p.k<.8||p.miss<1.1)return true;
     // Nobody up there: a friend comes along, and meanwhile the empty one gets a push.
-    const q=s.asleep||s.A<.15?1:quality(s);push(s,q);my.pushes+=q>0?1:0;tell(4,s.i,heroes.indexOf(me()),q);return true
+    const g=grade(s),q=!on(s)&&g>1?1:g===3?4:g===2?1:g===1?.5:0;if(skill)skill.done(g===2);push(s,q);my.pushes+=q>0&&q<4?1:0;tell(4,s.i,heroes.indexOf(me()),q);return true
   }
   function help(i){
     const s=i!==undefined?seats[i]:nearest(lead(),s=>s.h!==me()&&!s.pusher);
     if(!s||s.pusher||!ready())return false;
     if(walk.busy())walk.stop();if(walk.tom&&walk.tom.on&&walk.who==='cat')walk.tom.alight();
-    my.on='push';my.seat=s.i;my.t=my.tug=0;my.loose=my.stick<.2;my.pushes=0;stand(s,me());tell(7,s.i,heroes.indexOf(me()),1);emit('behind',{x:F.seatX(s.i),z:rig.z-1.4,who:me()});return true
+    my.on='push';my.seat=s.i;my.t=my.tug=0;my.loose=my.stick<.2;my.pushes=0;my.pro=my.want=false;skill=makeSkill({random});stand(s,me());tell(7,s.i,heroes.indexOf(me()),1);emit('behind',{x:F.seatX(s.i),z:rig.z-1.4,who:me()});return true
   }
   function stepBack(s,tellIt=true){
     const p=s.pusher;s.pusher=null;if(!p)return;const b=body(p.h);if(b)bare(b);
@@ -374,7 +418,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     if(!on(s)||my.on==='push'&&my.seat===s.i)return joking(s,j,dt);
     // Beside me he keeps up with me, so that our paws can meet.
     const q=seats[1-s.i],want=on(q)&&!q.asleep?clamp(q.A,.5,.95):.7;
-    if(s.t>1&&s.goal<=0&&s.A<want-.05&&(s.A<.15||backness(s)>.86&&s.v>=0)&&time-(s.pumpAt||-9)>1){s.pumpAt=time;s.goal=min(want,s.A+gain);s.till=time+1.3;s.low=0;s.kick=.8;say(s)}
+    if(s.t>1&&s.goal<=0&&s.A<want-.05&&(s.A<.15||backness(s)>.86&&s.v>=0)&&time-(s.pumpAt||-9)>1){s.pumpAt=time;s.goal=min(want,s.A+gain);s.till=time+1.3;s.low=0;s.kick=.8;exact(s);tell(11,s.i,2,s.note,s.row);say(s)}
     joking(s,j,dt)
   }
   // A joke with his face to the lens.
@@ -416,6 +460,8 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     while(later.length)later.shift()();
     time+=dt;now.time=time;my.stick=push2;my.x=input&&push2>.02?input.x:0;my.z=input&&push2>.02?input.z:0;if(push2<.2)my.loose=true;
     now.near=gap(lead(),rig);
+    // A game for everybody begins: whoever takes part comes down.
+    const round=rounds&&rounds.now();if(round&&round.key!=='end')for(const h of heroes)if(mine(body(h))&&round.in(h)&&(my.on&&h===me()||seatOf(h)||air[h]||seats.some(q=>q.pusher&&q.pusher.h===h))){release();break}
     // I play somebody now who sits there already or stands behind it: from here on it is me who does it.
     if(!my.on&&mine(lead())){const h=me(),s=seatOf(h),p=seats.find(q=>q.pusher&&q.pusher.h===h);if(s||p){my.on=s?'ride':'push';my.seat=(s||p).i;my.t=my.tug=0;my.loose=push2<.2;delete jobs[h];now.given=9}else if(air[h])my.on='fly'}
     if(my.on)my.t+=dt;
@@ -496,19 +542,28 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
       if(!steps){if(v[2]===1&&s.stage==='go')hop(s,true);return}
       if(!on(s)){s.stage='on';s.t=max(s.t,1);s.lost=0;s.a=v[2];s.v=v[3];s.A=F.ampOf(s.a,s.v)}
       // As it stands there. Is it only a little off, nobody sees it being put right.
-      s.fix=turn(s.a,v[2]);s.fixv=v[3]-s.v;if(v[4]>0){if(!(s.goal>0))emit('up',here(s,{q:1,by:who,A:s.A}));s.goal=v[4];s.till=time+1.2}
+      s.fix=turn(s.a,v[2]);s.fixv=v[3]-s.v;
+      // Beside me: what he says is a moment old. Is he nearly in time, he keeps the time that he has on
+      // this screen, or two on a slow line would never meet: only how high he goes is put right.
+      const q=seats[1-s.i],A=F.ampOf(v[2],v[3]);
+      if(on(q)&&mine(body(q.h))&&s.A>.15&&A>.15&&abs(turn(phase(s),atan2(-v[3]/W,v[2])))<1.25){s.fix=s.a*(A/s.A-1);s.fixv=s.v*(A/s.A-1)}
+      if(v[4]>0){if(!(s.goal>0))emit('up',here(s,{q:1,by:who,A:s.A}));s.goal=v[4];s.till=time+1.2}
       if(v[5]<s.low-2)s.low=0;else s.low=max(s.low*.5,v[5]);if(abs(v[6]-s.twist)>.6)s.twist+=(v[6]-s.twist)*.7
     }else if(kind===3){
       if(!s||!b||mine(b))return;if(s.h!==who){if(!air[who]&&!s.h)begin(s,who,'on');else if(s.h!==who)return}
       s.stage='on';s.a=v[5];s.v=v[6];s.fix=s.fixv=0;F.fresh(spare);F.seated(s,who,spare);fly(s,who,v[2]%10,floor(v[2]/10),spare.x,spare.z,v[3],v[4])
     }else if(kind===4){
       if(!s||!b||mine(b)||!behindIt(s,who))return;
-      if(v[2]>2)s.asleep=true;push(s,v[2]);if(on(s)&&mine(body(s.h)))say(s)
+      if(v[2]>2&&v[2]<3)s.asleep=true;push(s,v[2]);if(on(s)&&mine(body(s.h)))say(s)
     }else if(kind===5){
       if(!s||!s.h||mine(body(s.h)))return;const dir=v[1];
-      if(v[2]<0){s.wob=0;s.tv+=(s.i?-1:1)*1.7;emit('miss',here(s));return}
+      if(v[2]<0){flat(s,true);s.wob=0;s.tv+=(s.i?-1:1)*1.7;emit('miss',here(s));return}
       if(dir===9){s.braking=true;s.wind=0;emit('brake',here(s));return}
       if(dir&&!s.wind)fool(s,v[2]);s.wind=dir===7?0:dir
+    }else if(kind===11){
+      // How good it was, so that the music is the same everywhere: 3 red, 2 green, 1 orange.
+      if(!s||!s.h||mine(body(s.h))||!on(s))return;s.note=max(0,floor(v[2]))%F.tune.length;
+      if(v[1]===3)overdo(s);else if(v[1]===2){exact(s);s.row=max(1,floor(v[3]))}else{flat(s);emit('near',here(s))}
     }else if(kind===6)clapped(v[0]);
     else if(kind===7){if(!s||!b||mine(b))return;if(v[2])behindIt(s,who);else if(s.pusher&&s.pusher.h===who)stepBack(s,false)}
     else if(kind===8){if(s&&s.h===who&&b&&!mine(b))leaveSeat(s,false)}
@@ -541,7 +596,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   const smoothly=(x,a,b)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k)},mix2=(a,b,k)=>a+(b-a)*k;
 
   // ---- What the button says
-  const go={id:'swing',label:'Качели!',icon:'swing-ride',at:{x:0,z:0},range:1.75,bias:-1.7,hop:1,tap:()=>sit(go.seat),seat:0},aid={id:'swing-push',label:'Толкай!',icon:'swing-push',at:{x:0,z:0},range:1.9,bias:-2.6,hop:1,tap:()=>help(aid.seat),seat:0},mid={id:'',label:'',icon:'',at:lead(),hop:0,tap:press};
+  const go={id:'swing',label:'Качели!',icon:'swing-ride',at:{x:0,z:0},range:1.75,bias:-1.7,hop:1,tap:()=>{my.again=false;return sit(go.seat)},seat:0},aid={id:'swing-push',label:'Толкай!',icon:'swing-push',at:{x:0,z:0},range:1.9,bias:-2.6,hop:1,tap:()=>help(aid.seat),seat:0},mid={id:'',label:'',icon:'',at:lead(),hop:0,tap:press};
   function offers(a){
     if(!ready())return none;const out=[],back=a.z<rig.z-.4;
     // Behind a swing one pushes: him who sits there, or a friend who would like to.
@@ -552,18 +607,18 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   }
   function press(){
     if(my.on==='ride')return pump();if(my.on==='push')return shove();
-    if(my.on==='after'){my.on='';return sit()}
+    if(my.on==='after'){my.on='';if(my.again){hard();return true}return sit()}
     return true
   }
   function prompt(){
-    if(!my.on||my.on==='fly')return null;mid.at=lead();const s=seats[my.seat],good=quality(s)>=1&&time-(s.pumpAt||-9)>.9;mid.hop=0;
+    if(!my.on||my.on==='fly')return null;mid.at=lead();const s=seats[my.seat],good=grade(s)===2&&time-(s.pumpAt||-9)>1.5;mid.hop=0;
     if(my.on==='push'){mid.id='swing-shove';mid.label='Толкай!';mid.icon='swing-push';mid.hop=good?1:0}
     else if(my.on==='ride'){const z=s.asleep;mid.id=z?'swing-wake':'swing-pump';mid.label=z?'Проснись!':'Качай!';mid.icon=z?'swing-wake':'swing-pump';mid.hop=z||good?1:0}
     else{mid.id='swing-more';mid.label='Ещё!';mid.icon='swing-ride'}
     return mid
   }
-  const scale={value:0,from:.8,to:1,icon:'swing-seat'};
-  function gauge(){const s=seats[my.seat];if(my.on==='ride'&&on(s)&&!s.asleep&&!s.braking||my.on==='push'&&s.pusher&&(on(s)||s.A>.2)){scale.value=value(s);return scale}return null}
+  const scale={value:0,from:.8,to:1,warm:[[0,0],[0,0]],hot:null,icon:'swing-seat'},ends=[0,1];
+  function gauge(){const s=seats[my.seat];if(my.on==='ride'&&on(s)&&!s.asleep&&!s.braking||my.on==='push'&&s.pusher&&(on(s)||s.A>.2)){const m=s.m;scale.value=F.beatOf(s);scale.from=m.from;scale.to=m.to;scale.warm[0][0]=m.near;scale.warm[0][1]=m.from;scale.warm[1][0]=m.to;scale.warm[1][1]=m.hot;ends[0]=m.hot;scale.hot=m.hot<.995?ends:null;return scale}return null}
   const dream={id:'swing',icon:'swing-ride',at:{x:rig.x,z:rig.z+1.3},rank:2,say:''};
   const words={girl:'Бежим на качели!',dog:'Лили хочет на качели!',cat:'Винтер хочет на качели!',red:'Рыжик хочет на качели!'};
   function wish(){dream.quiet=!!my.on;dream.rank=my.on?0:2;dream.say=words[me()];return dream}
@@ -572,7 +627,12 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     if(!ready()||now.near>13)return none;
     return touch.filter((q,i)=>{const s=seats[i];if(!free(s))return false;F.hang(s,0,-rig.board,0,spot);q.x=spot.x;q.y=spot.y+.1;q.z=spot.z;return true})
   }
-  function menu(){const q=nearest(lead()),p=F.door(q?q.i:0,false);return [{id:'swing',title:'Качели',icon:'swing-ride',at:{x:p.x,z:p.z+.1},off:q?'':'заняты',then:()=>sit()}]}
+  const hard=()=>tickets.fee('pro',()=>{my.want=true;if(!sit()){my.want=false;tickets.back('pro')}});
+  function menu(){
+    const q=nearest(lead()),p=F.door(q?q.i:0,false),at={x:p.x,z:p.z+.1},best=pro.best('swing');
+    return [{id:'swing',title:'Качели',icon:'swing-ride',at,off:q?'':'заняты',then:()=>{my.again=false;sit()}},
+      {id:'swing-pro',title:best?'Высота! Рекорд '+best:'Десять раз на высоте',icon:'swing-top',pro:true,ticket:'pro',at,off:!pro.open('swing')?'Сначала песенка без ошибок!':q?'':'заняты',then:hard}]
+  }
   // Whatever was going on is over: down on the ground, no trace left.
   function release(){
     for(const s of seats){
@@ -580,7 +640,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
       if(s.pusher&&mine(body(s.pusher.h)))stepBack(s)
     }
     for(const h of heroes){const b=body(h);if(!b||!mine(b))continue;if(air[h]){const f=air[h];delete air[h];bare(b);ground(b,f.t>f.T?{x:b.x,z:b.z}:{x:f.x1,z:f.z1});tell(8,f.i,heroes.indexOf(h))}if(knocks[h]){delete knocks[h];bare(b);ground(b,null)}if(b.fun&&b.fun.swing)bare(b)}
-    for(const h in jobs)delete jobs[h];my.on='';lens=null;eye.id='';now.given=0
+    for(const h in jobs)delete jobs[h];if(my.pro)reckon();my.on='';my.pro=my.want=my.again=false;lens=null;eye.id='';now.given=0
   }
   const heroOf=b=>heroes.find(h=>body(h)===b);
   const has=b=>{
