@@ -378,9 +378,9 @@ export function makeOuting({world,sound,s,ui}){
       // Hands or the horn of the car, for whoever sits at another screen.
       case 'beg':if(d.live)crew.tell('ask',pleas.indexOf(d.what));break;
       case 'car-toot':crew.tell('toot');break;
-      case 'hunt-leap':crew.tell('hunt',1,d.x,d.z,d.roll?1:0,d.seconds);break;
-      case 'hunt-feather':crew.tell('hunt',2,d.wear);break;
-      case 'hunt-sneeze':crew.tell('hunt',3);break;
+      case 'hunt-leap':if(!d.bot)crew.tell('hunt',1,d.x,d.z,d.roll,d.seconds);break;
+      case 'hunt-feather':if(!d.bot)crew.tell('hunt',2,d.wear);break;
+      case 'hunt-sneeze':if(!d.bot)crew.tell('hunt',3);break;
       case 'hunt-gift':crew.tell('hunt',4,d.kind,d.seconds);break;
       // Errands are common property: whoever does one, does it for both.
       case 'progress':if(d.task.id!=='pigeons')crew.tell('count',walk.tasks.indexOf(d.task))
@@ -1158,7 +1158,7 @@ export function makeOuting({world,sound,s,ui}){
       $('room').textContent=place
     }
     const doing=mode||walk.car.riding()||walk.antics&&walk.antics.view()?null:walk.button();face.act(doing);face.hop(doing&&doing.hop);
-    const peep=mode?null:walk.hunt.glance;face.peep(peep,peep&&yard.project(peep.b.x,peep.b.y+.46,peep.b.z));
+    const peep=mode?null:walk.hunt.peep();face.peep(peep,peep&&yard.project(peep.b.x,peep.b.y+.46,peep.b.z));
     const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);play.gauge(mode||still?null:walk.games.gauge());
     if(walk.antics)face.prank(mode||filming?null:walk.antics.button(),walk.antics.waiting());
     const w=walk.wish(),own=feline();

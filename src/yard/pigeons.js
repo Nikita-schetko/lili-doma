@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {seed} from '../kit.js';
 import {sculpt} from './items.js';
-import {floorY} from './layout.js';
+import {floorY,props,blocks} from './layout.js';
 
-const {PI,sin,cos,min,max,abs,sqrt,hypot,atan2,exp}=Math,tau=PI*2;
+const {PI,sin,cos,min,max,abs,sqrt,hypot,atan2,exp,sign,round}=Math,tau=PI*2;
 const clamp=x=>x<0?0:x>1?1:x;
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 const wrap=a=>atan2(sin(a),cos(a));
@@ -17,7 +17,13 @@ export const airTime=14;
 const spread=1.05,rise=3.2,descent=2.9;
 // Paved places where a flock may also land, in addition to the four from layout.
 export const spare=[{x:-6.1,z:-3.4},{x:3.1,z:2.2},{x:13.9,z:10.6},{x:8.6,z:25.4}];
+// And a clever one who lives by herself: she sits on a bench and looks at everybody. A flock of one,
+// but no errand of anybody: she is not in `flocks`. `ax`, `az`: along the bench.
+export const seats=props.filter(p=>p.kind==='bench').map(p=>({x:p.x+(p.w<p.d?sign(sin(p.ry))*.03:0),z:p.z,y:p.h,ax:p.w>p.d?1:0,az:p.w>p.d?0:1,fx:round(sin(p.ry)),fz:round(cos(p.ry)),long:max(p.w,p.d)/2-.42}));
+export const loner=22;
 // The loop stays above the spruce and inside the courtyard walls.
+// Whatever is taller than a frightened pigeon: she goes round it.
+const walls=blocks.filter(b=>b.h>2&&b.x1-b.x0>.5&&b.z1-b.z0>.5);
 const loop={x:2,z:-1.5,rx:8.2,rz:12.4,y:9.4,speed:tau/11.2};
 
 // ---- Shapes, facing +Z with the feet at zero
@@ -120,7 +126,7 @@ function finish(m){
 export function makePigeons(scene,spots,season='summer'){
   const winter=season==='winter',rnd=seed(1709);
   const places=[...spots,...spare].map(p=>({x:p.x,z:p.z,owner:null}));
-  const total=sizes.reduce((a,b)=>a+b);
+  const total=sizes.reduce((a,b)=>a+b)+1,branches=seats.map(p=>Object.assign({owner:null},p,{y:p.y+(winter?.055:.006)}));
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   material.onBeforeCompile=s=>{
     // A mirrored instance turns its faces inside out; turn the normals along.
@@ -186,21 +192,24 @@ export function makePigeons(scene,spots,season='summer'){
   }
 
   const birds=[],flocks=[];
-  sizes.forEach((n,f)=>{
-    const flock={id:f,x:places[f].x,z:places[f].z,home:places[f],place:places[f],state:'ground',grounded:true,
-      time:0,phase:0,dir:f%2?-1:1,air:0,birds:[]};
-    places[f].owner=flock;
+  sizes.concat(1).forEach((n,f)=>{
+    const alone=f===sizes.length,at=alone?branches[1]:places[f];
+    // `y`: what they stand on. `host`: somebody hunts them just now, see hunt.js: he alone says when they
+    // look up and when they fly. `fed`: so long there are crumbs. `tight`: how close together they are.
+    const flock={id:f,x:at.x,z:at.z,y:at.y||floorY,home:at,place:at,state:'ground',grounded:true,alone,
+      time:0,phase:0,dir:f%2?-1:1,air:0,birds:[],host:null,fed:0,goal:null,play:null,brave:0,tight:1,stay:airTime,guard:-1};
+    at.owner=flock;
     for(let i=0;i<n;i++){
       const b={flock,i:birds.length,size:(winter?1.17:1.1)*(.93+.16*rnd()),
         // Around the spot, evenly but not in a row.
         ring:.3+(spread-.3)*sqrt((i+.35+.5*rnd())/n),angle:i*2.4+rnd()*.7+f,
         gx:0,gz:0,tx:0,tz:0,x:0,y:floorY,z:0,yaw:0,roll:0,pitch:0,up:0,delay:0,timer:0,act:'look',step:rnd()*9,
-        nod:0,dip:0,look:0,lookTo:0,fold:1,beat:rnd()*9,lane:rnd()*2-1,high:rnd()*2-1,lag:rnd()*2-1,px:0,py:0,pz:0,
+        nod:0,dip:0,look:0,lookTo:0,cock:0,away:0,fold:1,beat:rnd()*9,lane:rnd()*2-1,high:rnd()*2-1,lag:rnd()*2-1,px:0,py:0,pz:0,
         // A leap into the flock throws them apart; `k` is how much a bird is elsewhere, see lend().
         kx:0,ky:0,kz:0,tall:0,alarm:0,k:0,trip:1,twin:null,guest:null};
       flock.birds.push(b);birds.push(b)
     }
-    flocks.push(flock)
+    if(alone)api.lone=flock;else flocks.push(flock)
   });
   const colour=new T.Color();
   for(const b of birds){
@@ -210,15 +219,21 @@ export function makePigeons(scene,spots,season='summer'){
   }
   for(let i=0;i<plumes;i++){const k=.86+.2*chance();i%4?colour.setRGB(k,k,k*1.03):colour.setRGB(2,2,2);flakes.setColorAt(i,colour)}
 
-  function seat(b,place){b.gx=place.x+cos(b.angle)*b.ring;b.gz=place.z+sin(b.angle)*b.ring}
+  const every=flocks.concat(api.lone);
+  function seat(b,place){
+    // On a bench there is only to and fro.
+    if(place.long){const s=sin(b.angle)*place.long;b.gx=place.x+place.ax*s;b.gz=place.z+place.az*s;return}
+    const r=b.ring*b.flock.tight;b.gx=place.x+cos(b.angle)*r;b.gz=place.z+sin(b.angle)*r
+  }
   function reset(){
-    for(const p of places)p.owner=null;
+    for(const p of places.concat(branches))p.owner=null;
     for(const q of loose)q.life=0;
-    for(const b of birds){b.k=b.ky=b.tall=b.alarm=0;b.guest=null}
-    for(const f of flocks){
+    for(const b of birds){b.k=b.ky=b.tall=b.alarm=b.cock=b.away=0;b.guest=null}
+    for(const f of every){
+      Object.assign(f,{host:null,fed:0,goal:null,play:null,brave:0,tight:1,stay:airTime,guard:-1});
       f.place=f.home;f.home.owner=f;f.x=f.place.x;f.z=f.place.z;f.state='ground';f.grounded=true;f.time=0;
       for(const b of f.birds){
-        seat(b,f.place);b.x=b.px=b.tx=b.gx;b.z=b.pz=b.tz=b.gz;b.y=b.py=floorY;b.up=0;b.fold=1;b.pitch=b.roll=b.dip=0;
+        seat(b,f.place);b.x=b.px=b.tx=b.gx;b.z=b.pz=b.tz=b.gz;b.y=b.py=f.y;b.up=0;b.fold=1;b.pitch=b.roll=b.dip=0;
         b.yaw=rnd()*tau;b.act='look';b.timer=rnd()*1.5;b.lookTo=(rnd()-.5)*2
       }
     }
@@ -229,32 +244,40 @@ export function makePigeons(scene,spots,season='summer'){
   const radius=(q,i)=>q.r||(i?reach.girl:reach.dog);
   function scared(f,threats){
     for(let i=0;i<threats.length;i++){
-      const q=threats[i],r=radius(q,i);
+      // With their beaks in the crumbs they let everybody come nearer.
+      const q=threats[i],r=radius(q,i)*(f.brave>0?.4:f.fed>0?.62:1);
       if(hypot(q.x-f.x,q.z-f.z)<r)return true;
       // Nobody waits to be stepped on at the edge of the flock.
-      for(const b of f.birds)if((b.x-q.x)**2+(b.z-q.z)**2<.2)return true
+      for(const b of f.birds)if((b.x-q.x)**2+(b.z-q.z)**2<(f.brave>0?.05:.2))return true
     }
     return false
   }
   function takeOff(f){
-    f.state='air';f.grounded=false;f.time=0;f.place.owner=null;
+    f.state='air';f.grounded=false;f.time=0;f.place.owner=null;f.stay=airTime;f.fed=0;f.goal=f.play=f.host=null;f.tight=1;f.guard=-1;
     f.phase=atan2((f.z-loop.z)/loop.rz,(f.x-loop.x)/loop.rx)-f.dir*loop.speed*.9;
-    for(const b of f.birds){b.delay=rnd()*.32;b.gx=b.x;b.gz=b.z;b.act='fly';b.kx=b.ky=b.kz=0}
+    for(const b of f.birds){b.delay=rnd()*.32;b.gx=b.x;b.gz=b.z;b.act='fly';b.kx=b.ky=b.kz=0;b.cock=b.away=0}
   }
   // A cat lands at p: the whole flock bursts up around him, at this very moment. Whoever
   // sits on his side leaves to the left or to the right, never through him.
   let sent=0;
-  function scatter(f,p,from){
+  // `into`: they have seen him first and burst right into his face, round and round his head.
+  function scatter(f,p,from,into){
     if(!f||f.state!=='ground')return false;
-    takeOff(f);sent++;f.cat=from||null;
+    takeOff(f);if(!f.alone)sent++;f.cat=from||null;f.near=into?.44:f.alone?.5:.75;
     const cx=from?from.x-p.x:0,cz=from?from.z-p.z:0,l=hypot(cx,cz)||1;
     for(const b of f.birds){
       let x=b.x-p.x,z=b.z-p.z,d=hypot(x,z);
       if(d<.04){x=sin(b.i*2.4);z=cos(b.i*2.4);d=1}
       x/=d;z/=d;
       const to=(x*cx+z*cz)/l;
+      if(into&&from){
+        const s=b.i%2?1:-1,r=.85+.3*chance();b.kx=from.x-b.x-x*.2-z*r*s*.7;b.kz=from.z-b.z-z*.2+x*r*s*.7;b.ky=.25+.5*chance();b.delay=chance()*.16;b.gust=1;
+        if(!b.k)shed(b.x,.3,b.z,4);continue
+      }
+      b.gust=0;
       if(to>-.1&&from){const s=x*cz-z*cx>0?1:-1;x=(s*cz-cx*.25)/l;z=(-s*cx-cz*.25)/l}
-      const r=1.35+.9*chance();b.kx=x*r;b.kz=z*r;b.ky=.55+.6*chance();b.delay=chance()*.07;
+      // From a bench there is a wall not far: that one goes up rather than to the side.
+      const r=f.alone?.45:1.35+.9*chance();b.kx=x*r;b.kz=z*r;b.ky=(f.alone?1:.55)+.6*chance();b.delay=chance()*.07;
       if(!b.k)shed(b.x,.25,b.z,3)
     }
     return true
@@ -263,8 +286,9 @@ export function makePigeons(scene,spots,season='summer'){
   function alert(b,p,seconds=1.2){b.alarm=seconds;b.act='look';b.timer=seconds;b.lookTo=max(-1.7,min(1.7,wrap(atan2(p.x-b.x,p.z-b.z)-b.yaw)))}
   // A bark sends up who is near, a meow only makes them look up.
   function shout(x,z,soft){
-    for(const f of flocks){
+    for(const f of every){
       const r=hypot(f.x-x,f.z-z);if(f.state!=='ground'||r>(soft?9:6.5))continue;
+      if(f.host){if(f.host.noise)f.host.noise(x,z,!!soft);continue}
       if(!soft)f.bang=f.bang>0?f.bang:.02+r/13;else for(const b of f.birds)if(b.act!=='fly'){b.act='look';b.timer=1+rnd()}
     }
   }
@@ -275,7 +299,7 @@ export function makePigeons(scene,spots,season='summer'){
   // Among the free places take the one lying just ahead on the loop.
   function choose(f,threats){
     let best=null,score=Infinity;
-    for(const p of places){
+    for(const p of f.alone?branches:places){
       if(p.owner||!quiet(p,threats))continue;
       const ahead=wrap(atan2((p.z-loop.z)/loop.rz,(p.x-loop.x)/loop.rx)-f.phase-f.dir*loop.speed*descent*.6);
       const s=abs(ahead)-(p===f.home?.7:0)+rnd()*.5;
@@ -285,25 +309,30 @@ export function makePigeons(scene,spots,season='summer'){
   }
   function think(f,dt,threats){
     f.time+=dt;
+    if(f.fed>0)f.fed=max(0,f.fed-dt);if(f.brave>0)f.brave=max(0,f.brave-dt);
+    if(f.goal)drift(f,dt);
+    if(f.play&&(f.play.t+=dt)>f.play.time)f.play=null;
     if(f.state==='ground'){
+      if(f.host||f.play){f.bang=0;return 0}
+      if(f.tight<1&&!f.fed)f.tight=min(1,f.tight+dt*.2);
       // A bark needs a moment to get here.
       const heard=f.bang>0&&(f.bang-=dt)<=0;
       if(!heard&&!scared(f,threats))return 0;
-      f.bang=0;takeOff(f);return 1
+      f.bang=0;takeOff(f);return f.alone?0:1
     }
     f.phase+=f.dir*loop.speed*dt;
     if(f.state==='air'){
-      if(f.time<airTime-descent)return 0;
+      if(f.time<f.stay-descent)return 0;
       const p=choose(f,threats);
       if(!p)return 0;
-      f.state='landing';f.place=p;p.owner=f;f.x=p.x;f.z=p.z;
+      f.state='landing';f.place=p;p.owner=f;f.x=p.x;f.z=p.z;f.y=p.y||floorY;
       for(const b of f.birds){seat(b,p);b.delay=rnd()*.7}
       f.time=0;return 0
     }
     // Somebody stands below: turn back up without counting it as a new fright.
     if(!quiet(f,threats)){
       let low=1;for(const b of f.birds)low=min(low,b.up);
-      if(low>.12&&scared(f,threats)){f.state='air';f.time=airTime-descent-2.5;f.place.owner=null;for(const b of f.birds)b.delay=0;return 0}
+      if(low>.12&&scared(f,threats)){f.state='air';f.time=f.stay-descent-2.5;f.place.owner=null;for(const b of f.birds)b.delay=0;return 0}
     }
     let down=true;for(const b of f.birds)down=down&&b.up<=0;
     if(down){
@@ -313,10 +342,84 @@ export function makePigeons(scene,spots,season='summer'){
     return 0
   }
 
+  // ---- A flock that is hunted or fed, see hunt.js. The whole flock walks to a new spot. It is not one of
+  // the places, so whatever was theirs is free again.
+  function drift(f,dt){
+    const g=f.goal,x=g.x-f.x,z=g.z-f.z,d=hypot(x,z);
+    if(f.state!=='ground'||d<.03){if(d<.03||f.state==='air')f.goal=null;return}
+    if(f.place.owner===f)f.place.owner=null;
+    const v=min(d,g.v*dt);f.x+=x/d*v;f.z+=z/d*v;f.place={x:f.x,z:f.z,y:f.y,owner:f}
+  }
+  // In the middle of a joke nobody runs after crumbs.
+  function herd(f,x,z,v=.8){if(f&&f.state==='ground'&&!f.alone&&!f.play)f.goal={x,z,v}}
+  function feed(f,x,z,seconds){if(!f||f.state!=='ground')return;f.fed=seconds;f.tight=min(f.tight,.62);herd(f,x,z,1.15)}
+  // `h.noise(x,z,soft)`: somebody has barked, or said «мяу». null: they are their own again.
+  function host(f,h){
+    if(!f)return;f.host=h;
+    if(h)f.tight=.72;else{f.guard=-1;for(const b of f.birds)b.away=0}
+  }
+  // On another screen they are somewhere else: over there they come down at once.
+  function summon(f,x,z){
+    if(f.alone){const p=branches.slice().sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z))[0];if(f.state==='ground'&&f.place===p)return;f.place.owner=null;f.place=p;p.owner=f;f.y=p.y;x=p.x;z=p.z}
+    else{if(f.state==='ground'&&hypot(f.x-x,f.z-z)<2.6){herd(f,x,z,1.4);return}if(f.place.owner===f)f.place.owner=null;f.place={x,z,owner:f};f.y=floorY}
+    f.x=x;f.z=z;f.goal=f.play=null;
+    if(f.state==='ground'){f.phase=atan2((z-loop.z)/loop.rz,(x-loop.x)/loop.rx);for(const b of f.birds)b.up=.42}
+    f.state='landing';f.grounded=true;f.time=9;
+    for(const b of f.birds){seat(b,f.place);b.up=min(b.up,.42);b.delay=0;b.act='fly';b.ky=0}
+  }
+  // What they do when he has landed on his belly in front of them: 1 all stand in a row and turn their
+  // heads, 2 the boldest one picks at his nose, 3 they laugh, 4 they hop aside and he slides through.
+  function perform(f,kind,x,z,h,time=3){if(f&&f.state==='ground'){f.goal=null;f.brave=time+4;f.play={kind,x,z,h,time,t:0}}}
+  const spotOf={x:0,z:0,face:0};
+  function stagePlace(b){
+    const {kind,x,z,h,t}=b.flock.play,n=b.flock.birds.length,j=b.flock.birds.indexOf(b),mid=(n-1)/2;
+    let r=.98,a=h+(j-mid)*(n>4?.34:.42);
+    if(kind===2&&j===(n>>1))r=t<.7?.98:.42;else if(kind===2&&abs(j-(n>>1))<1.1)a+=.16*sign(j-(n>>1));
+    if(kind===4){const s=j%2?1:-1,far=.55+.3*(j>>1),c=.62;spotOf.x=x+sin(h)*far+cos(h)*c*s;spotOf.z=z+cos(h)*far-sin(h)*c*s}
+    else{spotOf.x=x+sin(a)*r;spotOf.z=z+cos(a)*r}
+    if(b.flock.alone){spotOf.x=b.x;spotOf.z=b.z}
+    spotOf.face=atan2(x-spotOf.x,z-spotOf.z);return spotOf
+  }
+  function stride(b,x,z,v,dt){
+    const dx=x-b.x,dz=z-b.z,d=hypot(dx,dz);if(d<.025)return true;
+    b.yaw+=wrap(atan2(dx,dz)-b.yaw)*(1-exp(-dt*12));const s=min(d,v*dt);b.x+=dx/d*s;b.z+=dz/d*s;b.step+=s*30;return false
+  }
+  // Hunted, fed, or in the middle of a joke: beaks down, unless one is told to look up.
+  function graze(b,dt){
+    const f=b.flock,p=f.play;let peck=0,look=0,cock=0,walks=false;
+    b.timer-=dt;b.up=0;b.y=f.y;b.roll*=exp(-dt*9);b.pitch*=exp(-dt*9);b.fold+=(1-b.fold)*(1-exp(-dt*11));b.alarm=max(0,b.alarm-dt);
+    if(p){
+      // The one on the bench stays up there.
+      const q=stagePlace(b),there=f.alone||stride(b,q.x,q.z,p.kind===4?2.6:p.kind===2?1.5:1.25,dt);walks=!there;
+      // Round him, never over him: here is his nose, and there the rest of him.
+      if(!f.alone&&p.kind!==4)for(const back of [0,.34]){const cx=p.x-sin(p.h)*back,cz=p.z-cos(p.h)*back,dx=b.x-cx,dz=b.z-cz,d=hypot(dx,dz)||.01;if(d<.4){b.x=cx+dx/d*.4;b.z=cz+dz/d*.4}}
+      if(p.kind===4)b.y=f.y+.17*abs(sin(min(1,p.t/.34)*PI));
+      if(there){
+        b.yaw+=wrap(q.face-b.yaw)*(1-exp(-dt*11));const t=p.t+(p.kind===1?0:b.i*.13);
+        if(p.kind===1||p.kind===4)cock=.62*(sin(t*3.6)>0?1:-1)*smooth(p.t*2-.8);
+        else if(p.kind===3){peck=.16+.16*sin(t*19);b.y=f.y+.045*abs(sin(t*9.5));b.fold=1-.10*abs(sin(t*19))}
+        else if(b.flock.birds.indexOf(b)===(b.flock.birds.length>>1))peck=.30+.34*max(0,sin(p.t*11));else cock=.5
+      }
+    }else if(f.guard===b.i){
+      // The guard turns in jerks, first the head and then the rest. Where to, says hunt.js.
+      const d=wrap(b.watch-b.yaw);look=max(-1.2,min(1.2,d*1.4));if(abs(d)>.05){b.yaw+=d*(1-exp(-dt*7));walks=abs(d)>.3}b.tall+=(.9-b.tall)*(1-exp(-dt*9))
+    }else{
+      seat(b,f.place);
+      if(b.timer<=0){b.timer=1.4+chance()*2.4;b.angle+=(chance()-.5)*(f.alone?2:.7)}
+      walks=!(b.alarm>0)&&!stride(b,b.gx,b.gz,f.goal?f.goal.v*1.35:f.fed?.9:.34,dt);
+      if(b.alarm>0)look=b.lookTo;else if(!walks||f.fed&&hypot(b.gx-b.x,b.gz-b.z)<.3)peck=.50+.5*abs(sin(b.timer*8.2+b.i))
+    }
+    b.act=walks?'walk':peck?'peck':'look';if(!(f.guard===b.i))b.tall+=((b.alarm>0?1:p&&p.kind<3?.4:0)-b.tall)*(1-exp(-dt*(b.alarm>0?7:12)));
+    b.nod+=((walks?.017-.034*abs((b.step/tau%1)*2-1):0)-b.nod)*(1-exp(-dt*24));
+    b.dip+=(peck-b.dip)*(1-exp(-dt*(b.alarm>0?9:19)));b.look+=(look-b.look)*(1-exp(-dt*13));b.cock+=(cock-b.cock)*(1-exp(-dt*12))
+  }
+
   // ---- One bird
   function potter(b,dt,threats){
     const f=b.flock;
-    b.timer-=dt;b.up=0;b.y=floorY;b.roll*=exp(-dt*9);b.pitch*=exp(-dt*9);b.fold+=(1-b.fold)*(1-exp(-dt*11));
+    if(f.host||f.fed>0||f.play){graze(b,dt);return}
+    b.cock*=exp(-dt*9);
+    b.timer-=dt;b.up=0;b.y=f.y;b.roll*=exp(-dt*9);b.pitch*=exp(-dt*9);b.fold+=(1-b.fold)*(1-exp(-dt*11));
     if(b.act==='walk'){
       const dx=b.tx-b.x,dz=b.tz-b.z,d=hypot(dx,dz);
       if(d<.03||b.timer<-2){b.act='look';b.timer=.25+rnd()*.6}
@@ -331,6 +434,7 @@ export function makePigeons(scene,spots,season='summer'){
       else{
         // A new place near the old one, and rather away from the visitors.
         const a=rnd()*tau,r=spread*sqrt(rnd());let x=f.place.x+cos(a)*r,z=f.place.z+sin(a)*r;
+        if(f.alone){const s=(2*rnd()-1)*f.place.long;x=f.place.x+f.place.ax*s;z=f.place.z+f.place.az*s}
         for(let i=0;i<threats.length;i++)if(hypot(threats[i].x-x,threats[i].z-z)<1.3){x=b.x;z=b.z}
         b.tx=x;b.tz=z;b.act='walk';b.timer=4;b.lookTo=0
       }
@@ -348,19 +452,30 @@ export function makePigeons(scene,spots,season='summer'){
     const f=b.flock;
     if(f.state==='air'){
       if(b.up<=0&&f.time<b.delay)return;
-      b.up=min(1,b.up+dt/rise)
+      // Round his head they stay for a moment, before they leave.
+      b.up=min(1,b.up+dt/rise*(b.gust&&f.time<1.2?.16:1))
     }else if(f.time>=b.delay)b.up=max(0,b.up-dt/descent);
     const p=f.phase-b.lag*.17-f.dir*.02,w=1+.085*b.lane+.03*sin(t*.9+b.i);
     const ox=loop.x+cos(p)*loop.rx*w,oz=loop.z+sin(p)*loop.rz*w,oy=loop.y+b.high*.85+.45*sin(t*.7+b.i*1.3);
-    const h=smooth(b.up),v=smooth(b.up**(f.state==='air'?.85:.74));
-    b.x=b.gx+(ox-b.gx)*h;b.z=b.gz+(oz-b.gz)*h;b.y=floorY+(oy-floorY)*v;b.tall*=.8;
-    if(b.ky&&f.state==='air'){const q=(1-exp(-max(0,f.time-b.delay)*5.2))*(1-smooth(b.up*1.25));b.x+=b.kx*q;b.y+=b.ky*q;b.z+=b.kz*q;
+    const h=smooth(f.alone?max(0,b.up*1.25-.25):b.up),v=smooth(f.alone?min(1,b.up*1.5):b.up**(f.state==='air'?.85:.74));
+    b.x=b.gx+(ox-b.gx)*h;b.z=b.gz+(oz-b.gz)*h;b.y=f.y+(oy-f.y)*v;b.tall*=.8;
+    if(b.ky&&f.state==='air'){const q=(1-exp(-max(0,f.time-b.delay)*5.2))*(1-smooth(b.up*1.25));let kx=b.kx,kz=b.kz;
+      // Round and round his head.
+      if(b.gust){const a=(b.i%2?1:-1)*(f.time-b.delay)*3.4,c=cos(a),s=sin(a),ox=b.gx+kx-f.cat.x,oz=b.gz+kz-f.cat.z;kx=f.cat.x+ox*c-oz*s-b.gx;kz=f.cat.z+ox*s+oz*c-b.gz}
+      b.x+=kx*q;b.y+=b.ky*q;b.z+=kz*q;
       // And round the cat, who is in the air as well: nobody is ever touched.
-      const c=f.cat,e=c&&b.up<.7?.75*smooth((f.time-b.delay)*7):0,dy=e?b.y+.1-c.y-.2:9;
+      const c=f.cat,e=c&&b.up<.7?f.near*smooth((f.time-b.delay)*7):0,dy=e?b.y+.1-c.y-.2:9;
       if(abs(dy)<e){
         const dx=b.x-c.x,dz=b.z-c.z,d=hypot(dx,dz)||.01,wide=sqrt(e*e-dy*dy);
         if(d<wide){b.x=c.x+dx/d*wide;b.z=c.z+dz/d*wide}
       }
+    }
+    // Never right through the lens: a wing would fill the whole picture.
+    const l=api.lens;
+    if(l&&b.ky&&b.up<.8){const x=b.x-l.x,y=b.y-l.y,z=b.z-l.z,n=sqrt(x*x+y*y+z*z)||.01;if(n<1.6){const s=1.6/n;b.x=l.x+x*s;b.y=max(b.y,l.y+abs(y)*s);b.z=l.z+z*s}}
+    if(b.ky&&b.up<.8)for(const q of walls){
+      const x0=q.x0-.14,x1=q.x1+.14,z0=q.z0-.14,z1=q.z1+.14;if(b.y>q.h||b.x<x0||b.x>x1||b.z<z0||b.z>z1)continue;
+      const w=b.x-x0,e=x1-b.x,n=b.z-z0,s=z1-b.z,l=min(w,e,n,s);if(l===w)b.x=x0;else if(l===e)b.x=x1;else if(l===n)b.z=z0;else b.z=z1
     }
     const vx=(b.x-b.px)/dt,vy=(b.y-b.py)/dt,vz=(b.z-b.pz)/dt,s=hypot(vx,vz);
     if(s>.5){
@@ -400,7 +515,10 @@ export function makePigeons(scene,spots,season='summer'){
     write(B,b.i,m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],b.x,b.y,b.z);
     // Bowing slides the neck forward, so that the beak meets the ground.
     const d=max(0,b.dip),a=1.42*d-pitch*.75*(1-d),ca=cos(a),sa=sin(a),cl=cos(b.look),sl=sin(b.look);
-    child(H,b.i,b,cl,sl*sa,-sl*ca,0,ca,sa,sl,-cl*sa,cl*ca,0,.178-.042*d+.032*b.tall,.062+b.nod+.03*d);
+    // `cock`: the head to one side, «м-м?»
+    const o=b.cock||0,co=cos(o),so=sin(o);
+    if(o)child(H,b.i,b,cl*co,sl*sa*co+ca*so,-sl*ca*co+sa*so,-cl*so,ca*co-sl*sa*so,sa*co+sl*ca*so,sl,-cl*sa,cl*ca,0,.178-.042*d+.032*b.tall,.062+b.nod+.03*d);
+    else child(H,b.i,b,cl,sl*sa,-sl*ca,0,ca,sa,sl,-cl*sa,cl*ca,0,.178-.042*d+.032*b.tall,.062+b.nod+.03*d);
     // The leading edge v and the span u, from spread to folded along the flank.
     const k=smooth(b.fold),flap=(b.stroke||0)*sin(b.beat)+(b.rest||0);
     for(let j=0;j<2;j++){
@@ -411,8 +529,9 @@ export function makePigeons(scene,spots,season='summer'){
       const w=1+.28*(1-k);
       child(W,b.i*2+j,b,ux*w,uy*w,uz*w,q*(vy*uz-vz*uy),q*(vz*ux-vx*uz),q*(vx*uy-vy*ux),vx*w,vy*w,vz*w,q*(.062+.0225*k),.158-.013*k,.028+.018*k)
     }
-    const r=.135*s*clamp(1.15-(b.y-floorY)*.42);
-    write(S,b.i,r,0,0,0,1,0,0,0,r*1.05,b.x,floorY+.004,b.z)
+    // On her bench she has her shade under her feet.
+    const g=b.flock&&b.flock.alone&&b.up<=0?b.flock.y:floorY,r=.135*s*clamp(1.15-(b.y-g)*.42);
+    write(S,b.i,r,0,0,0,1,0,0,0,r*1.05,b.x,g+.004,b.z)
   }
 
   // ---- A bird that is a guest somewhere, see hunt.js: `guest` says where. Its flock keeps
@@ -421,13 +540,16 @@ export function makePigeons(scene,spots,season='summer'){
     const g=b.guest,q=b.twin||(b.twin={i:b.i,size:b.size,x:0,y:0,z:0,yaw:0,pitch:0,roll:0,dip:0,look:0,nod:0,tall:0,fold:1,beat:0,stroke:0,rest:0,step:0,ex:0,ey:0,ez:0,ea:0,far:0});
     if(g&&!b.k){
       for(const key of ['x','y','z','yaw','pitch','roll','dip','look','nod','fold','beat'])q[key]=b[key];
-      q.ex=g.x;q.ey=g.y;q.ez=g.z;q.ea=g.yaw;b.trip=max(.85,min(2.3,hypot(g.x-b.x,g.z-b.z)/11))
+      q.ex=g.x;q.ey=g.y;q.ez=g.z;q.ea=g.yaw;
+      // `now`: somebody has got hold of her. She stays right here, in his paws.
+      if(g.now){b.k=1;q.ex=b.x;q.ey=b.y;q.ez=b.z}
+      b.trip=max(.85,min(2.3,hypot(g.x-b.x,g.z-b.z)/11))
     }else if(!g&&b.k===1)b.trip=max(.85,min(2.3,hypot(q.x-b.x,q.z-b.z)/11));
     b.k=max(0,min(1,b.k+(g?dt:-dt)/b.trip));
     if(g){
       // A new place only a few steps on is walked to, not jumped to.
-      const dx=g.x-q.ex,dz=g.z-q.ez,d=hypot(dx,dz),s=d>.02&&d<3?min(1,4.2*dt/d):1;
-      q.ex+=dx*s;q.ez+=dz*s;q.ey+=(g.y-q.ey)*(1-exp(-dt*14));q.ea=g.yaw
+      const dx=g.x-q.ex,dz=g.z-q.ez,d=hypot(dx,dz),s=d>.02&&d<3?min(1,(g.now?9:4.2)*dt/d):1;
+      q.ex+=dx*s;q.ez+=dz*s;q.ey+=(g.y-q.ey)*(1-exp(-dt*(g.now?30:14)));q.ea=g.yaw
     }
     const k=smooth(b.k),px=q.x,py=q.y,pz=q.z,d=hypot(q.ex-b.x,q.ez-b.z),flies=b.k<1||!!g&&g.air;
     q.x=b.x+(q.ex-b.x)*k;q.z=b.z+(q.ez-b.z)*k;q.y=b.y+(q.ey-b.y)*k+4*b.k*(1-b.k)*(b.flock.state==='ground'?min(2.4,.5+d*.22):1.5);
@@ -444,7 +566,7 @@ export function makePigeons(scene,spots,season='summer'){
     q.nod+=((walks?.017-.034*abs((q.step/tau%1)*2-1):0)-q.nod)*(1-exp(-dt*24));
     q.dip+=((peck?.52+.48*abs(sin(t*4.6+b.i)):!flies&&g&&g.dip?.34*g.dip:flies?-.06:0)-q.dip)*(1-exp(-dt*17));
     q.look+=((!flies&&g?g.look:0)-q.look)*(1-exp(-dt*15));
-    draw(q)
+    q.cock=g&&g.cock||0;q.tall+=((g&&g.tall||0)-q.tall)*(1-exp(-dt*14));draw(q)
   }
 
   const nobody=[];
@@ -454,7 +576,7 @@ export function makePigeons(scene,spots,season='summer'){
     if(guests)for(const g of guests)if(birds[g.i])birds[g.i].guest=g;
     let flew=0;
     const h=max(1e-3,min(dt,.1));
-    if(dt>0)for(const f of flocks)flew+=think(f,h,threats);
+    if(dt>0)for(const f of every)flew+=think(f,h,threats);
     for(const b of birds){
       if(dt>0){
         b.px=b.x;b.py=b.y;b.pz=b.z;
@@ -479,5 +601,5 @@ export function makePigeons(scene,spots,season='summer'){
     return best
   }
   update(0,0);
-  return Object.assign(api,{update,reset,shout,flocks,nearest,places,birds,scatter,alert,shed,meshes:[body,head,wing,shade,flakes]})
+  return Object.assign(api,{update,reset,shout,flocks,nearest,places,birds,scatter,alert,shed,every,host,herd,feed,summon,perform,meshes:[body,head,wing,shade,flakes]})
 }

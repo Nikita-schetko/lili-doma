@@ -18,6 +18,7 @@ import {slipParts,slipIcons,slipGaps,slipRecipes} from './slip-parts.js';
 import {sumsParts,sumsIcons,sumsGaps,sumsRecipes} from './sums-parts.js';
 import {statueParts,statueIcons,statueGaps,statueRecipes} from './statue-parts.js';
 import {potatoParts,potatoIcons,potatoGaps,potatoRecipes} from './potato-parts.js';
+import {huntParts,huntIcons,huntGaps,huntRecipes} from '../hunt-parts.js';
 export const shows=[
   ['snow',snowParts],
   ['battle',battleParts],
@@ -37,8 +38,9 @@ export const shows=[
   ['slip',slipParts],
   ['sums',sumsParts],
   ['statue',statueParts],
-  ['potato',potatoParts]
+  ['potato',potatoParts],
+  ['hunt',huntParts]
 ];
-export const icons=[snowIcons,battleIcons,bikeIcons,sleighIcons,swingIcons,spinIcons,climbIcons,gymIcons,seekIcons,marksIcons,washIcons,wormIcons,kidsIcons,hoopIcons,bellsIcons,slipIcons,sumsIcons,statueIcons,potatoIcons].join('');
-export const gaps=Object.assign({},snowGaps,battleGaps,bikeGaps,sleighGaps,swingGaps,spinGaps,climbGaps,gymGaps,seekGaps,marksGaps,washGaps,wormGaps,kidsGaps,hoopGaps,bellsGaps,slipGaps,sumsGaps,statueGaps,potatoGaps);
-export const recipes=kitchen=>Object.assign({},snowRecipes(kitchen),battleRecipes(kitchen),bikeRecipes(kitchen),sleighRecipes(kitchen),swingRecipes(kitchen),spinRecipes(kitchen),climbRecipes(kitchen),gymRecipes(kitchen),seekRecipes(kitchen),marksRecipes(kitchen),washRecipes(kitchen),wormRecipes(kitchen),kidsRecipes(kitchen),hoopRecipes(kitchen),bellsRecipes(kitchen),slipRecipes(kitchen),sumsRecipes(kitchen),statueRecipes(kitchen),potatoRecipes(kitchen));
+export const icons=[snowIcons,battleIcons,bikeIcons,sleighIcons,swingIcons,spinIcons,climbIcons,gymIcons,seekIcons,marksIcons,washIcons,wormIcons,kidsIcons,hoopIcons,bellsIcons,slipIcons,sumsIcons,statueIcons,potatoIcons,huntIcons].join('');
+export const gaps=Object.assign({},snowGaps,battleGaps,bikeGaps,sleighGaps,swingGaps,spinGaps,climbGaps,gymGaps,seekGaps,marksGaps,washGaps,wormGaps,kidsGaps,hoopGaps,bellsGaps,slipGaps,sumsGaps,statueGaps,potatoGaps,huntGaps);
+export const recipes=kitchen=>Object.assign({},snowRecipes(kitchen),battleRecipes(kitchen),bikeRecipes(kitchen),sleighRecipes(kitchen),swingRecipes(kitchen),spinRecipes(kitchen),climbRecipes(kitchen),gymRecipes(kitchen),seekRecipes(kitchen),marksRecipes(kitchen),washRecipes(kitchen),wormRecipes(kitchen),kidsRecipes(kitchen),hoopRecipes(kitchen),bellsRecipes(kitchen),slipRecipes(kitchen),sumsRecipes(kitchen),statueRecipes(kitchen),potatoRecipes(kitchen),huntRecipes(kitchen));
