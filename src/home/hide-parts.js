@@ -113,7 +113,7 @@ export function hideParts({scene,models,reduced,lightDevice,tools}){
   }
   const up=d=>d.h==='girl'?1.15:d.h==='toy'?.35:.55,voice=h=>({voice:max(0,order.indexOf(h))});
   const tint={girl:0xff5fa6,dog:0x23b39d,cat:0x5b86ff,red:0xff8420},smells={girl:'Пахнет Девочкой! По следу!',dog:'Пахнет Лили! По следу!',cat:'Пахнет Винтером! По следу!',red:'Пахнет Рыжиком! По следу!',toy:'Пахнет Цыпой! Туда!'};
-  const C=new T.Color(),white=new T.Color(0xfff3e0),pale=(c,k)=>C.set(c).lerp(white,.62*(1-k)).getHex();
+  const C=new T.Color(),white=new T.Color(0xfff3e0),pale=(c,k)=>C.set(c).lerp(white,.34*(1-k)).getHex();
   function event(what,d,q){
     const g=now&&now.g,mine=now&&now.body(q.own()),black=page&&page.black>.4,wave=(kind,p,v)=>{if(page&&mine&&g&&!now.hidden(q.own()))page.wave(lens,mine,p,v,kind)};
     if(page&&lens&&mine)q=page.ears(q,lens,mine);
@@ -148,7 +148,7 @@ export function hideParts({scene,models,reduced,lightDevice,tools}){
       if(d.mine){
         if(!prints)prints=makePrints(scene,64);const l=d.trail||[],hue=d.gift||!tint[d.who]?0xffc62e:tint[d.who];
         // What is old is pale and small. The cloud at the end: here it breaks off.
-        l.forEach((p,i)=>{const k=p.t===undefined?1:fresh(d.now-p.t);prints.add(p.x,p.z,p.a,pale(hue,k),{life:smell-i*.03,size:.13+.07*k,wait:.12+i*.025})});
+        l.forEach((p,i)=>{const k=p.t===undefined?1:fresh(d.now-p.t);prints.add(p.x,p.z,p.a,pale(hue,k),{life:smell-i*.03,size:.17+.07*k,wait:.12+i*.025})});
         q.say(d.gift?'Кто-то хихикает… Иди по следам!':!d.who?'Никем не пахнет…':smells[d.who],d.gift?2.4:1.7);
         if(d.gift&&d.to){wave('haha',d.to,1);if(d.who==='toy')q.play('tag-peep',d.to,.8);else q.play('giggle',d.to,.5,voice(d.who||'dog'))}else if(d.who==='toy'&&d.to)q.play('tag-peep',d.to,.8)
       }

@@ -220,7 +220,7 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
     end(){finish()},
     label(r){
       const m=me(),left=hiders().filter(hidden).length,of=hiders().length;
-      if(now.phase==='hide')return m===now.seeker?'Закрой глаза и считай!':'Прячься скорее!';
+      if(now.phase==='hide')return m===now.seeker?'Считай и слушай!':'Прячься скорее!';
       return hidden(m)?now.tickle.on?'Тс-с! Не хихикай!':steps.loud(m)>.3&&st(m).mode==='run'?'Тише! Тебя слышно!':'Тс-с! Сиди тихо.':'Нашли: '+(of-left)+' из '+of
     },
     awards(r){

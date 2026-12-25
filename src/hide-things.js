@@ -5,9 +5,9 @@ import {bake} from './kit.js';
 const {PI,sin,cos,abs}=Math;
 export function makeThings(){
   const root=new T.Group(),paint=new T.MeshLambertMaterial({vertexColors:true});root.name='Hide things';
-  const orb=(g,c,x,y,z,a,b=a,d=a)=>{const m=new T.Mesh(new T.SphereGeometry(1,14,10),new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.scale.set(a,b,d);g.add(m);return m};
+  const orb=(g,c,x,y,z,a,b=a,d=a)=>{const m=new T.Mesh(new T.SphereGeometry(1,a>.07?14:8,a>.07?10:6),new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.scale.set(a,b,d);g.add(m);return m};
   const tube=(g,c,x,y,z,a,b,h,n=14)=>{const m=new T.Mesh(new T.CylinderGeometry(a,b,h,n),new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m};
-  const hoop=(g,c,x,y,z,r,s)=>{const m=new T.Mesh(new T.TorusGeometry(r,s,6,22),new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m};
+  const hoop=(g,c,x,y,z,r,s)=>{const m=new T.Mesh(new T.TorusGeometry(r,s,4,16),new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m};
   const make={
     girl(g){orb(g,0xff5fa6,0,.055,.06,.085,.055,.115);const t=orb(g,0xff5fa6,.085,.05,.03,.035,.035,.065);t.rotation.y=.7;const c=tube(g,0xffffff,0,.055,-.075,.072,.076,.07);c.rotation.x=PI/2;c.scale.z=.75;orb(g,0xfff0a8,0,.106,.08,.026,.008,.026)},
     dog(g){const c=tube(g,0xfff3dc,0,.05,0,.030,.030,.20);c.rotation.z=PI/2;for(const s of [-1,1])for(const k of [-1,1])orb(g,0xfff3dc,s*.115,.05,k*.036,.044,.042,.044);const b=tube(g,0x23b39d,0,.05,0,.038,.038,.045);b.rotation.z=PI/2},
