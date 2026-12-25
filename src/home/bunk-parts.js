@@ -193,7 +193,7 @@ export function bunkParts({scene,lightDevice,models,loose,tools,world}){
 
   // ---- The tent: from the wall over a ridge and down in front of the guard, in two halves with a gap between them.
   // The rows of points: up the wall, over the ridge, down to the guard, over it.
-  const steps=[0,.14,.28,.42,.56,.70,.82,.919,1],rows=steps.length,west=7.99,east=9.06,mid=8.70,cols=7,back=[-.13,1.99],ridge=[-.74,2.77],front=[-1.09,1.90],brim=2.095;
+  const steps=[0,.14,.28,.42,.56,.70,.82,.919,1],rows=steps.length,west=7.99,east=9.06,cols=7,back=[-.13,1.99],ridge=[-.74,2.77],front=[-1.09,1.90],brim=2.095;
   function canvas(g,w){
     const on=g.tent.on;if(on!==wasTent){wasTent=on;fallen=on?9:0}
     fallen+=heavy;const k=g.tent.k,lies=!on&&fallen<1.5,see=k>0||lies;
@@ -207,6 +207,9 @@ export function bunkParts({scene,lightDevice,models,loose,tools,world}){
     }
     const list=Object.keys(g.riders).map(h=>g.riders[h]),show=list.some(q=>q.act==='show'),lit=show&&dark>.25,open=smooth(max(0,min(1,(tent.open=mix(tent.open===undefined?1:tent.open,show?0:1,1-exp(-heavy*7)))))),up=on?smooth(k)*(1+.16*sin(k*PI)*(1-k)*3):smooth(k*.9);
     const hides=on?0:1-smooth((fallen-.8)/.45),under=list.filter(q=>q.o.y>1.6&&q.o.x<9.3);tent.lit=lit;
+    // The curtain parts before whoever sits inside, so that no head ever comes through the cloth.
+    const within=list.filter(q=>q.p>1&&q.o.y>1.6&&/^(up|crawl|hit|catch|dig)$/.test(q.act)).map(q=>max(8.3,min(8.78,q.o.x))),lo=min.apply(null,within.concat(within.length?[]:[8.70])),hi=max.apply(null,within.concat(within.length?[]:[8.70])),slow=1-exp(-heavy*9);
+    const mid=tent.mid=mix(tent.mid||(lo+hi)/2,(lo+hi)/2,slow),wide=tent.wide=mix(tent.wide||.27,.27+(hi-lo)*.42,slow);
     for(const [q,x0,x1,side] of [[tent.a,mid,west,-1],[tent.b,east,mid,1]]){
       q.mesh.visible=true;q.mesh.material=lit?tent.night:tent.day;q.mesh.renderOrder=lit?62:0;const p=q.pos;
       for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
@@ -217,7 +220,7 @@ export function bunkParts({scene,lightDevice,models,loose,tools,world}){
           const u=(v-h)/(1-h);if(u<.861){z=mix(ridge[0],front[0],u/.86);y=mix(ridge[1],brim,u/.86)}else{z=front[0]-.012;y=mix(brim,front[1],(u-.86)/.14)}
         }
         // The ridge hangs a little between its two ends, the front parts like a curtain.
-        y-=.05*sin(PI*(x-west)/(east-west))*sin(PI*v);const f=max(0,(v-h)/(1-h)),gap=(open*.27*Math.pow(f,.8))*(side<0?1-s:s);x+=side<0?-gap:gap;z-=.012*(1+sin(x*31+v*3))*f*(1+open);
+        y-=.05*sin(PI*(x-west)/(east-west))*sin(PI*v);const f=max(0,(v-h)/(1-h)),gap=min(open*wide*Math.pow(f,.8),abs(x1-x0)-.05)*(side<0?1-s:s);x+=side<0?-gap:gap;z-=.012*(1+sin(x*31+v*3))*f*(1+open);
         // Down it comes, and lies on whoever is under it.
         const low=1.93+.02*sin(x*17+z*9);let lump=low;if(up<.98){const zz=mix(-.16,-.97,v);for(const r of under){const c=cos(r.o.heading),n=sin(r.o.heading),back=-r.o.tilt*.5,hx=r.o.x-n*back,hz=r.o.z-c*back,d=(x-hx)*(x-hx)+(zz-hz)*(zz-hz);lump=max(lump,low+hides*((r.h==='girl'?.80:.60)*cos(r.o.tilt)*exp(-d*9)+.03*sin(clock*21+x*14)*exp(-d*7)))}z=mix(zz,z,up);y=mix(lump,y,up)}
         p[o]=x;p[o+1]=y;p[o+2]=z
@@ -303,7 +306,7 @@ export function bunkParts({scene,lightDevice,models,loose,tools,world}){
       else if(what==='ready')q.play('boing',null,.5);
       else if(what==='duck')q.play('gasp',null,.7);
       // Said once to everybody who comes up here for the first time.
-      else if(what==='hint'){if(!told[d.n]){told[d.n]=true;q.say(d.n?'Отпусти, когда лапка на друге!':'Влево и вправо: пересядь!',3)}}
+      else if(what==='hint'){if(!told[d.n]){told[d.n]=true;q.say(d.n?'Держи кнопку и целься лапкой!':'Влево и вправо: пересядь!',3)}}
       else if(what==='unroll'){q.play('bunk-unroll',d,1)}
       else if(what==='lower'){q.play('bunk-rope',d,1)}
       else if(what==='heave'){q.play('bunk-heave',d,1,{n:d.n})}

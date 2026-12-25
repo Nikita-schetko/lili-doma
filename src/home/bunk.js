@@ -92,7 +92,7 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
   const palm=q=>({x:q.o.x+(q.h==='girl'?0:.36*sin(q.o.heading)),y:q.o.y+(q.o.y>1?q.h==='girl'?.86:.52:q.h==='girl'?1.22:.62),z:q.o.z+(q.h==='girl'?.20:.40)*cos(q.o.heading)});
   // Up there it flies to somebody, down here to a place.
   function launch(i,h,x,z,goal=''){
-    const q=riders[h],T=z>-1.2?1.05:.58+.10*hypot(x-q.o.x,z-q.o.z);
+    const q=riders[h],T=z>-1.2?1.25:.58+.10*hypot(x-q.o.x,z-q.o.z);
     tell(2,i.i,FLY,heroes.indexOf(h),x,z,goal===''?-1:heroes.indexOf(goal),T);fly(i,h,x,z,goal,T)
   }
   function fly(i,h,x,z,goal,T,t=0){
@@ -171,14 +171,14 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
       // Along the floor as it lies in the picture.
       const x=v.tx-v.x,z=v.tz-v.z,l=hypot(x,z)||1,k=2.3*dt;aim.mine=true;step(aim.x+(-z/l*a+x/l*f)*k,aim.z+(x/l*a+z/l*f)*k)
     }else if(!aim.mine){
-      const m=mark(q),x=m.x-q.o.x,z=m.z+1.5,l=hypot(x,z)||1,u=abs((aim.t/1.5+.35)%2-1),s=.35+u*max(.9,l*1.25-.35);step(q.o.x+x/l*s,-1.5+z/l*s)
+      const m=mark(q),x=m.x-q.o.x,z=m.z+1.5,l=hypot(x,z)||1,u=abs((aim.t/1.5+1.15)%2-1),s=.35+u*max(.9,l*1.25-.35);step(q.o.x+x/l*s,-1.5+z/l*s)
     }
     aim.hot=gap(aim,crate)<.1||marks().some(m=>gap(m,aim)<.42)
   }
   function step(x,z){let p=ring(x,z);if(!p)p=ring(x,aim.z)||ring(aim.x,z);if(p){aim.x=p.x;aim.z=p.z}}
   function draw(i){
     const q=my();if(!q||!i||calm.indexOf(q.act)<0)return;start(q.h,'aim',q.p,i.i);
-    Object.assign(aim,{on:true,t:0,i:i.i,mine:false,x:q.o.x,z:-1.9});emit('hint',{n:1})
+    Object.assign(aim,{on:true,t:0,i:i.i,mine:false,x:q.o.x,z:-1.9})
   }
   // A quick tap throws at whoever is there, and now and then beside him.
   function loose(t){
@@ -206,7 +206,7 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
     if(lift.phase===1){
       lift.k=max(0,1.25*(1-min(1,lift.t/.85)));
       if(lift.t>1&&q&&q.act==='beg'&&own(lift.rider))start(lift.rider,'ride',0,0);
-      if(q&&q.act==='ride'){lift.phase=2;lift.t=0}else if(lift.t>3.4)lift.phase=0
+      if(q&&q.act==='ride'){lift.phase=2;lift.t=0}else if(lift.t>5)lift.phase=0
     }else if(lift.phase===2){
       if(q&&q.act==='over'){arrived();return}
       if(!q||q.act!=='ride'){if(lift.t>.6)lift.phase=0;return}
@@ -256,7 +256,7 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
     if(F.downs.indexOf(q.act)>=0||q.act==='bonk'||q.act==='pick'){
       if(q.act==='loot'&&items[0].st===HELD&&items[0].by===h){const p=free(q.o.x,q.o.z,.12);Object.assign(items[0],{st:FLOOR,t:0,age:0,x:p.x,y:.02,z:p.z})}
       off(h,false)
-    }else{begin(h,'up',q.p,0);if(h===me()&&(q.act==='climb'||q.act==='leap'||q.act==='over'))emit('hint',{n:0})}
+    }else{begin(h,'up',q.p,0);if(h===me())emit('hint',{n:q.p===1&&q.act!=='throw'?1:0})}
   }
   // The tent: up it goes, and down it comes on everybody's head when somebody leaps onto it.
   function pitch(on,told=true){if(tent.on===on)return;tent.on=on;tent.t=0;emit(on?'tent':'fold',{x:8.55,y:2.1,z:-.6});if(told)tell(4,on)}
@@ -328,17 +328,17 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
     const tall=now.aspect<1,o=q.o,x=clamp(o.x,8.2,9.74);
     switch(q.act){
       case 'climb':case 'leap':return tall?{x:8.75,y:1.60,z:-3.75,tx:cat(q.h)?9.15:9.45,ty:1.45,tz:-1.0,fov:62,time:.7}:{x:8.35,y:1.62,z:-3.45,tx:9.15,ty:1.42,tz:-1.0,fov:56,time:.7};
-      case 'beg':return tall?{x:8.75,y:1.05,z:-3.5,tx:9.35,ty:1.2,tz:-1.1,fov:62}:{x:8.35,y:1.05,z:-3.2,tx:9.35,ty:1.20,tz:-1.0,fov:56};
+      case 'beg':return tall?{x:7.95,y:.95,z:-3.2,tx:9.68,ty:1.10,tz:-1.15,fov:64}:{x:8.12,y:.82,z:-2.08,tx:9.40,ty:1.16,tz:-1.18,fov:66};
       case 'ride':case 'pull':case 'over':return tall?{x:8.8,y:1.75,z:-4.0,tx:9.25,ty:1.45,tz:-1.1,fov:62}:{x:8.45,y:1.72,z:-3.7,tx:9.15,ty:1.42,tz:-1.0,fov:56};
       // From beside the bed: her face on the one side, those below and the toy basket on the other.
-      case 'aim':case 'throw':{const r=aim.on||act2(q)?aim:{x:8.4,z:-2.4};return tall?{x:7.0,y:2.05,z:-4.15,tx:mix2(o.x,r.x,r.x>9.4&&r.z<-3?.82:.5),ty:1.20,tz:mix2(o.z,r.z,r.x>9.4&&r.z<-3?.82:.5),fov:66,follow:3}:{x:6.64,y:2.0,z:-4.68,tx:8.90,ty:1.08,tz:-2.18,fov:now.aspect>1.7?50:56}}
+      case 'aim':case 'throw':{const r=aim.on||act2(q)?aim:{x:8.4,z:-2.4},n=.5+.34*clamp(1.4-gap(r,crate)/.8,0,1);return tall?{x:7.0,y:2.05,z:-4.15,tx:mix2(o.x,r.x,n),ty:1.20,tz:mix2(o.z,r.z,n),fov:66,follow:6}:{x:6.64,y:2.0,z:-4.68,tx:9.02,ty:1.10,tz:-2.36,fov:now.aspect>1.7?50:57,follow:8}}
       case 'slide':case 'hop':case 'loot':return tall?{x:7.75,y:1.55,z:-4.4,tx:mixed(o.x,8.9),ty:.95,tz:-1.7,fov:62}:{x:7.55,y:1.50,z:-3.95,tx:mixed(o.x,8.9),ty:.95,tz:-1.6,fov:58};
       // Close to the book, right before her nose.
-      case 'read':case 'nod':case 'flop':return heroes.some(h=>riders[h]&&riders[h].act==='flop')?{x:8.18,y:2.34,z:tall?-2.5:-2.05,tx:8.48,ty:2.04,tz:-.45,fov:tall?62:52}:{x:8.03,y:2.56,z:-.84,tx:8.60,ty:2.02,tz:-.36,fov:tall?84:70}
-      case 'show':return tall?{x:8.5,y:1.90,z:-3.7,tx:8.58,ty:2.0,tz:-.8,fov:48}:{x:8.5,y:1.88,z:-3.3,tx:8.62,ty:1.98,tz:-.8,fov:46}
+      case 'read':case 'nod':case 'flop':return heroes.some(h=>riders[h]&&riders[h].act==='flop')?{x:8.18,y:2.34,z:tall?-2.5:-2.05,tx:8.48,ty:2.04,tz:-.45,fov:tall?62:52}:{x:8.03,y:tent.on?2.42:2.56,z:-.84,tx:8.60,ty:2.02,tz:-.36,fov:tall?84:70}
+      case 'show':return tall?{x:8.5,y:1.90,z:-3.8,tx:8.53,ty:2.05,tz:-.8,fov:50}:{x:8.5,y:1.88,z:-3.3,tx:8.62,ty:1.98,tz:-.8,fov:46}
     }
     // The place where I am, and room below for those who look up.
-    return tall?{x:8.8,y:1.95,z:-4.35,tx:.5*x+4.42,ty:1.55,tz:-1.1,fov:58}:{x:8.70+.2*(x-8.9),y:2.0,z:-3.65,tx:8.9+.55*(x-8.9),ty:1.66,tz:-1.0,fov:52}
+    return tall?{x:8.8,y:1.95,z:-4.35,tx:.5*x+4.42,ty:2.04,tz:-1.1,fov:58}:{x:8.70+.2*(x-8.9),y:2.0,z:-3.65,tx:8.9+.55*(x-8.9),ty:now.aspect>1.7?1.98:2.03,tz:-1.0,fov:52}
   }
   const mixed=(a,b)=>a+(b-a)*.55,mix2=(a,b,k)=>a+(b-a)*k,act2=q=>q.act==='throw'&&q.h===me();
 
@@ -357,7 +357,7 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
       return list
     },
     prompt(){
-      const q=my();if(!q)return null;const {act,p,h}=q,o=q.o,here=(id,label,pic,more)=>Object.assign({id:'bunk-'+id,label,icon:'bunk-'+pic,at:o},more);
+      const q=my();if(!q)return null;const {act,p,h}=q,o=q.o,here=(id,label,pic,more)=>Object.assign({id:'bunk-'+id,label,icon:'bunk-'+pic,at:o,now:act==='crawl'},more);
       // Something soft is on its way to my face.
       const i=items.find(i=>i.st===FLY&&i.goal===h&&i.t>i.T*.3&&i.t<i.T);
       if(i&&up(q)&&catching!==i.i)return here('catch','Лови!','catch',{hop:3,soon:true,tap(){catching=i.i;emit('ready',{})}});
@@ -384,7 +384,7 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
       time+=dt;
       for(const h of heroes){const q=riders[h];if(!q)continue;if(!w.body(h)){delete riders[h];continue}
         // Not a word of him for so long: the last one was lost.
-        if(!own(h)&&F.length(q)===Infinity&&time-q.heard>9){off(h,false);continue}run(q,dt)}
+        if(!own(h)&&F.length(q)===Infinity&&time-q.heard>14){off(h,false);continue}run(q,dt)}
       toysOn(dt);lifting(dt);
       // Those below are looked at, and whatever flies.
       for(const h of heroes){

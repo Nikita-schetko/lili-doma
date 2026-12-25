@@ -125,7 +125,7 @@ const hold=(p,f,sec)=>{p.games.button();assert(p.games.grab(true),'nothing to ho
   }
   assert(raised>0&&seen.ride&&seen.over,'Lili is not pulled up '+Object.keys(seen));assert(seen.pick,'Lili throws nothing back');assert(a.house.body('dog').y>1.7||act(a,'dog')!=='up');
   // She comes down when I do.
-  a.games.stop();assert(!a.games.busy());f.run(20);assert(!dog()||dog().act==='beg','she stays up there alone: '+act(a,'dog'));f.leave(a)
+  a.games.stop();assert(!a.games.busy());f.run(20);for(let i=0;i<40&&dog()&&dog().act!=='beg';i++)f.run(.5);assert(!dog()||dog().act==='beg','she stays up there alone: '+act(a,'dog'));f.leave(a)
 }
 // ---- Lili with a player, the girl led by the game: she comes, climbs, pulls, and throws at those below
 {
