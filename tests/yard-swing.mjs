@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {post,nav,gap,reseed} from './yard-post.mjs';
 import {list} from '../src/yard/games.js';
+import {freely} from '../src/tickets.js';
 import {swingMedals,farJump} from '../src/yard/play/swing.js';
 import * as F from '../src/yard/play/swing-films.js';
 import {swingParts,swingRecipes,swingGaps,swingIcons} from '../src/yard/play/swing-parts.js';
@@ -98,6 +99,46 @@ for(const hero of ['girl','dog','cat']){
 }
 say('to sleep, awake, misses, the twist, plop, feet down');
 
+// ---- The rhythm: what is green gets narrower the higher one is, red grows at the end
+{
+  let w=9,hot=2;for(let A=.2;A<1.15;A+=.05){const m=F.marks(A);assert(m.near<m.from&&m.from<m.to&&m.to<=m.hot&&m.hot<=1&&m.near>=0,'the colours at '+A.toFixed(2)+': '+JSON.stringify(m));assert(m.to-m.from<=w+1e-9&&m.hot<=hot+1e-9,'wider again at '+A.toFixed(2));w=m.to-m.from;hot=m.hot}
+  assert(F.marks(.3).hot===1&&F.marks(1.1).hot<.92&&F.marks(1.1).to-F.marks(1.1).from<.5*(F.marks(.4).to-F.marks(.4).from));assert(F.marks(1.1,1.3).from<F.marks(1.1).from&&F.marks(1.1,1,true).from>F.marks(1.1,1,true).near);
+  assert.deepEqual([.5,F.marks(1).near+.02,F.marks(1).from+.02,.99].map(u=>F.gradeOf(u,F.marks(1))),[0,1,2,3]);
+}
+for(const hero of ['girl','dog','cat']){
+  // A push every time, always in the green: never off, up to the top, and eight of them are the song.
+  const have={},pro={open:id=>!!have[id],grant(id){if(have[id])return false;return have[id]=true},b:null,best:()=>pro.b,record(id,v){if(pro.b!==null&&v<=pro.b)return false;pro.b=v;return true},list:()=>[]},paid=[];
+  const tickets=Object.assign({},freely,{fee(id,then){paid.push(id);then();return true}}),[y,p]=start(hero,'summer',{given:{pro,tickets}}),g=G(p),off=()=>log(p,'off').filter(o=>o.who===p.hero);place(p,0);alone(p);
+  const cards=()=>g.menu();assert.deepEqual(cards().map(c=>c.id),['swing','swing-pro']);assert(cards()[1].off&&cards()[1].pro&&cards()[1].ticket==='pro');
+  assert(g.sit());y.run(1);alone(p);const good=()=>log(p,'exact').filter(e=>e.who===p.hero).length;
+  assert(until(y,()=>{alone(p);return log(p,'sung').length},60,q=>{swingTo(q,9)})>0,hero+': no song');assert(good()>=8&&good()<=10,hero+': the song took '+good()+' pushes');assert.equal(log(p,'note').filter(n=>n.who===p.hero).length,32);assert(have.swing&&!cards()[1].off,'«Профи» stays shut');
+  assert(log(p,'note').some(n=>n.rich===2)&&log(p,'note')[0].rich===0,'the music does not grow');
+  y.run(40,q=>{alone(p);swingTo(q,9)});assert(sits(p)&&!off().length&&seat(p).A>1.02&&seat(p).A<zone.high+.01,hero+' in the green for a long time: '+seat(p).A+' '+off().length);assert(!log(p,'over').length&&!log(p,'slack').length);
+  // An orange one is half a push and a bent note, a wrong one breaks the song off, and it waits.
+  y.run(14,()=>{alone(p)});assert(seat(p).A<.85&&seat(p).row===0,'it does not swing out '+seat(p).A);const notes=log(p,'note').length;y.run(3);assert.equal(log(p,'note').length,notes,'it sings without a push');
+  assert(until(y,()=>log(p,'near').length,12,q=>{alone(p);swingTo(q,9,1)})>=0,'no orange');assert(until(y,()=>log(p,'near').length&&log(p,'miss').length,12,q=>{alone(p);swingTo(q,9,0)})>=0,'no miss');assert(seat(p).charge===0&&seat(p).note%8===0,'the song goes on: '+seat(p).note);
+  // The red one: up, and off he goes.
+  assert(until(y,()=>{alone(p);return seat(p).A>.9},40,q=>{swingTo(q,9)})>=0);assert(until(y,()=>log(p,'over').length,9,q=>{swingTo(q,9,3)})>=0,'no red');assert(until(y,()=>off().length,3)>=0&&off()[0].kind===F.THROWN,hero+' does not fly out of the red');
+  until(y,()=>quiet(p),14);y.run(.5);grounded(p,hero+' out of the red');
+  // Too often at the very top.
+  place(p,0);alone(p);assert(g.sit());assert(until(y,()=>{alone(p);return sits(p)&&seat(p).A>1},60,q=>{swingTo(q,9)})>=0);const n=off().length;let tick=0;assert(until(y,()=>off().length>n,14,()=>{if(++tick%5===0)g.press()})>=0,hero+' may rattle up there for ever');until(y,()=>quiet(p),14);y.run(.5);grounded(p,hero+' rattled');
+  // «Профи»: ten at the top, the best is kept, and too low once: it counts anew.
+  place(p,1);alone(p);cards()[1].then();assert(g.my.pro&&paid.join()==='pro','no «Профи»');assert(until(y,()=>{alone(p);return log(p,'ten').length},90,q=>{swingTo(q,9)})>=0,hero+' counts to '+g.now.count);assert(!log(p,'shove').length,'a friend pushes');
+  until(y,()=>{alone(p);return log(p,'lost').length},30);assert(log(p,'lost').length===1&&g.now.count===0&&pro.b>=10,'the best: '+pro.b);assert(until(y,()=>g.now.count>1,40,q=>{alone(p);swingTo(q,9)})>=0);
+  p.walk.stop();y.run(1);assert(!g.my.pro&&!g.my.on);grounded(p,hero+' after «Профи»')
+}
+{
+  // Two in the same beat: one chord, on both screens. And whoever pushes in the red sends the friend off.
+  reseed();const y=post({lag:[.05,.3]}),a=y.join('girl','A'),b=y.join('dog','B');y.run(1);place(a,0);place(b,1);y.run(.6);assert(G(a).sit()&&G(b).sit());y.run(1);
+  assert(until(y,()=>log(a,'both').length>2&&log(b,'both').length>2,70,p=>{swingTo(p,9)})>=0,'no chord: '+log(a,'both').length+' '+log(b,'both').length);
+  assert(log(a,'note').some(n=>n.who==='dog')&&log(b,'note').some(n=>n.who==='girl'),'the music of the other is not heard');
+  b.walk.stop();y.run(1);place(b,0,true);y.run(.6);assert(G(b).help(0));y.run(1.5);assert(until(y,()=>seat(b).A>.7,30,p=>{if(p===b&&now(b)===2&&seat(b).pusher&&seat(b).pusher.k>1.5)G(b).press()})>=0);
+  assert(until(y,()=>log(a,'off').some(o=>o.who==='girl'&&o.kind===F.THROWN),20,p=>{if(p===b&&now(b)===3&&seat(b).pusher&&seat(b).pusher.k>1.5)G(b).press()})>=0,'pushed in the red she stays');y.run(6);
+  // One vanishes up there, and the other begins a round for all.
+  place(a,1);place(b,0);y.run(1);G(a).sit();G(b).sit();y.run(4,p=>{swingTo(p,9)});const card=b.walk.games.rounds.cards.find(k=>!b.walk.games.rounds.why(k.name));assert(card,'no round');b.walk.games.rounds.start(card.name);y.run(3,p=>{swingTo(p,9)});assert(!G(b).my.on,'he sits in the middle of a round');y.leave(b);y.run(9,p=>{swingTo(p,9)});assert(!G(a).seats.some(s=>s.h&&a.walk.away(G(a).body(s.h))),'he is gone and still sits');a.walk.stop();y.run(2);grounded(a,'left alone')
+}
+say('the rhythm, the song, orange and red, «Профи», two in one beat');
+
 // ---- Behind it: a friend of the game sits down, one pushes at the right time
 for(const hero of ['girl','dog','cat']){
   const [y,p]=start(hero),g=G(p);place(p,0,true);for(const h of ['girl','dog'])if(h!==hero){const b=g.body(h);b.x=5.2;b.z=-3.4}y.run(.1);const o=g.offers(own(p)).find(o=>o.id==='swing-push');assert(o,hero+': no button behind the swing');assert(o.tap());
@@ -187,6 +228,6 @@ say('anything goes');
   const recipes=swingRecipes(new Proxy({},{get:()=>()=>{}}));for(const n of sounds)if(/^swing-/.test(n))assert(recipes[n]&&swingGaps[n],'no sound '+n);
   for(const n in recipes)recipes[n](0,1,{note:0,voice:0,n:1});
   for(const m of swingMedals)assert(swingIcons.includes(`id="${m.icon}-icon"`),'no picture '+m.icon);
-  for(const n of ['swing-ride','swing-pump','swing-push','swing-wake','swing-seat'])assert(swingIcons.includes(`id="${n}-icon"`),'no picture '+n);
+  for(const n of ['swing-ride','swing-top','swing-pump','swing-push','swing-wake','swing-seat'])assert(swingIcons.includes(`id="${n}-icon"`),'no picture '+n);
   say(calls+' noises and sparks, '+sounds.size+' sounds')
 }

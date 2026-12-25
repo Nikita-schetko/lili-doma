@@ -36,7 +36,7 @@ const beat=.95;export const ten=10;
 // A jump as far as this is one to be proud of. In paws, as they stand on the flag.
 export const farJump=17;
 
-export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=()=>{},taken=()=>false,tickets=freely,pro=amateur}){
+export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=()=>{},taken=()=>false,tickets=freely,pro=amateur,rounds=null}){
   const winter=season==='winter',{girl,dog,cat}=walk,kit=walk.kit;
   // What follows from a message of somebody else is only told, and a medal only given, in the next step:
   // until then the yard takes everything for an echo of him.
@@ -460,6 +460,8 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     while(later.length)later.shift()();
     time+=dt;now.time=time;my.stick=push2;my.x=input&&push2>.02?input.x:0;my.z=input&&push2>.02?input.z:0;if(push2<.2)my.loose=true;
     now.near=gap(lead(),rig);
+    // A game for everybody begins: whoever takes part comes down.
+    const round=rounds&&rounds.now();if(round&&round.key!=='end')for(const h of heroes)if(mine(body(h))&&round.in(h)&&(my.on&&h===me()||seatOf(h)||air[h]||seats.some(q=>q.pusher&&q.pusher.h===h))){release();break}
     // I play somebody now who sits there already or stands behind it: from here on it is me who does it.
     if(!my.on&&mine(lead())){const h=me(),s=seatOf(h),p=seats.find(q=>q.pusher&&q.pusher.h===h);if(s||p){my.on=s?'ride':'push';my.seat=(s||p).i;my.t=my.tug=0;my.loose=push2<.2;delete jobs[h];now.given=9}else if(air[h])my.on='fly'}
     if(my.on)my.t+=dt;
