@@ -24,7 +24,7 @@ const {sin,cos,abs,min,max,hypot,exp,floor,PI}=Math;
 export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
   const room=decor('kitchen'),root=new T.Group();root.name='Speaker';
   // Its corner of the shelf, in metres of the kitchen: everything that lies in this box hops.
-  const here={x:place.x-4.425,y:place.y,z:place.z+2.45},m=loose('kitchen',[here.x-.095,here.y-.0672,here.z-.182],[here.x+.095,here.y+.09,here.z+.182]);
+  const here={x:place.x-4.425,y:place.y,z:place.z+2.45},m=loose('kitchen',[here.x-.095,here.y-.075,here.z-.182],[here.x+.095,here.y+.09,here.z+.182]);
   let wire=null,box=null,asked=9,vol=-1,clock=0,hop=9,glow=0,lost=0;
   function player(){
     const q=tools.wire&&tools.wire();if(!q){wire=null;return null}
