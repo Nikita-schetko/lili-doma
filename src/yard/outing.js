@@ -414,8 +414,9 @@ export function makeOuting({world,sound,s,ui}){
       case 'bark':barkAge=0;barkIndex++;if(near>.05)sound.play('bark',barkIndex,near);shout(walk.dog,false,!!v[0]);if(!walk.guests.playing())walk.guests.hear(false,walk.dog,!!v[0]);else if(!v[0])walk.guests.scare(walk.dog);if(!v[0])alarm(walk.guests.fright.fresh());break;
       case 'meow':
         if(a===walk.cat){mewAge=0;mewIndex++}else{mateAge=0;mateIndex++}
-        if(near>.05)sound.play('meow',a===walk.cat?mewIndex:mateIndex,near);
-        shout(a,true);if(!walk.guests.playing())walk.guests.hear(true,a);break;
+        {const red=h==='red',tones=walk.games.find('cats');if(near>.05)sound.play('meow',a===walk.cat?mewIndex:mateIndex,near*(red?1.3:.5));
+        shout(a,!red,true);if(tones)tones.called(h)}
+        if(!walk.guests.playing())walk.guests.hear(true,a);break;
       case 'wave':items.hearts.burst(a.x,1.5,a.z);if(near>.2)sound.play('hint');break;
       case 'mess':walk.mess={x:v[0],z:v[1]};if(walk.away(walk.girl))items.poop.show(v[0],v[1]);else event('mess',walk.mess);break;
       case 'bagged':walk.mess=null;walk.bag=true;event(name);break;
@@ -852,10 +853,12 @@ export function makeOuting({world,sound,s,ui}){
   }
   function mew(){
     if(mewAge<=.66)return;
-    mewAge=0;mewIndex++;sound.play('meow',mewIndex);walk.tom.call();walk.hunt.call();
+    const loudly=walk.skin==='red',tones=walk.games.find('cats');
+    // Winter says it to one friend, Ryzhik to the whole yard, see play/cats.js.
+    mewAge=0;mewIndex++;sound.play('meow',mewIndex,loudly?1.3:.5);walk.tom.call();walk.hunt.call();
     if(crew)crew.tell(walk.tom.den?'call':'meow');
     // He may answer Pufik, and sing with Vjuga.
-    shout(walk.cat,true);
+    shout(walk.cat,!loudly,true);if(tones)tones.called(self());
     if(walk.guests.hear(true,walk.cat))yard.items.notes.burst(walk.cat.x,walk.cat.y+.7,walk.cat.z);
     if(walk.tom.on)walk.hop();
     if(sideOf(walk.cat.x,walk.cat.z)==='arch')noises.play('echo')
@@ -1257,7 +1260,8 @@ export function makeOuting({world,sound,s,ui}){
       else noises.play(season==='winter'?'crunch':'grass',.4*near)
     }
     // Cats are hardly heard at all.
-    if(feline()&&!walk.tom.on&&!walk.cat.air){pad+=walk.cat.pace*dt;if(pad>.5){pad=0;noises.play(season==='winter'?'crunch':'grass',.22)}}
+    // Winter not at all, Ryzhik stamps like a little horse.
+    if(walk.skin==='red'?walk.tom.out&&!walk.tom.on&&!walk.cat.air:!!walk.mate&&walk.mate.out&&!walk.mate.on&&!walk.mate.air){const c=walk.skin==='red'?walk.cat:walk.mate,near=c===leader()?1:loud(c);pad+=c.pace*dt;if(pad>.42){pad=0;if(near>.1)noises.play(season==='winter'?'crunch':paved(c.x,c.z)?'step':'grass',.42*near)}}
     // Her feet are on the ground only when she does not sit on something.
     travelled+=g.pace*dt;stepAt+=g.fun&&g.fun.hip>.5?0:g.pace*dt;
     if(stepAt>.62){stepAt=0;const near=together()?loud(g):1;if(near>.15)noises.play(season==='winter'?'crunch':paved(g.x,g.z)?'step':'grass',.55*near)}
@@ -1290,7 +1294,7 @@ export function makeOuting({world,sound,s,ui}){
     // The same button, sounds and flash for the pranks at home, see home-antics.js.
     // And the names and portraits of the friends for home-visit.js.
     face:{tags:face.tags,crew:face.crew,no:face.no,act:face.act,hop:face.hop,quit:()=>face.open(false)},
-    pranks:{show:(o,call)=>face.prank(s.door&&s.door.busy()?null:o,call),flash:face.flash,glass:face.glass,play(name,gain,more){noises.setEnabled(!$('sound').classList.contains('off'));noises.play(name,gain,more)}},
+    pranks:{show:(o,call)=>face.prank(s.door&&s.door.busy()?null:o,call),flash:face.flash,glass:face.glass,play(name,gain,more){noises.setEnabled(!$('sound').classList.contains('off'));noises.play(name,gain,more)},wire(){noises.setEnabled(!$('sound').classList.contains('off'));return noises.wire()}},
     seated,seats(list){if(crew){crew.sit(list);if(active)face.pause(!!vote&&vote.resting(),walk.lodger())}},hears(h,m){if(crew)crew.take(h,m)},refused(h){if(!active)return;denied=t;face.no(h);sound.play('spring',0);say(titles[h]+': уже играют! Выбери другого.',2.6)},
     hero:()=>crew?crew.me():'',together,announce:(text,time)=>active&&say(text,time),lost(){if(crew)crew.sit([null,null,null,null])},busy:()=>busy,debug:()=>({crew,vote,card,circle,dash,noises,seek,walk,yard,nav,season,mode,event})}
 }

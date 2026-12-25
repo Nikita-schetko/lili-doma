@@ -4,6 +4,8 @@ import {heroes} from './yard/crew.js';
 import {prepareJump} from './leap.js';
 import {clamp,turn} from './navigation.js';
 import {tub} from './wash.js';
+import {pawsOf} from './yard/play/wash.js';
+import {paintPaws} from './cat-paws.js';
 
 // Home with dirty paws: a chain of brown prints from the front door on, into every room she runs
 // to. The girl claps a hand over her mouth and points, a cat sniffs at a print, shakes his paw and
@@ -31,7 +33,7 @@ const css=`
 export function makeHomeMud({s,world,nav,fun,sound,noise=()=>{},season=()=>'summer',busy=()=>false}){
   const mud=s.mud,prints=makePrints({most:48,size:1.22}),track=makeTrack({most:chain+4,life:150,fade:7}),step=makeSteps();
   world.scene.add(prints.root);
-  let house=null,link=null,time=0,since=99,drop=.0145,bubble=null,shown=false,way=[],wayAt=0,glad=0,hum=0,wash=null,left='',acts={},laughed=false,sniffed=0,licked={},heard=0;
+  let house=null,link=null,time=0,since=99,drop=.0145,bubble=null,shown=false,way=[],wayAt=0,glad=0,hum=0,wash=null,left='',acts={},laughed=false,sniffed=0,licked={},heard=0,calm=0;
   const here=()=>!s.house||s.house.here('dog'),mine=()=>!s.house||s.house.crew.mine('dog');
   const live=()=>s.mode==='free'||s.mode==='play'||!!s.house;
   const dog=()=>s.house?s.house.body('dog'):s;
@@ -96,10 +98,13 @@ export function makeHomeMud({s,world,nav,fun,sound,noise=()=>{},season=()=>'summ
       }
     }
     // Cats see to that themselves: in from outside, sit down, lick one paw. Each of them once.
-    if(since>4.4&&since<40&&!s.wash)for(const h of ['cat','red'])if(!licked[h]&&!acts[h]&&house.here(h)&&house.crew.mine(h)&&free(h)&&(mud.stage<2||since>9)){
+    if(since>4.4&&since<40&&!s.wash)for(const h of ['cat','red'])if(!licked[h]&&!acts[h]&&house.here(h)&&house.crew.mine(h)&&free(h)&&(mud.stage<2||since>9||pawsOf(mud)[h]>.3)){
       const c=house.body(h);if(c.speed>.05||hypot(c.x-s.p.x,c.z-s.p.z)<.5)continue;
       licked[h]=true;react(h,c,true);house.tell('mud',4,heroes.indexOf(h),c.x,c.z,1)
     }
+    // A cat with dirty paws whom somebody plays: he does it as soon as he stands still.
+    const me=house.hero;if(feline(me)&&pawsOf(mud)[me]>.3&&!acts[me]&&!s.wash){const c=house.body(me);calm=(c.speed||0)<.05&&!c.air&&c.y<.1&&!c.fun?calm+dt:0;if(calm>1.4){calm=0;react(me,c,true);house.tell('mud',4,heroes.indexOf(me),c.x,c.z,1)}}
+    for(const h of ['cat','red'])if(world.cat&&house.here(h))paintPaws(h==='red'?world.ginger():world.cat(),pawsOf(mud)[h],mud.winter);
     for(const h in acts){const a=acts[h];if(a&&!(a.step===9?lick:feline(h)?sniff:point)(h,a,house.body(h),dt)){if(house.body(h).fun===a.film)house.body(h).fun=null;acts[h]=null}}
   }
   function nearest(a,far,clear=false){
@@ -121,9 +126,11 @@ export function makeHomeMud({s,world,nav,fun,sound,noise=()=>{},season=()=>'summ
     return true
   }
   function lick(h,a,b,dt){
-    const t=a.t+=dt,f=a.film,T=3.9,q=(t-.75)*1.75;
-    if(t>T||house.crew.here(h))return false;
-    if(house.crew.mine(h))b.speed=0;
+    const t=a.t+=dt,f=a.film,T=3.9,q=(t-.75)*1.75,own=house.hero===h,paws=pawsOf(mud);
+    if(t>T||house.crew.here(h)&&!own&&!(paws[h]>0)||own&&t>.3&&(b.speed||0)>.15)return false;
+    if(house.crew.mine(h)&&!own)b.speed=0;
+    // Each lick takes some of the mud along, see yard/play/wash.js.
+    if(t>.8)paws[h]=max(0,paws[h]-dt*.42);
     const w=smooth(t/.35)*smooth((T-t)/.4),up=smooth((t-.3)/.35)*smooth((T-.3-t)/.35),on=smooth((t-.7)/.15)*smooth((3.1-t)/.15),l=q-Math.floor(q);
     f.k=w;f.sit=.95;f.paw=up;f.px=-.045;f.py=.335+.018*sin(l*PI)*on;f.pz=.235;f.hx=.42*up+.12*sin(l*2*PI)*on;f.hy=-.16*up;f.hz=-.14*up;f.shut=.75*on;f.tongue=on*(l<.72?1:.25);f.lap=clamp(l/.36-1,-1,1);
     if(on>.5&&Math.floor(q)!==a.late){a.late=Math.floor(q);noise('lap',.35*loud(b.x,b.z))}

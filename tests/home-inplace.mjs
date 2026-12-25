@@ -23,6 +23,8 @@ let seed=+process.env.SEED||31;const random=()=>((seed=Math.imul(seed,1664525)+1
 
 // ---- Places: one can stand there and get there
 for(const p of spots){assert(nav.valid(p.x,p.z,.3)&&roomOf(p)===p.room,JSON.stringify(p));assert(nav.path({x:0,z:2.5},[p]).length)}
+// A lens may hang over a chair or a table, a hand higher than it, but not in it.
+const over=v=>blocks().every(b=>v.x<b.x0-.05||v.x>b.x1+.05||v.z<b.z0-.05||v.z>b.z1+.05||!b.wall&&v.y>b.h+.2);
 // The lens that looks at the chick is in no wall, whichever perch it is.
 for(const q of perches){const a=Math.atan2(q.x-q.s[0],q.z-q.s[1])+(q.side||.95),x=q.x-sin(a)*.78,z=q.z-cos(a)*.78;assert(roomAt(x,z)&&!walls.some(b=>x>b.x0-.05&&x<b.x1+.05&&z>b.z0-.05&&z<b.z1+.05&&b.h>q.y+.4),'the lens before perch '+perches.indexOf(q)+' is in a wall '+x.toFixed(2)+' '+z.toFixed(2))}
 for(const p of perches){assert(nav.valid(p.s[0],p.s[1],.26),'no place before the perch '+p.s);assert(nav.path({x:0,z:-2},[{x:p.s[0],z:p.s[1]}]).length);assert(hypot(p.x-p.s[0],p.z-p.s[1])<.85,'too far from it '+p.s)}
@@ -38,8 +40,6 @@ assert(steps(nav,{x:0,z:-2},{x:8,z:-2.5},3).length>8);
   assert(downs>2&&far>40,downs+' '+far)
 }
 
-// Over something low, Lili's bowls or the table, a lens is in the open.
-const all=blocks(),above=v=>{const l=all.filter(b=>v.x>b.x0-.06&&v.x<b.x1+.06&&v.z>b.z0-.06&&v.z<b.z1+.06);return l.length>0&&l.every(b=>b.h<v.y-.2)};
 // ---- The page in short: the state, the host, the nooks, the stick. See play.js and main.js.
 const world=()=>({scene:new T.Scene(),camera:new T.PerspectiveCamera(),lightDevice:false,project:()=>({x:0,y:0,front:false,far:1}),sees:()=>true});
 function person(s){
@@ -72,7 +72,7 @@ function person(s){
       if(hypot(s.p.x-ox,s.p.z-oz)<2e-5&&!s.air)s.speed=0
     }
     const v=p.games.view();if(v)for(const k in v)assert(v[k]===undefined||typeof v[k]!=='number'||Number.isFinite(v[k]),'the lens '+k);
-    if(v&&v.tx!==undefined)assert(roomAt(v.x,v.z)&&(nav.valid(v.x,v.z,.05)||p.hide.g.shown>0||above(v))&&!walls.some(b=>v.x>b.x0-.04&&v.x<b.x1+.04&&v.z>b.z0-.04&&v.z<b.z1+.04)&&v.y>.3&&v.y<2,'the lens is in a wall '+JSON.stringify(v))
+    if(v&&v.tx!==undefined)assert(roomAt(v.x,v.z)&&(nav.valid(v.x,v.z,.05)||over(v)||p.hide.g.shown>0)&&!walls.some(b=>v.x>b.x0-.04&&v.x<b.x1+.04&&v.z>b.z0-.04&&v.z<b.z1+.04)&&v.y>.3&&v.y<2,'the lens is in a wall '+JSON.stringify(v))
   };
   p.tap=()=>{const o=p.games.button();if(o)p.games.press();return o?o.id:''};
   p.count=what=>p.events.filter(e=>e.what===what).length;

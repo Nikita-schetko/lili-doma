@@ -208,7 +208,8 @@ for(const season of ['winter','summer'])for(const fps of [12,30,60]){
 }
 // ---- The friends help: crumbs from her hand, a small «вуф» from Lili, and the card in the window
 {
-  const w=begin('summer'),f=w.birds.flocks[0];put(w,f,5);w.swap('girl');Object.assign(w.girl,{x:f.x+3.4*Math.sin(Math.atan2(w.cat.x-f.x,w.cat.z-f.z)),z:f.z+3.4*Math.cos(Math.atan2(w.cat.x-f.x,w.cat.z-f.z))});run(w,.3);
+  // The same dice for this part, whatever has happened above.
+  seed=71;const w=begin('summer'),f=w.birds.flocks[0];put(w,f,5);w.swap('girl');Object.assign(w.girl,{x:f.x+3.4*Math.sin(Math.atan2(w.cat.x-f.x,w.cat.z-f.z)),z:f.z+3.4*Math.cos(Math.atan2(w.cat.x-f.x,w.cat.z-f.z))});run(w,.3);
   const o=w.games.find('hunt').offers(w.girl)[0];assert(o&&o.label==='Крошки!','she cannot feed them');w.play('guest',o.scene);const from={x:f.x,z:f.z};run(w,3.5);
   assert.equal(count(w,'+crumbs'),1);assert(gap(f,from)>.5&&f.grounded,'they do not run to the crumbs');assert(gap(f,w.last['+crumbs'])<.6,'not at the crumbs: '+JSON.stringify([f.x,f.z,f.state,f.goal,f.fed,from,w.girl.x,w.girl.z,w.last['+crumbs']]));
   const cards=w.games.menu().filter(c=>/^hunt/.test(c.id));assert.deepEqual(cards.map(c=>c.id),['hunt','hunt-crumbs']);assert.equal(cards[0].off,'cat');assert(cards.every(c=>c.title&&c.icon));
@@ -315,7 +316,7 @@ for(const kind of [1,2,3])for(const [f,p] of [[-.75,.1],[-.6,-.35],[-.5,.45],[-1
   const drive=(p,want)=>q=>{if(q!==p)return null;const h=p.walk.hunt;if(!h.on||h.phase!=='creep'||h.d<=want||p.walk.action().id==='freeze')return null;const s=h.spot(h.flock),l=h.d||1;return {x:(s.x-p.walk.cat.x)/l*.8,z:(s.z-p.walk.cat.z)/l*.8}};
   // Neither in his paws nor on the way home for ever. A gift may walk behind him.
   const hangs=w=>w.hunt.guests.some(g=>g.now)||w.birds.birds.some(b=>b.k&&!b.guest);
-  let shown=0,messages=0,seconds=0;
+  let shown=0,messages=0,seconds=0;seed=71;
   for(const [season,want,how] of [['summer',1.9,'right'],['winter',1.9,'right'],['summer',2.75,'far'],['winter',1.2,'near']]){
     const {y,ps:[c,g,d]}=party(season,['cat','girl','dog']),f=()=>c.walk.birds.flocks[0];place(c,f(),4.6,0);place(g,f(),4.2,1.6);place(d,f(),5.2,-1.6);y.run(2);
     c.walk.play('guest',c.walk.hunt.stalk);c.walk.hunt.deck={kind:'flock'};y.run(.8);assert(c.walk.hunt.on);
