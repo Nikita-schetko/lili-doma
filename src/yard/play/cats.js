@@ -399,7 +399,8 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     if(r){const c=body(r.h);if(r.h===h)return {id:'cats-run',icon:r.had?'cats-sausage':'cats-flop',at:c,rank:0,say:r.had?'Удирай! Съешь все сосиски!':'Удирай!'};
       if((h==='dog'||h==='girl')&&gap(walk.lead(),c)<22)return {id:'cats-catch',icon:r.had?'cats-thief':'cats-boo',at:c,rank:0,say:r.had?'Он стащил сосиски! Лови!':'Лови его!'}}
     if(walk.who!=='cat'||!there(h))return null;
-    if(T.guard&&h==='cat')return T.guard.mode==='look'||T.guard.mode==='turn'?{id:'cats-still',icon:'cats-shadow',at:table,rank:0,say:'Замри! Лили смотрит!'}:{id:'cats-sneak',icon:'cats-sausage',at:table,rank:0,say:'Крадись, пока она не смотрит!'};
+    // Only to a cat who is really at it: whoever strolls about the yard is not told «Замри!» every five seconds.
+    if(T.guard&&h==='cat'&&gap(walk.lead(),table)<4.5)return T.guard.mode==='look'||T.guard.mode==='turn'?{id:'cats-still',icon:'cats-shadow',at:table,rank:0,say:'Замри! Лили смотрит!'}:{id:'cats-sneak',icon:'cats-sausage',at:table,rank:0,say:'Крадись, пока она не смотрит!'};
     return T.left&&T.time>cooled?{id:'cats-plate',icon:'cats-sausage',at:table,rank:2,say:h==='cat'?'Там сосиски! Крадись!':'Там сосиски! Хватай и беги!'}:null
   }
   const near_=()=>{const l=walk.lead(),d=gap(l,table)||1;for(const s of [1.5,1.2,2]){const q={x:table.x+(l.x-table.x)/d*s,z:table.z+(l.z-table.z)/d*s};if(free(q.x,q.z))return q}return {x:table.x,z:table.z+1.5}};
