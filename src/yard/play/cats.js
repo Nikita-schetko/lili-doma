@@ -1,7 +1,7 @@
 import {clamp,turn} from '../../navigation.js';
 import {prepareJump} from '../../leap.js';
 import {plain} from '../antics.js';
-import {floorY} from '../layout.js';
+import {floorY,home} from '../layout.js';
 
 // Two cats, two tempers. Winter is a ninja: nobody hears him, whoever does not move a whisker is hardly
 // there any more, he jumps off walls and steals one sausage while Lili looks the other way. Ryzhik is a
@@ -357,6 +357,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
   }
 
   // ---- What the button says. The same words for both of them.
+  const porch=home.side==='x'?{x:home.x+.75,z:home.z}:{x:home.x,z:home.z-.75};
   function offers(){
     if(walk.who!=='cat')return none;const h=me(),a=body(h),r=T.run,out=[];
     if(!there(h)||!mine(h)||walk.over)return none;
@@ -364,6 +365,8 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     // In the air next to a wall there is one more jump for a ninja.
     if(h==='cat'&&a.air&&!seat(h).arc&&loose(h)&&kicks<2&&brick(a,.8))return [{id:'cats-wall',label:'Прыг!',icon:'cats-wall',at:a,range:9,bias:-40,hop:2,soon:true,tap:kick}];
     if(!firm(h))return none;
+    // The door is the door: there the button takes one home, as with the children in kids.js.
+    if(gap(a,porch)<2.7)return none;
     if(T.left&&!r&&gap(a,table)<1.75)out.push({id:'cats-grab',label:'Хвать!',icon:'cats-sausage',at:table,range:1.9,bias:-7,hop:2,soon:true,scene:scene(function*(k){
       k.lock(false,false,0,false,true);
       const d=gap(a,table);if(d>.8){const q={x:table.x+(a.x-table.x)/d*.62,z:table.z+(a.z-table.z)/d*.62};yield* k.bring(a,q,2.8,.12,3)}yield* k.look(a,table,.08);
