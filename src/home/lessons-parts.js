@@ -10,7 +10,7 @@ const symbol=(id,b)=>`<symbol id="${id}-icon" viewBox="0 0 64 64"><g stroke="#5f
 export const lessonsIcons=
   symbol('lessons-five','<path d="M8 8H50Q56 8 56 14V50Q56 56 50 56H8Z" fill="#fffdf2"/><path d="M8 20H56M8 32H56M8 44H56" stroke="#a9d4ee" stroke-width="2"/><path d="M34 15H22L20 30Q34 24 36 36 36 48 20 46" fill="none" stroke="#e6535a" stroke-width="5.500"/><path d="M43 24V38M36.500 31H49.500" fill="none" stroke="#e6535a" stroke-width="4.500"/>')+
   symbol('lessons-topic','<path d="M4 24 32 12 60 24 32 36Z" fill="#5b6fd0"/><path d="M16 30V44Q32 54 48 44V30L32 37Z" fill="#7f91ea"/><path d="M56 26V42" fill="none"/><circle cx="56" cy="45" r="4" fill="#ffcf4d"/>')+
-  symbol('lessons-lie','<path d="M6 44H58L52 58H12Z" fill="#fffdf2"/><path d="M10 40C10 26 22 22 34 24 46 22 56 30 54 42 52 48 14 48 10 40Z" fill="#efe0cb"/><path d="M13 32 12 16 22 23ZM31 23 40 14 41 28Z" fill="#8b7b77"/><path d="M18 34q3 3 6 0M29 34q3 3 6 0M52 38Q62 34 58 24" fill="none"/>')+
+  symbol('lessons-lie','<path d="M6 44H58L52 58H12Z" fill="#fffdf2"/><path d="M10 40C10 26 22 22 34 24 46 22 56 30 54 42 52 48 14 48 10 40Z" fill="#f3e4cf"/><path d="M13 32 12 16 22 23ZM31 23 40 14 41 28Z" fill="#8b7b77"/><path d="M18 34q3 3 6 0M29 34q3 3 6 0M52 38Q62 34 58 24" fill="none"/>')+
   symbol('lessons-tip','<path d="M6 10H48Q54 10 54 16V32Q54 38 48 38H28L16 50V38H12Q6 38 6 32Z" fill="#fff"/><path d="M18 24H28M23 19V29M34 21H44M34 27H44" fill="none" stroke="#3f86c4" stroke-width="4"/><path d="M44 58Q48 46 58 48" fill="none" stroke="#e6535a" stroke-width="4"/>');
 export const lessonsGaps={'lessons-sigh':1,'lessons-write':.5,'lessons-chair':.3};
 export const lessonsRecipes=({tone,puff,throat})=>({
