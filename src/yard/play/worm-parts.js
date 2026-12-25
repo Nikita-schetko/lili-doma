@@ -5,9 +5,11 @@ import {snowAt} from '../ground.js';
 import {field,most,between} from './worm.js';
 
 // What one sees and hears of «Паровозик», see worm.js: small friends who waddle behind each head, treats, a crown,
-// rings and numbers. Three instanced meshes for all of it, whoever plays: friends, treats, and everything flat
-// (shades, rings, rays, numbers) on one sheet of pictures. While nobody plays, only the family at the gate is
-// drawn, and that not from far away. No frame allocates anything.
+// rings and numbers. A few instanced meshes for all of it, whoever plays: friends close by and friends far off, one
+// for each sort of treat, and everything flat (shades, rings, rays, numbers) on one sheet of pictures. A hundred
+// small friends run about at once, each as big as a thumbnail: only `fine` of them, the nearest to the eye, are
+// round, or an old tablet draws 95 000 triangles. While nobody plays, only the family at the gate is drawn, and
+// that not from far away. No frame allocates anything.
 const {PI,sin,cos,abs,min,max,hypot,exp,floor,round,random}=Math,tau=PI*2;
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ease=(a,b,x)=>{const k=clamp((x-a)/(b-a));return k*k*(3-2*k)};
 // Comes a little too big and then sits.
@@ -17,54 +19,53 @@ export const dyes=[0xff7fb2,0x4fb4f2,0xb28af2,0xff9838,0xa6d83c,0xffdc3e];
 const tall=[1.40,.98,.68,.68,.78,.78];
 
 // ---- Shapes out of soft lumps. `dye` 1: this lump has the colour of its owner. `part`: a wing, for the shader.
-// `kind`: which of the treats it is, all of them lie in one mesh.
 function clay(){
-  const pos=[],nor=[],col=[],dye=[],part=[],kind=[],idx=[],c=new T.Color();
-  return {add(g,color,{at=[0,0,0],r=[1,1,1],turn=null,dyed=0,wing=0,what=0,low=.70}={}){
+  const pos=[],nor=[],col=[],dye=[],part=[],idx=[],c=new T.Color();
+  return {add(g,color,{at=[0,0,0],r=[1,1,1],turn=null,dyed=0,wing=0,low=.70}={}){
       const first=pos.length/3,m=new T.Matrix4().compose(new T.Vector3(...at),new T.Quaternion().setFromEuler(new T.Euler(...(turn||[0,0,0]))),new T.Vector3(...r)),n3=new T.Matrix3().getNormalMatrix(m),p=new T.Vector3(),n=new T.Vector3(),P=g.attributes.position,Q=g.attributes.normal;c.set(color);
       for(let i=0;i<P.count;i++){p.fromBufferAttribute(P,i).applyMatrix4(m);n.fromBufferAttribute(Q,i).applyMatrix3(n3).normalize();
         // A little darker below, as if the light came from above only.
-        const k=low+(1-low)*ease(-.9,.35,n.y);pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);col.push(c.r*k,c.g*k,c.b*k);dye.push(dyed);part.push(wing);kind.push(what)}
+        const k=low+(1-low)*ease(-.9,.35,n.y);pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);col.push(c.r*k,c.g*k,c.b*k);dye.push(dyed);part.push(wing)}
       const I=g.index;for(let i=0;i<(I?I.count:P.count);i++)idx.push(first+(I?I.getX(i):i));return this
     },
-    done(){const g=new T.BufferGeometry(),f=(name,a,n)=>g.setAttribute(name,new T.Float32BufferAttribute(a,n));f('position',pos,3);f('normal',nor,3);f('color',col,3);f('dye',dye,1);f('part',part,1);f('kind',kind,1);g.setIndex(idx);return g}}
+    done(worn=true){const g=new T.BufferGeometry(),f=(name,a,n)=>g.setAttribute(name,new T.Float32BufferAttribute(a,n));f('position',pos,3);f('normal',nor,3);f('color',col,3);if(worn){f('dye',dye,1);f('part',part,1)}g.setIndex(idx);return g}}
 }
 const lump=(w,h)=>new T.SphereGeometry(1,w,h),cone=(n=6)=>new T.ConeGeometry(1,1,n,1),tube=(n=8,top=1)=>new T.CylinderGeometry(top,1,1,n,1);
-// A duckling, looking along +z. In winter a snowman who has just learned to hop.
-function small(winter,light){
-  const m=clay(),w=light?7:9,h=light?5:6,B=lump(w,h),S=lump(6,4),ink=0x2b2430;
+// A duckling, looking along +z. In winter a snowman who has just learned to hop. `far`: a third of the triangles.
+function small(winter,light,far=false){
+  const m=clay(),w=light?7:9,h=light?5:6,B=far?lump(7,4):lump(w,h),S=far?lump(4,3):lump(6,4),D=far?lump(4,2):S,ink=0x2b2430;
   if(!winter){
     m.add(B,0xffffff,{at:[0,.108,-.012],r:[.094,.082,.122],dyed:1}).add(S,0xffffff,{at:[0,.158,-.128],r:[.034,.032,.052],turn:[.7,0,0],dyed:1}).add(B,0xffffff,{at:[0,.222,.058],r:[.080,.076,.078],dyed:1,low:.78});
-    m.add(S,0xff8a1f,{at:[0,.206,.142],r:[.040,.017,.044]}).add(S,0xf07414,{at:[0,.190,.132],r:[.030,.010,.032]});
-    for(const s of [-1,1]){m.add(S,ink,{at:[s*.040,.240,.120],r:[.0165,.021,.0145],low:1}).add(S,0xffffff,{at:[s*.035,.248,.132],r:[.0055,.0055,.005],low:1});
-      m.add(S,0xe9e9ee,{at:[s*.090,.118,-.018],r:[.022,.046,.078],turn:[.25,0,s*.22],dyed:1,wing:s,low:.8}).add(S,0xff8a1f,{at:[s*.042,.010,.030],r:[.030,.011,.046]})}
+    m.add(S,0xff8a1f,{at:[0,.206,.142],r:[.040,.017,.044]});if(!far)m.add(S,0xf07414,{at:[0,.190,.132],r:[.030,.010,.032]});
+    for(const s of [-1,1]){m.add(D,ink,{at:[s*.040,.240,.120],r:[.0165,.021,.0145],low:1});if(!far)m.add(S,0xffffff,{at:[s*.035,.248,.132],r:[.0055,.0055,.005],low:1});
+      m.add(S,0xe9e9ee,{at:[s*.090,.118,-.018],r:[.022,.046,.078],turn:[.25,0,s*.22],dyed:1,wing:s,low:.8}).add(D,0xff8a1f,{at:[s*.042,.010,.030],r:[.030,.011,.046]})}
     m.add(cone(5),0xffffff,{at:[0,.312,.038],r:[.018,.05,.018],turn:[-.6,0,0],dyed:1});return m.done()
   }
   const snow=0xf7fbff;m.add(B,snow,{at:[0,.092,0],r:[.112,.094,.112],low:.62}).add(B,snow,{at:[0,.224,.008],r:[.082,.076,.080],low:.72});
   m.add(cone(5),0xff7f1c,{at:[0,.220,.122],r:[.019,.095,.019],turn:[PI/2,0,0]});
   // The scarf with one loose end, and a bucket or a cap in the colour of the owner: from above one sees mostly that.
-  m.add(B,0xffffff,{at:[0,.160,.004],r:[.088,.026,.088],dyed:1,low:.6}).add(S,0xffffff,{at:[.052,.120,.078],r:[.022,.055,.016],turn:[.2,0,-.25],dyed:1,wing:.6});
-  m.add(tube(9,.80),0xffffff,{at:[0,.306,-.006],r:[.062,.085,.062],turn:[-.12,0,.08],dyed:1}).add(tube(9),0xffffff,{at:[0,.270,-.002],r:[.092,.016,.092],turn:[-.12,0,.08],dyed:1});
-  for(const s of [-1,1]){m.add(S,ink,{at:[s*.031,.243,.080],r:[.0145,.0165,.012],low:1}).add(tube(4,.6),0x7a5236,{at:[s*.135,.135,.01],r:[.010,.12,.010],turn:[0,0,-s*1.05],wing:s*1.4})}
-  m.add(S,ink,{at:[0,.112,.108],r:[.012,.012,.010],low:1}).add(S,ink,{at:[0,.070,.110],r:[.012,.012,.010],low:1});return m.done()
+  m.add(far?lump(6,3):B,0xffffff,{at:[0,.160,.004],r:[.088,.026,.088],dyed:1,low:.6}).add(S,0xffffff,{at:[.052,.120,.078],r:[.022,.055,.016],turn:[.2,0,-.25],dyed:1,wing:.6});
+  m.add(tube(far?6:9,.80),0xffffff,{at:[0,.306,-.006],r:[.062,.085,.062],turn:[-.12,0,.08],dyed:1}).add(tube(far?7:9),0xffffff,{at:[0,.270,-.002],r:[.092,.016,.092],turn:[-.12,0,.08],dyed:1});
+  for(const s of [-1,1]){m.add(D,ink,{at:[s*.031,.243,.080],r:[.0145,.0165,.012],low:1}).add(tube(far?3:4,.6),0x7a5236,{at:[s*.135,.135,.01],r:[.010,.12,.010],turn:[0,0,-s*1.05],wing:s*1.4})}
+  if(!far)m.add(D,ink,{at:[0,.112,.108],r:[.012,.012,.010],low:1}).add(D,ink,{at:[0,.070,.110],r:[.012,.012,.010],low:1});return m.done()
 }
 export const BONE=0,FISH=1,CANDY=2,BERRY=3,GOLD=4,CROWN=5;
-// About a hand wide: seen from high above they have to be plain at once.
+// About a hand wide: seen from high above they have to be plain at once. A shape for each sort, and a golden bone
+// is a bone in another light.
 function sweets(){
-  const m=clay(),S=lump(7,5),s=lump(6,4);
-  for(const [what,c,k] of [[BONE,0xfff4dc,1],[GOLD,0xffc91f,1.5]]){
-    m.add(tube(7),c,{at:[0,0,0],r:[.036*k,.20*k,.036*k],turn:[0,0,PI/2],what,low:.75});for(const x of [-1,1])for(const z of [-1,1])m.add(S,c,{at:[x*.112*k,0,z*.040*k],r:[.052*k,.046*k,.050*k],what,low:.75})}
-  m.add(S,0x35a7f0,{at:[-.02,0,0],r:[.132,.050,.076],what:FISH}).add(cone(4),0x1f86d6,{at:[.140,0,0],r:[.072,.09,.030],turn:[0,0,PI/2],what:FISH}).add(s,0xfff0b8,{at:[-.03,.030,0],r:[.075,.030,.040],what:FISH}).add(cone(4),0x1f86d6,{at:[0,.05,0],r:[.05,.06,.012],what:FISH});
-  for(const z of [-1,1])m.add(s,0x23202c,{at:[-.100,.030,z*.036],r:[.014,.014,.013],what:FISH,low:1});
-  m.add(S,0xff5fa0,{at:[0,0,0],r:[.082,.070,.078],what:CANDY}).add(tube(8),0xffffff,{at:[0,0,0],r:[.080,.030,.076],turn:[0,0,PI/2],what:CANDY,low:.85}).add(tube(8),0xffffff,{at:[.045,0,0],r:[.068,.014,.064],turn:[0,0,PI/2],what:CANDY,low:.85}).add(tube(8),0xffffff,{at:[-.045,0,0],r:[.068,.014,.064],turn:[0,0,PI/2],what:CANDY,low:.85});
-  for(const x of [-1,1])m.add(cone(6),0xffd05c,{at:[x*.120,0,0],r:[.066,.085,.050],turn:[0,0,x*PI/2],what:CANDY});
-  m.add(S,0xf5303f,{at:[0,.020,0],r:[.094,.070,.088],what:BERRY,low:.85}).add(new T.SphereGeometry(1,8,4,0,tau,PI/2,PI/2),0xf02a3a,{at:[0,.022,0],r:[.092,.165,.086],what:BERRY,low:.85});
-  for(let i=0;i<5;i++){const a=i/5*tau;m.add(cone(3),0x55b83a,{at:[sin(a)*.045,.088,cos(a)*.045],r:[.024,.085,.014],turn:[cos(a)*1.25,0,-sin(a)*1.25],what:BERRY,low:.9});for(const [y,q,e] of [[.010,.090,.6],[-.055,.078,0]])m.add(new T.OctahedronGeometry(1),0xffe894,{at:[sin(a+e)*q,y,cos(a+e)*q*.95],r:[.010,.015,.010],what:BERRY,low:1})}
-  m.add(tube(8),0x4f9f35,{at:[0,.115,0],r:[.010,.05,.010],what:BERRY});
+  const S=lump(6,5),s=lump(5,3),out=[];let m=out[BONE]=clay();
+  m.add(tube(6),0xfff4dc,{at:[0,0,0],r:[.036,.20,.036],turn:[0,0,PI/2],low:.75});for(const x of [-1,1])for(const z of [-1,1])m.add(lump(6,4),0xfff4dc,{at:[x*.112,0,z*.040],r:[.052,.046,.050],low:.75});
+  m=out[FISH]=clay();m.add(lump(7,5),0x35a7f0,{at:[-.02,0,0],r:[.132,.050,.076]}).add(cone(4),0x1f86d6,{at:[.140,0,0],r:[.072,.09,.030],turn:[0,0,PI/2]}).add(s,0xfff0b8,{at:[-.03,.030,0],r:[.075,.030,.040]}).add(cone(4),0x1f86d6,{at:[0,.05,0],r:[.05,.06,.012]});
+  for(const z of [-1,1])m.add(s,0x23202c,{at:[-.100,.030,z*.036],r:[.014,.014,.013],low:1});
+  m=out[CANDY]=clay();m.add(S,0xff5fa0,{at:[0,0,0],r:[.082,.070,.078]});for(const [x,y,w,z] of [[0,.080,.030,.076],[.045,.068,.014,.064],[-.045,.068,.014,.064]])m.add(tube(7),0xffffff,{at:[x,0,0],r:[y,w,z],turn:[0,0,PI/2],low:.85});
+  for(const x of [-1,1])m.add(cone(6),0xffd05c,{at:[x*.120,0,0],r:[.066,.085,.050],turn:[0,0,x*PI/2]});
+  m=out[BERRY]=clay();m.add(lump(7,5),0xf5303f,{at:[0,.020,0],r:[.094,.070,.088],low:.85}).add(new T.SphereGeometry(1,7,3,0,tau,PI/2,PI/2),0xf02a3a,{at:[0,.022,0],r:[.092,.165,.086],low:.85});
+  for(let i=0;i<5;i++){const a=i/5*tau;m.add(cone(3),0x55b83a,{at:[sin(a)*.045,.088,cos(a)*.045],r:[.024,.085,.014],turn:[cos(a)*1.25,0,-sin(a)*1.25],low:.9});for(const [y,q,e] of [[.010,.090,.6],[-.055,.078,0]])m.add(new T.TetrahedronGeometry(1.35),0xffe894,{at:[sin(a+e)*q,y,cos(a+e)*q*.95],r:[.010,.015,.010],low:1})}
+  m.add(tube(5),0x4f9f35,{at:[0,.115,0],r:[.010,.05,.010]});
   // The crown: a band, five points with a ball on each.
-  m.add(new T.CylinderGeometry(1,.88,1,10,1,true),0xffc52a,{at:[0,0,0],r:[.125,.075,.125],what:CROWN,low:.85}).add(new T.CylinderGeometry(1,.88,1,10,1,true).scale(-1,1,1),0xd98f14,{at:[0,0,0],r:[.118,.075,.118],what:CROWN,low:.85});
-  for(let i=0;i<5;i++){const a=i/5*tau;m.add(cone(4),0xffc52a,{at:[sin(a)*.115,.075,cos(a)*.115],r:[.046,.095,.022],turn:[0,a,0],what:CROWN,low:.9}).add(s,i%2?0xff5a7d:0x5ac8ff,{at:[sin(a)*.117,.130,cos(a)*.117],r:[.019,.019,.019],what:CROWN,low:.9})}
-  return m.done()
+  m=out[CROWN]=clay();m.add(new T.CylinderGeometry(1,.88,1,10,1,true),0xffc52a,{at:[0,0,0],r:[.125,.075,.125],low:.85}).add(new T.CylinderGeometry(1,.88,1,10,1,true).scale(-1,1,1),0xd98f14,{at:[0,0,0],r:[.118,.075,.118],low:.85});
+  for(let i=0;i<5;i++){const a=i/5*tau;m.add(cone(4),0xffc52a,{at:[sin(a)*.115,.075,cos(a)*.115],r:[.046,.095,.022],turn:[0,a,0],low:.9}).add(lump(6,4),i%2?0xff5a7d:0x5ac8ff,{at:[sin(a)*.117,.130,cos(a)*.117],r:[.019,.019,.019],low:.9})}
+  return out.map(q=>q&&q.done(false))
 }
 
 // ---- One sheet for everything flat, all of it white: the colour comes with each one.
@@ -84,7 +85,8 @@ function sheet(light){
   for(let i=0;i<10;i++)on(DIGIT+i,()=>{g.font='900 92px "Arial Rounded MT Bold","Arial Black",Arial,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText(String(i),0,33)});
   const map=new T.CanvasTexture(firm(c));map.colorSpace=T.NoColorSpace;map.generateMipmaps=true;map.anisotropy=4;return map
 }
-const FRIENDS=6*most+8,BITS=78,FLAT=FRIENDS+BITS+60;
+// `fine`: so many friends at most are drawn round, those within `close` metres of the eye (a big one from further away).
+const FRIENDS=6*most+8,BITS=78,FLAT=FRIENDS+BITS+60,fine=6,close=5.2;
 
 export function wormParts({season='summer',lightDevice=false,models={}}={}){
   const winter=season==='winter',root=new T.Group();root.name='Worm';
@@ -94,23 +96,23 @@ export function wormParts({season='summer',lightDevice=false,models={}}={}){
   cloth.onBeforeCompile=s=>{s.vertexShader='attribute float dye;attribute float part;attribute float flap;\n'+s.vertexShader
     .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=abs(part)*flap*max(0.,abs(transformed.x)-.05)*1.5;transformed.x+=part*flap*.045;')
     .replace('#include <color_vertex>','#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor=color*mix(vec3(1.),instanceColor,dye);\n#endif')};
-  const body=small(winter,lightDevice),flap=new T.InstancedBufferAttribute(new Float32Array(FRIENDS),1).setUsage(T.DynamicDrawUsage);body.setAttribute('flap',flap);
+  const flaps=n=>new T.InstancedBufferAttribute(new Float32Array(n),1).setUsage(T.DynamicDrawUsage),plump=small(winter,lightDevice),rough=small(winter,lightDevice,true);plump.setAttribute('flap',flaps(fine));rough.setAttribute('flap',flaps(FRIENDS));
   // ---- The treats
-  const sugar=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
-  sugar.onBeforeCompile=s=>{s.vertexShader='attribute float kind;attribute float only;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nif(abs(kind-only)>.5)transformed=vec3(0.);')};
-  const food=sweets(),only=new T.InstancedBufferAttribute(new Float32Array(BITS),1).setUsage(T.DynamicDrawUsage);food.setAttribute('only',only);
+  const sugar=new T.MeshLambertMaterial({vertexColors:true}),food=sweets();
   // ---- Everything flat
   const film=new T.MeshBasicMaterial({map:sheet(lightDevice),transparent:true,depthWrite:false,fog:false,side:T.DoubleSide,forceSinglePass:true});
   film.onBeforeCompile=s=>{s.vertexShader='attribute vec3 cell;varying float vSoft;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=(cell.xy+vec2(uv.x,1.-uv.y))*vec2(1./'+across+'.,1./'+down+'.);vMapUv.y=1.-vMapUv.y;vSoft=cell.z;');
     s.fragmentShader='varying float vSoft;\n'+s.fragmentShader.replace('#include <map_fragment>','diffuseColor.a*=texture2D(map,vMapUv).a*vSoft;')};
   const pane=new T.PlaneGeometry(1,1),cell=new T.InstancedBufferAttribute(new Float32Array(FLAT*3),3).setUsage(T.DynamicDrawUsage);pane.setAttribute('cell',cell);
   const make=(g,m,n,name)=>{const q=new T.InstancedMesh(g,m,n);q.name=name;q.frustumCulled=false;q.instanceMatrix.setUsage(T.DynamicDrawUsage);q.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3).setUsage(T.DynamicDrawUsage);q.count=0;q.visible=false;root.add(q);return q};
-  const crowd=make(body,cloth,FRIENDS,'WormFriends'),bits=make(food,sugar,BITS,'WormTreats'),flat=make(pane,film,FLAT,'WormFlat');flat.renderOrder=4;crowd.receiveShadow=bits.receiveShadow=true;bits.instanceColor=null;
-  let nf=0,nb=0,nl=0;
+  const crowd=make(rough,cloth,FRIENDS,'WormFriends'),guests=make(plump,cloth,fine,'WormNear'),bits=food.map((g,k)=>g&&make(g,sugar,k===CROWN?1:BITS,'WormTreat'+k)),solid=[crowd,guests].concat(bits.filter(Boolean)),flat=make(pane,film,FLAT,'WormFlat'),all=solid.concat(flat);flat.renderOrder=4;for(const m of solid)m.receiveShadow=true;
+  // Only the bone is ever gilded: cream times this is gold.
+  const gilt=new T.Color(0xffc91f),cream0=new T.Color(0xfff4dc);gilt.r/=cream0.r;gilt.g/=cream0.g;gilt.b/=cream0.b;for(const k of [FISH,CANDY,BERRY,CROWN])bits[k].instanceColor=null;
+  let nb=0,nl=0,run=false;const eye=new T.Vector3();
   const M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),V=new T.Vector3(),S=new T.Vector3(),face=new T.Quaternion(),right=new T.Vector3(),up=new T.Vector3(),toEye=new T.Vector3();
   const put=(mesh,i)=>{M.toArray(mesh.instanceMatrix.array,i*16)};
-  function friend(x,y,z,h,pitch,roll,sx,sy,color,f){if(nf>=FRIENDS)return;M.compose(V.set(x,y,z),Q.setFromEuler(E.set(pitch,h,roll)),S.set(sx,sy,sx));put(crowd,nf);color.toArray(crowd.instanceColor.array,nf*3);flap.array[nf++]=f}
-  function bit(kind,x,y,z,h,tilt,k,roll=0){if(nb>=BITS||k<=.01)return;M.compose(V.set(x,y,z),Q.setFromEuler(E.set(tilt,h,roll)),S.set(k,k,k));put(bits,nb);only.array[nb++]=kind}
+  function friend(x,y,z,h,pitch,roll,sx,sy,color,f){const q=guests.count<fine&&(!run||hypot(x-eye.x,y-eye.y,z-eye.z)<close*max(1,sx))?guests:crowd,n=q.count;if(n>=FRIENDS)return;M.compose(V.set(x,y,z),Q.setFromEuler(E.set(pitch,h,roll)),S.set(sx,sy,sx));put(q,n);color.toArray(q.instanceColor.array,n*3);q.geometry.attributes.flap.array[n]=f;q.count++}
+  function bit(kind,x,y,z,h,tilt,k,roll=0){if(nb>=BITS||k<=.01)return;const gold=kind===GOLD,q=bits[gold?BONE:kind],n=q.count;if(gold)k*=1.5;if(n>=(kind===CROWN?1:BITS))return;M.compose(V.set(x,y,z),Q.setFromEuler(E.set(tilt,h,roll)),S.set(k,k,k));put(q,n);if(q.instanceColor)(gold?gilt:white).toArray(q.instanceColor.array,n*3);q.count++;nb++}
   function paint(n,color,alpha){color.toArray(flat.instanceColor.array,nl*3);cell.array[nl*3]=n%across;cell.array[nl*3+1]=floor(n/across);cell.array[nl*3+2]=alpha;nl++}
   // On the ground: `h` turns it, its upper edge looks along the heading.
   function lie(n,x,z,w,l,h,color,alpha,y=.012){if(nl>=FLAT||alpha<=.01)return;M.compose(V.set(x,floorY+y,z),Q.setFromEuler(E.set(-PI/2,h+PI,0,'YXZ')),S.set(w,l,1));put(flat,nl);paint(n,color,alpha)}
@@ -186,8 +188,8 @@ export function wormParts({season='summer',lightDevice=false,models={}}={}){
   function update(dt,t,game,walk,camera){
     if(!game||!camera)return;
     const now=game.now,playing=now.on||!!now.after;
-    if(!playing&&!(game.awake()&&game.waits()&&ahead(camera,game.stop))){if(root.visible){root.visible=false;crowd.visible=bits.visible=flat.visible=false;for(const o of looks){o.k.fill(0);o.n=0;o.shown=0}snacks.length=0}return}
-    root.visible=true;nf=nb=nl=0;clock+=dt;
+    if(!playing&&!(game.awake()&&game.waits()&&ahead(camera,game.stop))){if(root.visible){root.visible=false;hideAll();for(const o of looks){o.k.fill(0);o.n=0;o.shown=0}snacks.length=0}return}
+    root.visible=true;run=playing;nb=nl=0;for(const m of solid)m.count=0;eye.setFromMatrixPosition(camera.matrixWorld);clock+=dt;
     face.copy(camera.quaternion);right.set(1,0,0).applyQuaternion(face);up.set(0,1,0).applyQuaternion(face);toEye.set(0,0,1).applyQuaternion(face);gaze=Math.atan2(toEye.x,toEye.z);
     if(playing){
       let best=null,second=0;for(const w of game.worms)if(w.on){if(!best||w.len>best.len){second=best?best.len:0;best=w}else second=max(second,w.len)}if(best&&(best.len<5||best.len===second))best=null;
@@ -207,7 +209,7 @@ export function wormParts({season='summer',lightDevice=false,models={}}={}){
       flying(dt,game)
     }
     if(game.waits())family(game,walk,dt,t);
-    for(const [m,n,a] of [[crowd,nf,flap],[bits,nb,only],[flat,nl,cell]]){m.count=n;m.visible=n>0;if(!n)continue;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;a.needsUpdate=true}
+    flat.count=nl;for(const m of all){m.visible=m.count>0;if(!m.count)continue;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;const a=m.geometry.attributes;if(a.flap)a.flap.needsUpdate=true;if(a.cell)a.cell.needsUpdate=true}
     // The little engine: «чух-чух» in time with the steps, louder and with smoke in a dash.
     if(now.on&&now.key==='run'&&dt>0&&now.r.in(mineOf(walk))){const w=game.worms.find(q=>q.hero===mineOf(walk));if(w&&w.on&&w.body&&w.body.pace>.8){chug+=w.body.pace*dt;if(chug>.82){chug=0;beat=1-beat;hiss.x=w.body.x;hiss.z=w.body.z;pending=w.hurry?2:1}}}
   }
@@ -237,12 +239,13 @@ export function wormParts({season='summer',lightDevice=false,models={}}={}){
     }
     tools=k
   }
-  function clear(){for(const o of looks){o.k.fill(0);o.n=0;o.shown=0}snacks.length=0;crowd.visible=bits.visible=flat.visible=false;crowd.count=bits.count=flat.count=0}
+  function clear(){for(const o of looks){o.k.fill(0);o.n=0;o.shown=0}snacks.length=0;hideAll()}
+  function hideAll(){for(const m of all){m.visible=false;m.count=0}}
   return {root,event,clear,
     update(...v){update(...v);if(pending&&tools){tools.play('worm-chug',hiss,pending>1?.34:.17,{n:beat+(pending>1?2:0)});if(pending>1&&++dashes%2)tools.burst('puffs',hiss.x,.12,hiss.z,.55)}pending=0},
-    dispose(){clear();for(const m of [crowd,bits,flat]){m.geometry.dispose();m.material.dispose();m.dispose()}film.map.dispose()},
+    dispose(){clear();for(const m of all){m.geometry.dispose();m.material.dispose();m.dispose()}film.map.dispose()},
     // For the measuring tape of the tests.
-    cost:()=>({draws:+crowd.visible+ +bits.visible+ +flat.visible,triangles:(crowd.visible?nf*body.index.count/3:0)+(bits.visible?nb*food.index.count/3:0)+(flat.visible?nl*2:0),friend:body.index.count/3,treat:food.index.count/3})}
+    cost:()=>({draws:all.filter(m=>m.visible).length,triangles:all.reduce((n,m)=>n+(m.visible?m.count*m.geometry.index.count/3:0),0),near:plump.index.count/3,friend:rough.index.count/3,treats:food.map(g=>g?g.index.count/3:0)})}
 }
 
 // ---- Pictures, drawn like those in antic-icons.js
