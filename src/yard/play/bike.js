@@ -33,7 +33,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   const b={x:P.stand.x,y:0,z:P.stand.z,h:P.stand.h,tilt:0,bank:-.06,tumble:0,rise:0,steer:.25,pedal:.6,roll:0,spin:0};
   // games.js makes a copy of what comes out of here, so everything that changes lives one step deeper.
   const now={aspect:1.33,calm:false,grow:0,on:0,ducks:0,wet:0,moved:false,bell:{x:0,z:0,at:-9},parade:9};
-  const run={ride:null,call:null,seat:null,out:null,dog:false},my={on:'',push:{x:0,z:0},stick:0,loose:true,tug:0,t:0,want:0,goal:null,fast:false};
+  const run={ride:null,call:null,seat:null,out:null,dog:false},my={on:'',dash:1,push:{x:0,z:0},stick:0,loose:true,tug:0,t:0,want:0,goal:null,fast:false};
   const bubbles=P.rows.map(q=>({n:0,idle:99,done:false,at:q.at.map((p,i)=>({x:p[0],z:p[1],y:P.bubble.y+.13*sin(i*2.3),pop:-1,back:0,i}))}));
   const flock=P.ducks.map((d,i)=>({x:d.x,z:d.z,i,hit:9,quack:9,look:0,vx:0,vz:0,side:0})),chain={n:0,turns:0,side:0,idle:0,last:-1};
   const wetAt=P.puddles.map(()=>false),body0=F.pose(),spot={x:0,y:0,z:0};
@@ -407,6 +407,11 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     if(r.air&&r.jump.big&&!racer.up&&dog.pace>2){racer.up=true;prepareJump(dog)}else if(!r.air)racer.up=false
   }
 
+  // And the one who plays Lili has the legs for it as well: paws.js slows her down again by itself.
+  function sprint(dt){
+    const r=run.ride,to=lead()===dog&&r&&r.v>2&&my.stick>.5&&gap(dog,b)<18?1.95:1;my.dash+=(to-my.dash)*ease(dt,to>1?2.4:5);if(my.dash>1.02&&walk.dash!==undefined)walk.dash=max(walk.dash,my.dash)
+  }
+
   // ---- Every body where it belongs. On my own screen that is what the others will hear.
   function wear(a,o){a.fun=Object.assign(wearing(a)?a.fun:{},o.f,{bike:1});a.tilt=o.tilt;a.bank=o.bank;a.tumble=o.tumble;a.sink=o.sink}
   function put(a,o){a.x=o.x;a.z=o.z;a.y=max(0,o.y)+floorY;a.heading=o.h;a.floor=floorY;a.air=!!o.air;a.v=0;a.windup=0;a.goal=null;if(a.way&&a.way.length)a.way=[]}
@@ -481,7 +486,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     }
     if(run.call)trot(dt);
     if(r&&r.leaves>0)r.leaves-=dt;
-    toys(dt);aside(dt);passenger(dt);racer(dt);dress();
+    toys(dt);aside(dt);passenger(dt);racer(dt);sprint(dt);dress();
     if(my.on==='seat'){
       if(!run.seat||run.seat.h!==me())my.on='';
       else if(!captain()){my.tug=push>.4?my.tug+dt:0;if(my.tug>(my.loose?.32:1.4))getOut()}

@@ -124,9 +124,9 @@ part('together',()=>{
     assert.equal(c.walk.action().id,'bike-seat');c.walk.use();y.run(lag[1]*2+.6);for(const p of y.players)assert(G(p).run.seat&&G(p).run.seat.h==='cat','nobody sees the cat in the basket');assert.notEqual((r.walk.action()||{}).id,'bike-seat');
     wt.use();y.run(1.2+lag[1]*2);for(const p of y.players)assert(G(p).run.ride,'nobody sees her ride');
     const said=y.players.map(p=>p.heard.length),sizes=y.players.map(p=>p.sizes.length),from=y.players.map(p=>p.log.length),t0=y.t;
-    let i=0,off=0,frames=0;const l=P.lap;y.each=()=>{const b=G(d).b,v=d.walk.girl;frames++;if(G(d).run.ride&&hypot(b.x-v.x,b.z-v.z)>.02&&G(d).run.ride.stage==='go')off++;const k=G(d).run.seat,a=d.walk.cat;if(k&&k.t>.7&&!d.walk.away)assert.fail();if(k&&k.t>1)assert(hypot(a.x-b.x,a.z-b.z)<1.4,'the cat floats '+hypot(a.x-b.x,a.z-b.z).toFixed(2)+' m away')};
+    let i=0,off=0,frames=0,behind=0;const l=P.lap;y.each=()=>{const b=G(d).b,v=d.walk.girl;frames++;if(y.t-t0<18)behind=max(behind,gap(d.walk.dog,b));if(G(d).run.ride&&hypot(b.x-v.x,b.z-v.z)>.02&&G(d).run.ride.stage==='go')off++;const k=G(d).run.seat,a=d.walk.cat;if(k&&k.t>.7&&!d.walk.away)assert.fail();if(k&&k.t>1)assert(hypot(a.x-b.x,a.z-b.z)<1.4,'the cat floats '+hypot(a.x-b.x,a.z-b.z).toFixed(2)+' m away')};
     y.run(26,p=>p===t?(()=>{const q=l[i%l.length];if(hypot(q[0]-g.b.x,q[1]-g.b.z)<.85)i++;return towards(t,l[i%l.length])})():p===d?(()=>{const a=d.walk.dog,b=G(d).b,m=hypot(b.x-a.x,b.z-a.z);return m>1.2?{x:(b.x-a.x)/m,z:(b.z-a.z)/m}:null})():null);y.each=null;
-    assert(off/frames<.02,'the bicycle is not under her');
+    assert(off/frames<.02,'the bicycle is not under her');assert(behind<6,'Lili cannot keep up: '+behind.toFixed(1));
     // Everybody hears the bubbles and sees the jumps, the medal is hers alone.
     for(const [k,p] of y.players.entries()){assert(did(p,'pop',from[k]).length>=11,p.hero+' has heard '+did(p,'pop',from[k]).length);assert(did(p,'jump',from[k]).length>=1);assert.equal(won(p,'bike-tune',from[k]),p===t)}
     const words=d.heard.filter(q=>q[1]==='game'&&q[2][0]===ID).length/(y.t-t0+4);speeds.push(words);assert(words<2.2,'she talks too much: '+words.toFixed(2)+' in a second');

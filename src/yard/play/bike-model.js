@@ -24,12 +24,12 @@ function mudguard(m,c,z,from,to,r=.212,w=.052){
   const nor=[];for(let i=0;i<=n;i++){const a=from+(to-from)*i/n;for(let k=0;k<4;k++)nor.push(0,sin(a),cos(a))}g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));return m.add(g,c)
 }
 function wheel(m){
-  m.add(new T.TorusGeometry(B.wheel-.021,.021,5,20).rotateY(PI/2),TYRE);
+  m.add(new T.TorusGeometry(B.wheel-.021,.021,4,20).rotateY(PI/2),TYRE);
   m.add(new T.TorusGeometry(B.wheel-.043,.0085,3,16).rotateY(PI/2),RIM);
   for(let i=0;i<8;i++){const a=i/8*2*PI;rod(m,STEEL,[i%2?.012:-.012,0,0],[0,sin(a)*(B.wheel-.045),cos(a)*(B.wheel-.045)],.0028,3)}
-  m.add(new T.CylinderGeometry(.017,.017,.05,8).rotateZ(PI/2),SUN);
+  m.add(new T.CylinderGeometry(.017,.017,.05,6).rotateZ(PI/2),SUN);
   // A flower of card between the spokes: one sees that it turns.
-  for(let i=0;i<5;i++){const a=i/5*2*PI;egg(m,i%2?0xffffff:0xffe3ec,.006,sin(a+.4)*.092,cos(a+.4)*.092,.006,.024,.024,5,3)}
+  for(let i=0;i<5;i++){const a=i/5*2*PI;egg(m,i%2?0xffffff:0xffe3ec,.006,sin(a+.4)*.092,cos(a+.4)*.092,.006,.026,.026,6,2)}
 }
 // A clipped rectangle of wicker, seen from above.
 const loop=(y,k)=>{const w=B.basket.w/2*k,d=B.basket.d/2*k,z=B.basket.z-B.axle,r=.05,p=[];for(const [sx,sz] of [[1,1],[-1,1],[-1,-1],[1,-1]]){const a=[sx*(w-r),y,z+sz*d],b=[sx*w,y,z+sz*(d-r)];p.push(...(sx*sz>0?[b,a]:[a,b]))}return p.map(q=>V(...q))};
@@ -58,27 +58,27 @@ function fork(m){
   pipe(m,STEEL,[[-.205,.782,z(.325)],[-.165,.782,z(.357)],[-.09,.772,z(.382)],[0,.735,z(.372)],[.09,.772,z(.382)],[.165,.782,z(.357)],[.205,.782,z(.325)]],.0115,10,4);
   for(const s of [-1,1]){
     pipe(m,GRIP,[[s*.120,.779,z(.378)],[s*.165,.782,z(.357)],[s*.214,.782,z(.318)]],.0175,3,6);
-    [[RED,-.02,.0],[SUN,.0,-.012],[0xffffff,.018,.006]].forEach(([c,a,b],i)=>pipe(m,c,[[s*.215,.782,z(.317)],[s*(.236+.006*i),.768-.01*i,z(.294)+b],[s*(.240+a),.722+.012*i,z(.276)+b*1.6]],.0046,3,3))
+    [[RED,-.02,.0],[SUN,.0,-.012],[0xffffff,.018,.006]].forEach(([c,a,b],i)=>pipe(m,c,[[s*.215,.782,z(.317)],[s*(.236+.006*i),.768-.01*i,z(.294)+b],[s*(.240+a),.722+.012*i,z(.276)+b*1.6]],.0046,2,3))
   }
   m.add(new T.SphereGeometry(.029,9,3,0,2*PI,0,PI/2).translate(.082,.790,z(.392)),0xf4f7fa);egg(m,SUN,.082,.820,z(.392),.007,.006,.007,6,4);rod(m,STEEL,[.082,.79,z(.392)],[.118,.796,z(.40)],.005,5);
   basket(m)
 }
 function frame(m,whole){
   const {y,z}=B.crank;
-  pipe(m,RED,[[0,.585,.338],[0,.47,.315],[0,.32,.235],[0,y+.005,z]],.0205,8,7);
-  pipe(m,RED,[[0,.50,.330],[0,.385,.235],[0,.335,.10],[0,.345,-.005]],.0145,7,6);
-  rod(m,DEEP,[0,.40,.362],[0,.625,.336],.0235,8);rod(m,RED,[0,y,z],[0,.40,-.012],.0175,8);rod(m,STEEL,[0,.39,-.010],[0,B.saddle-.004,-.024],.0115,6);
+  pipe(m,RED,[[0,.585,.338],[0,.47,.315],[0,.32,.235],[0,y+.005,z]],.0205,7,6);
+  pipe(m,RED,[[0,.50,.330],[0,.385,.235],[0,.335,.10],[0,.345,-.005]],.0145,6,5);
+  rod(m,DEEP,[0,.40,.362],[0,.625,.336],.0235,7);rod(m,RED,[0,y,z],[0,.40,-.012],.0175,8);rod(m,STEEL,[0,.39,-.010],[0,B.saddle-.004,-.024],.0115,6);
   for(const s of [-1,1]){pipe(m,RED,[[s*.018,y,z-.01],[s*.034,.196,-.10],[s*.036,B.wheel,B.rear]],.0095,4,5);pipe(m,RED,[[s*.014,.372,-.01],[s*.032,.29,-.14],[s*.036,B.wheel,B.rear]],.0085,4,5)}
   // Saddle: broad behind, narrow in front.
-  egg(m,0x5a3a32,0,B.saddle+.010,-.046,.070,.030,.064,8,5);egg(m,0x5a3a32,0,B.saddle+.008,.030,.030,.022,.070,7,5);egg(m,SUN,0,B.saddle-.006,-.040,.060,.020,.054,8,5);
+  egg(m,0x5a3a32,0,B.saddle+.010,-.046,.070,.030,.064,8,4);egg(m,0x5a3a32,0,B.saddle+.008,.030,.030,.022,.070,6,4);egg(m,SUN,0,B.saddle-.006,-.040,.060,.020,.054,8,3);
   mudguard(m,SUN,B.rear,.62,3.0);
   // The rack where a duck may sit, and a red lamp below it.
   const R=B.rack;for(const s of [-1,1]){rod(m,STEEL,[s*.042,R.y-.022,-.18],[s*.042,R.y-.022,-.46],.0075,5);rod(m,STEEL,[s*.040,B.wheel,B.rear],[s*.042,R.y-.022,-.40],.0065,5)}
-  for(let i=0;i<4;i++)box(m,WOOD,0,R.y-.012,-.21-.075*i,.115,.012,.052);egg(m,0xff5b4a,0,R.y-.045,-.468,.024,.018,.013,8,5);
+  for(let i=0;i<4;i++)box(m,WOOD,0,R.y-.012,-.21-.075*i,.115,.012,.052);egg(m,0xff5b4a,0,R.y-.045,-.468,.024,.018,.013,6,4);
   // Chain guard with a stripe, on her right.
   box(m,RED,-.043,.205,-.07,.012,.052,.38);egg(m,RED,-.043,y,z,.009,.056,.056,9,4);box(m,RIM,-.0505,.206,-.07,.003,.014,.34);
   // The stand is only down when nobody rides.
-  if(whole){rod(m,STEEL,[.028,.185,-.05],[.150,.012,-.085],.0085,6);egg(m,TYRE,.152,.012,-.086,.018,.010,.018,7,4)}
+  if(whole){rod(m,STEEL,[.028,.185,-.05],[.150,.012,-.085],.0085,6);egg(m,TYRE,.152,.012,-.086,.018,.010,.018,6,3)}
 }
 function crank(m){
   const {r,half}=B.crank;m.add(new T.CylinderGeometry(.034,.034,.008,12).rotateZ(PI/2).translate(-.030,0,0),STEEL);
