@@ -1,7 +1,8 @@
 // Leaving and coming back in the middle of the games of the yard: a player goes home, closes the page, loads it
 // anew, his tablet sleeps, he comes back as himself or as somebody else, in every phase and in every role. The
 // others play on, nobody gets stuck, nothing stays behind. No page, no network; the line itself is in yard-link.mjs.
-//   node tests/yard-leaving.mjs            some of each game, about half a minute
+//   node tests/yard-leaving.mjs            some of each game, about a minute; SEED=1, 2 … others
+//   WIDE=1 node tests/yard-leaving.mjs     every way at each game, about four minutes
 //   ALL=1 node tests/yard-leaving.mjs      every phase × every way × every role, some minutes
 //   ONLY=seek/hide/sleep/boss SEED=3  one of them, as the failure names it
 import assert from 'node:assert/strict';
@@ -185,6 +186,8 @@ function plan(name){
   const out=[],list=rides[name]?hours:name==='sums'?['gather','ask1','show1','ask3','show5','end']:steps[name];
   if(all||only)for(const f of list)for(const w of ways)for(const r of roles)out.push([f,w,r]);
   else{const n=Math.max(ways.length,list.length),k=names.indexOf(name);for(let i=0;i<n;i++)out.push([list[(i+k)%list.length],ways[i%ways.length],roles[(i+k)%3]])}
+  // In short: a few of them, others at each game, so that every way and every role comes up somewhere.
+  if(!all&&!only&&!process.env.WIDE){const n=rides[name]?1:3,k=names.indexOf(name)*3+(+process.env.SEED||0)*n,l=out.splice(0);for(let i=0;i<n;i++)out.push(l[(k+i)%l.length])}
   return out.map(([f,w,r])=>[name,f,w,r,Array.from(name+f+w+r).reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,+process.env.SEED||0)])
 }
 const part=process.env.PART,play=q=>(rides[q[0]]?outing:scene)(...q);

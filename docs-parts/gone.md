@@ -14,7 +14,7 @@
 ## Проверки
 
 ```sh
-node tests/yard-leaving.mjs      # все раунды и вещи двора, каждый способ уйти; JOBS=4 быстрее, ALL=1 всё подряд
+node tests/yard-leaving.mjs      # понемногу на каждом раунде и каждой вещи двора, минута; WIDE=1 каждый способ уйти, ALL=1 всё подряд, JOBS=4 быстрее
 node tests/home-leaving.mjs      # «Прятки дома», «Догонялки» и каждая кнопка квартиры
 ONLY=seek/hide/sleep/boss SHOW=1 node tests/yard-leaving.mjs   # один случай, как его назвала ошибка
 ```
