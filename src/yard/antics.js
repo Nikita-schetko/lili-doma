@@ -277,9 +277,11 @@ export function makeAntics(w){
   const lit=steady(()=>time,{ripe:()=>w.body(w.me()).pace>.3?0:2.4});
   // Once it says «Бу!» it says so until he has really turned round.
   let grasp=null;
-  const button=()=>{if(grasp&&w.aiming&&w.aiming())return grasp;grasp=null;const o=lit.show(offer(),w.me()+(w.busy()?'!':'')+(free(w.me())?'':'.'));showing=o?o.id:'';return o};
+  // A game that has my hero may have a use for the pink button as well: `pink()` in games.js.
+  const lent=()=>w.pink?w.pink():null;
+  const button=()=>{const q=lent();if(q){grasp=null;return q}if(grasp&&w.aiming&&w.aiming())return grasp;grasp=null;const o=lit.show(offer(),w.me()+(w.busy()?'!':'')+(free(w.me())?'':'.'));showing=o?o.id:'';return o};
   function use(){lit.free();return begin(offer())}
-  const press=()=>{const o=lit.press(offer());return begin(o&&(w.busy()||!free(w.me())||w.here().indexOf(o.to)<0||o.id!=='ball'&&!free(o.to))?null:o)};
+  const press=()=>{const q=lent();if(q)return !!q.tap();const o=lit.press(offer());return begin(o&&(w.busy()||!free(w.me())||w.here().indexOf(o.to)<0||o.id!=='ball'&&!free(o.to))?null:o)};
   // The finger stays on the snowball: the longer, the faster it flies. True: it was such a button.
   function grab(on){
     if(!on)return grasp&&w.grip?w.grip(false):false;
@@ -454,6 +456,7 @@ export function yardPlace({walk,crew,emit,winter,nav,random}){
   let of=null,snow=null;const snowy=()=>{if(walk.games!==of){of=walk.games;snow=of&&of.find('snow')||null;if(snow&&!snow.toss)snow=null}return snow};
   return {winter,random,get throws(){return !!snowy()},toss:to=>snowy().toss(to),grip:(on,to)=>!!snowy()&&snow.grip(on,to),aiming:()=>!!snowy()&&!!snow.now.aim,target:()=>snowy().target(),duel:(h,ask)=>snowy().duel(h,ask),balls:()=>snowy()?snow.now.balls:none,open,emit,eye:()=>walk.glance,me:crew.me,body:crew.body,here:()=>heroes.filter(out),there:out,live:crew.here,mine:crew.mine,first:()=>crew.host()===crew.me(),
     busy:()=>walk.busy()||!!walk.games&&(walk.games.busy()||walk.games.mute())||walk.over||!!walk.treasure||!out(crew.me()),
+    pink:()=>walk.games&&walk.games.pink?walk.games.pink():null,
     // With a cat on her back Lili does not roll over.
     laden:()=>!!(walk.tom&&walk.tom.on||walk.mate&&walk.mate.on),come(p){if(!walk.busy())walk.send(p)},run:o=>walk.prank(o),tell:(...n)=>crew.tell('antic',...n)}
 }
