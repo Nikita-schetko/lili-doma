@@ -448,7 +448,7 @@ function beyond(winter){
   row(tree,-93,68.35,-40,68.35,7.4,.9,0);row(tree,34,68.35,93,68.35,7.4,.9,0);
   row(tree,-92,80.3,92,80.3,6.6,1,0);
   // In front of the school: a clipped hedge, limes, a few blue spruces by the doors.
-  row(shrub,-49,85.6,29,85.6,2.3,.9);row(tree,-47,84,27,84,8.8,1.05,.3);row(tree,-53.5,84,-53.5,104,5,1.1);row(tree,33.5,90,33.5,106,5,1.1);
+  row(shrub,S.x0+1,S.z0-2.4,S.x1-1,S.z0-2.4,2.3,.9);row(tree,S.x0+3,S.z0-4,S.x1-3,S.z0-4,8.8,1.05,.3);row(tree,S.x0-3.5,S.z0-4,S.x0-3.5,S.z1,5,1.1);row(tree,S.x1+3.5,S.z0+2,S.x1+3.5,S.z1+2,5,1.1);
   // Beyond the lane and behind the car park.
   row(shrub,-41.7,11,-41.7,65,2.7,.85);row(tree,-43.4,13,-43.4,64,6.2,.95);
   row(shrub,-37.6,38,-37.6,65,2.6,.8);row(tree,-48,30,-86,34,9,1.05);row(tree,-46,56,-90,58,8.4,1);

@@ -1,7 +1,7 @@
 // Everything flat in paws-parts.js on one canvas: wisps of scent, prints, and the little
 // pictures a smell tells Lili. Drawn here, like all pictures of the yard.
 export const S=1024,N=5,cell=S/N;
-export const names=['wisp','curl','puff','shoe','dog','girl','lamp','tree','bench','booth','shed','court','maple','swings','wheel','corner17','dustbins','stump','log','hers','spark','crest','endwall'];
+export const names=['wisp','curl','puff','shoe','dog','girl','lamp','tree','bench','booth','shed','court','maple','swings','wheel','corner','dustbins','stump','log','hers','spark','crest','endwall'];
 export const spot=name=>{const i=names.indexOf(name);return [i%N,i/N|0]};
 const ink='#5f3a30';
 const path=(c,d,fill,width=2.6,stroke=ink)=>{const p=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(p)}if(width){c.lineWidth=width;c.strokeStyle=stroke;c.stroke(p)}};
@@ -47,7 +47,7 @@ const art={
     dot(c,46,15,8,8,'#ffd04f',2.4);path(c,'M5 36Q12 30 19 36T33 36 47 36 59 36V50Q58 57 50 57H14Q6 57 5 50Z','#6ecbf0');path(c,'M13 45Q18 41 23 45T33 45M35 51Q40 47 45 51T53 50','',2.4,'#e8fbff');
     path(c,'M13 32H37L32 40H18Z','#ff7f6a');path(c,'M24 31V9L38 27H24','#fffdf6')
   },
-  corner17(c){ // a husky
+  corner(c){ // a husky
     path(c,'M12 28 13 7 26 17H38L51 7 52 28Q55 52 32 55 9 52 12 28Z','#7f8da0');path(c,'M32 22Q36 28 45 25 51 30 48 40 44 51 32 51 20 51 16 40 13 30 19 25 28 28 32 22Z','#fffdf8',0);
     for(const s of [-1,1]){dot(c,32+s*9,33,3.4,3.700,'#5cc3ee',1.600);dot(c,32+s*9,33,1.500,1.900,'#2b2430')}dot(c,32,41,4,3,'#35262d');smile(c,32,45,4.500);path(c,'M29.500 47.500Q32 55 34.500 47.500Z','#ff8f9b',1.500)
   },
@@ -75,7 +75,7 @@ const art={
     eyes(c,32,34,7,3.600);dot(c,20,41,3,3,'#ffb0a3');dot(c,44,41,3,3,'#ffb0a3');path(c,'M26 43q6 6 12 0Z','#e8717a',1.800)
   }
 };
-export const colours={lamp:0xff9345,tree:0xf2783a,bench:0xffc24d,booth:0xb58cff,shed:0x55c8ff,court:0xff7fae,maple:0xff8a5c,swings:0xffd84a,wheel:0x4fd0f0,corner17:0x86b4ff,dustbins:0xa7d84a,stump:0xff6a64,log:0x9fdc5a,hers:0xff6fa8,crest:0xe6a35c,endwall:0xff8fa0};
+export const colours={lamp:0xff9345,tree:0xf2783a,bench:0xffc24d,booth:0xb58cff,shed:0x55c8ff,court:0xff7fae,maple:0xff8a5c,swings:0xffd84a,wheel:0x4fd0f0,corner:0x86b4ff,dustbins:0xa7d84a,stump:0xff6a64,log:0x9fdc5a,hers:0xff6fa8,crest:0xe6a35c,endwall:0xff8fa0};
 
 export function paint(){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=S;

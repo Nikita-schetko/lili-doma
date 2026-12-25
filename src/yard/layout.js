@@ -1,13 +1,14 @@
-// The courtyard of the L-shaped house, from OpenStreetMap (© contributors, ODbL).
-// The map is turned 39.6° so that every wall follows an axis, then drawn at
-// 60% so that a child crosses the yard in half a minute. Doors, benches and
-// pets keep their real size. One unit is one metre for the characters.
+// The courtyard of the L-shaped house. The yard is invented for the game.
+// Contains changed data of OpenStreetMap (© contributors, ODbL), see public/CREDITS.txt.
+// Every wall follows an axis, and a child crosses the yard in half a minute.
+// One unit is one metre for the characters.
 //   +x — towards the hill, −x — the long wing with its entrances
 //   −z — basketball court and meadow, +z — the short wing
 // This file is the only source of positions. Models must fit these boxes.
 // The street side of the house lives in front.js and is joined to it below.
 import {number} from '../own.js';
 import * as front from './front.js';
+import {backdrop} from './far.js';
 import {crest} from './terrain.js';
 
 // The courtyard itself, and everything the two friends can reach.
@@ -146,7 +147,7 @@ export const opening={z0:8.2,z1:9.9},barrier={x:15.56,z0:23.72,z1:27.08};
 const hoopline=[[-32,opening.z0],[opening.z1,barrier.z0],[barrier.z1,31.06]].map(([z0,z1])=>({x0:15.53,x1:15.59,z0,z1,h:.46}));
 // Beyond these the hill is only to be looked at: past the saddle in the north, and its far side.
 const brink=[{x0:15.7,x1:36,z0:-33,z1:1.6},{x0:34.3,x1:36,z0:0,z1:48}];
-// Young trees with a pair of stakes, planted when the houses were finished.
+// Young trees with a pair of stakes.
 export const trees=[
   [-3.3,-15.9],[1.3,-11.5],[-2.5,-5.6],[.5,-2.4],[-1.4,2.6],[11.6,18.6],[6.2,20.6],
   [-9.5,-3.3],[-9.5,14.9],[-20.4,-23.4],[-16.6,-30.4],[-9.2,-30.2],[11.8,-5.2],[4.8,-.9]
@@ -245,22 +246,12 @@ export const rounds=[
   ...eastern.rounds
 ];
 
-// Neighbours, seen over the fence. They are scenery outside the site.
-export const neighbours=[
-  // [x0,x1,z0,z1] of each wing. The ids are made-up numbers, number() in own.js tells what is painted.
-  {id:'3',levels:10,wings:[[-79,-70.6,-29.6,7.6],[-70.6,-39.5,-.9,7.6]]},
-  {id:'10',levels:11,wings:[[-76.7,-67.5,-86,-49.5],[-67.5,-38.4,-85.3,-78.5]]},
-  {id:'12',levels:11,wings:[[-19.9,-11,-93,-57.3],[-11,18.4,-92,-84.4]]},
-  // Kept on this side of the straightened street.
-  {id:'7',levels:10,wings:[[20.6,29.8,49.4,65.2],[29.8,76,56.4,65.2]]},
-  {id:'14',levels:10,wings:[[37.2,46,-99,-63.3],[46,74.3,-98.8,-91.5]]},
-  {id:'olive',levels:9,wings:[[110,123,22.6,78.4]]},
-  {id:'tall',levels:18,wings:[[118.4,139.2,-16.7,3.8]]}
-];
+// Neighbours, seen over the fence. They are scenery outside the site, see far.js.
+export const neighbours=backdrop.neighbours;
 export const outside={
-  // Car park between two houses, and the red pitch behind it.
+  // Car park, and the red pitch behind it.
   parking:{x0:-37,x1:-25,z0:-20,z1:26},
-  pitch:{x0:-44.5,x1:-27.1,z0:-34.1,z1:-24.1},
+  pitch:backdrop.pitch,
   // The bank of earth behind the yard, in front of the hill.
   hill:{x0:18,x1:46,z0:-46,z1:40,h:4.2}
 };

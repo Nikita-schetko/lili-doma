@@ -51,7 +51,7 @@ const wait=(p,fn)=>p.waitForFunction(fn,null,{timeout:18000});
    await wait(cat,()=>document.querySelector('#tip').textContent.includes('взяла след'));
    await cat.tap('#woof');await wait(dog,()=>document.querySelector('#tip').textContent.startsWith('Мяу'));
    await dog.waitForTimeout(275);await shot(dog,'powers-peek');
-   // Check the first box exactly as a seven-year-old would, by touching the lid.
+   // Check the first box as a child would, by touching the lid.
    await dog.touchscreen.tap(762,239);
    await wait(dog,()=>document.querySelector('#race-banner').textContent==='Нашла!');
    await shot(dog,'powers-found');
