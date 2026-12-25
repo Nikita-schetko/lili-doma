@@ -57,7 +57,9 @@ export function pull(R,L,want,dt,nav){
   R.v+=clamp(to-R.v,-(k>.06?4.4:2.7)*dt,(R.v<1.6?3.4:1.75)*dt);if(R.v<.03&&!k)R.v=0;
   const d=R.v*dt,ox=L.x,oz=L.z,p={x:L.x,y:0,z:L.z};
   if(d>0){
-    nav.move(p,sin(L.heading)*d,cos(L.heading)*d,.30);p.x=clamp(p.x,fence.x0,fence.x1);p.z=clamp(p.z,fence.z0,fence.z1);
+    nav.move(p,sin(L.heading)*d,cos(L.heading)*d,.30);
+    // Not further out than the fence. If somebody has put her outside of it she may walk back, but she never jumps.
+    if(p.x<fence.x0&&p.x<ox||p.x>fence.x1&&p.x>ox)p.x=ox;if(p.z<fence.z0&&p.z<oz||p.z>fence.z1&&p.z>oz)p.z=oz;if(!nav.valid(p.x,p.z,.2)&&nav.valid(ox,oz,.2)){p.x=ox;p.z=oz}
     // Round the sledge, never through it: when she turns about she takes a bend.
     const x=p.x-R.x,z=p.z-R.z,l=hypot(x,z)||1e-3;if(l<1.02){const q={x:p.x,y:0,z:p.z};nav.move(q,x/l*(1.02-l),z/l*(1.02-l),.28);p.x=q.x;p.z=q.z}
     const went=hypot(p.x-ox,p.z-oz);if(went<d*.45){if(R.v>2.6&&!(R.hit>0)){R.hit=.7;R.thud=R.v}R.v*=exp(-dt*9)}

@@ -309,8 +309,10 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
         // Somebody has gone home or away, or a round wants him.
         if(!b||!there(h)&&a.stage!=='down'){delete run.acts[h];bare(b);continue}
         if(mine(b)&&(drafted(h)||h!==me()&&h==='dog'&&ridden()))leave(h,true);
-        // Another one plays Lili now, and she is not here any more: the sledge waits for the next one.
-        if(h==='dog'&&a.stage==='on'&&!mine(b)&&!run.tip){a.lost=gap(b,team)>8+team.v*2.4?(a.lost||0)+dt:0;if(a.lost>.7){delete run.acts.dog;bare(b);unhitched()}}
+        // Another one plays Lili now, or something has carried her off: the sledge waits for the next one.
+        if(h==='dog'&&a.stage==='on'&&!run.tip){a.lost=gap(b,team)>(mine(b)?4:8+team.v*2.4)?(a.lost||0)+dt:0;if(mine(b)?a.lost:a.lost>.7){if(mine(b))who('dog',0);delete run.acts.dog;bare(b);unhitched();if(me()==='dog'&&my.on)quit()}}
+        // His own screen says again and again that he walks about somewhere else: his goodbye has got lost.
+        if(a.stage==='on'&&!run.tip&&!mine(b)&&walk.crew&&walk.crew.seen){const q=walk.crew.seen(h);if(!q||gap(q,team)<4+team.v*2.4)a.astray=0;else if(q.at!==a.at){a.at=q.at;a.astray=(a.astray||0)+1}if(a.astray>9){delete run.acts[h];bare(b);if(h==='dog')unhitched();continue}}
         // I play somebody now who sits there already.
         if(h===me()&&!my.on&&a.stage!=='down'&&mine(b)){my.on='ride';my.t=0;my.clean=0;my.given={}}
       }
@@ -353,7 +355,9 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     where(mask,run.tip?1:0)
   }
   // Nobody wants it: when no one is near and nobody looks it is back beside the porch.
+  const out=q=>q.x<S.fence.x0-1||q.x>S.fence.x1+1||q.z<S.fence.z0-1||q.z>S.fence.z1+1;
   function idle(dt){
+    if(out(team)&&hosts()){Object.assign(team,{x:S.home.x,z:S.home.z,h:S.home.h});where(0,2)}
     run.idle+=dt;if(late>0&&(late-=dt)<=0&&hosts())where(0,2);
     if(run.idle<50||gap(team,S.home)<.5||!hosts())return;
     const all=heroes.filter(there).map(body).filter(b=>b);if(all.some(b=>gap(b,team)<13||gap(b,S.home)<7)){run.idle=46;return}
