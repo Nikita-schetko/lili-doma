@@ -12,6 +12,7 @@ private/
 # Built by npm run build. The two sets of pictures are art/street and private/street.
 public/game.js
 public/game.js.LEGAL.txt
+public/parent.js
 public/street-*.jpg
 src/street-shapes.js
 # Pictures and archives stay plain folders

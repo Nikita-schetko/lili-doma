@@ -60,7 +60,8 @@ function build(temp) {
   // .env.family is the exception: the build needs it, and it is no secret of the server.
   const inputs = ['build.mjs','art','private/street','.env.family','api','lib','middleware.js','node_modules','package.json','package-lock.json',
     'public','server.mjs','vercel.json','.vercelignore'];
-  if (!flag) inputs.push('src');
+  // The settings of the grown up are checked by the same rules as in the game: api/parent.js reads these four.
+  if (!flag) inputs.push('src'); else inputs.push(...['study-rules.js','study-topics.js','tickets.js','parent-record.js'].map(f=>'src/'+f));
   for (const input of inputs) {
     const source = join(root,input);
     if (!existsSync(source)) continue;
@@ -86,7 +87,7 @@ function build(temp) {
     writeFileSync(path,JSON.stringify({...json(path),buildCommand}));
   } else {
     // What a build has left here must not help the new one.
-    for (const file of ['public/game.js','src/street-shapes.js','public/street-summer.jpg','public/street-winter.jpg']) rmSync(join(project,file),{force:true});
+    for (const file of ['public/game.js','public/parent.js','src/street-shapes.js','public/street-summer.jpg','public/street-winter.jpg']) rmSync(join(project,file),{force:true});
   }
   // These dummy values exist only in the temporary, unlinked copy.
   writeFileSync(join(config,'project.json'),JSON.stringify({
@@ -131,12 +132,13 @@ function build(temp) {
   const builds=json(join(out,'builds.json'));
   assert.equal(builds.target,'production');
   assert.equal(builds.cliVersion,version);
-  for (const file of ['index.html','game.js','style.css','street-summer.jpg','street-winter.jpg']) assert(existsSync(join(out,'static',file)),file);
+  for (const file of ['index.html','game.js','parent.html','parent.js','parent.css','style.css','street-summer.jpg','street-winter.jpg']) assert(existsSync(join(out,'static',file)),file);
   const functions=['api/duo','api/yard'];
-  for (const name of ['api/family.js','middleware.js']) {
+  for (const name of ['api/family.js','api/parent.js','middleware.js']) {
     if (!existsSync(join(project,name))) console.warn('Not checked (file absent): '+name);
   }
   if (existsSync(join(project,'api/family.js'))) functions.push('api/family');
+  if (existsSync(join(project,'api/parent.js'))) functions.push('api/parent');
   if (existsSync(join(project,'middleware.js'))) {
     functions.push('middleware');
     const middleware = routes.findIndex(route=>route.middlewarePath==='middleware');
