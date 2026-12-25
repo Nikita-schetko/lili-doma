@@ -1,7 +1,7 @@
 // The socket for the games of the flat with real fingers: a toy of this test (never in the game itself) is put
 // in through window.liliTest. Lili alone: button, window, card, scene, held button, scale, lens, darkness, the old
 // buttons, the menu in the middle. Then two in the flat of the common yard: a round, its banner, its end.
-//   BASE=http://127.0.0.1:4175/ SHOTS=/folder PART=alone|two SIZE=390x844 node tests/home-games.cjs   (debug build)
+//   BASE=http://127.0.0.1:4175/ SHOTS=/folder PART=alone|two SIZE=390x844 ENGINE=webkit LEGACY=1 node tests/home-games.cjs   (debug build)
 const {chromium,webkit}=require('./browser.cjs'),assert=require('node:assert/strict'),{alone}=require('./menu.cjs');
 const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,part=process.env.PART||'',kind=process.env.ENGINE==='webkit'?webkit:chromium,wait=ms=>new Promise(r=>setTimeout(r,ms));
 // ---- The toy. The first two functions run in the page.
@@ -28,6 +28,9 @@ function parts({scene,world,lightDevice}){
   const watch=setInterval(()=>{if(process.env.LOUD)console.log(step)},4000);watch.unref();const browser=await kind.launch(kind===chromium?{args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']}:{}),errors=[];let step='';
   async function page(width,height,url){
     const c=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true}),p=await c.newPage();
+    // An old iPad: WebGL 1 and two cores.
+    if(process.env.LEGACY)await p.addInitScript(()=>{Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>2});const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(name,...more){return name==='webgl2'?null:get.call(this,name,...more)}});
+    p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
     p.on('pageerror',e=>errors.push(e.stack||e.message));p.setDefaultTimeout(15000);await p.goto(url);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);
     await p.evaluate(([r,q])=>{const make=s=>(0,eval)('('+s+')');liliTest.games.plug('toy',make(r),make(q))},[String(rules),String(parts)]);return p
   }
@@ -63,7 +66,7 @@ function parts({scene,world,lightDevice}){
       await put(p,-.3,-2.2);await wait(700);await p.keyboard.press('x');await until(p,'!!toy.up.dog','the key X does nothing');
       step=width+' a film alone, and out into the yard by the card';await p.keyboard.press('Space');await wait(400);await p.evaluate(()=>liliTest.games.rules.w.film('dig','dog'));await wait(120);assert.equal(await p.evaluate(()=>liliTest.antics.antics.acting('dog')),'dig');await until(p,'!liliTest.antics.on()&&!liliTest.state.antics','the film does not end');
       await put(p,.1,1.2,0);await wait(300);await p.tap('#play-open');await p.locator('#play-cards button',{hasText:'Гулять во дворе'}).tap();await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard')&&!liliTest.outing.busy());
-      assert(await p.evaluate(()=>!document.getElementById('hud').classList.contains('flat-play')&&!liliTest.games.rules),'a trace of the flat in the yard');await wait(300);assert.equal(await free(p,'play-open'),'');
+      assert(await p.evaluate(()=>!document.getElementById('hud').classList.contains('flat-play')&&!liliTest.games.rules),'a trace of the flat in the yard');await p.waitForSelector('#play-open',{state:'visible'});
       await p.context().close();console.log(width+'x'+height+' OK')
     }
     if(part!=='alone'){
