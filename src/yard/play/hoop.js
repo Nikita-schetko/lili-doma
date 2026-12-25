@@ -89,7 +89,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     core.cue=0;if(age>.5)while(core.cue<path.cues.length&&path.cues[core.cue].t<age-.05)core.cue++;
     who[by].load=0;place()
   }
-  function place(){if(core.path){core.path.at(core.t,core);if(core.t>=core.path.T){core.where='lie';core.x=core.path.end.x;core.z=core.path.end.z;core.y=low;core.path=null;core.t=0}}}
+  function place(){if(core.path){core.path.at(core.t,core);if(core.t>=core.path.T){core.where='lie';core.x=core.path.end.x;core.z=core.path.end.z;core.y=low;core.path=null;core.kind='';core.t=0}}}
   // Where it leaves him.
   function from(h,back){const b=body(h),[f,y]=leaves[h],s=back&&h==='girl'?-.02:f;return {x:r2(b.x+sin(b.heading)*s),y:r2(y+max(0,b.y-floorY)),z:r2(b.z+cos(b.heading)*s)}}
   const code=s=>heroes.indexOf(s.by)+4*s.hoop+(s.back?8:0)+(s.ride?16:0)+(s.hot?32:0);
