@@ -55,11 +55,13 @@ function leaf(){
   b(0x4b515a,.45,1.08,0,.90,1.94,.05);b(0xa9cbd8,.45,1.26,.028,.70,1.42,.006);b(0x737b84,.45,.26,.03,.74,.22,.008);m.add(new T.CylinderGeometry(.017,.017,.7,8).translate(.80,1.17,.09),0xdfe4e7);for(const y of [.86,1.48])b(0xdfe4e7,.80,y,.05,.02,.02,.09);return m.merge()
 }
 const bright=[0xff5f57,0xffc936,0x5fc36a,0x4fa8ee,0xb57be8,0xff8fc0];
-const place={girl:[.02,1.33],dog:[.40,.90],cat:[.20,.60],red:[.20,.60]},sizes={sock:1.25,cookie:1.15,duck:1.15,bolt:1.1};
+// Where a mouth is, and where a hat sits: [ahead, how high].
+const bites={girl:[.19,.985],dog:[.55,.66],cat:[.36,.37],red:[.36,.37]},place={girl:[.02,1.30],dog:[.40,.90],cat:[.20,.60],red:[.20,.60]},sizes={sock:1.25,cookie:1.15,duck:1.15,bolt:1.1};
 
 const css=`#bells-talk{position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;max-width:min(92%,27em);max-width:92%;padding:.42em .95em .42em .42em;box-sizing:border-box;background:#fffdf6;border:4px solid #5f3a30;border-radius:1.7em;color:#4a2c25;font:900 21px/1.18 Nunito,Arial,sans-serif;pointer-events:none;box-shadow:0 5px 0 #5f3a3033;transform-origin:20% 100%}
 #bells-talk[hidden],#bells-count[hidden]{display:none}#bells-talk svg{flex:none;width:4.1em;height:4.1em;margin-right:.55em;border-radius:50%;overflow:hidden}#bells-talk p{margin:0;max-width:16.500em;text-align:left}
 #bells-talk>i{position:absolute;left:3.200em;bottom:-.95em;width:1.3em;height:.85em;overflow:hidden}#bells-talk>i:before{content:"";position:absolute;left:.15em;top:-.62em;width:.85em;height:.85em;background:#fffdf6;border:4px solid #5f3a30;transform:rotate(38deg) skew(12deg,12deg)}
+#bells-talk.up>i{bottom:auto;top:-.95em;transform:scaleY(-1)}
 #bells-talk>b{position:absolute;right:-.5em;top:-1.05em;padding:.12em .6em;background:#ffd04a;border:3px solid #5f3a30;border-radius:1em;font-size:.82em;white-space:nowrap}
 #bells-talk ellipse.mouth{transform-origin:center;transform-box:fill-box}
 #bells-count{position:absolute;left:50%;top:13%;z-index:2;width:3.300em;margin-left:-1.650em;text-align:center;font:900 46px/1 Nunito,Arial,sans-serif;color:#fffdf6;-webkit-text-stroke:3px #5f3a30;text-shadow:0 4px 0 #5f3a30;pointer-events:none}#bells-count svg{display:block;width:1.500em;height:1.500em;margin:0 auto -.1em}
@@ -113,9 +115,9 @@ export function bellsParts({lightDevice}){
     // The mouth goes with the voice, or as fast as one reads.
     const open=w.t<w.long-.5?abs(sin(w.t*11))*.75+abs(sin(w.t*4.3))*.25:.1,m=faces[p.id].mouth;
     if(mouth&&abs(open-mouthAt)>.08){mouthAt=open;mouth.setAttribute('ry',(1+open*m[2]*.95).toFixed(1))}
-    const up=!!L.verdict,q=up?spot(L.e,.45,.2):spot(L.e,panel.u,panel.v);v3.set(q.x,up?pane.y+.35:1.62,q.z).project(camera);
+    const up=!!L.verdict,q=up?spot(L.e,.45,.2):spot(L.e,panel.u,panel.v);v3.set(q.x,up?pane.y-.78:1.62,q.z).project(camera);if(talk.classList.contains('up')!==up)talk.classList.toggle('up',up);
     const wide=talk.offsetWidth,high=talk.offsetHeight,sw=innerWidth,sh=innerHeight,seen=v3.z<1&&abs(v3.x)<1.15&&abs(v3.y)<1.3,x=(v3.x*.5+.5)*sw,y=(-v3.y*.5+.5)*sh;
-    const top=sw<sh?sh*.13:sh*.045+58,left=clamp(seen?x-wide*.24:(sw-wide)/2,8,max(8,sw-wide-8)),above=clamp(seen?y-high-14:top,min(top,sh*.2),sh*.52),k=back(w.t/.28)*(1-smooth((w.t-w.long-.05)/.18)*.0);
+    const top=sw<sh?sh*.13:sh*.045+58,left=clamp(seen?x-wide*.24:(sw-wide)/2,8,max(8,sw-wide-8)),above=clamp(seen?up?y+20:y-high-14:top,min(top,sh*.2),sh*(up?.42:.52)),k=back(w.t/.28);
     talk.style.transform=`translate(${left.toFixed(1)}px,${above.toFixed(1)}px) scale(${max(.05,k).toFixed(3)}) rotate(${(1.2*sin(t*2.1)).toFixed(2)}deg)`
   }
 
@@ -133,10 +135,10 @@ export function bellsParts({lightDevice}){
     }
     if(L.got){
       // A cookie is eaten in four bites, the rest sits on a head for a while.
-      const b=game.body(L.got),c=L.t-L.gotAt,f=place[L.got],bite=L.fx==='cookie';if(!b||c>(bite?1.5:4.4))return;
-      thing.geometry=geo[L.fx];thing.visible=true;const s=sin(b.heading),o=cos(b.heading),n=bite?f[0]+(L.got==='girl'?.17:.14):f[0],y=(b.y||0)+(bite?f[1]-(L.got==='girl'?.22:.16):f[1])+heightAt(b.x,b.z);
+      const b=game.body(L.got),c=L.t-L.gotAt,bite=L.fx==='cookie',f=(bite?bites:place)[L.got];if(!b||c>(bite?1.5:4.4))return;
+      thing.geometry=geo[L.fx];thing.visible=true;const s=sin(b.heading),o=cos(b.heading),n=f[0],y=(b.y||0)+f[1]+heightAt(b.x,b.z);
       thing.position.set(b.x+s*n,y+.10*back(c*3)-.10,b.z+o*n);thing.rotation.set(bite?PI/2:.12*sin(t*6),b.heading+(bite?0:.4),bite?0:.22*sin(t*5.3));
-      thing.scale.setScalar(sizes[L.fx]*(bite?max(.05,1-.26*floor(c/.34)):c>4?max(.05,(4.4-c)/.4):1));return
+      thing.scale.setScalar(sizes[L.fx]*(bite?max(.05,.78-.2*floor(c/.34)):c>4?max(.05,(4.4-c)/.4):1));return
     }
     if(a>FALL+9)return;
     const u=min(1,a/FALL),w=spot(L.e,0,.25),k=smooth(u*1.1),y=u<1?mix(pane.y,.13,u*u*(1.35-.35*u))+1.0*sin(PI*min(1,u*1.9))*(1-u):.13;
@@ -145,28 +147,30 @@ export function bellsParts({lightDevice}){
     thing.position.set(x+sway,y+hop-(L.fx==='sock'||L.fx==='cookie'?.02:.10)*(u<1?0:1)+heightAt(x,z),z+sway);
     if(u<1)thing.rotation.set(a*4.1,a*2.3,sin(a*5.2)*.6);else thing.rotation.set(L.fx==='sock'?PI/2:L.fx==='bolt'?PI/2:0,1.1,0);
     // Bigger while it is far up there, or nobody sees it.
-    thing.scale.setScalar(sizes[L.fx]*(a>FALL+8.6?max(.05,(FALL+9-a)/.4):mix(2.1,1.15,u)));
+    thing.scale.setScalar(sizes[L.fx]*(a>FALL+8.6?max(.05,(FALL+9-a)/.4):mix(2,1.1,min(1,u*1.5))));
     if(u<1||a<FALL+8){mark.visible=true;mark.position.set(L.land.x,.035+heightAt(L.land.x,L.land.z),L.land.z);const r=u<1?mix(1.05,.42,u):.40+.04*sin(t*5);mark.scale.set(r,1,r);mark.material.opacity=(u<1?.45+.5*u:.55)*(.8+.2*sin(t*(u<1?12:5)))}
   }
-  let game=null,peered=0;
+  let game=null;
   function upstairs(L,t,camera){
     // From when to when it is open, and how far he has come up behind the sill.
     let from=0,to=0;if(L.look){from=L.look-.25;to=L.verdict?L.verdict.at+(L.verdict.text.length*.072+.9):L.look+LOOK+3}else if(L.fx){from=L.fxAt-.45;to=L.fxAt+1.7}
     if(!from||L.t<from||L.t>to+.35)return;
     const open=smooth((L.t-from)/.28)*(1-smooth((L.t-to)/.3)),up=back((L.t-from-.12)/.4)*(1-smooth((L.t-to+.2)/.3));portrait(answers[L.a].p);
     facing(room,L.e,0,-.075,pane.y);room.visible=true;
-    wings.forEach((w,i)=>{const s=i?1:-1;facing(w,L.e,s*W/2,.03,pane.y);w.rotation.y+=i?PI+open*1.9:-open*1.9;w.visible=true});
+    wings.forEach((w,i)=>{const s=i?1:-1;facing(w,L.e,s*W/2,.03,pane.y);w.rotation.y+=i?PI+open*2.5:-open*2.5;w.visible=true});
     // He looks to the left, to the right, and right at us.
     const seek=L.look&&!L.verdict?.27*sin((L.t-L.look)*4.4):.03*sin(t*3),nod=L.verdict||!L.look?.035*abs(sin(t*8)):0;
-    facing(head,L.e,seek,.13,pane.y-.98+.90*up+nod);head.scale.setScalar(1.05);head.rotation.z=-seek*.45+.05*sin(t*5);head.visible=up>.03;
-    if(camera&&L.look&&!L.verdict)peered=t
+    // He leans out, and turns his face to whoever looks at him from the side.
+    const p=spot(L.e,0,0),o=outward(L.e);let side=0;if(camera){eye.setFromMatrixPosition(camera.matrixWorld);side=Math.atan2(eye.x-p.x,eye.z-p.z)-o;side=clamp(Math.atan2(sin(side),cos(side)),-1.15,1.15)}
+    const lean=abs(side)*.34;facing(head,L.e,seek-sin(side)*.10,.13+lean,pane.y-.98+(.90+.12*abs(side))*up+nod);head.scale.setScalar(1.05);head.rotation.order='YXZ';head.rotation.y+=side*.9;head.rotation.z=-seek*.45+.05*sin(t*5);head.visible=up>.03
   }
   function downstairs(L,t){
     if(!L.crack)return;const a=L.t-L.crack,to=L.at.said+.5-L.crack;if(a<0||a>to+.3)return;
     const k=back(a/.4)*(1-smooth((a-to)/.28)),e=L.e;portrait(answers[L.a].p);
-    facing(gap_,e,0,-.772,1.10);gap_.visible=true;facing(door,e,.45,-.735,0);door.rotation.y+=PI-(.95*k+.04*sin(t*7)*k);door.scale.z=-1;door.visible=true;
-    // His face in the gap, half of it.
-    facing(head,e,-.20+.10*sin(t*2.2),-.755,1.22+.03*sin(t*6));head.scale.setScalar(.56*max(.05,k));head.rotation.z=.18+.05*sin(t*4);head.visible=true
+    // It swings wide open, or one could not look in from the panel. The dark covers the old handle.
+    facing(gap_,e,0,-.695,1.10);gap_.visible=true;facing(door,e,-.45,-.665,0);door.rotation.y-=1.62*k+.04*sin(t*7)*k;door.visible=true;
+    // Whoever lives there peeps round the edge.
+    head.rotation.order='YXZ';facing(head,e,.50-.36*smooth((a-.2)/.4)*(1-smooth((a-to+.1)/.3))+.03*sin(t*2.2),-.62,1.02+.03*sin(t*6));head.rotation.y-=.35;head.scale.setScalar(.78);head.rotation.z=.10+.05*sin(t*4);head.visible=a>.2
   }
   function update(dt,t,g,walk,camera){
     if(!g||!g.core)return;game=g;const me=walk.lead(),lines=g.core.lines;
@@ -184,8 +188,8 @@ export function bellsParts({lightDevice}){
       // A cookie for everybody who was seen.
       if(L.verdict){let i=0;for(const h in L.fate)if(L.fate[h]===0){
         const a=L.t-L.verdict.at-.5,b=g.body(h),o=treats[i++];if(!b||!o||a<0||a>2.5)continue;
-        const u=clamp(a),w=spot(L.e,0,.3),f=place[h],s=sin(b.heading),c=cos(b.heading),n=f[0]+(h==='girl'?.17:.14),X=b.x+s*n,Z=b.z+c*n,Y=(b.y||0)+f[1]-(h==='girl'?.22:.16)+heightAt(b.x,b.z);
-        o.position.set(mix(w.x,X,u),mix(pane.y,Y,u)+1.3*sin(PI*u)*(1-.3*u),mix(w.z,Z,u));if(u<1)o.rotation.set(a*9,a*5,0);else o.rotation.set(PI/2,b.heading,0);o.scale.setScalar(sizes.cookie*(u<1?1:max(.05,1-.26*floor((a-1)/.34))));o.visible=true
+        const u=clamp(a),w=spot(L.e,0,.3),f=bites[h],s=sin(b.heading),c=cos(b.heading),X=b.x+s*f[0],Z=b.z+c*f[0],Y=(b.y||0)+f[1]+heightAt(b.x,b.z);
+        o.position.set(mix(w.x,X,u),mix(pane.y,Y,u)+1.3*sin(PI*u)*(1-.3*u),mix(w.z,Z,u));if(u<1)o.rotation.set(a*9,a*5,0);else o.rotation.set(PI/2,b.heading,0);o.scale.setScalar(sizes.cookie*(u<1?mix(1.7,.78,u):max(.05,.78-.2*floor((a-1)/.34))));o.visible=true
       }}
       const w=g.words(L);
       if(w&&on){talks=true;if(said!==w.key){fresh=0;voice.say(w.who,w.text,clamp(1.15-far/13))}balloon(L,w,walk,camera,t)}
@@ -213,7 +217,7 @@ export function bellsParts({lightDevice}){
         case 'throw':k.play('bells-throw',d,.8);if(d.thing==='confetti')k.play('sparkle',d,.8);break;
         case 'plop':k.play('bells-plop',d,1,{n});k.burst('puffs',d.x,.1,d.z,.6);break;
         case 'got':k.play('bells-got',d,1,{n});k.burst(d.thing==='cookie'?'hearts':'stars',d.x,d.y,d.z,.8);
-          if(d.me)k.say(d.thing==='cookie'?'Ням! Вкусное печенье!':d.thing==='sock'?'Модная шапка! Из носка!':d.thing==='duck'?'Кря! Уточка на голове!':'Бум! Поймал винтик!',2.2);break;
+          if(d.me&&(!talk||talk.hidden))k.say(d.thing==='cookie'?'Ням! Вкусное печенье!':d.thing==='sock'?'Модная шапка! Из носка!':d.thing==='duck'?'Кря! Уточка на голове!':'Бум! Поймал винтик!',2.2);break;
         case 'alarm':k.play('bells-alarm',d,1);break;
         case 'count':k.play('bells-tick',d,1,{n:d.n});break;
         case 'snug':k.play('rustle',d,.7);break;

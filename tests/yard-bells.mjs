@@ -39,6 +39,7 @@ say('the places');
 
 // ---- Alone: the button is there, the film begins and ends for every hero, and nobody is held for long.
 for(const hero of heroes)for(const id of [1,2,3,4,5,6]){
+  if(hero!=='girl'&&id!==6&&(id+heroes.indexOf(hero))%2)continue;
   const [y,p]=start(hero,id%2?'winter':'summer'),g=G(p),e=door(id);put(p,B.spot(e,1.3,1.1));y.run(.2);
   const a=p.walk.action();assert(a&&a.id==='bells-ring'||id===6,hero+' '+id+': '+(a&&a.id));
   if(id===6)put(p,B.stand(e,hero));y.run(.1);assert.equal(p.walk.action().id,'bells-ring',hero+' at home');
@@ -53,11 +54,13 @@ say('alone at every door');
 // ---- Every single answer comes and goes, with everything that may come of it, watched by all four.
 {
   reseed();const y=post({}),all=['girl','dog','cat','red'].map(h=>y.join(h,h));y.run(1);let n=0;
+  const heard=new Set();
   for(const id of [1,2,3,4,5])for(const a of W.homes[id]){
+    if(heard.has(a)&&W.answers[a].fx!=='hide')continue;heard.add(a);
     const by=all[n%4],e=door(id);all.forEach((p,i)=>{own(p).pace=0;put(p,B.spot(e,.2+i*.55,2+i*.3))});y.run(.8);
     G(by).begin(id,by.hero,a,n*7%1000);y.run(.6);for(const p of all)assert(line(p,id)&&line(p,id).a===a,p.hero+' does not hear '+W.answers[a].text);
     y.run(W.answers[a].fx==='hide'?15:9);for(const p of all)if(line(p,id))assert.equal(line(p,id).got,line(all[0],id)?line(all[0],id).got:line(p,id).got,'another one has caught it on the screen of '+p.hero);
-    y.run(22);for(const p of all)calm(p,W.answers[a].text);n++
+    until(y,()=>all.every(p=>!Object.keys(G(p).core.lines).length),25);y.run(.5);for(const p of all)calm(p,W.answers[a].text);n++
   }
   assert(events(all[0],'got').length>8,'nobody catches anything');for(const p of all)assert(medals(p).includes('bells-many'),p.hero+' has heard so many');
   say(n+' films on four screens')

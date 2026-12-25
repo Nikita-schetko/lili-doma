@@ -48,7 +48,7 @@ export const FAR=10.5;
 
 // ---- The film, in seconds from the first touch.
 const presses={girl:.62,dog:1.12,cat:1.02,red:1.02};
-export const FALL=2.5,LOOK=2,COUNT=5.4,EARS=6.5,REACH=8;
+export const FALL=3,LOOK=2,COUNT=5.4,EARS=6.5,REACH=8;
 export function times(L){
   const a=answers[L.a],press=presses[L.by],talk=press+.42+1.15*a.rings,said=talk+lasts(a.text);
   return {press,talk,said,D:lasts(a.text)}
@@ -180,7 +180,7 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
   }
 
   // ---- «Кто там балуется?» Everybody near the door is in it. His owner says what became of him.
-  const counting=L=>!!L.look&&L.t>L.at.said-.2&&L.t<L.look;
+  const counting=L=>!!L.look&&L.t>L.at.said-1.2&&L.t<L.look;
   function fate(h,e){
     const b=body(h);if(gap(b,spot(e,0,1))>FAR)return 2;
     return behind(e,b)?1:0
@@ -285,7 +285,9 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
       if(L.verdict){
         for(const h of heroes)if(L.fate[h]===0){const b=body(h);once(L,'yum'+h,L.verdict.at+1.5,()=>emit('got',{who:h,thing:'cookie',late:false,x:b.x,y:TALL[h],z:b.z,me:h===me()}))}
         once(L,'close',L.verdict.at+lasts(L.verdict.text),()=>emit('window',{open:false,x:w.x,z:w.z}));
-        if(L.t>L.verdict.at+1)free(L)
+        if(L.t>L.verdict.at+1)free(L);
+        // Found out: up go the eyes, to the window.
+        const l=lead();if(L.fate[me()]===0&&mine(l)&&l.pace<.2&&!core.go&&L.t<L.verdict.at+3.5&&!l.perch&&!l.air){const p=local(L.e,l);kit.face(l,L.t>L.verdict.at+.6&&p.v<2.2?spot(L.e,p.u-1.1,p.v+1.2):spot(L.e,0,0),dt,6)}
       }
     }
     if(b&&L.t>last(L)){free(L);delete core.lines[L.e.id]}
@@ -381,12 +383,22 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
     if(L.t<talk+.1||L.t<over(L)&&!L.look&&!(L.fx&&L.t>L.fxAt-.5)&&my.view==='phone'&&my.push<.15||L.look&&L.t<said-.25&&my.view==='phone'&&my.push<.15){
       core.lens=look('phone',L.e,[-.75,2.75,small?1.35:1.55],[1.15,.45,small?1.12:1.38],1.18);return
     }
-    // The window and the place where it comes down, as long as one stands and looks.
-    if(L.fx&&L.t>L.fxAt-.5&&L.t<L.fxAt+1.15&&my.push<.15&&(my.view==='phone'||my.view==='window')){core.lens=look('window',L.e,[1.5,7.4,1.5],[.3,.6,2.75],1.2);return}
+    // The window and the ground before the door, until it is down: so one sees where to run. The stick
+    // means what one sees, see yard-stage.js.
+    if(L.fx&&L.t>L.fxAt-.5&&L.t<L.fxAt+(L.fx==='confetti'?1.4:FALL+.35)&&(my.view==='phone'&&my.push<.15||my.view==='window')&&gap(lead(),spot(L.e,.3,2))<4.6){core.lens=look('window',L.e,[1.2,8.2,3.4],[.3,1.6,2],1.18);return}
+    // Seen: the cookie comes flying right into his face.
+    if(L.verdict&&L.fate[me()]===0&&L.t>L.verdict.at+1.05&&L.t<L.verdict.at+3.5&&my.push<.15&&(my.view==='peep'||my.view==='stare'||my.view==='yum')){
+      if(my.view!=='yum'){
+        const p=local(L.e,lead()),d=hypot(p.u,p.v)||1,r=min(1.75,p.v-.35),s=p.u>0?-1:1,y=me()==='girl'?1.12:.55;
+        my.yum=p.v<2.2?{u:p.u-1.35,v:p.v+1.25,tu:p.u,tv:p.v,y}:{u:p.u-p.u/d*r*.8+s*.9,v:p.v-p.v/d*r,tu:p.u,tv:p.v,y}
+      }
+      const q=my.yum;core.lens=look('yum',L.e,[q.u,q.v,q.y+.25],[q.tu,q.tv,q.y],1.1);return
+    }
     // From behind his back, over the bush, up to the window.
     if(L.look&&L.t>L.look-.2&&L.t<L.look+LOOK+1.4&&my.push<.3){
-      if(my.view!=='peep'){const p=local(L.e,lead()),d=hypot(p.u,p.v)||1;my.peep=d>FAR||p.v<.8?null:{u:p.u+p.u/d*2.1+.5,v:p.v+p.v/d*2.1,tu:p.u*.35,tv:p.v*.35}}
-      const q=my.peep;if(q){core.lens=look('peep',L.e,[q.u,q.v,1.35],[q.tu,q.tv,2.35],1.15);return}
+      if(my.view==='stare'||my.view!=='peep'&&!behind(L.e,lead())){if(gap(lead(),spot(L.e,0,1))<5.5){core.lens=look('stare',L.e,[2.1,7.2,2.3],[.5,.7,2.6],1.25);return}}
+      else if(my.view!=='peep'){const p=local(L.e,lead()),d=hypot(p.u,p.v)||1;my.peep=d>FAR||p.v<.8?null:{u:p.u+p.u/d*1.3+(p.u<0?-.5:.5),v:p.v+max(1.9,p.v/d*2.6),tu:p.u*.35,tv:p.v*.35}}
+      const q=my.view==='stare'?null:my.peep;if(q){core.lens=look('peep',L.e,[q.u,q.v,1.35],[q.tu,q.tv,2.35],1.15);return}
     }
     my.view=''
   }
@@ -430,11 +442,14 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
     if(core.go||walk.over)return none;
     const b=lead(),e=near(b,5);if(!e)return none;
     const L=core.lines[e.id],i=doors.indexOf(e);
+    // One touch, and he runs to the nearest bush.
+    if(L&&!!L.look&&L.t>L.at.said-1.1&&L.t<L.look&&core.aim&&!behind(L.e,b,L.list||undefined)&&able()){hide.at=b;return [hide]}
     if(L&&asks(L)){const o=talkers[i],[label,icon]=speaks[kindOf(me())];o.label=label;o.icon=icon;o.at=b;return [o]}
     // While he talks the button waits for the next one: a second touch in between is kept, see ring().
     if(L&&speaking(e)&&(L.by!==me()||L.look||answers[L.a].fx==='ask'&&!L.reply||L.t<L.at.talk+.5)||!able())return none;
     const o=rings[i];o.at=stand(e,me());o.label=core.again?'Сейчас…':L||my.last[e.id]?'Ещё раз!':'Позвонить!';return [o]
   }
+  const hide={id:'bells-run',label:'Прячься!',icon:'bells-hide',at:null,range:9,bias:-30,soon:true,hop:2,tap(){if(core.aim)walk.send(core.aim)}};
   const hint={id:'bells-hide',icon:'bells-hide',at:null,rank:0,say:'Прячься скорей!'};
   function wish(){
     for(const id in core.lines){const L=core.lines[id];if(counting(L)&&core.aim&&gap(lead(),spot(L.e,0,1))<FAR&&!behind(L.e,lead(),L.list||undefined)){hint.at=core.aim;return hint}}
@@ -446,11 +461,12 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
     card.at=stand(e,me());card.then=()=>run(e.id);card.off=walk.over?'busy':'';return cards
   }
   const felt=doors.map(e=>{const p=spot(e,panel.u,panel.v);return {x:p.x,y:panel.y,z:p.z,r:40,tap(){run(e.id)}}});
+  const hot=()=>{for(const id in core.lines)if(counting(core.lines[id]))return true;return false};
   return {core,doors,offers,wish,menu,tick,hear,words,over,asks,counting,flying,ring,run,body,count,
     things:()=>felt,busy:()=>!!core.go,
     has:b=>!!core.go&&b===lead()||heroes.some(h=>!!bots[h]&&body(h)===b),
     view(aspect){core.tall=aspect<=1;return core.lens},
-    loose:()=>!!core.lens,still:()=>!!core.lens,
+    loose:()=>!!core.lens||hot(),still:()=>!!core.lens,
     release(){quit();free();my.view='';core.lens=null},
     // For the picture and the tests.
     begin(id,by,a,seed){const L=open(door(id),by,a,seed);tell(RING,id,heroes.indexOf(by),a,seed);return L},choose}
