@@ -61,8 +61,8 @@ function tidy(y,why){
       assert(empty(b.fun),who+': a pose is left on '+h+' '+JSON.stringify(b.fun));assert(empty(b.fx),who+': something is left on '+h+' '+JSON.stringify(b.fx));
       for(const k of ['tilt','bank','sink','tumble','gone'])assert(abs(b[k]||0)<.02,who+': '+h+' has '+k+' '+b[k]);
       assert(!b.next&&!b.perch,who+': '+h+' is on his way somewhere');
-      // On the ground, or on something one can stand on.
-      if(!w.away(b)){const q={x:b.x,y:b.y+.02,z:b.z},y=w.nav.move(q,0,0,.05);assert(b.air||abs(b.y-y)<.06,who+': '+h+' hangs at '+b.y.toFixed(2)+' over '+y.toFixed(2));if(h==='girl')assert(b.y<floorY+.4,who+': the girl is up at '+b.y)}
+      // On the ground, or on something one can stand on, Lili's back for instance.
+      if(!w.away(b)&&!(b===w.cat&&w.tom.on)&&!(b===w.mate&&w.mate.on)){const q={x:b.x,y:b.y+.02,z:b.z},y=w.nav.move(q,0,0,.05);assert(b.air||abs(b.y-y)<.06,who+': '+h+' hangs at '+b.y.toFixed(2)+' over '+y.toFixed(2));if(h==='girl')assert(b.y<floorY+.4,who+': the girl is up at '+b.y)}
     }
   }
   // Everybody sees everybody where he is.
