@@ -1,5 +1,5 @@
 // What the bicycle sounds like, see bike.js. Cooked in the kitchen of yard-sounds.js, soft and short.
-export const bikeGaps={'bike-bell':.28,'bike-mount':.3,'bike-off':.3,'bike-roll':.2,'bike-tick':.12,'bike-skid':.5,'bike-bump':.4,'bike-hop':.25,'bike-fly':.5,'bike-trick':.4,'bike-land':.2,'bike-pop':.02,'bike-tune':1,'bike-squeak':.2,'bike-quack':.2,'bike-splash':.25,'bike-plunge':.8,'bike-rummage':.4,'bike-peek':.6,'bike-pull':.4,'bike-drop':.2,'bike-slip':.8,'bike-bottom':.6,'bike-stunt':1,'bike-parade':1,'bike-come':.8};
+export const bikeGaps={'bike-star':.03,'bike-fast':.5,'bike-veer':.5,'bike-chalk':.2,'bike-frog':.5,'bike-beat':.2,'bike-go':.5,'bike-lap':1,'bike-bell':.28,'bike-mount':.3,'bike-off':.3,'bike-roll':.2,'bike-tick':.12,'bike-skid':.5,'bike-bump':.4,'bike-hop':.25,'bike-fly':.5,'bike-trick':.4,'bike-land':.2,'bike-pop':.02,'bike-tune':1,'bike-squeak':.2,'bike-quack':.2,'bike-splash':.25,'bike-plunge':.8,'bike-rummage':.4,'bike-peek':.6,'bike-pull':.4,'bike-drop':.2,'bike-slip':.8,'bike-bottom':.6,'bike-stunt':1,'bike-parade':1,'bike-come':.8};
 const rnd=(a,b)=>a+Math.random()*(b-a);
 export const bikeRecipes=({tone,puff,throat,chime})=>({
   // «Дзынь-дзынь!» The hammer goes to and fro, that is why there are always two.
@@ -13,6 +13,18 @@ export const bikeRecipes=({tone,puff,throat,chime})=>({
   'bike-tick'(t,g,{n=5}){const gap=.16/(1+n*.35);for(let i=0;i<Math.min(5,1+n);i++)puff(t+i*gap,3400,.012,.05*g,{q:3,attack:.001})},
   'bike-skid'(t,g){puff(t,1500,.5,.24*g,{to:520,q:.7,attack:.02});tone(t+.03,620,.32,.035*g,{to:380,type:'triangle',attack:.05,trill:17});puff(t+.06,3300,.36,.05*g,{to:1500,attack:.05})},
   // Everything on it rattles, and the bell says «дз».
+  // A star: each one a step higher than the last, up a merry ladder.
+  'bike-star'(t,g,{n=1}){const step=[0,2,4,7,9][(n-1)%5]+12*(Math.floor((n-1)/5)%2),k=587*Math.pow(2,step/12);chime(t,k,.8,.10*g);chime(t+.05,k*1.5,.6,.05*g);tone(t,k,.16,.045*g,{type:'triangle',attack:.004})},
+  'bike-fast'(t,g){puff(t,500,.6,.22*g,{to:2600,q:.7,attack:.12});tone(t,220,.4,.09*g,{to:520,type:'triangle',attack:.05})},
+  // «О-о-ой!»: the bar goes to one side.
+  'bike-veer'(t,g){tone(t,520,.42,.10*g,{to:330,type:'triangle',attack:.03,trill:13});puff(t,1700,.34,.14*g,{to:700,q:.8,attack:.02})},
+  // A big stick of chalk: «тук», and it rocks.
+  'bike-chalk'(t,g){[0,.42,.80].forEach((a,i)=>{tone(t+a,430-60*i,.09,.17*g*(1-i*.32),{to:250,attack:.003});puff(t+a,2100,.03,.10*g*(1-i*.3),{attack:.002})})},
+  // «Ква!»
+  'bike-frog'(t,g){for(const [a,k] of [[0,1],[.24,1.12]])throat(t+a,.17,.20*g,{pitch:[[0,150*k],[.5,215*k],[1,140*k]],mouth:[[0,600],[.45,1500],[1,700]],rough:.22,hold:.55,attack:.012,q:2.6,top:2800})},
+  'bike-beat'(t,g){tone(t,523,.16,.16*g,{attack:.005});chime(t,1047,.3,.05*g);puff(t,1800,.03,.07*g,{attack:.002})},
+  'bike-go'(t,g){tone(t,1047,.34,.15*g,{attack:.006});chime(t,2093,.6,.08*g);puff(t+.02,900,.4,.16*g,{to:3000,q:.7,attack:.06})},
+  'bike-lap'(t,g){[523,659,784,1047,784,1047,1319].forEach((k,i)=>{const a=[0,.12,.24,.36,.54,.66,.80][i];chime(t+a,k,.9,.08*g);tone(t+a,k,i>5?.5:.16,.055*g,{type:'triangle',attack:.008})})},
   'bike-bump'(t,g){tone(t,150,.2,.3*g,{to:70,attack:.006});puff(t,620,.16,.22*g,{to:240,q:.6,attack:.006});tone(t+.05,300,.3,.08*g,{to:520,type:'triangle',attack:.01,trill:15});for(let i=0;i<4;i++)puff(t+.05+i*.05,rnd(2200,3400),.025,.07*g*(1-i*.2),{q:2,attack:.002});chime(t+.08,2637,.22,.03*g)},
   'bike-hop'(t,g){tone(t,240,.18,.17*g,{to:620,attack:.012});puff(t+.02,1200,.12,.08*g,{to:2200,attack:.03})},
   // Off the ramp: a long breath upwards, and the wheels hum in the air.
