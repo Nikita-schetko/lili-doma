@@ -1,0 +1,37 @@
+// Pictures of the guitar, see strings-parts.js.
+const ink='#5f3a30',line=`stroke="${ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`,pic=(id,body)=>`<symbol id="${id}-icon" viewBox="0 0 64 64">${body}</symbol>`;
+const note=(x,y,c)=>`<path d="M${x} ${y}V${y-20}l12-4v18" fill="none" stroke="${ink}" stroke-width="3.500" stroke-linejoin="round"/><ellipse cx="${x-4}" cy="${y+1}" rx="5.500" ry="4.500" fill="${c}" ${line}/><ellipse cx="${x+8}" cy="${y-5}" rx="5.500" ry="4.500" fill="${c}" ${line}/>`;
+const guitar='<path d="M36 29L53 9l5 4-17 20" fill="#8a4b2a" '+line+'/><path d="M52 6l8 7" stroke="'+ink+'" stroke-width="7" stroke-linecap="round"/><path d="M40 27c5 5 1 9 0 12-2 7 1 9-5 15-8 8-20 6-25-1-5-8-3-17 5-21 5-3 8 0 13-5 4-4 8-4 12 0z" fill="#ffab45" '+line+'/><circle cx="28" cy="39" r="6" fill="#5b2a22"/><path d="M17 45l8 8M21 47L55 11" stroke="#fff0c8" stroke-width="2"/>';
+export const stringsIcons=[
+  pic('strings',guitar),
+  pic('strings-hands',`<path d="M10 12h44M10 24h44M10 36h44M10 48h44" stroke="#d99a4e" stroke-width="3" stroke-linecap="round"/><path d="M26 58c-6-6-11-12-12-17-1-4 4-6 7-2l3 4V17c0-6 8-6 8 0v14c2-3 7-2 7 1 3-2 7-1 7 3 3-1 6 1 6 5 0 9-3 13-6 18z" fill="#ffe0bd" ${line}/>`),
+  pic('strings-ear',`<path d="M18 26c0-14 28-17 29 1 0 12-11 13-12 22-1 9-14 10-16 1" fill="#ffd2b0" ${line}/><path d="M25 27c1-9 15-9 15 0 0 6-7 6-8 12" fill="none" ${line}/><path d="M53 14c5 6 5 17 0 23M6 21c-2 5-2 9 0 14" fill="none" stroke="#e6535a" stroke-width="4" stroke-linecap="round"/>`),
+  pic('strings-song',note(18,46,'#ffcf4d')+note(40,38,'#7fd06a')),
+  pic('strings-own',`<rect x="8" y="14" width="48" height="38" rx="9" fill="#ffcf4d" ${line}/><circle cx="24" cy="33" r="8" fill="#fffdf2" ${line}/><circle cx="43" cy="33" r="7" fill="#e6535a" ${line}/>`),
+  pic('strings-duo',`<g transform="translate(-2 8) scale(.62)">${guitar}</g><g transform="translate(24 20) scale(.62)">${guitar}</g><path d="M31 21C20 14 24 5 31 10c7-5 11 4 0 11z" fill="#e6535a" ${line}/>`),
+  pic('strings-foot',`<path d="M18 8c11-3 16 4 14 14-1 8 1 12 9 16 7 4 13 6 13 12 0 5-5 6-11 5L23 51c-8-2-10-7-9-15 1-9-3-24 4-28z" fill="#8fc9bb" ${line}/><path d="M38 14l7-5M42 23l9-2" stroke="#e6535a" stroke-width="4" stroke-linecap="round"/>`),
+  pic('strings-heart',`<path d="M32 54C6 38 6 16 19 13c7-1 11 4 13 8 2-4 6-9 13-8 13 3 13 25-13 41z" fill="#ff9db4" ${line}/><path d="M22 30c0-7 9-9 11-3 2-6 11-4 11 3 3 5-1 11-6 10-3 4-8 4-11 0-6 1-8-6-5-10z" fill="#fff0f2" ${line}/>`),
+  pic('strings-again',`<path d="M50 34A19 19 0 1 1 44 18" fill="none" stroke="#3f8f7a" stroke-width="8" stroke-linecap="round"/><path d="M50 6v18H32z" fill="#3f8f7a"/>`),
+  pic('strings-list',`<g fill="#ffcf4d" ${line}><rect x="8" y="8" width="21" height="21" rx="6"/><rect x="35" y="8" width="21" height="21" rx="6" fill="#ff9db4"/><rect x="8" y="35" width="21" height="21" rx="6" fill="#8fc9bb"/><rect x="35" y="35" width="21" height="21" rx="6" fill="#9fc7f2"/></g>`),
+  pic('strings-flip',`<path d="M12 14h40M12 24h40" stroke="#b9772f" stroke-width="3"/><path d="M12 42h40M12 52h40" stroke="#b9772f" stroke-width="7"/><path d="M25 38V28M20 33l5-6 5 6M39 27v11M34 33l5 6 5-6" fill="none" stroke="#3f6fc0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`),
+  pic('strings-rec',`<circle cx="32" cy="32" r="21" fill="#ee4b45" ${line}/><path d="M20 26c2-6 6-8 10-9" fill="none" stroke="#ffb7a8" stroke-width="5" stroke-linecap="round"/>`),
+  pic('strings-stop',`<rect x="14" y="14" width="36" height="36" rx="8" fill="#5f3a30"/>`),
+  pic('strings-open',`<path d="M19 58c-9-9-13-19-13-24 0-4 5-5 7-1l4 7-2-25c0-5 7-5 7 0l2 17 1-22c0-5 7-5 7 0l1 22 3-18c1-5 8-4 7 1l-2 21 5-11c2-4 8-2 7 2-2 11-5 25-13 31z" fill="#ffe0bd" ${line}/>`),
+  // The tunes
+  pic('strings-geese',`<g ${line}><path d="M8 40c0 9 7 13 15 13s13-5 12-12l-9 1c-3-4-4-9-3-17 1-7-9-8-10-1l-7 4 7 2c1 6-5 5-5 10z" fill="#fffdf2"/><path d="M34 44c1 7 6 10 12 10 8 0 13-5 12-12l-9 1c-3-4-4-9-3-17 1-7-9-8-10-1l-7 4 7 2c1 5-2 8-2 13z" fill="#b9bec9"/><path d="M12 24l-7 4 7 2zM35 25l-7 4 7 2z" fill="#f28a2e"/></g>`),
+  pic('strings-bells',`<g ${line}><path d="M10 12c14 8 30 8 44 0" fill="none" stroke="#c0322b" stroke-width="6"/><circle cx="20" cy="33" r="13" fill="#ffd23f"/><circle cx="44" cy="36" r="13" fill="#ffc02a"/><path d="M12 35h16M36 38h16" fill="none"/><circle cx="20" cy="40" r="2" fill="#5f3a30"/><circle cx="44" cy="43" r="2" fill="#5f3a30"/></g>`),
+  pic('strings-birch',`<path d="M28 60c2-18 2-34 1-50h8c-2 16-1 34 1 50z" fill="#fffdf2" ${line}/><path d="M29 22h5M34 32h4M29 42h5M34 51h4" stroke="${ink}" stroke-width="3"/><path d="M32 4C16 4 8 14 10 27c1 8 9 9 12 3 3 5 9 3 9-2 3 6 9 6 11 1 4 5 12 3 13-5C56 12 47 4 32 4z" fill="#8fd05e" ${line}/>`),
+  pic('strings-joy',`<circle cx="32" cy="32" r="17" fill="#ffd23f" ${line}/><path d="M32 5v6M32 53v6M5 32h6M53 32h6M13 13l4 4M47 47l4 4M51 13l-4 4M17 47l-4 4" stroke="#f28a2e" stroke-width="5" stroke-linecap="round"/><path d="M23 35c3 9 15 9 18 0z" fill="#b8363e"/><circle cx="26" cy="28" r="2.500" fill="${ink}"/><circle cx="38" cy="28" r="2.500" fill="${ink}"/>`),
+  pic('strings-jacques',`<path d="M12 46c7-4 6-12 7-21 1-16 25-16 26 0 1 9 0 17 7 21z" fill="#ffb13d" ${line}/><circle cx="32" cy="51" r="6" fill="#c0702a" ${line}/><path d="M25 27c2 3 5 3 7 0M35 27c2 3 5 3 7 0" fill="none" stroke="${ink}" stroke-width="3"/><path d="M50 6h8l-8 9h8" fill="none" stroke="#3f6fc0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`),
+  pic('strings-star',`<path d="M32 6l8 17 18 2-13 13 3 19-16-9-16 9 3-19L6 25l18-2z" fill="#ffe066" ${line}/><circle cx="26" cy="31" r="2.500" fill="${ink}"/><circle cx="38" cy="31" r="2.500" fill="${ink}"/><path d="M27 37c3 4 7 4 10 0" fill="none" ${line}/>`),
+  pic('strings-fingers',`<path d="M8 10h48M8 20h48M8 30h48M8 40h48" stroke="#d99a4e" stroke-width="3"/><g ${line}><circle cx="15" cy="40" r="7" fill="#e6535a"/><circle cx="27" cy="30" r="7" fill="#ffcf4d"/><circle cx="39" cy="20" r="7" fill="#7fd06a"/><circle cx="50" cy="10" r="7" fill="#6fa8ec"/></g>`),
+  // What one can call a tune of one's own
+  pic('strings-p-sun',`<circle cx="32" cy="32" r="15" fill="#ffd23f" ${line}/><path d="M32 6v6M32 52v6M6 32h6M52 32h6M14 14l4 4M46 46l4 4M50 14l-4 4M18 46l-4 4" stroke="#f28a2e" stroke-width="5" stroke-linecap="round"/>`),
+  pic('strings-p-fish',`<path d="M8 32c9-17 29-17 38-3l11-9v24l-11-9C37 49 17 49 8 32z" fill="#6fa8ec" ${line}/><circle cx="20" cy="29" r="3" fill="${ink}"/>`),
+  pic('strings-p-star',`<path d="M32 6l8 17 18 2-13 13 3 19-16-9-16 9 3-19L6 25l18-2z" fill="#ffe066" ${line}/>`),
+  pic('strings-p-flower',`<g fill="#ff9db4" ${line}><circle cx="32" cy="16" r="10"/><circle cx="47" cy="27" r="10"/><circle cx="41" cy="45" r="10"/><circle cx="23" cy="45" r="10"/><circle cx="17" cy="27" r="10"/></g><circle cx="32" cy="32" r="9" fill="#ffd23f" ${line}/>`),
+  pic('strings-p-house',`<path d="M14 30v26h36V30" fill="#ffe0bd" ${line}/><path d="M6 32L32 8l26 24z" fill="#e6535a" ${line}/><path d="M26 56V40h12v16" fill="#8a4b2a" ${line}/>`),
+  pic('strings-p-moon',`<path d="M42 8C22 10 14 28 22 42s24 16 32 6C38 48 30 26 42 8z" fill="#ffe79a" ${line}/>`),
+  pic('strings-p-boat',`<path d="M8 42h48c-4 10-9 14-15 14H23c-7 0-12-4-15-14z" fill="#e6535a" ${line}/><path d="M30 36V8L12 36zM36 36V14l14 22z" fill="#fffdf2" ${line}/>`),
+  pic('strings-p-cloud',`<path d="M16 48c-14-1-13-18 0-18 0-16 24-18 27-3 16-2 17 20 2 21z" fill="#cfe6fb" ${line}/>`)
+].join('');

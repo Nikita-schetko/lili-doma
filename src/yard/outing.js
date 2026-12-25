@@ -92,7 +92,9 @@ export function makeOuting({world,sound,s,ui}){
   // Tickets for the games one could play for ever, the sums that earn them, «Профи»: one of each for the yard and the flat.
   const tickets=makeTickets(),study=makeStudy({hud:$('hud'),sound,noises,medals,tickets,say:(...v)=>say(...v)});
   const pro=makePro({show:q=>play.medal({name:q.title?q.title+': профи!':'Профи!',icon:q.icon||'pro',text:'Открылось! Ищи звёздочку'})});
-  tickets.ready=!!study.ready;tickets.ask=(id,then)=>play.ask({title:'Билетики кончились',text:'Решим '+(tickets.rules().sums===5?'пять примеров':'примеры')+'? За них дают билеты!',icon:'ticket',yes:'Решим!',then:()=>study.open({why:id,done:ok=>{if(ok)then()}})});
+  // A topic learned opens one «Профи», the child chooses which.
+  study.pros=()=>study.games.filter(g=>g.pro&&!pro.open(g.id));study.grant=g=>pro.grant(g.id,g.title,g.icon);
+  tickets.ready=!!study.ready;tickets.ask=(id,then)=>play.ask({title:'Билетики кончились',text:'Решим '+(tickets.rules().sums===5?'пять примеров':'примеры')+'? За них дают билеты!',icon:'study-lili',yes:'Решим!',then:()=>study.open({why:id,done:ok=>{if(ok)then()}})});
   const card=makeSeasonCard({hud:$('hud'),reduced,pick(s){sound.unlock();if(vote&&!busy)vote.choose(s)}});
 
   // In small steps: the curtain keeps moving between them.
@@ -209,7 +211,7 @@ export function makeOuting({world,sound,s,ui}){
   let plainHud=[];
   function sweep(){
     if(yard)yard.parts.clear();
-    play.clear();face.calls(false);
+    play.clear();study.close(true);face.calls(false);
     const hud=$('hud').classList;for(const c of $('hud').className.split(' '))if(c&&c!=='yard'&&plainHud.indexOf(c)<0)hud.remove(c)
   }
   // Whoever goes, or does not even arrive, gives his hero back.
@@ -1105,7 +1107,7 @@ export function makeOuting({world,sound,s,ui}){
     const muted=$('sound').classList.contains('off')||document.hidden;
     if(muted!==quiet){quiet=muted;noises.setEnabled(!muted)}
     // A pause is mine alone: the others go on, and whom I lead goes on breathing.
-    const still=ui.modal()||face.showing()&&mode!=='end'||album||dash.showing()||play.showing()||!!party&&party.asking();
+    const still=ui.modal()||face.showing()&&mode!=='end'||album||dash.showing()||play.showing()||study.showing()||!!party&&party.asking();
     const halt=busy||still&&!together();
     if(still)input={a:0,f:0,yaw:0,drag:false};
     if(!halt)t+=dt;
@@ -1279,7 +1281,7 @@ export function makeOuting({world,sound,s,ui}){
     if(mode!=='end')face.card('');
     return true
   }
-  return {showing:()=>play.showing()||active&&(face.showing()||circle.showing()||dash.showing()),play,medals,tickets,pro,study,keep,open,close,frame,click,key,keyup,tap,orbit,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
+  return {showing:()=>play.showing()||study.showing()||active&&(face.showing()||circle.showing()||dash.showing()),play,medals,tickets,pro,study,keep,open,close,frame,click,key,keyup,tap,orbit,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
     // For social.js: news from the server while the yard is open.
     // The same button, sounds and flash for the pranks at home, see home-antics.js.
     // And the names and portraits of the friends for home-visit.js.

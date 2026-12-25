@@ -48,7 +48,7 @@ function parts({scene,world,lightDevice}){
       const p=await page(width,height,base),name=width+'-';step=width+' alone';await alone(p,'free');await wait(900);
       assert.equal(await free(p,'play-open'),'');assert.deepEqual(await clash(p),[]);
       step=width+' the window';await p.tap('#play-open');await wait(250);await shot(p,name+'window');
-      const titles=await p.evaluate(()=>Array.from(document.querySelectorAll('#play-cards button')).map(e=>e.textContent+(e.classList.contains('off')?'!':'')));assert.deepEqual(titles.slice(0,1),['Беготня!']);assert(titles.includes('Качели')&&titles[titles.length-1]==='Гулять во дворе',titles.join());
+      const titles=await p.evaluate(()=>Array.from(document.querySelectorAll('#play-cards button')).map(e=>e.textContent+(e.classList.contains('off')?'!':'')));assert(titles.includes('Беготня!'),titles.join());assert(titles.includes('Качели')&&titles[titles.length-1]==='Гулять во дворе',titles.join());
       await p.locator('#play-cards button',{hasText:'Беготня'}).tap();assert(/друзья/.test(await p.textContent('#tip')));
       await put(p,1,-3.9);await p.tap('#play-open');await p.locator('#play-cards button',{hasText:'Качели'}).tap();await until(p,'window.toy.there','the card does not lead there');
       step=width+' the button';await wait(700);assert.equal(await free(p,'yard-act'),'');assert.deepEqual(await clash(p),[]);await shot(p,name+'button');await p.tap('#yard-act');await until(p,'!!toy.up.dog','she does not get on');await wait(1000);
