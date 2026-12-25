@@ -341,7 +341,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     if(T.time<hush)return;hush=T.time+3;
     const f=['girl','dog','red'].filter(q=>there(q)&&loose(q)&&gap(body(q),a)<14).sort((p,q)=>gap(body(p),a)-gap(body(q),a))[0];if(!f)return;
     emit('mrr',{x:a.x,z:a.z,to:f,own:h===me(),you:f===me()&&f!==h});const b=body(f);
-    if(played(f)||!walk.alone||!walk.alone(b)||!walk.aide||f==='red'||T.guard||T.run)return;
+    if(played(f)||!walk.alone||!walk.alone(b)||!walk.aide||f==='red'||T.guard||T.run||walk.due&&walk.due(b))return;
     if(walk.aide.busy(f))walk.aide.stop();
     walk.aide.start(function*(k){for(let t=0;t<7&&gap(a,b)>.85;){const dt=yield;t+=dt;const d=gap(a,b)||1;k.go(b,{x:a.x+(b.x-a.x)/d*.72,z:a.z+(b.z-a.z)/d*.72},1.9,dt,.12)}b.goal=null;yield* k.look(b,a,.15);if(gap(a,b)<1.3)emit('heart',{x:b.x,z:b.z});yield* k.wait(1.6,(u,dt)=>{k.rest(b,dt);if(b===dog)dog.sit=hold(u,0,1,.2);else girl.crouch=.7*hold(u,0,1,.2)});dog.sit=0;girl.crouch=0},f,{far:14,loose:true,name:'cats'})
   }
@@ -389,6 +389,8 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     return T.left&&T.time>cooled?{id:'cats-plate',icon:'cats-sausage',at:table,rank:2,say:h==='cat'?'Там сосиски! Крадись!':'Там сосиски! Хватай и беги!'}:null
   }
   const near_=()=>{const l=walk.lead(),d=gap(l,table)||1;for(const s of [1.5,1.2,2]){const q={x:table.x+(l.x-table.x)/d*s,z:table.z+(l.z-table.z)/d*s};if(free(q.x,q.z))return q}return {x:table.x,z:table.z+1.5}};
+  // A finger on the plate: he goes there, and the button is there as well.
+  const plate={x:table.x,y:table.h+.05,z:table.z,r:.5,tap(){const q=near_();walk.send(q)}},touch=[plate];
   function menu(){
     const c={id:'cats',title:'Сосиски!',icon:'cats-sausage',who:'cat'},far=me()==='cat'?3.8:1.5;
     if(walk.who!=='cat'||!there(me()))c.off='cat';else if(!T.left||T.run)c.off='Их уже съели! Подожди.';else{const q=near_(),l=walk.lead(),d=gap(l,table)||1,p={x:table.x+(l.x-table.x)/d*far,z:table.z+(l.z-table.z)/d*far};c.at=d<far?{x:l.x,z:l.z}:free(p.x,p.z)?p:q;c.then=()=>{}}
@@ -423,7 +425,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     bowling();chase(dt);meet(dt);manner(dt);
     if(!T.left&&!T.run||T.left<most){if((refill+=T.run?0:dt)>(T.left?40:24)){refill=0;T.left=most;emit('refill',{x:table.x,z:table.z})}}
     // Lili and the thief. Whoever leads her on this screen lets her run.
-    if(walk.aide&&walk.alone&&walk.alone(dog)&&firm('dog')&&!walk.over&&!walk.treasure){
+    if(walk.aide&&walk.alone&&walk.alone(dog)&&firm('dog')&&!walk.over&&!walk.treasure&&!(walk.due&&walk.due(dog))){
       const r=T.run,chased=r&&r.t<1.5&&r.t>.05&&!r.dogs&&!r.bot;
       if(chased){r.dogs=true;if(walk.aide.busy())walk.aide.stop();walk.aide.start(hound,'dog',{far:20,loose:true,name:'cats'})}
       else if(!T.guard&&lurking()&&!walk.busy()&&T.time>cooled&&gap(body('cat'),table)<5.4&&gap(dog,table)<11&&!(rounds&&rounds.only())&&(!walk.aide.busy()||walk.aide.name!=='cats')){if(walk.aide.busy())walk.aide.stop();walk.aide.start(watch,'dog',{far:20,loose:true,name:'cats'})}
@@ -439,7 +441,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
   }
   // Something has gone wrong up there, and he sits on the ground with stars before his eyes.
   const thud=h=>{const a=body(h);if(!a)return;keep(h,1.3);show(h,'bonk');emit('bonk',{x:a.x,z:a.z})};
-  return {T,thud,offers,jump,wish,menu,tick,release,called,flop,topple,top,start,hurry(){idea=0;cooled=0},
+  return {T,thud,offers,jump,wish,menu,things:()=>walk.who==='cat'&&!T.run&&gap(walk.lead(),table)<14?touch:none,tick,release,called,flop,topple,top,start,hurry(){idea=0;cooled=0},
     // While a scene of mine leads a friend she is not mine twice.
     has:a=>held.has(a)&&!(walk.aide&&walk.aide.name==='cats'&&walk.aide.busy(a===girl?'girl':a===dog?'dog':'cat'))||!!T.flop&&body(T.flop.h)===a,
     view:()=>shot,nameless:a=>a===body('cat')&&T.ghost.cat>.5,

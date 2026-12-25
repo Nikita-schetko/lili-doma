@@ -316,7 +316,7 @@ for(const kind of [1,2,3])for(const [f,p] of [[-.75,.1],[-.6,-.35],[-.5,.45],[-1
   const drive=(p,want)=>q=>{if(q!==p)return null;const h=p.walk.hunt;if(!h.on||h.phase!=='creep'||h.d<=want||p.walk.action().id==='freeze')return null;const s=h.spot(h.flock),l=h.d||1;return {x:(s.x-p.walk.cat.x)/l*.8,z:(s.z-p.walk.cat.z)/l*.8}};
   // Neither in his paws nor on the way home for ever. A gift may walk behind him.
   const hangs=w=>w.hunt.guests.some(g=>g.now)||w.birds.birds.some(b=>b.k&&!b.guest);
-  let shown=0,messages=0,seconds=0;
+  let shown=0,messages=0,seconds=0;seed=71;
   for(const [season,want,how] of [['summer',1.9,'right'],['winter',1.9,'right'],['summer',2.75,'far'],['winter',1.2,'near']]){
     const {y,ps:[c,g,d]}=party(season,['cat','girl','dog']),f=()=>c.walk.birds.flocks[0];place(c,f(),4.6,0);place(g,f(),4.2,1.6);place(d,f(),5.2,-1.6);y.run(2);
     c.walk.play('guest',c.walk.hunt.stalk);c.walk.hunt.deck={kind:'flock'};y.run(.8);assert(c.walk.hunt.on);
