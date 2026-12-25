@@ -460,28 +460,7 @@ function rocker(g,p,winter){
   if(winter){cap(g,0,.6,-.1,.2,.22,.06,10);mound(g,0,.23,.1,.06,9,.755);cap(g,0,.67,-.23,.18,.06,.04,8);mound(g,0,0,.235,.13,10)}
 }
 
-// Chains read as chains thanks to a pulsing radius.
-const chain=(g,a,b)=>{
-  const n=Math.round(hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.05),pts=[];
-  for(let i=0;i<=n;i++)pts.push(a.map((v,k)=>v+(b[k]-v)*i/n));
-  return pipe(g,steel,pts,u=>Math.round(u*n)%2?.015:.007,4)
-};
-function hangingSeat(g,x,drop,c,cradle,winter){
-  const s=.23,y=-drop;
-  for(const i of [-1,1]){
-    chain(g,[x+i*s,-.05,0],[x+i*s,y+.2,0]);
-    for(const z of [-1,1])pipe(g,steel,[[x+i*s,y+.2,0],[x+i*s,y+.03,z*.075]],.007,4);
-    brick(g,iron,x+i*s,-.01,0,.05,.1,.07,.012);hoop(g,iron,x+i*s,-.065,0,.024,.009,8,4,'x')
-  }
-  brick(g,c,x,y,0,.5,.045,.21,.018);brick(g,tyre,x,y-.022,0,.52,.025,.225,.01);
-  for(let i=-2;i<=2;i++)box(g,tyre,x+i*.075,y+.021,0,.03,.012,.15);
-  if(cradle){
-    brick(g,c,x,y+.17,-.115,.5,.26,.035,.015);for(const i of [-1,1])brick(g,c,x+i*.235,y+.1,-.01,.035,.16,.2,.014);
-    pipe(g,yellow,[[x-.25,y+.21,-.1],[x-.25,y+.22,.13],[x+.25,y+.22,.13],[x+.25,y+.21,-.1]],.018,6,.07);
-    pipe(g,yellow,[[x,y+.22,.13],[x,y+.02,.09]],.013,5)
-  }
-  if(winter)cap(g,x+(cradle?0:.03),y+.026,.005,cradle?.4:.42,.17,cradle?.09:.045,10)
-}
+// The two seats hang in play/swing-parts.js: they move, and somebody sits there.
 function swing(g,p,winter){
   const y=2.02,wood=[0x8a5b43,0x7c4f39];
   for(const x of [-1,1]){
@@ -499,7 +478,6 @@ function swing(g,p,winter){
     for(const x of [-1,1]){for(const z of [-1,1])mound(g,x*1.76,z*.62,.15,.12);crest(g,[[x*1.752,.765,-.36],[x*1.752,.765,.36]],.036,.2)}
     for(let i=0;i<7;i++)icicle(g,-1.3+i*.43,y-.03,0,.06+.05*abs(sin(i*2.7)),.013)
   }
-  const still=group(g,.82,y,0);hangingSeat(still,0,1.5,sky,true,winter)
 }
 
 function carousel(g,p,winter){
@@ -957,11 +935,11 @@ export function makeFurniture(season){
   const winter=season==='winter',root=new T.Group(),still=new T.Group();
   root.name='furniture';root.add(still);
   const labels=[],sheets=[],lights=[],count={};
-  let swingAt=null,carouselAt=null,seesawAt=null;
+  let carouselAt=null,seesawAt=null;
   for(const p of props){
     const i=count[p.kind]=(count[p.kind]||0)+1;
     if(p.kind==='carousel'){carouselAt=p;continue}
-    if(p.kind==='swing')swingAt=p;if(p.kind==='seesaw')seesawAt=p;
+    if(p.kind==='seesaw')seesawAt=p;
     const g=group(still,p.x,0,p.z,p.ry||0);
     models[p.kind](g,p,winter,p.kind==='nodogs'||p.kind==='bags'?labels:i);
     if(p.kind==='lamp')lights.push([p.x,bulb,p.z])
@@ -973,10 +951,9 @@ export function makeFurniture(season){
   const signsMesh=labelMesh(root,labels);
   const batch=bake(still);
   root.add(signsMesh,meshSheet(sheets));
-  // The two moving toys. The seat hangs below its pivot, where the batch
-  // material would paint it dark, so it gets a copy without that shading.
-  const seat=group(root,swingAt.x-.82,2.02,swingAt.z),ride=group(root,carouselAt.x,0,carouselAt.z);
-  hangingSeat(seat,0,1.5,lime,false,winter);bake(seat,batch.material.clone());
+  // The moving toys. The plank hangs about its pivot, where the batch material
+  // would paint it dark, so it gets a copy without that shading.
+  const ride=group(root,carouselAt.x,0,carouselAt.z);
   carousel(ride,carouselAt,winter);bake(ride);
   const beam=group(root,seesawAt.x,.32,seesawAt.z);plank(beam,winter);bake(beam,batch.material.clone());beam.rotation.z=.165;
   let glow=null;
@@ -984,8 +961,7 @@ export function makeFurniture(season){
   paints.clear();
   return {root,update(dt,t,see){
     if(see)beam.rotation.z=see.tilt;
-    // Gusts: the seat never quite stops, the carousel turns back and forth.
-    seat.rotation.x=.13*sin(t*1.9)*(.62+.38*sin(t*.33));seat.rotation.z=.012*sin(t*1.3);
+    // Gusts: the carousel turns back and forth.
     ride.rotation.y=.42*sin(t*.17)+.12*sin(t*.41+1);
     if(glow)glow.material.uniforms.power.value=1+.035*sin(t*2.3)+.02*sin(t*7.1)
   }}
