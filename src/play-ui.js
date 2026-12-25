@@ -119,8 +119,9 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
       for(const e of pairs(g.warm))parts.push(['warm',e[0],e[1]]);for(const e of pairs(g.hot))parts.push(['hot',e[0],e[1]]);
       if(g.to>g.from)parts.push(['good',g.from,g.to]);
       set('zone',parts.map(e=>e[0]+e[1].toFixed(3)+' '+e[2].toFixed(3)).join(),()=>{
-        const p=gauge.querySelector('p');for(const u of Array.from(p.querySelectorAll('u')))p.removeChild(u);
-        for(const e of parts){const u=document.createElement('u');u.className=e[0];u.style.left=e[1]*100+'%';u.style.width=Math.max(0,e[2]-e[1])*100+'%';p.appendChild(u)}
+        // A green part that swims changes all the time: the same strips are only moved.
+        const p=gauge.querySelector('p'),old=p.querySelectorAll('u');for(let i=parts.length;i<old.length;i++)p.removeChild(old[i]);
+        parts.forEach((e,i)=>{const u=old[i]||p.appendChild(document.createElement('u'));u.className=e[0];u.style.left=e[1]*100+'%';u.style.width=Math.max(0,e[2]-e[1])*100+'%'})
       });
       const good=v>=g.from&&v<=g.to,hot=!good&&inside(g.hot);
       set('hot',hot,on=>gauge.classList.toggle('hot',on));set('warm',!good&&!hot&&inside(g.warm),on=>gauge.classList.toggle('warm',on));

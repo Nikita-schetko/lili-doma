@@ -3,6 +3,7 @@ import {firm,seed} from '../../kit.js';
 import {court,floorY} from '../layout.js';
 import {R,RIM,rings,middle,low} from './hoop-flight.js';
 import {slate} from './hoop.js';
+import {spots as places} from './hoop-aim.js';
 
 // Basketball: what one sees and hears of it, its pictures and sounds. See shows.js beside it.
 // Two draw calls near the court and none far away: the ball, and one mesh for everything else (both
@@ -14,7 +15,8 @@ const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,k)=>a+(b-a)*k,smooth=x=>{x=clamp
 
 // ---- One sheet of pictures. Where on it, in pixels: x, y, width, height.
 const W=512,H=512;
-const spots={ball:[4,4,240,120],net:[252,4,254,124],board:[4,136,330,196],chalk:[342,136,36,104],slash:[386,136,120,56],star:[386,200,64,64],wood:[456,200,50,64],shade:[342,268,64,64],glow:[414,272,60,60],plain:[482,272,20,20],spot:[4,340,166,166]};
+const spots={ball:[4,4,240,120],net:[252,4,254,124],board:[4,136,330,196],chalk:[342,136,36,104],slash:[386,136,120,56],star:[386,200,64,64],wood:[456,200,50,64],shade:[342,268,64,64],glow:[414,272,60,60],plain:[482,272,20,20],spot:[4,340,166,166],flame:[178,398,64,96]};
+for(let i=0;i<10;i++)spots['n'+i]=[177+i*33,344,27,44];
 function pictures(light){
   const k=light?.75:1.5,c=document.createElement('canvas');c.width=W*k;c.height=H*k;const g=c.getContext('2d'),rnd=seed(77);g.scale(k,k);
   const on=(name,f)=>{const [x,y,w,h]=spots[name];g.save();g.beginPath();g.rect(x-3,y-3,w+6,h+6);g.clip();g.translate(x,y);g.lineCap=g.lineJoin='round';f(w,h);g.restore()};
@@ -59,6 +61,9 @@ function pictures(light){
   on('plain',(w,h)=>{g.fillStyle='#fff';g.fillRect(-3,-3,w+6,h+6)});
   // The star in the middle: from there it is a feat.
   on('spot',(w,h)=>{g.strokeStyle='rgba(255,252,240,.9)';g.lineWidth=6;g.beginPath();g.arc(w/2,h/2,w*.45,0,tau);g.stroke();g.strokeStyle='#ffd23f';g.lineWidth=7;star(w/2,h*.52,w*.33);g.stroke();g.fillStyle='rgba(255,210,63,.35)';g.fill();g.fillStyle='rgba(255,252,240,.92)';paw(w/2,h*.52,w*.15);crumbs(w,h,900)});
+  // White numbers and a flame: they get their colour when they are laid down.
+  for(let i=0;i<10;i++)on('n'+i,(w,h)=>{g.fillStyle='#fff';g.font='bold 47px "Trebuchet MS",Verdana,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(i,w/2,h/2+3,w)});
+  on('flame',(w,h)=>{const q=g.createRadialGradient(w/2,h*.68,2,w/2,h*.62,h*.55);q.addColorStop(0,'#fff');q.addColorStop(.45,'#ffd9b0');q.addColorStop(1,'rgba(255,150,90,.55)');g.fillStyle=q;g.beginPath();g.moveTo(w*.52,2);g.bezierCurveTo(w*.60,h*.26,w*1.02,h*.42,w*.95,h*.70);g.bezierCurveTo(w*.90,h*1.04,w*.10,h*1.04,w*.05,h*.70);g.bezierCurveTo(0,h*.52,w*.24,h*.44,w*.28,h*.26);g.bezierCurveTo(w*.40,h*.34,w*.52,h*.20,w*.52,2);g.fill()});
   const map=new T.CanvasTexture(firm(c));map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.onUpdate=()=>{c.width=c.height=1};return map
 }
 const uvOf=(name,u,v,o)=>{const [x,y,w,h]=spots[name];o[0]=(x+1+(w-2)*u)/W;o[1]=(y+1+(h-2)*v)/H;return o};
@@ -95,12 +100,16 @@ export const hoopParts=({season='winter',lightDevice=false,models={}})=>{
   });
   part('marks',()=>{for(let i=0;i<10;i++)card(i%5===4?'slash':'chalk',0,-9,0,0,0)});
   part('stars',()=>{for(let i=0;i<8;i++)card('star',0,-9,0,0,0)});
+  // «Пять точек»: the spots on the ground, over the hoop a clock with a star for each of them.
+  part('dots',()=>{for(let i=0;i<5;i++)card('spot',0,-9,0,0,0,true);for(let i=0;i<5;i++)card('star',0,-9,0,0,0,true)});
+  part('clock',()=>{card('wood',0,-9,0,0,0);card('plain',0,-9,0,0,0);for(let i=0;i<20;i++)card('n'+i%10,0,-9,0,0,0);for(let i=0;i<5;i++)card('star',0,-9,0,0,0)});
   // The light round the ring: twice, one for each hoop, seen from every side.
   const GL=20;part('glow',()=>{const f=pos.length/3;for(let i=0;i<=GL;i++)for(let j=0;j<2;j++)v(0,-9,0,0,1,0,'glow',i/GL,j,1);for(let i=0;i<GL;i++){const a=f+i*2;idx.push(a,a+1,a+2,a+2,a+1,a+3)}});
   for(let k=0;k<2;k++)part('net'+k,()=>{
     const f=pos.length/3;for(let j=0;j<ROWS;j++)for(let i=0;i<=SECT;i++){const a=i/SECT*tau,e=i/SECT*2;v(0,0,0,sin(a),.1,cos(a),'net',e<=1?e:2-e,j/(ROWS-1),1,j?1:.95)}
     for(let j=0;j<ROWS-1;j++)for(let i=0;i<SECT;i++){const a=f+j*(SECT+1)+i,b=a+SECT+1;idx.push(a,b,a+1,a+1,b,b+1)}
   });
+  const FIRE=8;part('fire',()=>{for(let i=0;i<FIRE;i++)card('flame',0,-9,0,0,0)});
   const P=new Float32Array(pos),C=new Float32Array(col),geo=new T.BufferGeometry(),position=new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage),color=new T.BufferAttribute(C,4).setUsage(T.DynamicDrawUsage);
   geo.setAttribute('position',position);geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('color',color);geo.setIndex(idx);
   geo.boundingSphere=new T.Sphere(new T.Vector3(middle.x,1.4,middle.z-1),10);
@@ -145,6 +154,36 @@ export const hoopParts=({season='winter',lightDevice=false,models={}})=>{
     const s=parts.stars[0],stars=min(8,floor(shown/10));for(let i=0;i<8;i++){const born=wiped>0&&i===stars-1?smooth((TEN-wiped-1.3)/.45):1,k=i<stars?.105*born*(1+(born<1?1.6*sin(PI*born):0)):0;if(k)flag(s+i*4,B.x-.92+i*.262,B.y-.47,z,k,k,.12*sin(i*7));else flag(s+i*4,0,-9,z,0,0)}
     board.done=drawn>=1&&wiped<=0;return true
   }
+  const tint=(first,cr,cg,cb,a=1)=>{for(let i=0;i<4;i++){const q=(first+i)*4;C[q]=cr;C[q+1]=cg;C[q+2]=cb;C[q+3]=a}},gone=(first,n)=>{for(let i=0;i<n*4;i++)put(first+i,0,-9,0)};
+  // Whose minute it is: five spots on the ground, and over the board the seconds and the stars he has.
+  let shows=false;
+  function five(q,t){
+    const d=parts.dots[0],k=parts.clock[0];
+    if(!q||!places[q.hoop]){if(shows){shows=false;gone(d,10);gone(k,27)}return}
+    shows=true;const o=rings[q.hoop],over=q.stage>2;
+    places[q.hoop].forEach((p,i)=>{
+      const got=q.got>>i&1,now=!over&&i===q.i,s=got?0:now?.50+.05*sin(t*7):.33,b=got?.36*(over?1+.12*sin(t*9+i):1):now?.17+.02*sin(t*7):0,y=floorY+.014;
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,c],j)=>{put(d+i*4+j,p.x+a*s,y,p.z+c*s);put(d+20+i*4+j,p.x+a*b,y+.004,p.z+c*b)});tint(d+i*4,1,1,1,now?1:.5)
+    });
+    // It hangs over the board and looks into the court. `u` to the right of whoever stands before it.
+    const lay=(first,u,y,w,h,out)=>[[-w,h],[w,h],[-w,-h],[w,-h]].forEach(([a,c],i)=>put(k+first*4+i,o.x-o.dir*(.27-out),y+c,o.z-o.dir*(u+a)));
+    const y=RIM+1.10,n=max(0,Math.ceil(min(99,q.left))),hurry=q.stage===2&&n<=10,beat=hurry?1+.12*abs(sin(t*PI)):1;
+    lay(0,0,y,.68,.47,0);lay(1,0,y,.62,.41,.012);tint(k+4,.13,.24,.30);
+    for(let i=0;i<20;i++){const ten=i<10,on=(ten?floor(n/10):n%10)===i%10&&(!ten||n>9);if(on)lay(2+i,ten?-.15:n>9?.15:0,y+.11,.135*beat,.22*beat,.024);else gone(k+(2+i)*4,1);tint(k+(2+i)*4,1,hurry?.42:.93,hurry?.30:.55)}
+    for(let i=0;i<5;i++){const got=q.got>>i&1,now=!over&&i===q.i,s=.095*(got?over?1+.2*sin(t*9+i):1:now?1+.18*sin(t*7):.8);lay(22+i,(i-2)*.23,y-.26,s,s,.024);if(got)tint(k+(22+i)*4,1.2,1.1,.9);else tint(k+(22+i)*4,.45,.55,.62,now?.95:.6)}
+  }
+  // The burning ball: flames that lick up round it and stay behind where it flies.
+  const trail=[];for(let i=0;i<FIRE;i++)trail.push(new T.Vector3());let heat=0,step=0;
+  function fire(dt,t,hot,ball,camera){
+    heat+=((hot?1:0)-heat)*(1-exp(-dt*(hot?6:9)));const f=parts.fire[0];
+    if(heat<.02){if(heat){heat=0;gone(f,FIRE);skin.emissive.setRGB(0,0,0)}for(const p of trail)p.copy(ball);return}
+    skin.emissive.setRGB(.50*heat,.13*heat,.0);if((step+=dt)>.028){step=0;for(let i=FIRE-1;i;i--)trail[i].copy(trail[i-1])}trail[0].copy(ball);
+    const e=camera.matrixWorld.elements;
+    for(let i=0;i<FIRE;i++){
+      const p=trail[i],k=i/FIRE,l=.5+.5*sin(t*19+i*2.3),w=(.215-.13*k)*heat*(.86+.2*l),h=w*(1.45+.35*l),s=.5*sin(t*13+i*1.7)*(.3+k),x=p.x+e[0]*(i%2?1:-1)*.07*(1-k)*(i?1:0),y=p.y+.05+.20*k+.03*l,z=p.z+e[2]*(i%2?1:-1)*.07*(1-k)*(i?1:0),c=cos(s),q=sin(s);
+      [[-w,h],[w,h],[-w,-h],[w,-h]].forEach(([a,b],j)=>{const u=a*c-b*q,v=a*q+b*c;put(f+i*4+j,x+e[0]*u+e[4]*v,y+e[1]*u+e[5]*v,z+e[2]*u+e[6]*v)});tint(f+i*4,1.5,1.15-.75*k,.45-.35*k,.9-.45*k)
+    }
+  }
   const eye=new T.Vector3(),a3=new T.Vector3(),b3=new T.Vector3(),at=new T.Vector3(),was=new T.Vector3(middle.x,low,middle.z),off=new T.Vector3(),axis=new T.Vector3(),turn=new T.Quaternion(),up=new T.Vector3(0,1,0);
   const world=(o,v)=>v.setFromMatrixPosition(o.matrixWorld);
   let key='',spin=0,lit=0,lamp=0,first=true;
@@ -175,6 +214,7 @@ export const hoopParts=({season='winter',lightDevice=false,models={}})=>{
     was.copy(at);ball.position.copy(at);
     // A hop on the ground squashes it a little.
     const near=c.where==='held'&&c.by==='girl'?max(0,1-(at.y-low)/.05)*(1-max(c.calm,c.up)):0;ball.scale.set(1+.07*near,1-.12*near,1+.07*near);
+    five(game.five&&game.five.runner(),t);fire(dt,t,!!c.hot,at,camera);
     const s=parts.shade[0],hgt=at.y-low,k=.21*(1+.35*min(2,hgt)),al=.95*exp(-hgt*.75);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b],i)=>{put(s+i,at.x+a*k,floorY+.016,at.z+b*k);C[(s+i)*4+3]=al});
     // The ring one aims at: amber, and green as long as it is the right moment.
     const m=game.my.charge;lamp+=((m?1:0)-lamp)*(1-exp(-dt*(m?10:7)));
@@ -206,7 +246,7 @@ export const hoopParts=({season='winter',lightDevice=false,models={}})=>{
       case 'dribble':play('hoop-thud',d,d.fast?.34:.26,{n:2});break;
       case 'nudge':play(d.cat?'hoop-squeak':'hoop-roll',d,.35);break;
       case 'load':play('hoop-load',d,.5);break;
-      case 'throw':play('hoop-throw',d,.8);if(d.who==='girl')play('hup',d,.45);if(d.ride){play('whirl',d,.6);k.meow(d.who,.9)}break;
+      case 'throw':play('hoop-throw',d,.8);if(d.hot)play('hoop-fire',d,.7);if(d.who==='girl')play('hup',d,.45);if(d.ride){play('whirl',d,.6);k.meow(d.who,.9)}break;
       case 'pass':play('hoop-throw',d,.5,{n:1});if(d.who===k.own())k.say('Лови, '+name[d.to]+'!',1.2);break;
       case 'ask':if(d.who==='dog')k.woof();else if(d.who==='cat'||d.who==='red')k.meow(d.who,.7);else play('hoop-me',d,.8);break;
       case 'jump':play('hup',d,.4);break;
@@ -215,8 +255,23 @@ export const hoopParts=({season='winter',lightDevice=false,models={}})=>{
       case 'goal':{
         const i=near2(d);nets[i].gulp=min(nets[i].gulp,.02);play('hoop-chalk',{x:B.x,z:B.z},.6);
         if(d.ten){play('hoop-ten',d,1);k.say('Десять! Ура-а!',3);for(const [x,z] of [[d.x,d.z],[B.x-1,B.z+1],[B.x+1,B.z+1],[middle.x,middle.z]]){k.burst('stars',x,2,z,1.8);k.burst(snow?'snow':'leaves',x,2.4,z,1.6)}k.hearts(middle.x,1.6,middle.z)}
-        else{play('hoop-goal',d,.9,{n:(d.total-1)%5});k.burst('stars',d.x,RIM-.1,d.z,1.1);if(d.me)k.say(cheer[n++%4]+' Уже '+d.total+'!',1.7)}
+        else{play('hoop-goal',d,.9,{n:(d.total-1)%5});k.burst('stars',d.x,RIM-.1,d.z,1.1);if(d.hot){play('hoop-fire',d,.8);k.burst('smack',d.x,RIM,d.z,1.4);k.burst('stars',d.x,RIM+.4,d.z,1.4)}if(d.me)k.say(d.five?d.five+' из 5!':cheer[n++%4]+' Уже '+d.total+'!',1.5)}
         break}
+      case 'hot':play('hoop-fire',d,1);k.burst('smack',d.x,d.y,d.z,1.4);k.say('Три подряд! Мяч горит!',2.2);break;
+      case 'puff':play('hoop-blow',d,.6);k.burst('puffs',d.x,d.y,d.z,.45);break;
+      case 'swat':play('hoop-swat',d,1);play('giggle',d,.6,{voice:voice[d.who]});k.burst('smack',d.x,d.y,d.z,1.5);k.burst('stars',d.x,d.y,d.z,.8);if(d.mine)k.say('Бац! Не пройдёт!',1.6);else if(d.me)k.say(name[d.who]+' не пускает! Ещё раз!',1.9);break;
+      case 'five':
+        if(d.phase==='set')k.say('Пять точек за минуту! Держи кнопку.',3.2);
+        else if(d.phase==='go')play('hoop-me',d,.8);
+        else if(d.phase==='spot')play('hoop-star',d,.8);
+        else if(d.phase==='tick')play('hoop-tick',d,d.n<4?.8:.5);
+        else if(d.phase==='more'){k.say('Горячий гол! Ещё +3 секунды!',1.5);k.burst('stars',d.x,1.4,d.z,1)}
+        else if(d.phase==='off')k.say('Потом доиграем!',1.8);
+        else if(d.phase==='end'){
+          if(d.won){play('hoop-ten',d,1);k.hearts(d.x,1.5,d.z);k.burst('stars',d.x,2,d.z,1.8);k.say((d.best&&!d.first?'Новый рекорд: ':'Все пять! ')+Math.round(d.time)+' сек!',3.4)}
+          else{play('hoop-goal',d,.8,{n:min(4,d.n)});k.say(d.n+' из 5! Ещё разок?',3.4)}
+        }
+        break;
       case 'miss':
         if(d.out==='bonk'){play('giggle',d,.7,{voice:voice[d.who]})}
         else if(d.out==='tease')play('hoop-aww',d,.8);else if(d.out==='over')play('gasp',d,.6);else if(d.me)play('hoop-aww',d,.45,{n:1})
@@ -261,11 +316,15 @@ export const hoopIcons=
   // From here to somebody who holds up his hands.
   icon('hoop-pass',arms(48,25)+head(48,46,.82)+ballAt(14,30,12,20)+line('M17 13Q26 4 35 10',4,teal)+shape('M34 3 43 14 30 17Z',teal)+line('M3 47H9M8 53H14',3,teal))+
   icon('hoop-ask',arms(32,26)+head(32,48,.86)+ballAt(32,12,9.500,-10)+line('M10 10 14 15M54 10 50 15M7 22H13M57 22H51',3,teal))+
+  // A finished arc of stars round the hoop; one who blows; a paw that hits the ball away.
+  icon('hoop-pro',basket(32,32,.82)+star(7,40,6)+star(17,53,6)+star(32,58,6)+star(47,53,6)+star(57,40,6))+
+  icon('hoop-blow',head(21,38,1.12)+shape('M27 41a4 4 0 1 0 .1 0Z','#e8717a','stroke-width="2.500"')+line('M37 40H50Q58 39 56 32 52 27 48 32M38 47H56M37 33Q43 31 44 25 43 19 38 22',3.6,teal)+ballAt(51,13,8.500,14))+
+  icon('hoop-block',shape('M19 61 17 38Q12 26 21 20 31 15 38 23 43 31 37 39L36 61Z','#aeb4c0')+line('M22 21 24 28M30 18 30 26',2.6)+ballAt(46,19,13,-14)+line('M33 5 35 11M57 38 52 35M62 5 57 9',3.2,teal))+
   icon('hoop-three',ballAt(32,19,12,10)+ballAt(17,42,12,-20)+ballAt(47,42,12,40)+star(32,36,10))+
   icon('hoop-far',basket(47,28,.62)+star(13,50,10)+line('M14 37Q18 9 36 14',3.4,teal)+ballAt(27,15,8,0));
 
 // ---- Sounds. Cooked in the kitchen of yard-sounds.js, soft and short.
-export const hoopGaps={'hoop-thud':.07,'hoop-catch':.12,'hoop-throw':.15,'hoop-swish':.4,'hoop-rim':.09,'hoop-board':.15,'hoop-fence':.3,'hoop-spin':.8,'hoop-slip':.4,'hoop-bonk':.4,'hoop-chalk':.5,'hoop-goal':.6,'hoop-ten':3,'hoop-aww':.8,'hoop-me':.6,'hoop-squeak':.2,'hoop-roll':.3,'hoop-load':.5};
+export const hoopGaps={'hoop-thud':.07,'hoop-catch':.12,'hoop-throw':.15,'hoop-swish':.4,'hoop-rim':.09,'hoop-board':.15,'hoop-fence':.3,'hoop-spin':.8,'hoop-slip':.4,'hoop-bonk':.4,'hoop-chalk':.5,'hoop-goal':.6,'hoop-ten':3,'hoop-aww':.8,'hoop-me':.6,'hoop-squeak':.2,'hoop-roll':.3,'hoop-load':.5,'hoop-fire':.4,'hoop-swat':.3,'hoop-blow':.07,'hoop-star':.3,'hoop-tick':.5};
 export const hoopRecipes=({tone,puff,throat,chime})=>({
   // Leather and air on rubber. {n:2} is the quiet one of bouncing it by hand.
   'hoop-thud'(t,g,{n}){tone(t,n?150:132,.13,.42*g,{to:n?84:62,attack:.004});tone(t+.004,n?420:360,.07,.10*g,{to:220,type:'triangle',attack:.003});puff(t,700,.05,.26*g,{to:330,q:.8,attack:.003})},
@@ -290,6 +349,13 @@ export const hoopRecipes=({tone,puff,throat,chime})=>({
   // Everybody: «О-о-о…» {n:1} is a short one.
   'hoop-aww'(t,g,{n}){const l=n?.4:.75;[[1,.13],[1.26,.09],[.76,.10]].forEach(([k,v])=>throat(t,l,v*g,{type:'triangle',pitch:[[0,430*k],[.25,450*k],[1,290*k]],mouth:[[0,620],[1,430]],rough:.04,hold:.55,attack:.07,q:1.1,sway:5,top:1700}))},
   'hoop-me'(t,g){tone(t,620,.10,.16*g,{to:880,type:'triangle',attack:.012});tone(t+.13,880,.16,.17*g,{to:1240,type:'triangle',attack:.012})},
+  // It catches fire: a breath and a crackle.
+  'hoop-fire'(t,g){puff(t,380,.5,.34*g,{to:1500,q:.7,attack:.09});for(let i=0;i<8;i++)puff(t+.08+i*.05+Math.random()*.03,2400+Math.random()*1800,.025,.13*g,{q:3,attack:.002});tone(t,150,.4,.10*g,{to:300,attack:.08})},
+  // A paw on leather.
+  'hoop-swat'(t,g){puff(t,1500,.05,.46*g,{to:600,q:.9,attack:.002});tone(t,240,.14,.36*g,{to:96,attack:.003});tone(t+.06,700,.16,.08*g,{to:380,type:'triangle',attack:.01})},
+  'hoop-blow'(t,g){puff(t,900,.15,.30*g,{to:1700,q:1.3,attack:.03})},
+  'hoop-star'(t,g){chime(t,988,.35,.13*g);chime(t+.09,1319,.5,.13*g)},
+  'hoop-tick'(t,g){tone(t,1180,.05,.12*g,{to:1040,type:'triangle',attack:.003});puff(t,2600,.02,.07*g,{q:3,attack:.002})},
   'hoop-squeak'(t,g){tone(t,640,.07,.07*g,{to:820,type:'triangle',attack:.02});puff(t,900,.09,.10*g,{to:1300,attack:.03})},
   'hoop-roll'(t,g){puff(t,420,.24,.16*g,{to:300,q:.9,attack:.06});tone(t,120,.12,.10*g,{to:96,attack:.03})},
   'hoop-load'(t,g){tone(t,260,.3,.08*g,{to:420,type:'triangle',attack:.05});puff(t,600,.24,.08*g,{to:1000,attack:.08})}
