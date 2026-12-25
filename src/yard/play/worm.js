@@ -505,7 +505,7 @@ export function makeWorm({walk,season='summer',rounds,bodyOf,heroOf,emit=()=>{},
   const dash={id:'worm-run',label:'Быстрее!',icon:'worm-run',at,hop:0,hold:{down(){my.hurry=true;if(own().len<3&&now.key==='run')say('tired',own())},up(){my.hurry=false;my.till=max(my.till,time+.35)}}},toot={id:'worm-toot',label:'Ту-ту!',icon:'worm-toot',at,hop:0,tap(){cheer(own());say('toot',own());tell(TOOT,own().i)}};
   const active=()=>now.on&&!now.after&&(now.key==='ready'||now.key==='run');
   return {now,worms,slots,crumbs,my,field,stop,spot:k=>lanes[k],
-    round:{title:'Паровозик',icon:'worm',words:'Собирай угощение, хвост растёт!',phases:[['ready',READY],['run',RUN],['best',BEST,true]],min:1,max:4,bots:true,late:true,pranks:false,
+    round:{title:'Паровозик',icon:'worm',ticket:'worm',words:'Собирай угощение, хвост растёт!',phases:[['ready',READY],['run',RUN],['best',BEST,true]],min:1,max:4,bots:true,late:true,pranks:false,
       begin,phase(r,name){now.key=name;if(name==='run')emit('go',{mine:r.in(me()),x:lead().x,z:lead().z});else if(name==='best')praise(r)},join,part,end:finish,awards,label},
     offers(a){return !now.on&&gap(a,at)<call.range&&!rounds.why('worm')?[call]:none},
     prompt(){if(!playing()||now.after)return null;const q=now.key==='ready'?toot:dash;q.at=lead();return q},
