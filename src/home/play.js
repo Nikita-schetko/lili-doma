@@ -131,13 +131,13 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     return d
   }
   function buttons(){
-    const off=paused()||s.door.busy()||quiet()||nooks.busy()||s.activity>0||!!s.wash,name=rules.only(),o=off?null:rules.button();
+    const off=paused()||s.door.busy()||quiet()||nooks.busy()||s.activity>0||!!s.wash,name=rules.only(),hush=!paused()&&!!rules.whisper(),o=off&&!hush?null:rules.button();
     // One place, one button: that of the nearer thing. In the middle of a game it is the game's.
     let mine=!!o;if(o&&!rules.busy()&&!name&&!o.hop&&!o.soon)mine=hypot(o.at.x-s.p.x,o.at.z-s.p.z)<rival()+(won?.3:-.05);
     won=mine;shown=mine?o:null;face.act(shown);face.hop(shown&&shown.hop);
     flag('flat-first',mine||rules.busy()||!!name);flag('flat-act',mine);
     ui.button(!off&&!rules.busy()&&!name&&!s.carry&&!s.projecting&&!nooks.coming());
-    ui.round(rules.rounds.view(),rules.rounds.quit);ui.gauge(off?null:rules.gauge())
+    ui.round(rules.rounds.view(),rules.rounds.quit);ui.gauge(off&&!hush?null:rules.gauge())
   }
   // Every frame, before the steps of my own hero. In a pause the others go on, my stick does not.
   function frame(dt,a,f){

@@ -5,6 +5,11 @@
 import * as T from 'three';
 import {group,ball,bake,texture} from '../kit.js';
 import {hook,numbers,smell,perches} from './hide.js';
+import {hidePage,softly,footOf} from '../hide-page.js';
+import {makeThings} from '../hide-things.js';
+import {fresh} from '../hide-senses.js';
+import {makeVeil} from '../yard/paws-veil.js';
+import {looks} from '../yard/play/seek-hands.js';
 import {icon,shape,line,oval,ink,teal,gold,smooth,spring,makePrints,chickOf,makeHat} from './inplace-parts.js';
 const {PI,sin,cos,abs,min,max,exp}=Math;
 const mask=(x,y,k,turn=0)=>`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">`+shape('M-28-3Q-29-17-13-17-5-17 0-14 5-17 13-17 29-17 28-3 27 15 13 15 4 15 0 5-4 15-13 15-27 15-28-3Z','#8c74e8')+oval(-13,-1,9,9.5,'#fff',`stroke="${ink}" stroke-width="2.5"`)+oval(13,-1,9,9.5,'#fff',`stroke="${ink}" stroke-width="2.5"`)+oval(-10,1,4,4.6,ink)+oval(10,-3,4,4.6,ink)+'</g>';
@@ -68,15 +73,32 @@ export function hideParts({scene,models,reduced,lightDevice,tools}){
     const g=paint;g.clearRect(0,0,96,96);g.fillStyle='#fff5dc';g.strokeStyle='#a4603d';g.lineWidth=6;g.beginPath();g.arc(48,48,42,0,7);g.fill();g.stroke();
     g.fillStyle=n>9?'#3b7a35':'#b8363e';g.font='900 '+(n>9?46:58)+'px "Arial Rounded MT Bold",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(n),48,52);plate.material.map.needsUpdate=true;shown=1.1
   }
+  // While he counts: his paws before his eyes, then it is wholly black, see ../hide-page.js.
+  const page=hidePage(),lying=makeThings();scene.add(lying.root);let veil=null,veilOf='',covered=false,since=0,now=null,lens=null,lastWave={},toldLoud=-99;
+  function cover(h,left){
+    if(typeof document==='undefined')return;
+    if(veilOf!==h){if(veil)veil.dispose();veil=makeVeil({lightDevice,reduced,look:h==='dog'?undefined:looks(tools.winter)[h]});veilOf=h}
+    veil.start(max(2,left));covered=true
+  }
+  function bare(soft){if(!covered)return;covered=false;if(veil){if(soft)veil.open();else veil.stop()}}
+  function eyes(dt,g){
+    const h=tools.own(),shut=!!g&&g.on&&g.phase==='hide'&&g.seeker===h&&g.clock>.85;if(!page)return;
+    if(shut&&!covered){cover(h,19-g.clock);since=0}else if(!shut&&covered)bare(!!g&&g.on&&g.phase==='seek');
+    const peek=g&&g.peep>0?min(1,g.peep*3):0;if(covered)since+=dt;
+    if(veil&&veil.on)veil.update(dt,peek,peek>.3);
+    page.dark(covered&&since>.8?1-peek:0,covered&&g?g.count:0,dt,peek?6:3)
+  }
   let prints=null,was='',lift=1,dark=0,tick=0,seen=-1;
   const play=(name,p,g=1,more)=>tools.play(name,p,g,more);
 
-  function update(dt,t,game,w){
+  function update(dt,t,game,w,camera){
+    now=game;lens=camera||lens;eyes(dt,game&&game.g);
     const g=game&&game.g,toy=g&&g.toy.on&&(g.on||g.party>0);
     if(toy||was){const on=!!g&&g.on&&g.perch>=0&&game.hidden('toy');chickOf(scene).draw('hide',toy?g.toy:null,dt,{perched:on});was=toy?'toy':''}
     if(prints)prints.update(dt);
     if(plate){shown=max(0,shown-dt);plate.visible=shown>0}
     const blind=g?g.blind*.52:0;if(abs(blind-dark)>.004||!blind&&dark){dark=blind<.01?0:blind;tools.dim(dark,{seconds:.05})}
+    lying.draw(g&&g.on&&g.phase==='seek'?g.things.filter(o=>game.hidden(o.h)):null,dt,t,()=>.02,.85,g&&tools.own()==='dog'&&!g.nose&&g.things[0]?g.things[0].h:'');
     if(!g||!g.on||!g.seeker){
       hat.hang();body.rotation.set(0,PI,.03*sin(t*1.1));body.scale.set(1.6,1.6,.6);const r=w&&w.room();body.visible=r==='lounge'||r==='hall';lift=0;return
     }
@@ -90,11 +112,26 @@ export function hideParts({scene,models,reduced,lightDevice,tools}){
     if(toy&&g.phase==='seek'&&g.perch>=0&&game.hidden('toy')&&(tick-=dt)<0){tick=2.6;const p=g.toy;play('hide-tick',p,1);if((seen=(seen+1)%3)===2)play('tag-peep',p,.8)}
   }
   const up=d=>d.h==='girl'?1.15:d.h==='toy'?.35:.55,voice=h=>({voice:max(0,order.indexOf(h))});
+  const tint={girl:0xff5fa6,dog:0x23b39d,cat:0x5b86ff,red:0xff8420},smells={girl:'Пахнет Девочкой! По следу!',dog:'Пахнет Лили! По следу!',cat:'Пахнет Винтером! По следу!',red:'Пахнет Рыжиком! По следу!',toy:'Пахнет Цыпой! Туда!'};
+  const C=new T.Color(),white=new T.Color(0xfff3e0),pale=(c,k)=>C.set(c).lerp(white,.34*(1-k)).getHex();
   function event(what,d,q){
+    const g=now&&now.g,mine=now&&now.body(q.own()),black=page&&page.black>.4,wave=(kind,p,v)=>{if(page&&mine&&g&&!now.hidden(q.own()))page.wave(lens,mine,p,v,kind)};
+    if(page&&lens&&mine)q=page.ears(q,lens,mine);
+    if(what==='noise'){
+      q.play(footOf(d.h),d,(d.dark?1.4:.9)*d.k);if(!d.foe&&g.time-(lastWave[d.h]||-9)>.42){lastWave[d.h]=g.time;wave('steps',d,d.k)}return
+    }
+    if(what==='feet'){q.play(footOf(d.h),d,.35*d.k);if(page)page.foot(lens,d.x,d.y+.02,d.z,d.k);if(d.seek&&g.time-toldLoud>14){toldLoud=g.time;q.say(softly(),2.2)}return}
+    if(what==='lost'){q.play('hush-lost',d,.8);q.say('Прыг! След пропал!',1.8);return}
+    if(what==='breath'){wave('haha',d,d.k);q.play('hush-breath',d,1.3*d.k);if(d.k>.5)q.play('giggle',d,.35*d.k,voice(d.h));return}
+    if(what==='tease'){wave('haha',d,d.k);if(d.h==='toy')q.play('tag-peep',d,.8);else if(d.h==='dog')q.play('yip',d,.8);else q.play(d.h==='girl'?'giggle':'cat',d,.8,d.h==='girl'?voice('girl'):{voice:d.h==='red'?0:4});return}
+    if(what==='tremble'){q.play('rub',d,.6*d.k);q.burst('fluff',d.x,.25,d.z,.8);q.burst('stars',d.x,.5,d.z,.3);return}
+    if(what==='calm'){q.say('Тут никто не дрожит. Беги дальше!',2);return}
+    if(what==='plus'){if(page)page.plus('+'+d.n);q.play('hush-plus',mine||d,.8);return}
+    if(what==='giggle'){if(d.own){q.play('hush-pff',d,1);q.say('Пфф-ха-ха! Тебя услышали!',1.8)}wave('haha',d,1);q.play('giggle',d,1,voice(d.h));q.burst('fluff',d.x,.3,d.z,.5);return}
     if(what==='seeker'){
-      if(d.phase!=='hide')return;
+      if(d.phase!=='hide')return;lastWave={};toldLoud=-99;
       if(d.mine)q.say('Ты ищешь! Закрой глаза и считай.',2.8);else q.say('Ищет '+names[d.h]+'. Прячься!',2.8);q.play('season-card',d,.6);q.burst('puffs',d.x,d.y+up(d),d.z,.5)
-    }else if(what==='count'){digit(d.n);q.play('hide-count',d,.9,{n:d.n-1});if(d.mine)q.say(d.n>9?'Десять! Я иду искать!':numbers[d.n-1]+'!',1)}
+    }else if(what==='count'){digit(d.n);q.play('hide-count',d,.9,{n:d.n-1});if(d.mine&&!black)q.say(numbers[d.n-1]+'!',1)}
     else if(what==='peep'){if(d.n)digit(d.n);q.play('gasp',d,.6);q.play('giggle',d,.7,voice(d.h));q.say(d.mine?'Ай-ай, не подглядывай!':names[d.h]+' подглядывает!',1.8)}
     else if(what==='run'){q.play('patter',d,.5)}
     else if(what==='open'){q.play('hide-open',d,1);q.burst('stars',d.x,d.y+up(d)+.2,d.z,.8);q.say(d.did?'Раз, два, три! Я иду искать!':'Тс-с! '+names[d.h]+' идёт искать.',2.4)}
@@ -104,8 +141,17 @@ export function hideParts({scene,models,reduced,lightDevice,tools}){
       else if(d.joke===1){q.play('squeak',d,1);q.play('boing',d,.7);q.burst('stars',d.x,.3,d.z,.7);if(d.mine)q.say('Пи-и! Это игрушка.',1.6)}
       else{q.play('hide-empty',d,1);if(d.mine)q.say('Никого…',1.4)}
     }else if(what==='sniff'){
-      if(!d.gift)q.play('snuffle',d,.8);if(!d.gift&&(d.h==='dog'||d.h==='girl'))q.burst('puffs',d.x,.12,d.z,.3);
-      if(d.mine){if(!prints)prints=makePrints(scene,lightDevice?30:40);const g=d.trail||[];g.forEach((p,i)=>prints.add(p.x,p.z,p.a,0xffc62e,{life:smell-i*.05,size:.15,wait:.12+i*.085}));q.say(d.gift?'Кто-то хихикает… Иди по следам!':d.h==='girl'?'Слышишь? Хи-хи!':'Нюх-нюх… Туда!',d.gift?2.4:1.5);if(d.to)d.who==='toy'?q.play('tag-peep',d.to,.8):q.play('giggle',d.to,.5,voice(d.who||'dog'))}
+      if(d.kind==='ear'){if(d.mine)q.say('Тс-с… Слушаем!',1.6);return}
+      if(d.kind==='eye'){if(d.mine)q.say('Где дрожит?',1.4);return}
+      if(d.kind==='roar'){q.meow('red',1);q.play('whoosh',d,.7);q.burst('stars',d.x,d.y+.6,d.z,.8);if(d.mine)q.say('МЯ-А-АУ!',1.3);return}
+      if(!d.gift){q.play('snuffle',d,.8);q.burst('puffs',d.x,.12,d.z,.3)}
+      if(d.mine){
+        if(!prints)prints=makePrints(scene,64);const l=d.trail||[],hue=d.gift||!tint[d.who]?0xffc62e:tint[d.who];
+        // What is old is pale and small. The cloud at the end: here it breaks off.
+        l.forEach((p,i)=>{const k=p.t===undefined?1:fresh(d.now-p.t);prints.add(p.x,p.z,p.a,pale(hue,k),{life:smell-i*.03,size:.17+.07*k,wait:.12+i*.025})});
+        q.say(d.gift?'Кто-то хихикает… Иди по следам!':!d.who?'Никем не пахнет…':smells[d.who],d.gift?2.4:1.7);
+        if(d.gift&&d.to){wave('haha',d.to,1);if(d.who==='toy')q.play('tag-peep',d.to,.8);else q.play('giggle',d.to,.5,voice(d.who||'dog'))}else if(d.who==='toy'&&d.to)q.play('tag-peep',d.to,.8)
+      }
     }else if(what==='found'){
       if(d.h==='toy'){q.play('hide-pop',d,1);q.play('tag-peep',d,1);q.burst('stars',d.x,.35,d.z,1.2);q.hearts(d.x,.5,d.z)}else if(!d.nook){q.play('hide-pop',d,.9);q.burst('stars',d.x,d.y+up(d),d.z,1)}
       q.say(d.mine?d.left?'Нашли! Теперь ищи вместе со всеми.':'Нашли! Вот ты где!':d.did?'Нашла! '.replace('ла!',q.own()==='girl'||q.own()==='dog'?'ла!':'ёл!')+names[d.h]+'!'+(d.left?'':' Это все!'):names[d.h]+' уже здесь!',2.2)
@@ -119,5 +165,5 @@ export function hideParts({scene,models,reduced,lightDevice,tools}){
     else if(what==='toy-off'){q.burst('puffs',d.x,.2,d.z,.8);q.play('tag-peep',d,.6)}
   }
   return {root:null,update,event,
-    clear(){if(prints)prints.clear();if(plate)plate.visible=false;hat.hang();body.visible=false;was='';dark=0;chickOf(scene).draw('hide',null,0)}}
+    clear(){bare(false);if(veil)veil.stop();if(page)page.clear();lying.clear();if(prints)prints.clear();if(plate)plate.visible=false;hat.hang();body.visible=false;was='';dark=0;chickOf(scene).draw('hide',null,0)}}
 }
