@@ -31,7 +31,9 @@
 //                  way leads round them, see path() in nav.js
 //   release()      the walk was stopped: everybody back on the ground, no trace left
 //   hear(hero,...numbers)  the same game on another screen has said something with tell()
-//   greet(hero)    somebody has come into the yard
+//   greet(hero)    somebody has come into the yard: say again what he must know of me
+//   gone(hero)     forget what he was doing here: his page is a new one, or it has slept and we have let go of
+//                  him. Is he still at it, his page says so itself a moment later. Body and pose back, tell nothing
 //   passing        true: what it tells is worth nothing two seconds later, it will say it again. Then a
 //                  screen that sleeps does not keep it, see crew.js
 //   round          a game for everybody at once, with a call, phases and an end, see ../rounds.js
@@ -105,7 +107,12 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   const all=games.map(([name,make],i)=>Object.assign({name},make({walk,nav,season,random,keep,rounds,tickets,pro,bodyOf,heroOf,taken:a=>taken(i,a),
     emit:(what,d)=>emit('game',Object.assign({},d,{game:name,what})),tell:(...v)=>tell(i,...v)})));
   for(const g of all)if(g.round)rounds.add(g.name,g.round);
-  if(seat>=0)all[seat]=Object.assign(all[seat],{hear:rounds.hear,greet:rounds.greet,tick:rounds.tick,offers(lead){
+  // Whoever comes may have been here before, on a page that has been thrown away: then he sits on nothing any more. Or
+  // his tablet has slept, he sits there still and does not know that nobody saw him: so he is asked (word 4).
+  let asked='',answered=-9;
+  function greet(h){for(const g of all){if(g.gone)g.gone(h);if(g.greet)g.greet(h)}if(seat>=0&&heroes.indexOf(h)>=0)tell(seat,4,heroes.indexOf(h));answered=clock}
+  function hearRounds(h,kind,...v){if(kind!==4)rounds.hear(h,kind,...v);else if(heroes[v[0]]===myself()&&clock-answered>1)asked=h}
+  if(seat>=0)all[seat]=Object.assign(all[seat],{hear:hearRounds,greet:rounds.greet,tick(dt){if(asked){const h=asked;asked='';answered=clock;each('greet',h)}rounds.tick(dt)},offers(lead){
     const r=rounds.now();if(!r)return none;
     if(rounds.open())return [{id:'round-join',label:'Играю!',icon:r.card.icon,at:lead,range:9,bias:-60,hop:2,soon:true,tap:rounds.join}];
     return r.at===0&&r.boss()&&r.t>1.5&&r.players().length>=r.card.min?[{id:'round-go',label:'Начали!',icon:r.card.icon,at:lead,range:9,bias:-60,soon:true,tap:()=>r.next()}]:none
@@ -201,6 +208,6 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
         if(nav&&nav.valid&&!nav.valid(p.x,p.z,.25)&&nav.valid(ox,oz,.25)){p.x=ox;p.z=oz}
       }
     },
-    tick(dt,push,input){clock+=dt;for(let i=0;i<all.length;i++)if(all[i].busy&&all[i].busy())played[i]=clock;each('tick',dt,push,input)},release:()=>each('release'),greet:h=>each('greet',h),
+    tick(dt,push,input){clock+=dt;for(let i=0;i<all.length;i++)if(all[i].busy&&all[i].busy())played[i]=clock;each('tick',dt,push,input)},release:()=>each('release'),greet,
     hear(h,v){const g=all[v[0]];if(g&&g.hear)g.hear(h,...v.slice(1))}}
 }

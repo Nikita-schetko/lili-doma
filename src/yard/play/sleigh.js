@@ -633,7 +633,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   function has(b){for(const h of heroes)if(act(h)&&body(h)===b)return true;return false}
   const card=()=>({id:'sleigh',title:'Санки с Лили',icon:'sleigh',ticket:'sleigh',at:door(me()),then:call,off:my.on||!lili()?'busy':''});
   const star=()=>({id:'sleigh-pro',title:'Санки: на время',icon:'sleigh-pro',pro:true,ticket:'sleigh',at:door(me()),then:callPro,off:!pro.open('sleigh')?'Сначала круг без падений!':my.on||run.on||!lili()?'busy':''});
-  return {run,my,time:()=>time,guide,rider,offers,prompt,pink,wish,has,tick,tap,hear,greet,release,fit,lumps,things,call,callPro,end,gauge,tip,dive:slide1,toss,
+  return {run,my,time:()=>time,guide,rider,offers,prompt,pink,wish,has,tick,tap,hear,greet,gone:h=>leave(h,true),release,fit,lumps,things,call,callPro,end,gauge,tip,dive:slide1,toss,
     busy:()=>!!my.on,jump,
     view:()=>lens,menu:()=>[card(),star()],loose:()=>run.on&&(!!act('dog')||!!act('girl')),still:()=>!!my.on,
     nameless:b=>run.on&&(run.go||!!run.tip)&&has(b),post:b=>run.on&&has(b)?run.start:null}

@@ -628,7 +628,7 @@ export function makeSled({walk,nav,season='winter',keep,emit=()=>{},tell=()=>{},
   function lumps(){heaps.length=1;things.forEach((t,i)=>{if(t.where!=='top'&&t.where!=='low')return;place(t.s,t.u,own[i]);
     // Leaning on the heap it is a part of it: between the two nobody shall get stuck.
     if(gap(own[i],heap)>heaps[0].r+own[i].r+.45)heaps.push(own[i])});return heaps}
-  return Object.assign(game,{body,cards,offers,prompt,wish,has,tick,tap,hear,greet,release,fit,lumps,call,again,plop,press,draw,my,jumpNow:jump,force(c){forced=c},
+  return Object.assign(game,{body,cards,offers,prompt,wish,has,tick,tap,hear,greet,gone:h=>drop(h,false),release,fit,lumps,call,again,plop,press,draw,my,jumpNow:jump,force(c){forced=c},
     busy:()=>!!my.on,jump(){if(my.on){press();return true}if(onRun()&&dog.pace>.8)return plop();return false},things:touchable,view:()=>lens,loose:()=>!!run.ride&&(inRide('girl')||inRide('dog'))||!!run.tow&&!!run.tow.auto,
     still:()=>!!my.on,
     nameless:b=>heroes.some(h=>riding(h)&&body(h)===b),post:b=>heroes.some(h=>body(h)===b&&(riding(h)||!!run.tow&&(run.tow.by===h||!!run.tow.cats[h])))&&(run.ride||gap(b,heap)<4)?foot:null,

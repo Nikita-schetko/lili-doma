@@ -290,6 +290,7 @@ export function makeSpin(given){
     else if(kind===6){const o=heroes[v[1]];if(theirs&&o&&body(o)&&!knocks[o]&&!on[o]&&!air[o])bonk(h,o)}
     else if(kind===7){if(!theirs)return;const q=on[h];if(q)q.turns=v[1];leave(h,false)}
   }
+  function gone(h){leave(h,false);const b=body(h);for(const l of [air,dizzy,knocks])if(l[h]){delete l[h];bare(b);if(b&&mine(b))ground(b)}}
   function greet(){if(on[me()])state(crowd().find(played)===me());for(const h of crowd())if(mine(body(h))&&on[h].stage==='on')tell(1,heroes.indexOf(h),on[h].i,2)}
 
   // ---- The lens. Slowly it goes round with me and looks into my face, and the yard turns behind me. When
@@ -344,7 +345,7 @@ export function makeSpin(given){
     for(const h in jobs)delete jobs[h];my.on='';my.hot=0;lens=null;eye.id=''
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||knocks[h]||jobs[h])};
-  return {disc,on,air,dizzy,knocks,jobs,my,body,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,release,fit,menu,gauge,things,sit,push,press,launch,jump,pose:shape,bonk,skill,
+  return {disc,on,air,dizzy,knocks,jobs,my,body,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,gauge,things,sit,push,press,launch,jump,pose:shape,bonk,skill,
     busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on!=='fly')press();return true},
     loose:()=>['girl','dog'].some(h=>on[h]||air[h]||knocks[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(on[h]&&on[h].stage==='on'||air[h])},
     post:b=>{const h=heroOf(b);return h&&on[h]&&on[h].stage==='on'?door({x:hub.x-1,z:hub.z+1.6},1.9):null}}

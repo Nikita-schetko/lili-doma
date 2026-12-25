@@ -571,6 +571,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     else if(kind===10){const q=heroes[v[0]],a=q&&body(q);if(a&&!mine(a))knock(q,v[1],null)}
   }
   // Whoever comes in the middle of it sees it as well.
+  function gone(h){for(const s of seats){if(s.h===h)leaveSeat(s,false);if(s.pusher&&s.pusher.h===h)stepBack(s,false)}if(air[h]){delete air[h];const b=body(h);bare(b);if(b&&mine(b))ground(b)}}
   function greet(){
     for(const s of seats){if(on(s))say(s);if(s.pusher&&mine(body(s.pusher.h)))tell(7,s.i,heroes.indexOf(s.pusher.h),1)}
     const f=flags[me()];if(f)tell(9,heroes.indexOf(me()),f.paws,f.z)
@@ -649,7 +650,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     return !!(s||air[h]||knocks[h]||jobs[h]||seats.some(q=>q.pusher&&q.pusher.h===h))
   };
   now.given=0;
-  return Object.assign(game,{body,offers,prompt,wish,has,tick,hear,greet,release,fit,menu,gauge,things,sit,help,pump,shove,leap,press,launch,my,pose:shape,
+  return Object.assign(game,{body,offers,prompt,wish,has,tick,hear,greet,gone,release,fit,menu,gauge,things,sit,help,pump,shove,leap,press,launch,my,pose:shape,
     busy:()=>!!my.on,view(aspect){now.aspect=aspect;return lens},
     jump(){if(my.on==='ride')return leap();if(my.on==='push'){const b=lead();if(b===girl)b.cheer=1;return true}return my.on==='fly'},
     tap(){if(my.on==='after'){my.on='';return false}if(!my.on)return false;press();return true},

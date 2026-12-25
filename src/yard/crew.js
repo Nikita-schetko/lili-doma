@@ -128,6 +128,9 @@ export function makeCrew({send=()=>{},emit=()=>{},hear=()=>{},now=()=>performanc
     // A packet from the server that he has just left may come after his first word on the new one. That has said
     // where he is, but what he did here before still counts. (A page loaded anew has another clock.)
     if(m.k<v.k&&off-v.off<2){if(spot===place)note(from,m);return}
+    // His page was thrown away and loaded again, and the server has kept his place: nobody has told us. What he did
+    // before is over, he comes like a new one.
+    if(v.off!==null&&(m.k<v.k||Math.abs(off-v.off)>4)){v.place='';v.claims=false;due=due.filter(q=>q.from!==from)}
     v.k=m.k;v.far=min(m.p||0,1000)/1000;
     // In a packet every message but the last is late, and that says nothing about the clocks.
     v.off=v.off===null||Math.abs(off-v.off)>4?off:min(off,v.off+(v.far&&off-v.off<v.far*2?.0004:max(.002,(off-v.off)*.05)));
