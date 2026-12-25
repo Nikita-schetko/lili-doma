@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {group,ball,cyl,bake} from '../../kit.js';
+import {ball,box,cyl,bake} from '../../kit.js';
 import {heightAt} from '../terrain.js';
 import {snowAt} from '../ground.js';
 import {floorY} from '../layout.js';
@@ -18,17 +18,17 @@ export function catsParts({season,models}){
   const desk=new T.Group(),h=table.h;
   for(let i=0;i<3;i++){const a=i*PI*2/3+.4;cyl(desk,0xa8713f,sin(a)*.26,h/2-.02,cos(a)*.26,.032,.04,h,8)}
   cyl(desk,0xc98d52,0,h-.02,0,table.r,table.r,.045,22);cyl(desk,0xf6f1e6,0,h+.006,0,table.r-.05,table.r-.05,.012,22);
-  for(let i=0;i<8;i++)cyl(desk,0xe5594f,sin(i*PI/4)*(table.r-.09),h+.013,cos(i*PI/4)*(table.r-.09),.032,.032,.01,8);
-  cyl(desk,0xffffff,0,h+.026,0,.245,.17,.028,20);cyl(desk,0x86c9e8,0,h+.0405,0,.21,.21,.002,20);cyl(desk,0xffffff,0,h+.042,0,.185,.185,.003,20);
+  for(let i=0;i<8;i++)cyl(desk,0xe5594f,sin(i*PI/4)*(table.r-.09),h+.013,cos(i*PI/4)*(table.r-.09),.032,.032,.01,6);
+  cyl(desk,0xffffff,0,h+.026,0,.245,.17,.028,16);cyl(desk,0x86c9e8,0,h+.0405,0,.21,.21,.002,16);cyl(desk,0xffffff,0,h+.042,0,.185,.185,.003,16);
   const board=bake(desk,paint);board.position.set(table.x,high(table.x,table.z),table.z);root.add(board);
   // ---- One of the six. In summer each has a colour of its own.
   const one=new T.Group();
-  if(winter){ball(one,0xffffff,0,.100,0,.118,.106,.118);ball(one,0xffffff,0,.230,0,.080,.074,.080);cyl(one,0xff8a2b,0,.232,.10,.003,.016,.075,7).rotation.x=PI/2;for(const s of [-1,1])ball(one,0x3a3540,s*.030,.256,.068,.011);cyl(one,0xe5594f,0,.170,0,.066,.072,.030,12);ball(one,0xe5594f,.052,.140,.082,.018,.034,.012);for(let i=0;i<2;i++)ball(one,0x3a3540,0,.085+i*.045,.112-.006*i,.010)}
+  if(winter){ball(one,0xffffff,0,.100,0,.118,.106,.118);ball(one,0xffffff,0,.230,0,.080,.074,.080);cyl(one,0xff8a2b,0,.232,.10,.003,.016,.075,7).rotation.x=PI/2;for(const s of [-1,1])box(one,0x3a3540,s*.030,.256,.070,.018,.022,.014);cyl(one,0xe5594f,0,.170,0,.066,.072,.030,12);box(one,0xe5594f,.052,.140,.088,.030,.060,.016);for(let i=0;i<2;i++)box(one,0x3a3540,0,.080+i*.045,.116-.007*i,.018,.018,.012)}
   else{cyl(one,0xffffff,0,.105,0,.130,.112,.20,16);cyl(one,0xe9e9ee,0,.211,0,.138,.138,.014,16);cyl(one,0xffffff,0,.232,0,.03,.118,.032,16);ball(one,0x5a5560,0,.264,0,.024,.020,.024);for(const s of [-1,1])ball(one,0x5a5560,s*.146,.155,0,.030,.016,.028)}
   const shape=bake(one,paint).geometry,six=new T.InstancedMesh(shape,paint,6);six.name='CatsWall';six.frustumCulled=false;six.castShadow=false;root.add(six);
   const tint=new T.Color();for(let i=0;i<6;i++)six.setColorAt(i,tint.set(winter?0xffffff:pots[i]));
   // ---- Sausages, and between them a bit of string.
-  const meat=new T.CapsuleGeometry(.034,.082,3,9),col=[],c1=new T.Color(0xc9573a),c2=new T.Color(0x9a3b26);
+  const meat=new T.CapsuleGeometry(.034,.082,2,8),col=[],c1=new T.Color(0xc9573a),c2=new T.Color(0x9a3b26);
   for(let i=0;i<meat.attributes.position.count;i++){const c=abs(meat.attributes.position.getY(i))>.066?c2:c1;col.push(c.r,c.g,c.b)}
   meat.setAttribute('color',new T.Float32BufferAttribute(col,3));
   const string=new T.InstancedMesh(meat,paint,most);string.name='Sausages';string.frustumCulled=false;root.add(string);
