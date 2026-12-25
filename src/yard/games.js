@@ -12,6 +12,7 @@
 //   tick(dt,push,input)  every small step, after the walk
 //   jump()         the arrow; true: it was mine
 //   voice(who)     the round voice button; true: it was mine
+//   speech()       another picture for that button as long as it is mine: {icon,label}, or null
 //   tap(point,px)  a finger on the ground while busy; true: it was mine. `px({x,y,z})` tells how many
 //                  pixels away from that place it is, for things one can touch in the middle of a scene
 //   things()       what a finger may touch at any time: [{x,y,z,r?,tap()}]
@@ -157,7 +158,9 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     busy:()=>any('busy'),has:a=>any('has',a),keepsOff:a=>any('keepsOff',a),
     offers(lead){let out=none;const name=only();for(const g of all)if(g.offers&&sole(g,name)){const q=g.offers(lead);if(q&&q.length)out=out.concat(q)}return out},
     loose:()=>any('loose'),still:()=>any('still'),steady:()=>any('steady'),nameless:a=>any('nameless',a),fit:(a,h)=>each('fit',a,h),
-    prompt:()=>first('prompt'),view:(...v)=>first('view',...v),jump:()=>any('jump'),voice:who=>any('voice',who),
+    prompt:()=>first('prompt'),view:(...v)=>first('view',...v),jump:()=>any('jump'),
+    // The game whose picture is on it comes first.
+    voice:who=>all.some(g=>g.speech&&g.voice&&g.speech()&&g.voice(who))||any('voice',who),speech:()=>first('speech'),
     // A finger belongs to the game that is busy just now.
     tap:(...v)=>all.some(g=>g.tap&&(!g.busy||g.busy())&&g.tap(...v)),
     things(){let out=none;for(const g of all)if(g.things){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
