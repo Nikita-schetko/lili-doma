@@ -5,6 +5,7 @@
 // GAME=rounds only the rounds without a yard. SEED=5 other dice, LOG=1 tells more, KEEP=1 goes on after a fault and lists them all.
 import assert from 'node:assert/strict';
 import {post,nav,gap,reseed,random} from './yard-post.mjs';
+import {stormy,weathers,news,heroes,roll} from './storm.mjs';
 import {makeRounds} from '../src/rounds.js';
 import {plain} from '../src/yard/antics.js';
 import * as S from '../src/yard/play/sleigh-run.js';
@@ -12,55 +13,10 @@ import * as W from '../src/yard/play/swing-films.js';
 import {hub} from '../src/yard/play/spin-films.js';
 import * as R from '../src/yard/play/slip-run.js';
 
-const {env}=process,{sin,cos,hypot,abs,PI}=Math,heroes=['girl','dog','cat','red'],stay={x:0,z:0};
+const {env}=process,{sin,cos,abs,PI}=Math;roll(random);
 const G=(p,name)=>p.walk.games.find(name),rounds=p=>p.walk.games.rounds,own=p=>p.walk.lead(),body=(p,h)=>p.crew.body(h);
 const out=(p,h)=>h==='girl'||h==='dog'||!!(h===(p.walk.skin||'cat')?p.walk.tom:p.walk.mate||{}).out;
 const put=(b,x,z)=>b&&Object.assign(b,{x,z,y:.018,floor:.018,air:false,v:0,goal:null,way:[]});
-
-// ---- The line of one player. `cut`: he is off, whatever the others say is lost, his own events wait six seconds
-// and no more, as in yard-link.js. `hang`: the Wi-Fi sleeps, everything comes in one heap when it wakes up.
-// The server gives his place away 21 s after the last word (15 s until it notices, 6 s of patience).
-const news=6,notice=21;
-function stormy(y){
-  const plainly=y.carry;
-  y.line=p=>p.line||(p.line={mode:'',held:[],kept:[],since:0,batch:0});
-  y.carry=(p,q,h,m)=>{
-    const a=y.line(p),b=y.line(q),l=a.mode?a:b.mode?b:null;if(!l){plainly.call(y,p,q,h,m);return}
-    if(l.mode==='cut'){if(l===a&&m.e)l.kept.push({q,h,m:{k:m.k,b:m.b,c:m.c,e:m.e},at:y.t});return}
-    if(l.mode==='hang'){l.held.push({q,h,m});return}
-    if(l.mode==='late'){const at=Math.max(q.last||0,y.t+.8+random()*.15);q.last=at;y.mail.push({at,to:q,h,m});return}
-    if(l.mode==='mixed'){y.mail.push({at:y.t+.05+random()*.9,to:q,h,m});return}
-    // On another server: a few packets a second, each with all that has been said since the last one, and `p` says so.
-    if(l.mode==='packets'){const at=Math.ceil((y.t+.03)/.3)*.3+.08;y.mail.push({at,to:q,h,m:Object.assign({p:300},m)});return}
-    plainly.call(y,p,q,h,m)
-  };
-  // The place in the list of the others, and back again.
-  const seat=(p,on)=>{const i=heroes.indexOf(p.hero);y.seats[i]=on?p.name:null;for(const q of y.players)if(q!==p||on)q.crew.sit(y.seats)};
-  y.cut=p=>{Object.assign(y.line(p),{mode:'cut',since:y.t,kept:[],gone:false});for(let i=y.mail.length;i--;)if(y.mail[i].to===p)y.mail.splice(i,1)};
-  y.hang=p=>Object.assign(y.line(p),{mode:'hang',held:[]});
-  y.set=(p,mode)=>{y.line(p).mode=mode};
-  y.heal=p=>{
-    const l=y.line(p),was=l.mode;l.mode='';
-    if(was==='cut'){if(l.gone)seat(p,true);l.gone=false;for(const {q,h,m,at} of l.kept)if(y.t-at<news)plainly.call(y,p,q,h,m);l.kept=[]}
-    if(was==='hang'){let at=y.t+.05;for(const {q,h,m} of l.held){at+=.0005;q.last=Math.max(q.last||0,at);y.mail.push({at:q.last,to:q,h,m})}l.held=[]}
-  };
-  y.watch=()=>{for(const p of y.players){const l=y.line(p);if(l.mode==='cut'&&!l.gone&&y.t-l.since>notice){l.gone=true;seat(p,false)}}};
-  return y
-}
-
-// ---- The weather. Each gives the seconds that it lasts; `go` begins it, `tick` goes on, then the line is healed.
-const weathers={
-  hang3:{last:3,go:(y,p)=>y.hang(p)},
-  hang10:{last:10,go:(y,p)=>y.hang(p)},
-  dead15:{last:15,go:(y,p)=>y.cut(p)},
-  dead60:{last:60,go:(y,p)=>y.cut(p)},
-  dead300:{last:300,rare:true,go:(y,p)=>y.cut(p)},
-  late:{last:25,go:(y,p)=>y.set(p,'late')},
-  mixed:{last:25,go:(y,p)=>y.set(p,'mixed')},
-  // He is on another server, comes over to ours for a while and goes again.
-  servers:{last:30,go:(y,p)=>y.set(p,'packets'),tick(y,p,t){y.set(p,t%14<9?'packets':'')}},
-  blink:{last:46,go:(y,p)=>y.cut(p),tick(y,p,t){const off=t%10<2.6,l=y.line(p);if(off&&l.mode!=='cut')y.cut(p);else if(!off&&l.mode==='cut')y.heal(p)}}
-};
 
 // ---- The games. `begin` brings all four into it, `press(p)` is what a child does now and then, `most` how long it may go on.
 const own_=(p,name)=>{const a=p.walk.action();return a&&a.id.indexOf(name)===0?a:null};
@@ -118,7 +74,7 @@ function clean(y,why){
       const j=h==='cat'||h==='red'?h===(w.skin||'cat')?w.tom:w.mate:null;
       const up=b.perch||j&&(j.on||j.den);
       if(!up&&!b.air){const q={x:b.x,y:b.y+.02,z:b.z},f=nav.move(q,0,0,.05);if(b.y-f>.12)say(`sees ${h} in the air, ${(b.y-f).toFixed(2)} m at ${b.x.toFixed(1)} ${b.z.toFixed(1)}`);if(!w.away(b)&&b.y<.1&&!nav.valid(b.x,b.z,.12))say(`has ${h} inside something at ${b.x.toFixed(1)} ${b.z.toFixed(1)}`)}
-      const left=['sleigh','swing','slip','spin','gym','climb','hoop','slide','sled','bike','worm','battle','seek'].filter(k=>(b.fun&&b.fun[k]||b.fx&&b.fx[k])&&!(k==='climb'&&G(p,'climb').shoe.by===h));if(left.length)say(`sees ${h} in a pose of ${left}`)
+      const left=['sleigh','swing','slip','spin','gym','climb','hoop','slide','sled','bike','worm','battle','seek'].filter(k=>(b.fun&&b.fun[k]||b.fx&&b.fx[k])&&!(k==='climb'&&G(p,'climb').shoe.by===h));if(left.length)say(`sees ${h} in a pose of ${left} `+JSON.stringify(b.fun||b.fx).slice(0,160))
     }
     // Everybody sees everybody where he is.
     for(const q of y.players)if(q!==p){const d=gap(body(p,q.hero),own(q));if(d>1.2)say(`sees ${q.hero} ${d.toFixed(1)} m beside his place`)}
