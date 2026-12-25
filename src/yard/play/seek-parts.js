@@ -11,11 +11,16 @@ import {makeVeil} from '../paws-veil.js';
 import {looks} from './seek-hands.js';
 import {places,kinds,sizes,cat} from './seek-places.js';
 import {numbers,smell} from './seek.js';
-export {seekIcons} from './seek-icons.js';
+import {hidePage,softly,footOf,hushIcons,hushGaps,hushRecipes} from '../../hide-page.js';
+import {makeThings} from '../../hide-things.js';
+import {fresh} from '../../hide-senses.js';
+import {seekIcons as pictures} from './seek-icons.js';
+export const seekIcons=pictures+hushIcons;
 const {PI,sin,cos,abs,min,max,hypot,exp,floor,round}=Math,tau=PI*2;
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,smooth=x=>{x=clamp(x);return x*x*(3-2*x)},spring=x=>x<=0?0:x>=1?1:1-exp(-5*x)*cos(9*x)*(1-x);
-export const seekGaps={'seek-heart':.3,'seek-mask':.25,'seek-step':.16,'seek-open':1,'seek-hop':.3};
-export const seekRecipes=({tone,puff,chime})=>({
+export const seekGaps=Object.assign({'seek-heart':.3,'seek-mask':.25,'seek-step':.16,'seek-open':1,'seek-hop':.3},hushGaps);
+export const seekRecipes=kitchen=>Object.assign(own(kitchen),hushRecipes(kitchen));
+const own=({tone,puff,chime})=>({
   // Two soft beats: the nearer, the quicker they come.
   'seek-heart'(t,g){tone(t,74,.16,.5*g,{to:52,attack:.012});tone(t+.17,62,.2,.36*g,{to:44,attack:.015})},
   // Pff-plop: somebody is something else now.
@@ -26,6 +31,7 @@ export const seekRecipes=({tone,puff,chime})=>({
   // «Я иду искать!»
   'seek-open'(t,g){[523,659,784,1047].forEach((f,i)=>chime(t+i*.13,f,.5,.14*g))}
 });
+const smells={girl:'Пахнет Девочкой! По следу!',dog:'Пахнет Лили! По следу!',cat:'Пахнет Винтером! По следу!',red:'Пахнет Рыжиком! По следу!'};
 const names={girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Рыжик'},whom={girl:'Девочку',dog:'Лили',cat:'Винтера',red:'Рыжика'},got=h=>cat(h)?'Нашёл!':'Нашла!';
 // Coat, inside of the ear, iris: only what looks out of a disguise.
 const coats={girl:[0x8f6d49,0x8f6d49,0x6b4a2b],dog:[0xbfb9ba,0x6a5c69,0x4a3424],cat:[0xa89f98,0xf0b9b4,0x6f9fd0],red:[0xe68a3a,0xf2a797,0x7f9c2c]};
@@ -134,9 +140,9 @@ function bucketOf(){
 }
 
 // ---- The flat pictures: a paw, a shoe, a soft spot, and two eyes in the leaves over a place to hide.
-const S=128,cells={paw:0,shoe:1,soft:2,eyes:3};
+const S=128,COLS=5,cells={paw:0,shoe:1,soft:2,eyes:3,pool:4};
 function sheet(){
-  const c=document.createElement('canvas');c.width=S*4;c.height=S;const g=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=S*COLS;c.height=S;const g=c.getContext('2d');
   const at=(i,f)=>{g.save();g.translate(i*S+S/2,S/2);f();g.restore()},egg=(x,y,a,b,r=0)=>{g.beginPath();g.ellipse(x,y,a,b,r,0,tau);g.fill()};
   g.fillStyle='#fff';
   at(0,()=>{egg(0,20,27,22);egg(-36,-8,11,15,-.5);egg(-14,-30,11,16,-.15);egg(14,-30,11,16,.15);egg(36,-8,11,15,.5)});
@@ -147,10 +153,15 @@ function sheet(){
     g.fillStyle='#7cc35a';for(const [x,y,r] of [[-24,14,17],[0,20,20],[24,14,17],[-14,26,15],[15,27,15]]){g.beginPath();g.arc(x,y,r,0,tau);g.fill()}
     for(const s of [-1,1]){g.fillStyle='#fff';g.strokeStyle='#5f3a30';g.lineWidth=4;g.beginPath();g.ellipse(s*15,-8,13,16,0,0,tau);g.fill();g.stroke();g.fillStyle='#34232a';g.beginPath();g.arc(s*15+3,-5,7,0,tau);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(s*15,-9,2.6,0,tau);g.fill()}
   });
+  at(4,()=>{
+    // White here, the colour comes from the season: a wavy edge, a darker middle, two shines.
+    const blob=(k,c)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<=40;i++){const a=i*tau/40,r=(50+5*sin(a*3+1)+4*sin(a*5))*k;g.lineTo(r*cos(a),r*.92*sin(a))}g.fill()};
+    blob(1.08,'rgba(255,255,255,.35)');blob(1,'rgba(225,238,250,.95)');blob(.86,'rgba(200,222,244,.95)');
+    g.strokeStyle='#fff';g.lineWidth=5;g.lineCap='round';g.beginPath();g.arc(0,0,33,-2.5,-1.7);g.stroke();g.beginPath();g.arc(4,2,24,.4,1.0);g.stroke()
+  });
   return c
 }
-const MAX=460,css=`#seek-number{position:absolute;left:0;right:0;top:20%;text-align:center;font-weight:bold;font-size:calc(var(--b,60px)*2.5);line-height:1;color:#fff8dc;-webkit-text-stroke:4px #7a3a28;text-shadow:0 7px 0 #7a3a2855;pointer-events:none;animation:seekNumber .5s cubic-bezier(.2,1.7,.5,1) both}
-@media(max-aspect-ratio:1/1){#seek-number{top:32%}}@media(max-height:500px){#seek-number{top:26%;font-size:calc(var(--b,60px)*2)}}#seek-number[hidden]{display:none}@keyframes seekNumber{0%{transform:scale(.4)}100%{transform:none}}@media(prefers-reduced-motion:reduce){#seek-number{animation:none}}`;
+const MAX=460;
 
 export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
   const winter=season==='winter',list=kinds[winter?'winter':'summer'],root=new T.Group();root.name='Seek';
@@ -173,13 +184,13 @@ export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
   const bit=(x,y,z,rx,ry,rz,c,ax=0,ay=0,az=0)=>{if(n>=120)return;L.compose(V.set(x,y,z),Q.setFromEuler(E.set(ax,ay,az)),W.set(rx,ry,rz)).premultiply(M);bits.setMatrixAt(n,L);bits.setColorAt(n,K.set(c));n++};
   const place=(x,y,z,h,roll,pitch,sx,sy=sx)=>M.compose(V.set(x,y+heightAt(x,z),z),Q.setFromEuler(E.set(pitch,h,roll,'YXZ')),W.set(sx,sy,sx));
   const quad=(cell,x,y,z,w,l,a,c,k,flip)=>{
-    if(used>=MAX||k<.01)return;const i=used++*4,s=sin(a),q=cos(a),u0=(cells[cell]+(flip?.98:.02))/4,u1=(cells[cell]+(flip?.02:.98))/4;K.set(c);
+    if(used>=MAX||k<.01)return;const i=used++*4,s=sin(a),q=cos(a),u0=(cells[cell]+(flip?.98:.02))/COLS,u1=(cells[cell]+(flip?.02:.98))/COLS;K.set(c);
     [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u,v],j)=>{const p=(i+j)*3,X=x-q*u*w/2+s*v*l/2,Z=z+s*u*w/2+q*v*l/2;P[p]=X;P[p+1]=y+heightAt(X,Z);P[p+2]=Z;U[(i+j)*2]=u<0?u0:u1;U[(i+j)*2+1]=v<0?.02:.98;const t=(i+j)*4;C[t]=K.r*255;C[t+1]=K.g*255;C[t+2]=K.b*255;C[t+3]=clamp(k)*255})
   };
   const right=new T.Vector3(),up=new T.Vector3(),eye=new T.Vector3();
   const card=(cell,x,y,z,w,c,k)=>{
     if(used>=MAX||k<.01)return;const i=used++*4,h=heightAt(x,z);K.set(c);
-    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u,v],j)=>{const p=(i+j)*3;P[p]=x+(right.x*u+up.x*v)*w/2;P[p+1]=y+h+(right.y*u+up.y*v)*w/2;P[p+2]=z+(right.z*u+up.z*v)*w/2;U[(i+j)*2]=(cells[cell]+(u<0?.02:.98))/4;U[(i+j)*2+1]=v<0?.02:.98;const t=(i+j)*4;C[t]=K.r*255;C[t+1]=K.g*255;C[t+2]=K.b*255;C[t+3]=clamp(k)*255})
+    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u,v],j)=>{const p=(i+j)*3;P[p]=x+(right.x*u+up.x*v)*w/2;P[p+1]=y+h+(right.y*u+up.y*v)*w/2;P[p+2]=z+(right.z*u+up.z*v)*w/2;U[(i+j)*2]=(cells[cell]+(u<0?.02:.98))/COLS;U[(i+j)*2+1]=v<0?.02:.98;const t=(i+j)*4;C[t]=K.r*255;C[t+1]=K.g*255;C[t+2]=K.b*255;C[t+3]=clamp(k)*255})
   };
   // Whoever is in it: his eyes, his ears, his tail, and feet as soon as he walks.
   function inside(h,kind,s,q,t,open){
@@ -211,12 +222,14 @@ export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
   // ---- The pigeon, the hare, the frog that were in there
   const critters=[];
   function creature(q,dt,t){
+    // Across the picture, else the seeker herself stands before it.
+    if(!q.t)q.a=Math.atan2(right.x,right.z)+(q.side>0?.45:PI-.45);
     q.t+=dt;const u=q.t,s=sin(q.a),c=cos(q.a);
     if(q.what==='bird'){
-      const k=smooth(u/.5),x=q.x+s*(.2*u+2.2*u*u),z=q.z+c*(.2*u+2.2*u*u),y=.45+1.1*u+1.35*u*u,f=sin(u*34);place(x,y,z,q.a,0,-.45*(1-k)-.15,1);
+      const k=smooth(u/.5),x=q.x+s*(.5*u+1.1*u*u),z=q.z+c*(.5*u+1.1*u*u),y=.45+.85*u+.55*u*u,f=sin(u*34);place(x,y,z,q.a,0,-.45*(1-k)-.15,1);
       bit(0,0,0,.085,.080,.150,0x9aa3b4);bit(0,.075,.125,.052,.056,.056,0x7d8799);bit(0,.066,.19,.014,.013,.030,0xe9b45a);bit(0,.045,.115,.056,.030,.052,0x6fae9a);bit(0,.010,-.19,.050,.014,.100,0x6d7688);
       for(const e of [-1,1]){bit(e*.15,.04+.07*f,-.01,.120,.012,.080,0xb8c0cd,0,0,e*.9*f);bit(e*.030,.092,.165,.009,.010,.008,0xff8c2b)}
-      return u<2.1
+      return u<2.8
     }
     // Hop, hop, hop, and away.
     const hop=(u*2.6)%1,d=.35*floor(u*2.6)*1.25+.44*smooth(hop),x=q.x+s*d,z=q.z+c*d,y=floorY+.34*sin(PI*hop)*min(1,u*3),sq=hop<.12||hop>.9?.82:1.05;place(x,y,z,q.a,0,-.35*cos(PI*hop),1,sq);
@@ -231,25 +244,27 @@ export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
   }
 
   // ---- The paws before the eyes
-  let veil=null,veilOf='',number=null,shown=0,covered=false,rows=null,tick=null;
+  let veil=null,veilOf='',covered=false,since=0,rows=null;const page=hidePage(),lying=makeThings();root.add(lying.root);
   function cover(h,left){
     if(typeof document==='undefined')return;
     if(veilOf!==h){if(veil)veil.dispose();veil=makeVeil({lightDevice,reduced,look:h==='dog'?undefined:looks(winter)[h]});veilOf=h}
-    veil.start(max(2,left));covered=true;
-    if(!number){if(!document.getElementById('seek-style'))document.head.appendChild(Object.assign(document.createElement('style'),{id:'seek-style',textContent:css}));number=document.createElement('div');number.id='seek-number';number.setAttribute('aria-hidden','true');const hud=document.getElementById('hud');if(hud)hud.appendChild(number)}
-    number.hidden=true;shown=0
+    veil.start(max(2,left));covered=true;since=0
   }
-  function bare(soft){if(!covered)return;covered=false;if(veil){if(soft)veil.open();else veil.stop()}if(number)number.hidden=true}
+  function bare(soft){if(!covered)return;covered=false;if(veil){if(soft)veil.open();else veil.stop()}}
 
-  let grown=0,clock=0,lastPhase='',jolt={};
+  const when=()=>seen?seen.now.time:0,order=['girl','dog','cat','red'];let seen=null;
+  let grown=0,clock=0,lens=null,lastWave={},toldLoud=0;
   function update(dt,t,game,walk,camera){
-    const now=game&&game.now;if(!now)return;
+    const now=game&&game.now;if(!now)return;seen=game;
     const on=now.on&&(now.phase==='hide'||now.phase==='seek'),me=walk.me?walk.me():walk.who,blinded=on&&now.phase==='hide'&&now.seeker===me;
     if(blinded&&(!covered||veilOf!==me)){const r=walk.games.rounds.now();cover(me,r?r.left:20)}else if(!blinded&&covered)bare(on&&now.phase==='seek');
-    if(veil&&veil.on){const k=veil.update(dt,now.peek||0,(now.peek||0)>.3);if(k&&tick)tick(k)}
-    if(covered&&number&&now.count!==shown){shown=now.count;number.hidden=!shown;number.textContent=shown;number.style.animation='none';void number.offsetWidth;number.style.animation=''}
+    if(veil&&veil.on)veil.update(dt,now.peek||0,(now.peek||0)>.3);
+    // First the paws, then it is wholly black: only the number, and what one hears. Whoever peeps sees a little.
+    if(page){if(covered)since+=dt;page.dark(covered&&since>1.15?1-smooth((now.peek||0)*1.7):0,covered?now.count:0,dt,now.peek>.05?6:2.6)}
+    lens=camera;
     grown=clamp(grown+(on?dt/.7:-dt/.5));
-    if(!on&&grown<=0&&!critters.length){if(root.visible){for(const m of all)m.visible=false;root.visible=false}return}
+    lying.draw(on&&now.phase==='seek'&&(now.seeker==='dog'||me==='dog'&&game.seeks('dog'))?now.things.filter(o=>game.hidden(o.h)):null,dt,t,(x,z)=>deep(x,z),1.45,me==='dog'&&now.near<99&&!now.nose?(now.things[0]||{}).h:'');
+    if(!on&&grown<=0&&!critters.length&&!lying.root.visible){if(root.visible){for(const m of all)m.visible=false;root.visible=false}return}
     root.visible=true;clock+=dt;n=used=0;const e=camera.matrixWorld.elements;right.set(e[0],e[1],e[2]);up.set(e[4],e[5],e[6]);eye.set(e[12],e[13],e[14]);
     const count=[0,0,0],hunting=on&&!game.hidden(me)&&now.phase==='seek';
     // The false ones. Whoever has been looked into sinks into the ground.
@@ -297,58 +312,85 @@ export function seekParts({season,lightDevice,reduced,models,shake=()=>{}}){
         const w=.36+.046*far,y=({bush:1.3,trunk:1.7,castle:2.95,wall:1.7,boughs:1.0,heap:1.0,sand:.9,bench:.85,table:1.1})[p.kind]+w*.5;if(far>1.7)card('eyes',p.x,y+.07*sin(t*3+p.z),p.z,w,0xffffff,k*smooth((far-1.7)/1))
       })
     }
-    // The scent runs from the tree outwards, each in his own colour, and ends where one has to look.
-    if(hunting&&now.sniff>0){
-      const u=smell-now.sniff,fade=smooth(now.sniff/.7);
-      for(const h in now.st){
-        const q=now.st[h],o=game.bodyOf(h);if(!game.hidden(h)||!o)continue;const l=q.scent||[],m=l.length,b0=game.bodyOf(me);
-        // And a breath of it comes flying to the nose from where he is.
-        if(b0){const X=o.x-b0.x,Z=o.z-b0.z,D=hypot(X,Z)||1,L=min(D-.6,5.5);if(L>1)for(let i=0;i<6;i++){const f=1-((t*.55+i/6)%1),r=.45+L*f,side=.22*sin(f*7+t*2+i),y=.16+.30*(1-f);card('soft',b0.x+X/D*r+Z/D*side,y,b0.z+Z/D*r-X/D*side,.30+.34*f,tint[h],fade*smooth(u/.3)*.95*smooth((1-f)/.2)*smooth(f/.12))}}
-        for(let i=max(0,m-110);i<m;i++){
-          const p=l[i],d=hypot(p.x-o.x,p.z-o.z);if(d<2.2)continue;const from=(i-max(0,m-110))*.012,k=smooth((u-from)/.25)*fade*(.55+.45*smooth((d-2.2)/1.4));if(k<.02)continue;
-          const y=deep(p.x,p.z),beat=.5+.5*sin(t*7-i*.55),w=h==='girl'?.36:h==='dog'?.30:.24;
-          quad('soft',p.x,y,p.z,.62,.62,p.a,tint[h],k*(.35+.35*beat));quad(h==='girl'?'shoe':'paw',p.x,y+.006,p.z,w+.07,w+.07,p.a,0xffffff,k*.95,p.s<0);quad(h==='girl'?'shoe':'paw',p.x,y+.012,p.z,w,w,p.a,tint[h],k,p.s<0)
+    // Puddles, in winter ice: no scent goes through them.
+    for(const p of now.pools){const far=hypot(p.x-eye.x,p.z-eye.z);if(far<40)quad('pool',p.x,deep(p.x,p.z)-.006,p.z,p.r*2.35*grown,p.r*2.35*grown,p.x,winter?0xe4f4ff:0x7fb4e0,winter?.85:.9)}
+    // The scent of whose thing she has sniffed at: from where she stands on, to where it breaks off. What is fresh
+    // is bright, what is old is pale. Nobody but her sees it.
+    if(hunting&&now.sniff>0&&now.nose&&me==='dog'){
+      const u=smell-now.sniff,fade=smooth(now.sniff/.7),h=now.nose,o=game.bodyOf(h),l=now.scent,m=min(l.length,100);
+      if(o&&game.hidden(h)){
+        for(let i=0;i<m;i++){
+          const p=l[i],d=hypot(p.x-o.x,p.z-o.z);if(d<2.2)continue;const q=fresh(now.time-p.t),k=smooth((u-i*.014)/.25)*fade*(.4+.6*q)*(.55+.45*smooth((d-2.2)/1.4));if(k<.02)continue;
+          const y=deep(p.x,p.z),beat=.5+.5*sin(t*7-i*.55),w=(h==='girl'?.36:h==='dog'?.30:.26)*(.75+.35*q);
+          quad('soft',p.x,y,p.z,1.0,1.0,p.a,tint[h],k*(.5+.45*beat));
+          // From so low down prints lie flat: a little cloud over every fourth of them shows the way as well.
+          if(i%4===1){const v=(t*.7+i*.13)%1;card('soft',p.x,.10+.42*v,p.z,(.20+.20*v)*(.7+.5*q),tint[h],k*.95*smooth(v/.2)*smooth((1-v)/.4))}quad(h==='girl'?'shoe':'paw',p.x,y+.006,p.z,w+.08,w+.08,p.a,0xffffff,k*.95,p.s<0);quad(h==='girl'?'shoe':'paw',p.x,y+.012,p.z,w,w,p.a,tint[h],k,p.s<0)
         }
+        // Here it breaks off: a little cloud turns round and round.
+        const e=l[m-1];if(e&&hypot(e.x-o.x,e.z-o.z)>3.2)for(let i=0;i<4;i++){const a=t*2.4+i*tau/4;card('soft',e.x+.34*sin(a),.28+.05*sin(t*5+i),e.z+.34*cos(a),.34,tint[h],fade*.8*smooth((u-m*.014)/.3))}
+        // No print anywhere near: a breath of it comes flying from where he is.
+        if(!m&&b){const X=o.x-b.x,Z=o.z-b.z,D=hypot(X,Z)||1,L=min(D-.6,4);if(L>1)for(let i=0;i<6;i++){const f=1-((t*.55+i/6)%1),r=.45+L*f,side=.22*sin(f*7+t*2+i),y=.16+.30*(1-f);card('soft',b.x+X/D*r+Z/D*side,y,b.z+Z/D*r-X/D*side,.30+.34*f,tint[h],fade*smooth(u/.3)*.95*smooth((1-f)/.2)*smooth(f/.12))}}
       }
     }
     // What the finger means: a pulsing ring of light round it.
     if(hunting&&now.aim&&now.time-now.aim.t<.12){const a=now.aim,w=(1.5+.16*sin(t*8))*(a.w||1);quad('soft',a.x,deep(a.x,a.z)+.01,a.z,w,w,0,0xff8420,.75)}
   }
   const stuff=k=>k==='box'?'puffs':winter?'snow':'leaves';
-  const leafy=k=>({bush:'rustle',boughs:'rustle',heap:winter?'crunch':'rustle',drift:'crunch',snowman:'crunch',fir:'rustle',gnome:'thump',box:'thump',sand:'thump'})[k]||'fluff';
+  const leafy=k=>({bush:'rustle',boughs:'rustle',heap:winter?'crunch':'rustle',drift:'crunch',snowman:'crunch',fir:'rustle',gnome:'thump',box:'thump',sand:'thump',castle:'creak',table:'creak',bench:'creak',trunk:'rub',wall:'rub'})[k]||'fluff';
   return {root,update,
     event(what,d,k){
-      rows=k;const say=(text,s)=>k.say(text,s);
+      const now=seen&&seen.now,mine=seen&&seen.bodyOf(k.own()),black=page&&page.black>.4;
+      if(page&&lens&&mine)k=page.ears(k,lens,mine);
+      rows=k;const say=(text,s)=>k.say(text,s),wave=(kind,p,v)=>{if(page&&mine&&now&&!seen.hidden(k.own()))page.wave(lens,mine,p,v,kind)};
       switch(what){
-        case 'hide':tick=q=>{};if(d.mine)say('Закрой глаза и считай!',2.8);else if(d.h)say('Прячься скорее! Ищет '+names[d.h]+'!',3);break;
+        case 'hide':if(d.mine)say('Закрой глаза и слушай!',1.6);else if(d.h)say('Прячься скорее! Ищет '+names[d.h]+'!',3);break;
         case 'seeker':if(d.phase==='seek'&&d.mine)say('Теперь ищешь ты!',2.6);break;
-        case 'count':if(d.mine){k.play('pads',d,1,{note:(d.n-1)%10});say(numbers[d.n-1]+'!',.9)}break;
+        case 'count':if(d.mine){k.play('pads',d,.5,{note:(d.n-1)%10})}break;
         case 'peep':k.play('giggle',d,.7);if(d.mine)say('Не подглядывай!',1.6);else say(names[d.h]+' подглядывает! Замри!',1.8);break;
         case 'open':k.play('seek-open',d,1);if(d.late)break;say(d.mine?'Я иду искать!':'Тс-с! '+names[d.h]+' идёт искать!',2.6);break;
-        case 'in':k.play(leafy(d.kind),d,.9);k.burst(stuff(d.kind),d.x,.8,d.z,.9);if(d.mine)k.play('giggle',d,.5,{voice:['girl','dog','cat','red'].indexOf(d.h)});break;
-        case 'mask':k.play('seek-mask',d,1);k.burst(stuff(d.kind),d.x,.5,d.z,1);k.burst('stars',d.x,.9,d.z,.4);break;
+        // ---- What one hears. In the black picture it is all there is.
+        case 'noise':{
+          k.play(footOf(d.h),d,(d.dark?1.1:.8)*d.k);const n=when();if(!d.foe&&n-(lastWave[d.h]||0)>.42){lastWave[d.h]=n;wave('steps',d,d.k)}
+          break}
+        case 'feet':k.play(footOf(d.h),d,.35*d.k);if(page)page.foot(lens,d.x,.03+heightAt(d.x,d.z),d.z,d.k);
+          if(d.seek&&when()-toldLoud>14){toldLoud=when();say(softly(),2.2)}break;
+        // Whom nobody plays cannot keep quiet in his hiding place while somebody counts.
+        case 'tease':wave('haha',d,d.k);if(d.h==='dog')k.play('yip',d,.8);else if(d.h==='girl')k.play('giggle',d,.9,{voice:0});else k.play('cat',d,.8,{voice:d.h==='red'?0:4});break;
+        case 'wet':k.play('splash',d,.5+.4*d.k);k.burst(winter?'snow':'drops',d.x,.2,d.z,.8);break;
+        case 'lost':k.play('hush-lost',d,.8);say(d.why==='wet'?'Хи-хи! След пропал!':'Прыг! След пропал!',1.8);break;
+        case 'breath':wave('haha',d,d.k);k.play('hush-breath',d,1.2*d.k);if(d.k>.5)k.play('giggle',d,.35*d.k,{voice:order.indexOf(d.h)});break;
+        case 'tremble':k.play(leafy(d.kind),d,.5*d.k);k.burst(stuff(d.kind),d.px,.7,d.pz,.7);break;
+        case 'calm':say('Тут никто не дрожит. Беги дальше!',2);break;
+        case 'plus':if(page)page.plus('+'+d.n);k.play('hush-plus',mine||d,.8);break;
+        case 'in':if(black){wave('leaf',d,.9);k.play('giggle',d,.6,{voice:order.indexOf(d.h)})}k.play(leafy(d.kind),d,.9);k.burst(stuff(d.kind),d.x,.8,d.z,.9);if(d.mine)k.play('giggle',d,.5,{voice:['girl','dog','cat','red'].indexOf(d.h)});break;
+        case 'mask':if(black)wave('leaf',d,.7);k.play('seek-mask',d,1);k.burst(stuff(d.kind),d.x,.5,d.z,1);k.burst('stars',d.x,.9,d.z,.4);break;
         case 'out':k.play(leafy(d.kind),d,.8);k.play('boing',d,.4);k.burst(stuff(d.kind),d.x,.7,d.z,1.1);break;
         case 'full':k.play('boing',d,.9);k.play('oof',d,.6);k.burst('stars',d.x,.9,d.z,.7);if(d.mine)say('Ой! Тут занято!',1.8);break;
         case 'hop':k.play('seek-hop',d,.9);k.play(leafy(d.kind),d,.4);break;
-        case 'cuckoo':k.play('giggle',d,1,{voice:['girl','dog','cat','red'].indexOf(d.h)});k.play('seek-hop',d,.7);k.play(leafy(d.kind),d,.5);k.burst(stuff(d.kind),d.px,.8,d.pz,.7);break;
-        case 'giggle':k.play('giggle',d,1,{voice:['girl','dog','cat','red'].indexOf(d.h)});k.play(leafy(d.kind),d,.6);k.burst(stuff(d.kind),d.px,.8,d.pz,.9);break;
-        case 'sniff':k.play('sniffs',d,d.mine?1:.8);break;
+        case 'cuckoo':k.play('giggle',d,1,{voice:['girl','dog','cat','red'].indexOf(d.h)});wave('haha',d,1);k.play('seek-hop',d,.7);k.play(leafy(d.kind),d,.5);k.burst(stuff(d.kind),d.px,.8,d.pz,.7);break;
+        case 'giggle':if(d.mine)k.play('hush-pff',d,1);wave('haha',d,1);if(d.mine&&d.own)say('Пфф-ха-ха! Тебя услышали!',1.8);k.play('giggle',d,1,{voice:['girl','dog','cat','red'].indexOf(d.h)});k.play(leafy(d.kind),d,.6);k.burst(stuff(d.kind),d.px,.8,d.pz,.9);break;
+        case 'sniff':
+          if(d.kind==='nose'){k.play('sniffs',d,d.mine?1:.8);if(d.mine&&now)say(!d.of?'Никем не пахнет…':!now.scent.length?'След пропал! Поищи рядом.':smells[d.of],1.7)}
+          else if(d.kind==='ear'){if(d.mine)say('Тс-с… Слушаем!',1.6)}
+          else if(d.kind==='eye'){k.play('sparkle',d,.5);if(d.mine)say('Где дрожит?',1.4)}
+          else{if(d.h==='red'&&k.meow)k.meow('red',1);k.play('whoosh',d,.7);if(k.ring)k.ring(d.x,d.z,false);if(d.mine)say('МЯ-А-АУ!',1.3)}
+          break;
         case 'call':k.play('call',d,1);say('Ау-у!',1.2);break;
         case 'heart':k.play('seek-heart',d,.35+.65*clamp((7.5-d.near)/6));break;
         case 'poke':{
           k.play(leafy(d.kind),d,.9);k.burst(stuff(d.kind),d.x,.7,d.z,1);
-          const a=Math.atan2(d.x+1,d.z-5)+d.joke;
+          const side=floor(abs(d.x*3+d.z))%2?1:-1;
           if(d.joke===2){k.play('sneeze',d,1);k.burst('puffs',d.x,.6,d.z,1);if(d.mine)say('Апчхи! Никого!',1.7)}
-          else if(d.joke===3){critters.push({what:winter?'hare':'frog',x:d.x,z:d.z,a,t:0});k.play('boing',d,.8);if(d.mine)say(winter?'Ой! Тут зайчик!':'Ква! Тут лягушка!',1.8)}
-          else{critters.push({what:'bird',x:d.x,z:d.z,a,t:0});k.play('flap',d,1);k.play('coo',d,.7);if(d.mine)say('Фр-р-р! Тут голубь!',1.7)}
+          else if(d.joke===3){critters.push({what:winter?'hare':'frog',x:d.x,z:d.z,a:0,side,t:0});k.play('boing',d,.8);if(d.mine)say(winter?'Ой! Тут зайчик!':'Ква! Тут лягушка!',1.8)}
+          else{critters.push({what:'bird',x:d.x,z:d.z,a:0,side,t:0});k.play('flap',d,1);k.play('coo',d,.7);if(d.mine)say('Фр-р-р! Тут голубь!',1.7)}
           break}
         case 'found':{
           k.play(leafy(d.kind),d,.9);k.play('gasp',d,.8);k.play('seek-open',d,.7);if(d.kind)k.burst(stuff(d.kind),d.x,.7,d.z,1.7);k.burst('stars',d.x,1,d.z,.8);
           if(!d.by)break;say(d.mine?'Ой! Меня нашли! Ищем вместе!':d.did?got(d.by)+' Это '+names[d.h]+'!':names[d.by]+(cat(d.by)?' нашёл ':' нашла ')+whom[d.h]+'!',2.6);break}
         case 'brave':say('Тебя не заметили!',2.4);break;
-        case 'off':bare(false);break
+        case 'off':bare(false);if(page)page.clear();lastWave={};toldLoud=0;break
       }
     },
-    clear(){bare(false);if(veil)veil.stop();critters.length=0;grown=0;for(const m of all)m.visible=false;if(number&&number.parentNode){number.parentNode.removeChild(number);number=null}},
+    clear(){bare(false);if(veil)veil.stop();if(page)page.clear();lying.clear();critters.length=0;grown=0;for(const m of all)m.visible=false},
     dispose(){if(veil)veil.dispose();veil=null;veilOf='';for(const m of all)m.geometry.dispose();map.dispose()}}
 }
