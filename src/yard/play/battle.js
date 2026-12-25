@@ -22,7 +22,7 @@ export const field={x0:-21.1,x1:-6.95,z0:-31.1,z1:-22.05,mid:-14.05};
 export const thick=.27,high=.80;
 const plan=[
   {side:0,x:-16.25,z:-23.75,w:1.9},{side:0,x:-16.35,z:-28.55,w:2.0},{side:0,x:-18.45,z:-26.05,w:1.9},
-  {side:1,x:-11.85,z:-24.15,w:1.9},{side:1,x:-11.95,z:-29.35,w:1.9},{side:1,x:-9.65,z:-26.75,w:2.0}
+  {side:1,x:-11.85,z:-23.55,w:1.9},{side:1,x:-11.95,z:-29.35,w:1.9},{side:1,x:-9.65,z:-26.75,w:2.0}
 ];
 // The heaps of balls stand at the back, the two snowmen in the middle where both teams see them.
 export const piles=[{x:-20.35,z:-26.3},{x:-7.75,z:-25.9}],spots=[{x:-14.05,z:-25.55},{x:-14.05,z:-27.75}],stand=.42;
@@ -166,9 +166,9 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
   }
   // Down behind the wall, up again: nobody has to press anything for it.
   function duck(h,dt,want){
-    const b=body(h);now.down[h]+=((want?1:0)-now.down[h])*(1-Math.exp(-dt*(want?9:16)));if(now.down[h]<.01)now.down[h]=0;
-    if(!mine(h))return;const k=now.down[h];
-    if(h==='girl')b.crouch=k*.92;else if(h==='dog'){if(k>.02){b.dip=.55*k;b.sit=.9*k}else if(b.sit&&!want)b.sit=0}
+    const b=body(h),was=now.down[h];now.down[h]+=((want?1:0)-now.down[h])*(1-Math.exp(-dt*(want?9:16)));if(now.down[h]<.01)now.down[h]=0;
+    const k=now.down[h];if(!mine(h)||!k&&!was)return;
+    if(h==='girl')b.crouch=k*.92;else if(h==='dog'){b.dip=.55*k;b.sit=.9*k}
     else{b.creep=k;b.low=k>.3}
   }
   function hiding(h){
@@ -218,12 +218,12 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
     }
     if(q.mode===''){
       duck(h,dt,false);if(q.t>0&&q.wall){kit.rest(b,dt);return}
-      if(!q.wall||q.throws>=2&&random()<.6){q.wall=shelter(h,q.wall);q.throws=0}
+      if(!q.wall||q.throws>=2&&random()<.45){q.wall=shelter(h,q.wall);q.throws=0}
       // Now behind the middle of it, now at one end.
       const u=dice(-.42,.42);q.goal={x:q.wall.x-f*dice(.60,.70),z:q.wall.z+u*q.wall.w};q.mode='go';q.t=4
     }
     if(q.mode==='go'){
-      duck(h,dt,false);if(kit.go(b,q.goal,2.7,dt,.12)||q.t<=0){q.mode='hide';q.t=dice(.6,1.8)*pace(s)}return
+      duck(h,dt,false);if(kit.go(b,q.goal,2.7,dt,.12)||q.t<=0){q.mode='hide';q.t=dice(.35,1.2)*pace(s)}return
     }
     if(q.mode==='hide'){
       kit.rest(b,dt);facing(b,s,dt);duck(h,dt,true);if(q.t>0)return;
@@ -231,7 +231,7 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
       q.to=list[floor(random()*list.length)];
       // One who is still white gets another moment.
       if(Q.safeUntil(q.to)>Q.now.time+.4||Q.coming(q.to)){q.t=.4;return}
-      q.mode='peek';q.p=random()<.45?dice(.35,.95):0;q.t=.45+.6*q.p+dice(0,.35);
+      q.mode='peek';q.p=random()<.45?dice(.35,.95):0;q.t=.4+.55*q.p+dice(0,.25);
       if(walk.antics){walk.antics.show('aim',h,q.to);Q.warn(h,q.to)}
       return
     }
@@ -240,7 +240,7 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
       kit.rest(b,dt);kit.face(b,o,dt,9);if(q.t>0)return;
       Q.shy(h,q.to,q.p,random()<.40?dice(.5,1.15):.10);q.throws++;q.mode='after';q.t=dice(.35,.7)
     }
-    if(q.mode==='after'){duck(h,dt,false);kit.rest(b,dt);if(q.t<=0){q.mode='hide';q.t=dice(.6,1.7)*pace(s)}}
+    if(q.mode==='after'){duck(h,dt,false);kit.rest(b,dt);if(q.t<=0){q.mode='hide';q.t=dice(.35,1.2)*pace(s)}}
   }
 
   // ---- Every small step of the round
@@ -301,7 +301,7 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
     end(){tidy();r=null},
     label(){
       if(now.team<0)return '';const m=now.men[now.team];
-      return now.phase==='ready'?(now.team?'Ты за синих!':'Ты за красных!'):now.phase==='cheer'?'Ура! Танцуем!':(winter?'Лепим снеговика: ':'Надуваем снеговика: ')+(m.full?parts:shown(m))+' из '+parts
+      return now.phase==='ready'?(now.team?'Ты за синих!':'Ты за красных!'):now.phase==='cheer'?'Ура! Танцуем!':'Снеговик: '+(m.full?parts:shown(m))+' из '+parts
     },
     // Everybody has been something: who has hit most, who was hard to hit, who was whitest.
     awards(q){
@@ -339,9 +339,9 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
         const p=piles[now.team];return [{id:'battle-load',label:winter?'За снежками!':'За шариками!',icon:winter?'battle-heap':'battle-heap2',at:a,range:9,bias:-40,soon:true,tap(){walk.send({x:p.x+forward(now.team)*.8,z:p.z})}}]
       }
       if(!Q||!Q.now.aim&&!Q.able())return none;
-      return [{id:'battle-throw',label:winter?'Бросить!':'Брызнуть!',icon:winter?'snow':'snow-bomb',at:a,range:9,bias:-40,soon:true,hold:{down(){Q.grip(true)},up(){Q.grip(false)}}}]
+      return [{id:'battle-throw',label:winter?'Бросить!':'Брызнуть!',icon:winter?'snow':'snow-bomb',at:a,range:9,bias:-40,soon:true,tap(){Q.toss()},hold:{down(){Q.grip(true)},up(){Q.grip(false)}}}]
     },
-    loose:()=>!!r&&now.on,still:()=>!!r&&now.on&&r.in(me()),
+    steady:()=>!!r&&now.on&&!!now.phase&&r.in(me()),loose:()=>!!r&&now.on,still:()=>!!r&&now.on&&r.in(me()),
     lumps(){
       if(!now.on||now.grow<.3)return none;lumps.length=0;
       for(const w of now.walls)for(const k of [-1,0,1])lumps.push({x:w.x,z:w.z+k*(w.w/2-.28),r:.34,h:high});

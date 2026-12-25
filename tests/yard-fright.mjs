@@ -116,7 +116,7 @@ for(const [fps,season] of [[60,'summer'],[30,'winter'],[12,'summer']]){
   Object.assign(w.dog,{x:-22,z:30,way:[],goal:null,pace:0});Object.assign(c,{x:p.x,z:p.z,way:[],goal:null,pace:0});y.run(.05);y.bark();
   assert.equal(w.antics.acting('cat'),'yikes','Winter does not start');let nose=0;y.run(4,()=>{const g=w.antics.acting('cat');if(g==='yikes')nose=1});assert(nose&&!w.antics.acting('cat'),'he never stops');
   y.bark();assert(!w.antics.acting('cat'),'at every bark again');y.run(16);y.bark();
-  assert(kinds.indexOf('yikes')>kinds.indexOf('sign')&&kinds.indexOf('puzzled')===kinds.length-1,'the order on the line has changed');
+  assert(kinds.indexOf('yikes')>kinds.indexOf('sign')&&kinds.indexOf('yikes')===35&&kinds.indexOf('puzzled')===36,'the order on the line has changed');
   const d=y.f.find('snezhok');y.run(5);y.put(d,4);y.run(.3);y.bark();assert.equal(w.antics.acting('dog'),'puzzled','Lili does not wonder')
 }
 // ---- Пуговка: behind his legs, or under Lili

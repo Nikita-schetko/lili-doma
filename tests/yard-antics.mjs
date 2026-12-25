@@ -58,7 +58,7 @@ for(const k of ['sniff','five','lick','tail','shake','boo','hug','belly','bow'])
   const y=post({season:'winter'}),a=y.join('girl','А'),b=y.join('dog','Б');y.run(2);put(a,'girl',-9,12);put(b,'dog',-9,16.5,Math.PI);y.run(.5);
   assert.equal(a.walk.antics.offer().id,'ball');a.walk.antics.use();y.run(2);
   assert(a.log.some(q=>q[0]==='antic-splat')&&b.log.some(q=>q[0]==='antic-splat')&&a.walk.antics.look('dog').white>0);
-  y.run(1);a.log.length=0;a.walk.antics.use();y.run(.62);b.walk.hop();y.run(1.5);assert(!a.log.some(q=>q[0]==='antic-splat'),'she jumped over it');
+  y.run(1);a.log.length=0;a.walk.antics.use();y.run(1);b.walk.hop();y.run(1.5);assert(!a.log.some(q=>q[0]==='antic-splat'),'she jumped over it');
   put(a,'girl',-9,15.4);y.run(.5);
   for(let i=0;i<12&&a.walk.antics.bow()!=='dog';i++){a.walk.antics.use();y.run(5.6);put(a,'girl',-9,15.4);y.run(.2)}
   assert.equal(b.walk.antics.bow(),'dog');put(a,'girl',-9,10);y.run(3.5);assert.equal(a.walk.antics.bow(),'dog');

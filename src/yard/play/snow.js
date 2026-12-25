@@ -77,12 +77,17 @@ export function makeSnow({walk,nav,season='winter',random=Math.random,emit=()=>{
     }
     return best
   }
-  // Where he will be when it comes down, if he runs on as he does. Not further than two metres: he
-  // will come to a stop, or to a wall.
+  // Where he will be when it comes down, if he runs on as he does. One sees the others a moment late,
+  // and Lili gets quicker as she runs, so a little more than that. Never behind a bush or a wall.
   const spot={x:0,z:0};
   function lead(a,h,p,o=spot){
     const b=body(h);let T=flight(gap(a,b),p),x=b.x,z=b.z;
-    for(let i=0;i<2;i++){const s=min(2.2,max(0,b.pace-.25)*T*.86);x=b.x+sin(b.heading)*s;z=b.z+cos(b.heading)*s;T=flight(hypot(x-a.x,z-a.z),p)}
+    const v=b.air||b.pace<.5?0:b.pace+(h==='dog'&&b.pace>2.3&&b.pace<3.4?.6:0),late=walk.away(b)?.26:0;
+    for(let i=0;i<2;i++){
+      let s=min(5,v*(T*1.04+late));x=b.x+sin(b.heading)*s;z=b.z+cos(b.heading)*s;
+      if(s>.4&&!nav.clear(b,{x,z})){s*=.5;x=b.x+sin(b.heading)*s;z=b.z+cos(b.heading)*s}
+      T=flight(hypot(x-a.x,z-a.z),p)
+    }
     if(now.arena)now.arena.keep(h,(o.x=x,o.z=z,o));else{o.x=x;o.z=z}return o
   }
 
@@ -103,7 +108,7 @@ export function makeSnow({walk,nav,season='winter',random=Math.random,emit=()=>{
     const q={by:h,to,n,over,sx:r2(sx),sz:r2(sz),ax:r2(ax),az:r2(az),p:round(p*20)/20,sy:from[h]+(now.arena&&h!=='girl'?.32:0),ay:to?(over?headAt:aimAt)[to]:.12,tone,t:0,age:.05,x:sx,y:0,z:sz,dodge:false,fair:false,lx:0,lz:0};
     arc(q);q.y=q.sy;q.end=landing(q);if(now.balls.length>9)now.balls.shift();now.balls.push(q);
     // Would it hit him if he went on like that? Only then there is anything to dodge.
-    if(to&&body(to)&&mine(to)){const o=lead(body(h),to,q.p);q.lx=o.x;q.lz=o.z;q.fair=hypot(o.x-q.ax,o.z-q.az)<.5}
+    if(to&&body(to)&&mine(to)){const o=lead(body(h),to,q.p);q.lx=o.x;q.lz=o.z;q.fair=hypot(o.x-q.ax,o.z-q.az)<.9}
     if(h===me()||to===me())now.fight=9;
     emit('throw',{who:h,to,x:q.x,y:q.y,z:q.z,p:q.p,mine:h===me(),me:to===me()});
     if(now.arena&&now.arena.thrown)now.arena.thrown(h);
@@ -232,7 +237,7 @@ export function makeSnow({walk,nav,season='winter',random=Math.random,emit=()=>{
     if(d.off&&now.balls.indexOf(d.off)<0){d.off=null;d.hop=undefined}
     if(d.hop!==undefined){kit.rest(b,dt);if((d.hop-=dt)<=0){prepareJump(b,h!=='dog');d.hop=undefined}return}
     if(d.goal){
-      if(kit.go(b,d.goal,d.off?3.3:d.first?3.4:2.7,dt,.14)||(d.late=(d.late||0)+dt)>4){d.goal=null;d.late=0;d.rest=d.first?.15:.35+random()*.9}
+      if(kit.go(b,d.goal,d.off?3.3:d.first?3.4:3,dt,.14)||(d.late=(d.late||0)+dt)>4){d.goal=null;d.late=0;d.rest=d.first?.15:.2+random()*.6}
       return
     }
     kit.rest(b,dt);kit.face(b,foe,dt,9);
@@ -246,9 +251,9 @@ export function makeSnow({walk,nav,season='winter',random=Math.random,emit=()=>{
     }
     if((d.rest-=dt)>0)return;
     const g=gap(b,foe);
-    if(g<2.2||d.fresh||random()<.4||g>7||!nav.clear(b,foe)){d.fresh=false;d.goal=place(d,b,foe);d.rest=.4;if(!d.goal)d.rest=1}
+    if(g<2.2||d.fresh||random()<.25||g>7||!nav.clear(b,foe)){d.fresh=false;d.goal=place(d,b,foe);d.rest=.4;if(!d.goal)d.rest=1}
     // Never while he is still white: a child shall have time to laugh.
-    else if(safe[d.foe]<time&&!coming(d.foe)&&time-(d.shot||-9)>1.9&&!frozen(d.foe)){d.shot=time;d.aim=.5+.4*random();if(antics())antics().show('aim',h,d.foe);tell(4,heroes.indexOf(h)+10*heroes.indexOf(d.foe))}
+    else if(safe[d.foe]<time&&!coming(d.foe)&&time-(d.shot||-9)>1.6&&!frozen(d.foe)){d.shot=time;d.aim=.5+.4*random();if(antics())antics().show('aim',h,d.foe);tell(4,heroes.indexOf(h)+10*heroes.indexOf(d.foe))}
     else d.rest=.3
   }
 
@@ -293,7 +298,7 @@ export function makeSnow({walk,nav,season='winter',random=Math.random,emit=()=>{
     // While the snow flies the yellow button throws as well: one thumb runs, the other one throws.
     offers(a){
       if(now.arena||!(now.fight>0)||!able())return none;const to=now.aim?now.aim.to:target();if(!to||gap(a,body(to))<1.6)return none;
-      return [{id:'snow-throw',label:winter?'Бросить!':'Брызнуть!',icon:winter?'snow':'snow-bomb',at:a,range:1,bias:-1.6,soon:true,hold:{down(){grip(true,to)},up(){grip(false)}}}]
+      return [{id:'snow-throw',label:winter?'Бросить!':'Брызнуть!',icon:winter?'snow':'snow-bomb',at:a,range:1,bias:-1.6,soon:true,tap(){toss(to)},hold:{down(){grip(true,to)},up(){grip(false)}}}]
     },
     gauge:()=>now.aim&&now.aim.t>.28?{value:now.aim.p,from:.74,to:1,icon:winter?'snow':'snow-bomb',fill:true}:null}
 }

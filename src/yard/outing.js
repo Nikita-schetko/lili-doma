@@ -1120,7 +1120,7 @@ export function makeOuting({world,sound,s,ui}){
         if(turned>0){turned=x||z||walk.busy()||walk.ordered()?0:turned-dt/n;lead.heading+=turn(lead.heading,turnBy)*(1-Math.exp(-dt/n*9))}
         yard.view.heading=lead.heading;
         const moving=Math.hypot(x,z)>.1,auto=!moving&&lead.pace>.5&&Math.hypot(lead.x-ox,lead.z-oz)>1e-4;
-        yard.follow.update(dt/n,moving?x:auto?Math.sin(lead.heading):0,moving?z:auto?Math.cos(lead.heading):0,input.drag||input.yaw||walk.act==='guest'||walk.games.busy()&&!walk.roams,auto)
+        yard.follow.update(dt/n,moving?x:auto?Math.sin(lead.heading):0,moving?z:auto?Math.cos(lead.heading):0,input.drag||input.yaw||walk.act==='guest'||walk.games.busy()&&!walk.roams||walk.games.steady(),auto)
       }
     }
     if(crew&&!busy){crew.freeze(mode==='photo');crew.flush()}
