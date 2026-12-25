@@ -180,7 +180,7 @@ export const hoopParts=({season='winter',lightDevice=false,models={}})=>{
     skin.emissive.setRGB(.50*heat,.13*heat,.0);if((step+=dt)>.028){step=0;for(let i=FIRE-1;i;i--)trail[i].copy(trail[i-1])}trail[0].copy(ball);
     const e=camera.matrixWorld.elements;
     for(let i=0;i<FIRE;i++){
-      const p=trail[i],k=i/FIRE,l=.5+.5*sin(t*19+i*2.3),w=(.215-.13*k)*heat*(.86+.2*l),h=w*(1.45+.35*l),s=.5*sin(t*13+i*1.7)*(.3+k),x=p.x+e[0]*(i%2?1:-1)*.07*(1-k)*(i?1:0),y=p.y+.05+.20*k+.03*l,z=p.z+e[2]*(i%2?1:-1)*.07*(1-k)*(i?1:0),c=cos(s),q=sin(s);
+      const p=trail[i],k=i/FIRE,l=.5+.5*sin(t*19+i*2.3),w=(.215-.13*k)*heat*(.86+.2*l),h=w*(1.45+.35*l),s=.5*sin(t*13+i*1.7)*(.3+k),x=p.x+e[0]*(i%2?1:-1)*.07*(1-k)*(i?1:0),y=max(p.y+.05+.20*k+.03*l,floorY+h*.96),z=p.z+e[2]*(i%2?1:-1)*.07*(1-k)*(i?1:0),c=cos(s),q=sin(s);
       [[-w,h],[w,h],[-w,-h],[w,-h]].forEach(([a,b],j)=>{const u=a*c-b*q,v=a*q+b*c;put(f+i*4+j,x+e[0]*u+e[4]*v,y+e[1]*u+e[5]*v,z+e[2]*u+e[6]*v)});tint(f+i*4,1.5,1.15-.75*k,.45-.35*k,.9-.45*k)
     }
   }
@@ -247,7 +247,7 @@ export const hoopParts=({season='winter',lightDevice=false,models={}})=>{
       case 'nudge':play(d.cat?'hoop-squeak':'hoop-roll',d,.35);break;
       case 'load':play('hoop-load',d,.5);break;
       case 'throw':play('hoop-throw',d,.8);if(d.hot)play('hoop-fire',d,.7);if(d.who==='girl')play('hup',d,.45);if(d.ride){play('whirl',d,.6);k.meow(d.who,.9)}break;
-      case 'pass':play('hoop-throw',d,.5,{n:1});if(d.who===k.own())k.say('Лови, '+name[d.to]+'!',1.2);break;
+      case 'pass':if(d.who===d.to){play('boing',d,.35);break}play('hoop-throw',d,.5,{n:1});if(d.who===k.own())k.say('Лови, '+name[d.to]+'!',1.2);break;
       case 'ask':if(d.who==='dog')k.woof();else if(d.who==='cat'||d.who==='red')k.meow(d.who,.7);else play('hoop-me',d,.8);break;
       case 'jump':play('hup',d,.4);break;
       case 'land':case 'plump':play('thump',d,.5);winterDust(d.x,d.z,what==='plump'?1:.5);if(what==='plump')play('giggle',d,.6,{voice:voice[d.who]});break;
@@ -258,10 +258,10 @@ export const hoopParts=({season='winter',lightDevice=false,models={}})=>{
         else{play('hoop-goal',d,.9,{n:(d.total-1)%5});k.burst('stars',d.x,RIM-.1,d.z,1.1);if(d.hot){play('hoop-fire',d,.8);k.burst('smack',d.x,RIM,d.z,1.4);k.burst('stars',d.x,RIM+.4,d.z,1.4)}if(d.me)k.say(d.five?d.five+' из 5!':cheer[n++%4]+' Уже '+d.total+'!',1.5)}
         break}
       case 'hot':play('hoop-fire',d,1);k.burst('smack',d.x,d.y,d.z,1.4);k.say('Три подряд! Мяч горит!',2.2);break;
-      case 'puff':play('hoop-blow',d,.6);k.burst('puffs',d.x,d.y,d.z,.45);break;
+      case 'puff':play('hoop-blow',d,.6);k.burst('puffs',d.x,d.y-.25,d.z,.9);nets[near2(d)].shake=max(nets[near2(d)].shake,.85);break;
       case 'swat':play('hoop-swat',d,1);play('giggle',d,.6,{voice:voice[d.who]});k.burst('smack',d.x,d.y,d.z,1.5);k.burst('stars',d.x,d.y,d.z,.8);if(d.mine)k.say('Бац! Не пройдёт!',1.6);else if(d.me)k.say(name[d.who]+' не пускает! Ещё раз!',1.9);break;
       case 'five':
-        if(d.phase==='set')k.say('Пять точек за минуту! Держи кнопку.',3.2);
+        if(d.phase==='set')k.say('Пять точек за минуту!',2.2);
         else if(d.phase==='go')play('hoop-me',d,.8);
         else if(d.phase==='spot')play('hoop-star',d,.8);
         else if(d.phase==='tick')play('hoop-tick',d,d.n<4?.8:.5);

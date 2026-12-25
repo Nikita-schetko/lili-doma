@@ -132,7 +132,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     const s=core.shot;if(core.where!=='air'||core.kind!=='shot'||core.done||core.t<.05||core.t>.55)return;
     const o=rings[s.hoop],d=hypot(o.x-s.x,o.z-s.z)||1,ux=(o.x-s.x)/d,uz=(o.z-s.z)/d;
     for(const q of heroes){
-      const b=body(q);if(q===s.by||!b||!mine(b)||!there(q)||!b.air||b.y<floorY+.12||core.rider&&core.rider.h===q)continue;
+      const b=body(q);if(q===s.by||!b||!mine(b)||!there(q)||!b.air||b.y<floorY+.12||q!==me()&&core.t>.32||core.rider&&core.rider.h===q)continue;
       const f=(b.x-s.x)*ux+(b.z-s.z)*uz,l=(b.x-s.x)*uz-(b.z-s.z)*ux;if(f<-.1||f>min(d,2.1)||abs(l)>.85)continue;
       const e=l>0?1:-1,x=r2(b.x),z=r2(b.z),vx=r2(uz*e*2.3-ux*.8),vz=r2(-ux*e*2.3-uz*.8);
       hit(q,s.by,x,z,vx,vz,core.n+1);tell(LIE,core.n,heroes.indexOf(q),x,z,vx,vz,2);if(q===me()&&live(s.by))emit('medal',{id:'hoop-block'});return
@@ -320,7 +320,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
         // Before his nose, up on two legs, and hop! One has to wait until he is down again.
         const p=spots[five_.hoop][five_.i],ring=rings[five_.hoop],l=gap(p,ring);q.job='guard';q.guard=.2;q.at.x=p.x+(ring.x-p.x)/l*1.1;q.at.z=p.z+(ring.z-p.z)/l*1.1;
         if(b.air||b.windup>0)return;
-        if(kit.go(b,q.at,3,dt,.2)){kit.face(b,p,dt,10);if((q.hop=(q.hop||0)+dt)>1.7){q.hop=0;prepareJump(b,puss(h))}}return
+        if(kit.go(b,q.at,3,dt,.2)){kit.face(b,p,dt,10);if((q.hop=(q.hop||0)+dt)>2.1){q.hop=0;prepareJump(b,puss(h))}}return
       }
       if(ball===h){q.job='ball';mine_(h,b,q,dt);return}
       if(fetch===h){q.job='fetch';const at=core.where==='air'&&core.path.T-core.t<1.6&&core.y<.4?core.path.end:core;kit.go(b,at,h==='girl'?2.5:3,dt,.3);return}
@@ -604,7 +604,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
       // upright is narrow: there the lens stands almost behind him.
       const k=run?run.eye:c,o=rings[(run||c).hoop],p=run?spots[run.hoop][run.i]:a,d=run?gap(p,o):c.d,away1=atan2(p.x-o.x,p.z-o.z),far=(small?2.9:2.75)*(tall?1.35:1),w=(tall?.20:.50)*((p.z-o.z)*o.dir>0?1:-1);
       if(!k.yaw)k.yaw=away1;stand(k,'aim',p.x,p.z,k.yaw,far,[w,-w,w*.4,-w*.4,w*1.6,-w*1.6]);eye.y=small?.85:1.30;
-      const near=hypot(eye.x-p.x,eye.z-p.z),u=d*near/(near+hypot(eye.x-o.x,eye.z-o.z));eye.tx=p.x-sin(away1)*u;eye.tz=p.z-cos(away1)*u;eye.ty=small?mix(.55,RIM,.24):mix(.9,RIM,.40);if(run)eye.ty+=.16;return 'aim'+(run?run.i:'')
+      const near=hypot(eye.x-p.x,eye.z-p.z),u=d*near/(near+hypot(eye.x-o.x,eye.z-o.z));eye.tx=p.x-sin(away1)*u;eye.tz=p.z-cos(away1)*u;eye.ty=small?mix(.55,RIM,.24):mix(.9,RIM,.40);if(run)eye.ty+=tall?.42:small?.30:.20;return 'aim'+(run?run.i:'')
     }
     if(!m)return '';
     const o=rings[m.hoop],p=core.path&&core.kind==='shot'&&core.by===h?core.path:null,out=ends[m.out];

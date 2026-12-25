@@ -14,8 +14,8 @@ export function makeAim({random=Math.random}={}){
     // `d` metres from the ring, `flat` how much from the side (0 before it, 1 beside the board), `back`: over
     // the head. Far away and from the side it is narrower and quicker. `pro`: the green part swims.
     zone({d,flat=0,back=false,pro=false}){
-      const side=clamp((flat-.6)/.4,0,1),z=skill.zone(clamp(1.32-.095*(d-1.2),.70,1.32)*(1-.2*side)*(back?.88:1)*(pro?1.06:1));
-      return {from:z.from,to:z.to,place:z.place,half:clamp(1.20-.055*d,.80,1.12)*(1-.08*side)*Math.sqrt(skill.help),swim:pro?.075:0,wave:random()*6.28}
+      const side=clamp((flat-.6)/.4,0,1),z=skill.zone(clamp(1.32-.095*(d-1.2),.70,1.32)*(1-.2*side)*(back?.88:1)*(pro?.68:1));
+      return {from:z.from,to:z.to,place:z.place,half:clamp(1.20-.055*d,.80,1.12)*(1-.08*side)*(pro?.8:Math.sqrt(skill.help)),swim:pro?.10:0,wave:random()*6.28}
     }
   }
 }

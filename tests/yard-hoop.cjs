@@ -30,7 +30,7 @@ const home=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random(
     const b=await p.locator('#yard-act').boundingBox();await p.mouse.move(b.x+b.width/2,b.y+b.height/2);await p.mouse.down();
     await p.waitForFunction(()=>liliTest.outing.debug().walk.games.gauge());await wait(450)
   }
-  const letGo=p=>p.evaluate(()=>new Promise(ok=>{const g=liliTest.outing.debug().walk.games,look=()=>{const s=g.gauge();if(!s)return ok('gone');const m=(s.from+s.to)/2;if(Math.abs(s.value-m)<.05){window.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));ok('green')}else requestAnimationFrame(look)};look()}));
+  const letGo=p=>p.evaluate(()=>new Promise(ok=>{const g=liliTest.outing.debug().walk.games,look=()=>{const s=g.gauge();if(!s)return ok('gone');const m=(s.from+s.to)/2;if(Math.abs(s.value-m)<.03){window.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));ok('green')}else requestAnimationFrame(look)};look()}));
   try{
     step='alone';const p=await page('alone',[1024,768],'?yard=1&season=summer');await ready(p);
     const cost=()=>p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=liliTest.world.renderer.info.render;ok([r.calls,r.triangles])}))));
@@ -39,6 +39,13 @@ const home=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random(
     step='she holds the button';await put(p,2.4,-27.4,-1.5);await wait(1100);await hold(p);assert.match(await act(p),/Отпусти/);assert(await p.locator('#play-gauge').isVisible(),'no scale');await shot(p,'aim');
     step='off it goes';const how=await letGo(p);assert.equal(how,'green');await p.mouse.up();await p.waitForFunction(()=>!liliTest.outing.debug().walk.games.gauge());await p.waitForFunction(()=>liliTest.outing.debug().walk.games.find('hoop').core.total===1,null,{timeout:9000});await wait(250);await shot(p,'in');
     step='her own feet again';await p.waitForFunction(()=>{const w=liliTest.outing.debug().walk;return !w.games.busy()&&!w.games.view(1.3)},null,{timeout:9000});
+    // «Профи»: shut at first, then from the window «Во что поиграем?», one goal by hand, the clock runs.
+    step='the five spots';const five=()=>p.evaluate(()=>{const s=liliTest.outing.debug().walk.games.find('hoop').five.own();return s&&{got:s.got,left:s.left,stage:s.stage}});
+    const card=()=>p.locator('#play-cards button',{hasText:'Пять точек'});await p.tap('#play-open');assert.match(await card().getAttribute('class'),/off/);await card().tap();assert.equal(await five(),null);if(await p.locator('#play-close').isVisible())await p.tap('#play-close');
+    await p.evaluate(()=>liliTest.outing.pro.grant('hoop','Баскетбол','hoop-pro'));await p.tap('#play-open');await wait(200);await shot(p,'cards');assert.doesNotMatch(await card().getAttribute('class'),/off/);await card().tap();
+    await p.waitForFunction(()=>{const g=liliTest.outing.debug().walk.games.find('hoop');return g.five.running()&&g.five.ready()},null,{timeout:15000});await wait(2600);assert.equal((await five()).left,60);
+    for(let i=0;i<9&&!(await five()).got;i++){await p.waitForFunction(()=>liliTest.outing.debug().walk.games.find('hoop').five.ready());await hold(p);if(!i)await shot(p,'five');await letGo(p);await p.mouse.up();await p.waitForFunction(()=>{const g=liliTest.outing.debug().walk.games.find('hoop');return g.core.done||g.core.kind!=='shot'},null,{timeout:9000})}
+    const f=await five();assert.equal(f.got,1);assert(f.left<59&&f.left>20,'the clock: '+f.left);await p.waitForFunction(()=>liliTest.outing.debug().walk.games.find('hoop').five.ready());await wait(200);await shot(p,'five-next');await p.evaluate(()=>liliTest.outing.debug().walk.stop());assert.equal(await five(),null);
     step='what it costs';await wait(300);const on=await cost();await p.evaluate(()=>{HOOP.visible=false;HOOP.traverse(o=>{o.layers.disableAll()})});const off=await cost();await p.evaluate(()=>HOOP.traverse(o=>o.layers.enable(0)));
     console.log(`the game: ${on[0]-off[0]} draw calls, ${on[1]-off[1]} triangles, the whole court ${on.join(' / ')}`);
     await p.evaluate(()=>{const w=liliTest.outing.debug().walk;w.stop()});await put(p,8,22);await p.waitForFunction(()=>!HOOP.visible);await p.context().close();
@@ -49,6 +56,15 @@ const home=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random(
     step='she throws it over';await girl.tap('#yard-act');await has(dog,'dog');await has(girl,'dog');await shot(dog,'has');
     step='he throws';await put(dog,1.9,-27.6,-1.5);await wait(500);await dog.evaluate(()=>liliTest.outing.debug().walk.games.find('hoop').force('dance'));await girl.waitForFunction(()=>liliTest.outing.debug().walk.games.find('hoop').core.shot);
     const [a,b]=[await core(dog),await core(girl)];assert(a.shot&&a.shot===b.shot,a.shot+' and '+b.shot);await wait(1300);await shot(dog,'ring');await shot(girl,'sees');
+    step='he has his minute, she jumps into it';await dog.waitForFunction(()=>liliTest.outing.debug().walk.games.find('hoop').core.done);await dog.evaluate(()=>{const g=liliTest.outing.debug().walk.games.find('hoop');liliTest.outing.pro.grant('hoop');if(g.holder())g.take('dog');if(g.five.start()===false)throw Error('he cannot: '+g.five.why())});
+    await girl.waitForFunction(()=>{const s=liliTest.outing.debug().walk.games.find('hoop').five.runner();return s&&s.h==='dog'});await dog.waitForFunction(()=>liliTest.outing.debug().walk.games.find('hoop').five.ready());
+    const at=await dog.evaluate(()=>{const a=liliTest.outing.debug().walk.lead();return [a.x,a.z]});await put(girl,at[0]-.55,at[1]+.75,2.6);await dog.evaluate(()=>{const g=liliTest.outing.debug().walk.games.find('hoop');g.begin()});await says(girl,'Сбей');await wait(300);await shot(girl,'block');await shot(dog,'blocked');
+    let hit=false;for(let i=0;i<5&&!hit;i++){
+      await dog.waitForFunction(()=>liliTest.outing.debug().walk.games.find('hoop').five.ready(),null,{timeout:15000});await put(girl,at[0]-.55,at[1]+.75,2.6);await dog.evaluate(()=>liliTest.outing.debug().walk.games.find('hoop').begin());await says(girl,'Сбей');
+      await girl.tap('#yard-act');await wait(60);await dog.evaluate(()=>liliTest.outing.debug().walk.games.find('hoop').force('front'));await wait(500);hit=await girl.evaluate(()=>liliTest.outing.medals.count('hoop-block')>0)
+      if(hit){await shot(girl,'swat');await shot(dog,'swatted')}else await dog.waitForFunction(()=>liliTest.outing.debug().walk.games.find('hoop').core.done)
+    }
+    assert(hit,'she never gets at his ball');await dog.evaluate(()=>liliTest.outing.debug().walk.stop());await girl.waitForFunction(()=>!liliTest.outing.debug().walk.games.find('hoop').five.runner());
     step='one stroke for both';for(const q of [girl,dog])await q.waitForFunction(()=>liliTest.outing.debug().walk.games.find('hoop').core.total>=1);
     assert.equal(errors.length,0,errors.join('\n'));console.log('PASS · basketball,',kind===webkit?'WebKit':'Chromium')
   }catch(e){console.error('FAIL at «'+step+'»',e.stack||e.message,'\n'+errors.join('\n'));process.exitCode=1}
