@@ -304,7 +304,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   const guard=r=>r&&r.stage===2&&guarded(r.left)?['red','cat','dog'].find(h=>h!==r.h&&!live(h)&&!!body(h)&&there(h)):'';
   function mates(dt){
     const on=playing()&&!away(),ball=holder(),a=lead(),o=rings[pick(ball&&body(ball)||a).hoop];let fetch='';
-    if(on&&core.where!=='held'&&(core.where==='lie'||core.t>core.path.free-.2)&&!(core.kind==='pass'&&core.t<core.path.arrive+.5)){
+    if(on&&core.where!=='held'&&(core.where==='lie'||core.t>core.path.free-.2)&&!(core.kind==='pass'&&core.path&&core.t<core.path.arrive+.5)){
       // Whoever is nearest goes, but the one who plays has the first right.
       const at=core.where==='air'&&core.path.T-core.t<2.5?core.path.end:core,mine2=gap(a,at),wait=mine2<3?2.6:1;let best=99;lone+=dt;
       if(!five.runner()&&lone>wait||my.ask>0)for(const h of order)if(led(h)&&within(body(h),3)&&!live(h)){const d=gap(body(h),at);if(d<best){best=d;fetch=h}}

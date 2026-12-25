@@ -14,6 +14,7 @@ import {fileURLToPath} from 'node:url';
 import WebSocket from 'ws';
 import middleware from '../middleware.js';
 import family from '../api/family.js';
+import parent from '../api/parent.js';
 
 const {webkit}=createRequire(import.meta.url)('./browser.cjs');
 const root=process.env.LOGIN_PUBLIC || fileURLToPath(new URL('../public/',import.meta.url));
@@ -91,6 +92,7 @@ async function handle(req,res) {
   let result=await middleware(request);
   if(result.headers.get('x-middleware-next')==='1'){
     if(url.pathname==='/api/family')result=await family.fetch(request);
+    else if(url.pathname==='/api/parent')result=await parent.fetch(request);
     else if(['/api/duo','/api/yard'].includes(url.pathname)) result=new Response(null,{status:426});
     else {
       const path=url.pathname==='/'?'/index.html':url.pathname;
@@ -371,6 +373,45 @@ async function yardLinks(parent,lili) {
   console.log('Yard link: permanent and one-day form open the game, keep the address and reach the shared yard over WSS.');
 }
 
+// The page of the grown up: the same login, then a code of his own. What he sets reaches the game.
+async function grownUp(context) {
+  const {page:stranger,context:outside}=await tablet();
+  assert.equal((await stranger.goto(origin+'/parent.html')).status(),401);
+  await stranger.locator('#key').waitFor({state:'visible'});
+  assert.equal(await stranger.locator('#page').count(),0);
+  await stranger.locator('#key').fill(fake);
+  await Promise.all([stranger.waitForNavigation({waitUntil:'domcontentloaded'}),stranger.locator('button').tap()]);
+  await stranger.locator('#pad').waitFor({state:'visible'});
+  assert.ok(new URL(stranger.url()).pathname==='/parent.html','The login leads back to the page that was asked for');
+  attempts.pop();
+  const type=async(page,code)=>{for(const n of code)await page.locator('#pad button',{hasText:new RegExp('^'+n+'$')}).tap();await page.waitForTimeout(300)};
+  await type(stranger,'2580');
+  await stranger.locator('h2',{hasText:'Ещё раз'}).waitFor();
+  await type(stranger,'2580');
+  await stranger.locator('#two').waitFor({state:'visible'});
+  assert.match(await stranger.locator('.where').textContent(),/общие/);
+  await stranger.locator('.grades button',{hasText:'3'}).tap();
+  await stranger.locator('[role=switch]',{hasText:'Умножить и разделить на 2'}).tap();
+  await stranger.locator('#save').tap();
+  await stranger.locator('#bar-note',{hasText:'Сохранено'}).waitFor();
+  // A second device: a wrong code, then the right one, and the same settings.
+  const page=await context.newPage();
+  page.on('pageerror',e=>errors.push(e.name));
+  await page.goto(origin+'/parent.html');
+  await page.locator('h2',{hasText:'Твой код'}).waitFor();
+  await type(page,'1111');
+  await page.locator('.quiet',{hasText:'Осталось попыток: 4'}).waitFor();
+  await type(page,'2580');
+  await page.locator('.grades button[aria-pressed=true]',{hasText:'3'}).waitFor();
+  assert.equal(await page.locator('[role=switch]',{hasText:'Умножить и разделить на 2'}).getAttribute('aria-checked'),'true');
+  await page.evaluate(()=>localStorage.removeItem('lili.3d.lessons.rules'));
+  await page.goto(origin+'/');
+  await page.waitForFunction(()=>{const r=JSON.parse(localStorage.getItem('lili.3d.lessons.rules')||'{}');return r.grade===3&&r.topics.times2==='on'&&r.topics.times3==='off'});
+  await page.close();
+  await outside.close();
+  console.log('Page of the grown up: family login, own code, settings saved for all and read by the game.');
+}
+
 async function check() {
   await anonymousUpgrade();
   await anonymousUpgrade('/api/yard');
@@ -433,6 +474,7 @@ async function check() {
   console.log('Authenticated root resolved the same family room. Invitation available before joining.');
   await viewOnly(watch,lili);
   await yardLinks(context,lili);
+  await grownUp(context);
   const second=await page.goto(origin+'/index.html#duo='+token);
   assert.equal(second.status(),200);
   await page.locator('#join').waitFor({state:'visible'});

@@ -9,7 +9,7 @@ import {hang} from '../build.mjs';
 const words=process.argv.slice(2),lanes=Number(process.env.LANES)||4;
 // Two of them need more than Node: a Redis server on this computer, a browser of Playwright.
 const has={redis:!spawnSync('redis-server',['--version']).error,playwright:existsSync('node_modules/playwright')};
-const needs={'access.mjs':'redis','login.mjs':'playwright'};
+const needs={'access.mjs':'redis','parent.mjs':'redis','login.mjs':'playwright'};
 // yard-post.mjs is a helper of the others.
 const list=readdirSync('tests').filter(f=>(/\.mjs$/.test(f)&&f!=='yard-post.mjs'||f==='relay.cjs')&&(!words.length||words.some(w=>f.includes(w))));
 const run=f=>new Promise(done=>{
