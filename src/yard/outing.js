@@ -33,6 +33,7 @@ import {makeMedals} from '../medals.js';
 import {makeTickets} from '../tickets.js';
 import {makePro} from '../pro.js';
 import {makeStudy} from '../study.js';
+import {parentLink} from '../parent-link.js';
 import {medals as yardMedals} from './play/rules.js';
 import {medals as flatMedals} from '../home/rules.js';
 import {huntMedals} from './hunt.js';
@@ -96,6 +97,9 @@ export function makeOuting({world,sound,s,ui}){
   study.pros=()=>study.games.filter(g=>g.pro&&!pro.open(g.id));study.grant=g=>pro.grant(g.id,g.title,g.icon);
   tickets.ready=!!study.ready;tickets.ask=(id,then)=>play.ask({title:'Билетики кончились',text:'Решим '+(tickets.rules().sums===5?'пять примеров':'примеры')+'? За них дают билеты!',icon:'study-lili',yes:'Решим!',then:()=>study.open({why:id,done:ok=>{if(ok)then()}})});
   const card=makeSeasonCard({hud:$('hud'),reduced,pick(s){sound.unlock();if(vote&&!busy)vote.choose(s)}});
+
+  // What the grown up has set on parent.html, and what he will read there. A spectator needs neither.
+  if(!/^#watch=/.test(location.hash)){const link=parentLink({study});study.ended=link.ended;link.start()}
 
   // In small steps: the curtain keeps moving between them.
   function* build(){

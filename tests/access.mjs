@@ -14,7 +14,8 @@ import {runInNewContext} from 'node:vm';
 import Redis from 'ioredis';
 import middleware, {config} from '../middleware.js';
 import family from '../api/family.js';
-import {authorized,makeTicket,matchesTicket,ticketExpiry,viewerRoom} from '../lib/access.js';
+import parent from '../api/parent.js';
+import {authorized,makeTicket,matchesTicket,sessionCookie,ticketExpiry,viewerCookie,viewerRoom} from '../lib/access.js';
 import {family as own} from '../build.mjs';
 
 const origin='https://family.example.test';
@@ -51,11 +52,14 @@ async function checkGate() {
   denied(await family.fetch(submit()),503);
   process.env.REDIS_URL='invalid';
   denied(await family.fetch(submit()),503);
-  for (const resource of ['/','/index.html','/game.js','/api/duo','/api/yard','/icon.png','/fonts/some.woff2','/robots.txt','/new.file']) {
+  for (const resource of ['/','/index.html','/game.js','/api/duo','/api/yard','/icon.png','/fonts/some.woff2','/robots.txt','/new.file',
+    '/parent.html','/parent.js','/parent.css','/api/parent']) {
     const r=await middleware(get(resource));
     denied(r,401);
-    if (!['/','/index.html'].includes(resource)) assert.equal(await r.text(),'');
+    if (!['/','/index.html','/parent.html'].includes(resource)) assert.equal(await r.text(),'');
   }
+  // The page of the grown up answers a stranger with the ordinary login, not with a line of its own.
+  assert.equal(await (await middleware(get('/parent.html'))).text(),await (await middleware(get('/'))).text());
   for (const room of ['/api/duo','/api/yard']) denied(await middleware(new Request(origin+room,{headers:{upgrade:'websocket'}})),401);
   denied(await middleware(new Request(origin+'/game.js',{method:'HEAD'})),401);
   denied(await middleware(new Request(origin+'/api/other',{method:'POST'})),405);
@@ -488,12 +492,46 @@ async function checkViewers() {
   }
 }
 
+// The settings of the grown up may be posted, by the family and from its own page only. What the function
+// itself does with them: tests/parent.mjs.
+async function checkParent() {
+  process.env.FAMILY_PASSWORD=fake;
+  const cookie=(await sessionCookie(fake)).split(';')[0], address=origin+'/api/parent';
+  const post=(more={},to=address,body='{"enter":"0000"}')=>new Request(to,{method:'POST',headers:{'Content-Type':'application/json',Origin:origin,...more},body});
+  for (const resource of ['/parent.html','/parent.js','/parent.css','/api/parent']) pass(await middleware(get(resource,cookie)));
+  pass(await middleware(post({cookie})));
+  denied(await middleware(post()),401);
+  denied(await middleware(post({cookie:'__Host-family=v1.9999999999.'+'0'.repeat(64)})),401);
+  denied(await middleware(post({cookie,Origin:'https://evil.example.test'})),403);
+  denied(await middleware(post({cookie,'sec-fetch-site':'cross-site'})),403);
+  denied(await middleware(post({cookie,'Content-Type':'text/plain'})),415);
+  denied(await middleware(post({cookie},address+'?code=0000')),404);
+  for (const method of ['PUT','DELETE']) denied(await middleware(new Request(address,{method,headers:{cookie}})),405);
+  for (const to of ['/parent.html','/api/yard','/api/home']) denied(await middleware(post({cookie},origin+to)),405);
+  // A spectator holds a cookie too. It opens the game, not this.
+  const viewer=(await viewerCookie(fake,'c'.repeat(32))).split(';')[0];
+  pass(await middleware(get('/game.js',viewer)));
+  for (const resource of ['/parent.html','/parent.js','/parent.css','/api/parent']) denied(await middleware(get(resource,viewer)),401);
+  denied(await middleware(post({cookie:viewer})),401);
+  // The function does not rely on the gate, and says nothing about a base it cannot reach.
+  for (const cookies of ['',viewer]) denied(await parent.fetch(post({cookie:cookies})),401);
+  denied(await parent.fetch(post({cookie})),503);
+  // An open trial knows no family: neither page nor settings.
+  Object.assign(process.env,{VERCEL_ENV:'preview',FAMILY_TRIAL:'play'});
+  try {
+    for (const resource of ['/parent.html','/parent.js','/api/parent']) denied(await middleware(get(resource)),404);
+    denied(await middleware(post()),405);
+  } finally { delete process.env.VERCEL_ENV; delete process.env.FAMILY_TRIAL; }
+  console.log('Page of the grown up: family only, no viewer, no trial OK');
+}
+
 async function run() {
   delete process.env.REDIS_URL;
   await checkGate();
   await checkCard();
   await checkTrial();
   await checkPage();
+  await checkParent();
   const probe=createServer();
   probe.listen(0,'127.0.0.1');
   await once(probe,'listening');

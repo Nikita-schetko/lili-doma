@@ -94,7 +94,7 @@ part('bubble',()=>{
       const go=q&&!w.busy()&&!w.games.busy()?steer(w,q.at,q.id==='slide'?.5:.6):[0,0];y.run(hold,...go,hold);
       // Once down the roof, once down the hill is enough for this child: whoever presses on the way down goes up again. And it does not
       // sit down on the swings, the carousel or the training machine on its way: there it would stay, for nobody here ever moves the stick to get off.
-      if((press+=hold)>1.2){press=0;const o=w.action(),down=S(w).acts.cat&&S(w).acts.cat.kind==='dive';const game=o&&/^(slide|kitten|snow)/.exec(o.id);if(o&&!down&&!/^(slide-again|sled-more|sled-up|swing|swing-push|spin|spin-push|gym|gym-rival)$/.test(o.id)&&(w.busy()||w.games.busy()||(game?q&&q.id.indexOf(game[1])===0:q&&!/^(slide|kitten|snowman)$/.test(q.id))))w.use()}
+      if((press+=hold)>1.2){press=0;const o=w.action(),down=S(w).acts.cat&&S(w).acts.cat.kind==='dive';const game=o&&/^(slide|kitten|snow)/.exec(o.id);if(o&&!down&&!/^(slide-again|sled-more|sled-up|swing|swing-push|spin|spin-push|gym|gym-rival|climb[a-z-]*)$/.test(o.id)&&(w.busy()||w.games.busy()||(game?q&&q.id.indexOf(game[1])===0:q&&!/^(slide|kitten|snowman)$/.test(q.id))))w.use()}
     }
     const main=row.filter((n,i)=>row.indexOf(n)===i);report(season,'cat follows:',row.join(' → '),y.t.toFixed(0)+' s');
     assert.deepEqual(main.slice(0,3),['slide','kitten-ears','kitten-mama'],season+' the order of a new walk: '+main);
