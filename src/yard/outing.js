@@ -1294,7 +1294,7 @@ export function makeOuting({world,sound,s,ui}){
     // The same button, sounds and flash for the pranks at home, see home-antics.js.
     // And the names and portraits of the friends for home-visit.js.
     face:{tags:face.tags,crew:face.crew,no:face.no,act:face.act,hop:face.hop,quit:()=>face.open(false)},
-    pranks:{show:(o,call)=>face.prank(s.door&&s.door.busy()?null:o,call),flash:face.flash,glass:face.glass,play(name,gain,more){noises.setEnabled(!$('sound').classList.contains('off'));noises.play(name,gain,more)}},
+    pranks:{show:(o,call)=>face.prank(s.door&&s.door.busy()?null:o,call),flash:face.flash,glass:face.glass,play(name,gain,more){noises.setEnabled(!$('sound').classList.contains('off'));noises.play(name,gain,more)},wire(){noises.setEnabled(!$('sound').classList.contains('off'));return noises.wire()}},
     seated,seats(list){if(crew){crew.sit(list);if(active)face.pause(!!vote&&vote.resting(),walk.lodger())}},hears(h,m){if(crew)crew.take(h,m)},refused(h){if(!active)return;denied=t;face.no(h);sound.play('spring',0);say(titles[h]+': уже играют! Выбери другого.',2.6)},
     hero:()=>crew?crew.me():'',together,announce:(text,time)=>active&&say(text,time),lost(){if(crew)crew.sit([null,null,null,null])},busy:()=>busy,debug:()=>({crew,vote,card,circle,dash,noises,seek,walk,yard,nav,season,mode,event})}
 }

@@ -48,19 +48,20 @@ try{
   // ---- With them
   put('.env.family','CHILD_NAME=Ксюша\nHOUSES=5:91,3:92\nSTREET_SIGN=улица|ТИХИХ|СОСЕН\nBUS_STOP=Улица Тихих Сосен\nPLATE_STRIPES=ff0000:9\nPLATE_LETTERS=QX\n');put('.env.work','SITE=https://our-place.example\nVERCEL_TEAM=the-team-77\nMAIN_FOLDER=~/Work/secret-folder\nPRIVATE_WORDS=Кузнецов*,Заречная,School 8\n');
   put('private/street/street-summer.jpg',Buffer.from([255,216,0,1,2,3]));put('private/HOME.md','at home');
-  put('private/street/far.json',JSON.stringify({neighbours:[{id:'3',wings:[[-61.5,-0.7,12,13.25]]}],school:{x0:-5,x1:0.5,z0:7.25,z1:9}}));git('add','-A');
+  put('private/street/far.json',JSON.stringify({neighbours:[{id:'3',wings:[[-61.5,-0.7,12,13.25]]}],school:{x0:-5,x1:0.5,z0:7.25,z1:9}}));
+  put('private/music/songs.json',JSON.stringify([{title:'Соня поёт',bpm:100,p:{A:{t:'C2E2G2E2|F2A2c2A2'}}}]));git('add','-A');
   assert(!/^private|\.env/m.test(git('ls-files')));r=check('--files');assert(r.ok,r.text);assert(!/Only the general/.test(r.text));
   finds([
     ['the number of a house',['дом 91','к дому № 92','house 91','houses 5 and 92',"'house-91-low'","add('plate91')","{id:'92',levels:9}",'будка 91А','<text x="3">91</text>',"c.fillText('92',w/2)",'дома 5, 3 и 91','corner91','Number 91','play92()']],
     ['a word of the street sign',['сосен','на ТИХИХ']],['the letters of the number plate',["q='QX'"]],['a far house of far.json',['[-61.5,-.7,12,13.25]','-61.5, -0.7, 12, 13.25']],['a place of far.json',['{x0:-5,x1:.5,z0:7.25,z1:8}']],
-    ['the name of the child',['Ксюша','ксюши','Ксюшей','«Ура, \\u041a\\u0441\\u044e\\u0448\\u0430!»']],['a private word',['кузнецова','улица Заречная','school  8']],
+    ['the name of the child',['Ксюша','ксюши','Ксюшей','«Ура, \\u041a\\u0441\\u044e\\u0448\\u0430!»']],['a tune of the family',["{t:'C2E2G2E2|F2A2c2A2'}"]],['a private word',['кузнецова','улица Заречная','school  8']],
     ['SITE of .env.work',['our-place.example']],['VERCEL_TEAM',['the-team-77']],['MAIN_FOLDER',['cd secret-folder']]
   ]);
   put('src/d.js','// from the house\n// 91 on\n');git('add','-A');r=check('--files');assert(!r.ok&&r.text.includes('src/d.js:1  the number of a house'),r.text);git('rm','-q','-f','src/d.js');
   put('src/Кузнецов.js','x');git('add','-A');r=check('--files');assert(!r.ok&&r.text.includes('src/Кузнецов.js  a private word in the name of the file'),r.text);git('rm','-q','-f','src/Кузнецов.js');
   // Numbers that mean something else are nobody's business.
   passes(['91 cm, #91А, 0x91, 915А, plate 910, дом 5, 91 %, house 91.5 m','corner 91px, number 915, home 91 cm','`qx`','-61.5,-.7,12,13.5','улица']);
-  passes(['house 5','заречная2, переКузнецов']);
+  passes(['house 5','заречная2, переКузнецов',"{t:'C2E2G2E2|F2A2c2G2'}",'Соня поёт']);
   // A picture tells nothing in words: the copy of a private one is known by its bytes.
   put('public/x.jpg',Buffer.from([255,216,0,1,2,3]));git('add','-A');r=check('--files');assert(!r.ok&&r.text.includes('the same as private/street/street-summer.jpg'),r.text);git('rm','-q','-f','public/x.jpg');
   git('add','-f','private/HOME.md');r=check('--files');assert(!r.ok&&r.text.includes('private/HOME.md  a file that stays at home'));git('rm','-q','--cached','private/HOME.md');
