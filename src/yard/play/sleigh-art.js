@@ -20,9 +20,19 @@ export const icons=
   // Both feet on the ground again.
   icon('sleigh-off','<g transform="translate(16 5) scale(.86)">'+sledge+'</g>'+girl(15,30,.98)+line('M12 45V56M19 45V56',4.5)+line('M7 58H13M18 58H24',5)+line('M32 14Q27 9 21 11M26 5 20.500 11 27 15',3.2,teal))+
   // There is a place left.
+  icon('sleigh-pro','<g transform="translate(-1 6) scale(.94)">'+sledge+girl(22,24,.92)+'</g><path d="M50 4 54.600 14 65 15 57 22 59.500 32.500 50 27 40.500 32.500 43 22 35 15 45.400 14Z" transform="translate(-3 0)" fill="'+sun+'"/>')+
+  // Down the hill!
+  icon('sleigh-down',shape('M2 20Q14 18 24 30T46 54L62 57V63H2Z',snow)+'<g transform="translate(17 -1) rotate(38 24 40) scale(.80)">'+sledge+girl(22,24,.92)+'</g>'+line('M8 46Q14 53 22 56M15 58 23 56.500 21 49',3.4,red))+
+  // Once round.
+  icon('sleigh-lap',line('M52 25A23 23 0 1 0 55 39',8)+line('M52 25A23 23 0 1 0 55 39',4,teal)+shape('M44 24 57 27 58 13Z',teal)+'<g transform="translate(14 17) scale(.62)">'+sledge+girl(22,24,.92)+'</g>')+
+  // Whoa! A paw against the snow, and a hand.
+  icon('sleigh-whoa',shape('M2 60Q20 50 34 55T62 57V63H2Z',snow)+'<path fill="'+red+'" d="M23 4H41L54 17V35L41 48H23L10 35V17Z"/>'+dog(32,30,1.3))+
+  icon('sleigh-tired',girl(32,34,1.55)+line('M10 22Q4 32 10 36 16 32 10 22ZM54 14Q49 23 54 26 59 23 54 14Z',2.6,teal)+line('M14 56Q10 48 16 44M50 56Q54 48 48 44',5))+
+  icon('sleigh-flag',line('M18 60V6',7)+line('M18 60V6',3,wood)+shape('M20 8 54 19 20 31Z',red))+
+  icon('sleigh-medal',shape('M20 4H30L34 22H24Z',red)+shape('M44 4H34L30 22H40Z','#4a8fd6')+'<circle cx="32" cy="40" r="19" fill="'+sun+'"/><path fill="#fff6d8" stroke-width="2" d="M32 28 35.500 36 44 36.800 37.500 42.500 39.500 51 32 46.500 24.500 51 26.500 42.500 20 36.800 28.500 36Z"/>')+
   icon('sleigh-sit','<g transform="translate(6 2)">'+sledge+'</g>'+line('M31 8V29M22 21 31 31 40 21',9)+line('M31 8V29M22 21 31 31 40 21',4.6,sun)+bell(56,36));
 
-export const gaps={'sleigh-bells':.09,'sleigh-hiss':.2,'sleigh-yoke':.5,'sleigh-knock':.12,'sleigh-over':.6,'sleigh-hup':.5,'sleigh-drift':.8,'sleigh-puff':.2,'sleigh-thud':.4,'sleigh-soft':.12,'sleigh-kick':.12,'sleigh-creak':.4,'sleigh-ready':.8};
+export const gaps={'sleigh-bells':.09,'sleigh-hiss':.2,'sleigh-yoke':.5,'sleigh-knock':.12,'sleigh-over':.6,'sleigh-hup':.5,'sleigh-drift':.8,'sleigh-puff':.2,'sleigh-thud':.4,'sleigh-soft':.12,'sleigh-kick':.12,'sleigh-creak':.4,'sleigh-gate':.15,'sleigh-lap':1,'sleigh-whoa':.5,'sleigh-squeal':.3,'sleigh-toss':.15,'sleigh-ready':.8};
 const rnd=(a,b)=>a+Math.random()*(b-a);
 export const recipes=({tone,puff,chime})=>{
   // A handful of little round bells: never the same twice, but always of one chord.
@@ -47,6 +57,13 @@ export const recipes=({tone,puff,chime})=>{
   'sleigh-thud'(t,g){tone(t,150,.16,.30*g,{to:70,attack:.005});puff(t,900,.12,.22*g,{to:300,attack:.005});ring(t+.03,.045*g,5)},
   'sleigh-soft'(t,g){puff(t,620,.16,.26*g,{to:240,q:.6,attack:.01});tone(t,160,.09,.12*g,{to:100,attack:.006})},
   'sleigh-kick'(t,g){puff(t,1300,.07,.18*g,{to:600,q:.9,attack:.006});tone(t+.01,420,.06,.07*g,{to:620,attack:.006})},
+  // A gate: one step further up the scale each time, so one hears how far it is.
+  'sleigh-gate'(t,g,{n=1}){const hz=[523,587,659,784,880,1047,1175,1319,1568,1760][Math.min(9,n-1)];chime(t,hz,.5,.10*g);chime(t+.07,hz*1.5,.45,.06*g);ring(t+.05,.03*g,4)},
+  'sleigh-lap'(t,g,{good}){(good?[523,659,784,1047,1319,1568]:[523,659,784,1047]).forEach((k,i)=>{chime(t+i*.095,k,.6,.09*g);tone(t+i*.095,k/2,.16,.05*g,{type:'triangle',attack:.01})});ring(t+.5,.05*g,7)},
+  'sleigh-whoa'(t,g){puff(t,2100,.42,.26*g,{to:420,q:.6,attack:.02});ring(t+.05,.05*g,5);tone(t+.02,230,.2,.07*g,{to:150,attack:.02})},
+  // One runner alone on the ice: the higher it is, the nearer they are to the snow.
+  'sleigh-squeal'(t,g,{k=.5}){tone(t,820+520*k,.30,.030*g,{to:980+700*k,type:'triangle',attack:.05,trill:17});puff(t,3200,.30,.05*g,{to:2300,q:2.2,attack:.05})},
+  'sleigh-toss'(t,g){puff(t,700,.22,.20*g,{to:1900,q:.8,attack:.03})},
   // It stands on its runners again.
   'sleigh-ready'(t,g){tone(t,190,.08,.22*g,{to:120,attack:.004});tone(t+.11,230,.07,.14*g,{to:150,attack:.004});ring(t+.05,.05*g,4)}
   }
