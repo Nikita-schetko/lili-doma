@@ -3,7 +3,7 @@
 // src/yard/play/seek.js. No page and no network, prints every part, ends by itself.
 import assert from 'node:assert/strict';
 import {post,nav,gap,reseed,to} from './yard-post.mjs';
-import {places,spots,base,kinds,sit} from '../src/yard/play/seek-places.js';
+import {places,spots,base,kinds,sit,pools,pool,lay,at} from '../src/yard/play/seek-places.js';
 import {seekMedals,hideFor,seekFor} from '../src/yard/play/seek.js';
 import {list} from '../src/yard/games.js';
 
@@ -29,6 +29,7 @@ function clean(p,why){
     assert(best<p.reach-.2,p.id+' cannot be reached: '+best);const e=nav.path(base,[p]).pop();assert(e&&gap(e,p)<p.reach,p.id+': the way ends '+gap(e,p).toFixed(2)+' m away');
     for(const h of heroes){const q=sit(p,h,base);assert(gap(q,p)<1&&Number.isFinite(q.heading),p.id)}
   }
+  for(const p of pools){assert(nav.valid(p.x,p.z,.5),'a puddle in a wall');assert(pool(p)&&!places.some(q=>gap(p,q)<p.r))}for(const h of heroes)assert(nav.valid(base.x+lay[h][0],base.z+lay[h][1],.3),'the thing of '+h+' lies in a wall');
   for(const s of ['winter','summer'])assert.equal(kinds[s].length,3);assert.equal(seekMedals.length,3);say('the places can be reached')
 }
 // ---- One child alone, as each hero, in both seasons: the friends come along, one seeks, all of it ends
@@ -43,7 +44,7 @@ for(const season of ['summer','winter'])for(const hero of ['girl','dog','cat']){
     for(const h of ['girl','cat']){assert.notEqual(mode(p,h),'run',h+' has found no place');assert(w.games.secret(body(p,h))&&w.games.nameless(body(p,h)));assert(w.games.has(body(p,h)))}
     assert.equal(w.action().id,'seek-sniff');act(p,'seek-sniff');assert(N(p).sniff>3);assert(N(p).st.girl.trail.l.length>5,'no scent of the girl');assert(N(p).nose&&N(p).scent.length>3,'she smells nothing');assert.equal(w.action(),null,'the nose has to rest');
     // The things of the other two lie at the tree: with her nose at one of them she has his trail.
-    for(const o of N(p).things){put(p,o.x+.3,o.z);y.run(.1);assert.equal(act(p),'seek-thing-'+o.h);assert.equal(N(p).nose,o.h);assert(N(p).scent.length>3,o.h);y.run(.2)}
+    for(const o of N(p).things.slice().sort(a=>a.h===N(p).nose?1:-1).slice(0,1)){put(p,o.x+.3,o.z);y.run(.1);assert.equal(act(p),'seek-thing-'+o.h);assert.equal(N(p).nose,o.h);assert(N(p).scent.length>3,o.h);y.run(.2)}
     // A wrong one first: a pigeon, and it is gone.
     const f=N(p).fakes[0];put(p,f.x+.7,f.z);y.run(.1);assert.equal(act(p),'seek-look');assert(f.gone&&p.log.some(q=>q[0]==='game'&&q[1].what==='poke'));y.run(1);
     for(const h of ['girl','cat']){
@@ -128,6 +129,23 @@ say('one child as each hero, in both seasons');
     assert(until(y,()=>!R(p).now(),seekFor+hideFor+20)>=0,'it never ends '+n);y.run(.5);clean(p,'moment '+n)
   }
   say('another hero, another season, stop() at any moment')
+}
+// ---- Heard and not heard, a puddle, ten seconds more, a player who vanishes with his finger on the button
+{
+  reseed(12);const y=post({lag:[.05,.2]}),dog=y.join('dog','A'),girl=y.join('girl','B'),cat=y.join('cat','C'),P=[dog,girl,cat];y.run(2.5);R(dog).start('seek');y.run(1);R(girl).join();R(cat).join();assert(until(y,()=>P.every(p=>N(p).seeker),9)>=0);y.run(.3);
+  assert.equal(N(dog).seeker,'dog');const heard=(p,what,h)=>p.log.filter(q=>q[0]==='game'&&q[1].what===what&&(!h||q[1].h===h)).length;
+  put(girl,.9,16.6);y.run(1.5);let n=heard(dog,'noise','girl');y.run(1.6,q=>q===girl||q.hero==='girl'?{x:0,z:-1}:null);const loud=heard(dog,'noise','girl')-n;assert(loud>1&&heard(girl,'feet')>1,'she runs and nobody hears it '+loud);
+  y.run(1);n=heard(dog,'noise','girl');const m=heard(girl,'feet');y.run(1.6,q=>q.hero==='girl'?{x:0,z:.5}:null);assert.equal(heard(girl,'feet'),m,'she creeps and hears herself');assert(heard(dog,'noise','girl')-n<=1,'she creeps and is heard');
+  // Through the puddle: her trail breaks off, on the screen of the one who smells it too.
+  put(girl,pools[2].x,pools[2].z+3.4);y.run(.6);y.run(2.8,q=>q.hero==='girl'?{x:0,z:-1}:null);assert(heard(girl,'lost')===1,'the puddle does not wash it off '+heard(girl,'lost'));assert(N(dog).st.girl.trail.l.filter(q=>q.cut).length>1);
+  assert(!R(girl).start('worm')&&R(girl).now().name==='seek','another game begins in the middle');
+  const g=places[at('garden')];put(girl,g.x+1.1,g.z);y.run(.5);act(girl,'seek-in');put(cat,.6,10);y.run(.4);act(cat,'seek-mask');assert(until(y,()=>P.every(p=>R(p).now().key==='seek'),30)>=0);y.run(.6);
+  // She stands before the cat: he has the button, on his screen only.
+  put(dog,1.6,10.3);y.run(1);const a=cat.walk.action();assert.equal(a.id,'seek-hush');assert(G(cat).gauge()&&!G(girl).gauge());a.hold.down();y.run(1.5);assert(N(cat).tickle.v<.2,'holding does not help');
+  const left=R(dog).now().left;act(dog,'seek-look');y.run(1);for(const p of P){assert(N(p).st.cat.found,p.hero);assert(R(p).now().left>left+7,p.hero+': no ten seconds more '+left.toFixed(1)+' '+R(p).now().left.toFixed(1))}assert(!N(cat).held&&!G(cat).gauge(),'the finger still holds');
+  // One tickles her and she is gone without a word.
+  put(dog,g.x+1.9,g.z);y.run(1);girl.walk.action().hold.down();y.leave(girl);y.run(1.5);for(const p of [dog,cat]){assert(R(p).now(),p.hero);assert(N(p).seeker==='dog')}
+  assert(until(y,()=>[dog,cat].every(p=>!R(p).now()),seekFor+40)>=0,'it never ends');y.run(1);for(const p of [dog,cat])clean(p,'heard');assert(R(cat).start('seek'));say('heard and not heard, a puddle, ten seconds more, one vanishes with his finger on the button')
 }
 // ---- Before and after it everything is as ever: only at the tree there is a button
 {

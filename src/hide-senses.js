@@ -63,8 +63,9 @@ export function leaveTrail(q,b,t,off='',wide=.46){
 // end of a piece the next one is smelled, if it is not too far. Nothing within `far` metres: an empty list.
 export function follow(l,p,far=6){
   let j=-1,d=far;const end=i=>{let k=i;while(k+1<l.length&&!l[k+1].cut)k++;return k};
-  l.forEach((q,i)=>{const n=gap(q,p)+(end(i)-i<3&&end(i)<l.length-1?2.5:0)-i*.004;if(n<d){d=n;j=i}});
-  return j<0?[]:l.slice(j,end(j)+1)
+  l.forEach((q,i)=>{const n=gap(q,p)-i*.004;if(n<d){d=n;j=i}});if(j<0)return [];
+  const e=end(j);if(e<l.length-1&&gap(l[e],p)<2.2&&gap(l[e+1],p)<far+2)j=e+1;
+  return l.slice(j,end(j)+1)
 }
 // How strong a print still smells: fresh ones bright, old ones pale, never quite gone.
 export const fresh=age=>.28+.72*exp(-max(0,age)/22);
