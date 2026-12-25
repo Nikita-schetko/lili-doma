@@ -525,7 +525,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   const over={id:'hoop-over',label:'Через голову!',icon:'hoop-back',at:null,range:9,bias:-30,soon:true,hold:{down:begin,up}};
   const give_={id:'hoop-pass',label:'Пас!',icon:'hoop-pass',face:'',at:null,range:9,bias:-31,hop:2,soon:true,tap(){const h=me(),to=give_.to;return pass(h,to)}};
   const again={id:'hoop-again',label:'Ещё разок!',icon:'hoop-pro',at:null,range:9,bias:-33,hop:2,soon:true,tap:()=>five.start()},blow={id:'hoop-blow',label:'Дуй!',icon:'hoop-blow',at:null,range:9,bias:-40,hop:3,soon:true,tap:puff};
-  const block_={id:'hoop-block',label:'Сбей!',icon:'hoop-block',at:null,range:9,bias:-16,hop:3,soon:true,tap(){const a=lead(),b=body(holder()||core.by);if(b)a.heading=atan2(b.x-a.x,b.z-a.z);return me()==='girl'?jump():walk.hop()}},ask_={id:'hoop-ask',label:'Мне!',icon:'hoop-ask',at:null,range:9,bias:-12,soon:true,tap:ask},snap={id:'hoop-snatch',label:'Цап!',icon:'hoop-ball',at:null,range:9,bias:-14,soon:true,tap:snatch};
+  const block_={id:'hoop-block',label:'Сбей!',icon:'hoop-block',at:null,range:9,bias:-16,hop:3,soon:true,tap(){const a=lead(),b=body(block_.foe);if(b)a.heading=atan2(b.x-a.x,b.z-a.z);return me()==='girl'?jump():walk.hop()}},ask_={id:'hoop-ask',label:'Мне!',icon:'hoop-ask',at:null,range:9,bias:-12,soon:true,tap:ask},snap={id:'hoop-snatch',label:'Цап!',icon:'hoop-ball',at:null,range:9,bias:-14,soon:true,tap:snatch};
   const faces={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'};
   function offers(a){
     const h=me(),q=holder();if(walk.over||away())return none;
@@ -538,7 +538,9 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     }
     if(!here(a,3.4)||!able(h))return none;
     const r=five.runner();
-    if(q&&live(q)&&here(a,.6)&&(who[q].load>0||r&&r.h===q)&&gap(a,body(q))<2.9){block_.at=a;return [block_]}
+    // Whoever stands by somebody with the clock, or before one who aims, jumps. Nothing else is offered there.
+    const foe=r&&r.stage<3&&r.h!==h&&live(r.h)?r.h:q&&live(q)&&who[q].load>0?q:'';
+    if(foe&&here(a,.6)&&gap(a,body(foe))<2.9){block_.at=a;block_.foe=foe;return [block_]}
     if(r&&r.h!==h)return none;
     if(q){if(!here(a,.6))return none;if(live(q)&&core.t>1.1&&gap(a,body(q))<1.15){snap.at=a;return [snap]}if(who[h].ask>0)return none;ask_.at=a;return [ask_]}
     // Whoever has thrown may run below the ring at once.
