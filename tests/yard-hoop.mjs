@@ -7,6 +7,9 @@ import {court,blocks} from '../src/yard/layout.js';
 import * as F from '../src/yard/play/hoop-flight.js';
 import {hoopMedals,home} from '../src/yard/play/hoop.js';
 import {medals} from '../src/yard/play/rules.js';
+import {makeAim,runs,judge,spots,MINUTE} from '../src/yard/play/hoop-aim.js';
+import {makePro} from '../src/pro.js';
+import {freely} from '../src/tickets.js';
 
 const heroes=['girl','dog','cat','red'],say=t=>console.log('ok',t),G=p=>p.walk.games.find('hoop'),own=p=>p.walk.lead(),still={x:0,z:0};
 const put=(a,x,z,h=0)=>Object.assign(a,{x,z,heading:h,way:[],goal:null});
@@ -22,6 +25,8 @@ function calm(p,why){
   }
   assert(F.within(g.core,.05),why+': the ball has left the court')
 }
+// Turns the clock in small steps until the little ball is in the middle of the green.
+const green=(y,p)=>{for(let i=0;i<600;i++){const s=p.walk.games.gauge();if(s&&s.value>s.from+.03&&s.value<s.to-.03)return true;y.run(1/60)}assert.fail('it never comes into the green')};
 const bare=(p,why)=>{for(const h of heroes){const b=G(p).body(h);if(b)assert(!(b.fun&&b.fun.hoop)&&!(b.fx&&b.fx.hoop)&&!b.sink&&!b.bank&&!b.tilt&&!b.creep&&!b.wiggle,`${why}: ${h} is left in his pose`)}};
 
 // ---- The ways of the ball
@@ -44,7 +49,7 @@ const bare=(p,why)=>{for(const h of heroes){const b=G(p).body(h);if(b)assert(!(b
   say(n+' ways of the ball')
 }
 function heroesReach(e){for(let i=0;i<12;i++)if(nav.valid(e.x+Math.sin(i)*.5,e.z+Math.cos(i)*.5,.26))return true;return false}
-assert.equal(new Set(hoopMedals.map(m=>m.id)).size,3);for(const m of hoopMedals)assert(medals.includes(m)&&m.name.split(' ').length<=3);
+assert.equal(new Set(hoopMedals.map(m=>m.id)).size,5);for(const m of hoopMedals)assert(medals.includes(m)&&m.name.split(' ').length<=3);
 assert.equal(list.filter(g=>g[0]==='hoop').length,1);
 
 // ---- One player, whoever he is, in both seasons: the button, the scale, every end, and off again
@@ -59,7 +64,7 @@ for(const season of ['summer','winter'])for(const who of ['girl','dog','cat']){
   // A finger that stays: the scale runs, then he throws.
   put(a,g.home.x-3,-27.2,-Math.PI/2);y.run(.2);w.button();y.run(.3);w.button();assert(w.grab(true),'the button is not held');y.run(.2);const s1=w.games.gauge();assert(s1&&s1.to>s1.from+.1,'no scale');assert(w.games.busy());
   const x=a.x;y.run(.5,()=>({x:1,z:0}));assert(Math.abs(a.x-x)<.12,'he runs while he aims');
-  until(y,()=>{const s=w.games.gauge();return s.value>s.from+.02&&s.value<s.to-.02},4);const n=g.core.n;w.grab(false);y.run(.05);assert(!w.games.gauge());assert.equal(g.core.n,n+1);assert(['swish','bank','dance','stuck'].includes(F.ends[g.core.shot.out]),F.ends[g.core.shot.out]);
+  green(y,p);const n=g.core.n;w.grab(false);y.run(.05);assert(!w.games.gauge());assert.equal(g.core.n,n+1);assert(['swish','bank','dance','stuck'].includes(F.ends[g.core.shot.out]),F.ends[g.core.shot.out]);
   assert(until(y,()=>g.core.total===1,6)>=0,'no stroke on the board');assert.equal(count(p,'goal'),1);
   // His own feet again within three seconds.
   until(y,()=>!w.games.busy()&&!w.games.has(a),4);const x1=a.x;y.run(.5,()=>({x:1,z:0}));assert(a.x>x1+.3||g.riding,'he cannot walk');
@@ -101,8 +106,10 @@ for(const who of ['girl','dog','cat']){
   throw_(1.4,-27.2,1.5,'swish');assert.deepEqual(got(),['hoop-three','hoop-far','hoop-back','hoop-three'].slice(0,got().length));assert(got().includes('hoop-back'));
   // Ten together: everybody dances.
   while(g.core.total<10)throw_(1,-27,-1.5,'swish');assert(p.log.some(([n,d])=>n==='game'&&d.what==='goal'&&d.ten));assert(g.core.party>0);
-  // Whoever often misses has it easier.
-  g.my.miss=0;const z0=g.zone(g.pick(a),a,0),z1=g.zone(g.pick(a),a,4);assert(z1.to-z1.from>(z0.to-z0.from)*1.5);const near=g.zone({hoop:0,back:false,d:1.5},a),far=g.zone({hoop:0,back:false,d:8},a);assert(near.to-near.from>far.to-far.from+.15);
+  // Whoever often misses has it easier, and it never lies in the same place twice.
+  const zone=(d,flat=0)=>g.aim.zone({d,flat}),wide=(d,flat)=>{let n=0;for(let i=0;i<60;i++){const z=zone(d,flat);n+=(z.to-z.from)/60}return n};
+  for(let i=0;i<9;i++)g.aim.done(true);let was=-1;const got_=new Set();for(let i=0;i<80;i++){const z=zone(3);assert.notEqual(z.place,was,'the same place twice');was=z.place;got_.add(z.place);assert(z.from>=.03&&z.to<=.98&&z.to-z.from<.2)}assert.equal(got_.size,3);
+  const w0=wide(3);for(let i=0;i<9;i++)g.aim.done(false);assert(wide(3)>w0*1.4,'no mercy');assert(wide(1.6)>wide(7)*1.25);assert(wide(3)>wide(3,1)*1.15);assert(zone(1.6).half>zone(7).half*1.1);
   say('medals, ten strokes, a kind scale')
 }
 
@@ -164,5 +171,75 @@ for(const lag of [[.03,.12],[.2,.8]])for(const crew of [['girl','dog'],['girl','
     }
     y.run(12);const n=all.map(p=>G(p).core.total);assert(Math.max(...n)-Math.min(...n)<=1,'strokes '+n);all.forEach(p=>calm(p,'thumbs '+crew));say(`thumbs of ${crew}: ${n[0]} strokes`)
   }
+}
+
+// ---- How often does one hit? A hand that lets go for the middle of the green, but its guess is off by
+// half of the time it needs, and one that only presses when it sees the green. Neither may have it easy.
+{
+  reseed(5);const N=()=>Math.sqrt(-2*Math.log(random()+1e-9))*Math.cos(6.2832*random()),table=[];
+  const share=(lag,o,reads,n=1500)=>{
+    const aim=makeAim({random});let hit=0,near=0;
+    for(let i=0;i<n;i++){
+      const z=aim.zone(o),c={t:0,u:0,v:0,...z,mid:(z.from+z.to)/2,width:z.to-z.from},k={...c},into=q=>q.v>=q.from&&q.v<=q.to;let enter=-1,mid=-1;
+      // Half a second to look where it is.
+      for(let T=0;mid<0&&T<9;T+=1/120){const v=k.v,was=into(k);runs(k,1/120);if(T<.45)continue;if(enter<0&&into(k)&&!was)enter=T;const m=(k.from+k.to)/2;if(enter>=0&&(v-m)*(k.v-m)<=0)mid=T}
+      const at=reads?mid+N()*lag*.5:enter+lag*(1+.25*N());while(c.t<at)runs(c,1/120);
+      const e=F.ends[judge(c,c.v,random())],ok=F.goes(F.ends.indexOf(e));if(ok)hit++;if(e==='tease'||e==='dance')near++;aim.done(ok)
+    }
+    return [hit/n,near/n]
+  };
+  for(const d of [2,3,4.5,7])for(const lag of [.12,.25])for(const reads of [true,false]){const [hit,near]=share(lag,{d},reads);table.push(`${d} m ${lag*1000} ms ${reads?'reckons':'only sees'} ${Math.round(hit*100)}%`);
+    assert(hit>.12&&hit<.78,'too easy or too hard: '+table[table.length-1]);if(reads)assert(near>.2,'nothing dances on the ring')}
+  const all=[2,3,4.5].map(d=>(share(.12,{d},true)[0]+share(.25,{d},true)[0])/2),mean=(all[0]+all[1]+all[2])/3;assert(mean>.45&&mean<.7,'about half: '+mean);
+  say(table.join(', '))
+}
+const pro=(open=true)=>makePro({read:()=>open?{open:{hoop:1}}:null,write(){}}),paid=[],given=(open)=>({pro:pro(open),tickets:Object.assign({},freely,{fee(id,then){paid.push(id);then();return true}})}),cardOf=w=>w.games.menu().find(c=>c.id==='hoop-pro');
+const fives=(p,phase)=>p.log.filter(([n,d])=>n==='game'&&d.game==='hoop'&&d.what==='five'&&d.phase===phase);
+// He throws as soon as he can: `e` says what comes of it.
+const one=(y,p,e)=>{const g=G(p);assert(until(y,()=>g.five.ready()||!g.five.running(),9)>=0,p.hero+' does not get to the next spot: '+g.holder()+' '+g.core.where);if(!g.five.running())return;g.begin();y.run(.6);assert(g.my.charge,'no scale');g.my.charge=null;assert(g.force(e));until(y,()=>g.core.done||g.core.kind!=='shot'||!g.five.running(),8)};
+// ---- «Пять точек»: it opens, a goal from every spot, the burning ball, and off again
+for(const who of ['girl','dog','cat']){
+  reseed(3);const q=given(false),y=post({season:who==='dog'?'winter':'summer',given:q}),p=y.join(who,'A'),w=p.walk,g=G(p),a=own(p);y.run(.4);put(a,3,-26);
+  assert(/три гола/.test(cardOf(w).off));for(let i=0;i<3;i++){until(y,()=>g.core.where!=='air',12);if(g.holder()!==who){g.release();g.take(who)}put(a,1.5,-26.4,-2);y.run(.05);g.force('bank');until(y,()=>g.core.done,8);y.run(.2)}
+  assert(q.pro.open('hoop'));assert.equal(count(p,'hot'),1);until(y,()=>g.core.where!=='air',12);if(g.holder()!==who){g.release();g.take(who)}
+  const c=cardOf(w);assert.equal(c.off,'');assert(c.pro&&c.ticket==='pro');put(a,c.at.x+.5,c.at.z+.3);paid.length=0;c.then();assert.deepEqual(paid,['pro']);assert(g.five.running()&&w.games.busy());y.run(3);assert.equal(g.five.own().left,MINUTE,'the clock runs before he has begun');
+  let burnt=false;for(let i=0;i<14&&g.five.running();i++){one(y,p,i===1?'front':i===2?'bank':'swish');if(i===1)assert.equal(g.five.own().got,1,'a miss counts');burnt=burnt||g.core.hot}
+  assert(burnt,'it never burns');assert.equal(fives(p,'end').length,1);const end=fives(p,'end')[0][1];assert(end.won&&end.n===5&&end.best&&end.time<MINUTE,JSON.stringify(end));assert.equal(q.pro.best('hoop'),end.time);assert(p.log.some(([n,d])=>n==='game'&&d.what==='medal'&&d.id==='hoop-pro'));
+  y.run(4);assert(!w.games.busy()&&!g.five.runner());const x=a.x;y.run(.6,()=>({x:1,z:0}));assert(a.x>x+.3,'he cannot walk');
+  // Another one, and he does nothing but miss: a kind word at the end, and one more go.
+  put(a,1,-29);cardOf(w).then();if(!g.five.running()){until(y,()=>!cardOf(w).off,9);cardOf(w).then()}let n=0;while(g.five.running()&&n++<40)one(y,p,n===3?'bank':n%2?'tease':'front');const l=fives(p,'end').pop()[1];assert(!l.won&&l.n===1,JSON.stringify(l));assert(n>7,'only '+n+' throws in a minute');
+  y.run(1.5);assert.equal(w.action().id,'hoop-again');w.use();assert(g.five.running());y.run(2);
+  // The stick for a good second, and he is free. stop() at any moment as well.
+  y.run(2.4,()=>({x:0,z:1}));assert(!g.five.running(),'he cannot get out of it');y.run(1);calm(p,who+' five');
+  for(const at of [.1,.9,2.2,3.4]){put(a,1,-29);if(g.holder()!==who){g.release();g.take(who)}g.five.start();until(y,()=>g.five.ready(),6);g.begin();y.run(at);if(at>1&&g.my.charge)g.up(1);w.stop();assert(!w.games.busy()&&!g.five.runner(),'left over at '+at);bare(p,'five stopped at '+at);y.run(.7);calm(p,'five stopped at '+at)}
+  say(`${who}: five spots in ${end.time} s, ${n} throws of somebody who misses`)
+}
+// ---- With others: they see it, their friends keep off, one jumps into it, one goes, another game begins
+for(const lag of [[.03,.12],[.2,.8]]){
+  reseed(21);const y=post({season:'summer',lag,given:given()}),A=y.join('girl','A'),B=y.join('dog','B');y.run(1.5);put(own(A),1,-29.4);put(own(B),4,-26);y.run(1);const a=G(A),b=G(B);assert(a.five.start()!==false);y.run(lag[1]+1.4);
+  assert.equal(b.five.runner()&&b.five.runner().h,'girl');assert.equal(cardOf(B.walk).off,'busy');one(y,A,'swish');y.run(lag[1]+.4);assert.equal(b.five.runner().got,1);assert.equal(b.five.runner().i,1);
+  // «Сбей!» He jumps before her, and it is no goal, on both screens the same.
+  assert(until(y,()=>a.five.ready(),9)>=0);const s=spots[a.five.own().hoop][1];put(own(B),s.x-.7,s.z+.5);a.begin();y.run(lag[1]+.3);assert.equal(B.walk.action()&&B.walk.action().id,'hoop-block',JSON.stringify(B.walk.action()));
+  a.my.charge=null;const total=a.core.total;a.force('swish');for(let i=0;i<100&&!(b.core.kind==='shot'&&!b.core.done);i++)y.run(1/60);own(B).air=true;own(B).y=.5;y.run(.12);y.run(lag[1]+.3);
+  assert.equal(count(B,'swat'),1,'he does not hit it');assert.equal(count(A,'swat'),1,'she does not see it');// On a very slow post the word comes when her goal has counted already: then it stays a goal.
+  const kept=lag[1]>.5&&a.five.own().got===3;assert(kept||a.five.own().got===1);assert(B.log.some(([n,d])=>n==='game'&&d.id==='hoop-block'));assert.equal(a.my.row,kept?2:1,'it counts as a miss');
+  one(y,A,'bank');y.run(lag[1]+.3);assert.equal(b.five.runner().got,kept?7:3);y.run(6);assert.equal(b.core.total,a.core.total);
+  // Somebody calls for another game: her minute is over at once.
+  if(lag[1]<.5){assert(until(y,()=>a.five.ready(),9)>=0);const r=B.walk.games.rounds,c=r.cards.find(c=>!r.why(c.name));if(c){r.start(c.name);y.run(1);A.walk.games.rounds.join();y.run(20);assert(!a.five.running(),'two games at once');assert(!b.five.runner());r.quit();A.walk.games.rounds.quit();y.run(9)}put(own(A),1,-29);if(!a.five.why()){a.five.start();y.run(2)}}
+  assert(a.five.running()||a.five.start()!==undefined);y.run(1.5);y.leave(A);y.run(8);assert(!b.five.runner(),'the clock of somebody who has gone');put(own(B),3,-26);y.run(1);b.release();assert(b.take('dog'));calm(B,'she has gone');
+  say('five spots, two players, late '+lag[1])
+}
+// ---- «Дуй!» It dances on the ring, and whoever blows hard enough has it in
+{
+  let turned=0,cold=0;
+  for(const [mine_,puffs] of [[true,9],[false,9],[true,1]]){
+    const y=post({lag:[.03,.12]}),A=y.join('girl','A'),B=y.join('cat','B');y.run(1.5);put(own(A),1.6,-27,-1.5);put(own(B),3,-25);y.run(.5);
+    for(let k=0;k<6;k++){
+      const g=G(A);until(y,()=>g.core.where!=='air',12);g.release();y.run(.3);g.take('girl');y.run(.4);put(own(A),1.6,-27,-1.5);g.force('tease');const p=mine_?A:B,total=g.core.total;assert(until(y,()=>G(p).shaky(),4)>=0);assert.equal(p.walk.action().id,'hoop-blow');
+      for(let i=0;i<puffs;i++){p.walk.use();y.run(.12)}until(y,()=>g.core.done,6);if(g.core.total>total){if(puffs>5)turned++;else cold++}y.run(1);assert.equal(G(B).core.done,true)
+    }
+    y.run(7);assert.equal(G(A).core.total,G(B).core.total)
+  }
+  assert(turned>=8,'blowing does not help: '+turned);assert.equal(cold,0,'one puff is enough');say('they blow at it: '+turned+' of 12')
 }
 console.log('PASS · basketball')

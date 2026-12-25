@@ -13,7 +13,7 @@ import {blocks} from './home-floor.mjs';
 
 const nav=navigation(blocks()),{hypot,sin,cos,abs}=Math,gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),roomOf=p=>{const r=roomAt(p.x,p.z);return r?r.id:''};
 let seed=+process.env.SEED||31;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-assert.deepEqual(list.map(g=>g[0]),['rounds','bunk','lessons','hall','blocks','tunes','speaker','shelf','cinema','tag','hide'],'the place in the list goes over the network');
+assert.deepEqual(list.map(g=>g[0]),['rounds','bunk','lessons','hall','blocks','tunes','speaker','shelf','cinema','tag','hide','strings'],'the place in the list goes over the network');
 assert.equal(list.length,rules.length+1);
 
 // ---- The toy: a swing in the lounge. One gets on, holds the button, gets off again; a friend is called to look on.

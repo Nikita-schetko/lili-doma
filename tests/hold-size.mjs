@@ -41,7 +41,7 @@ for(const none of [true,false])for(const view of [true,false]){
 {const p=page({safari:false});assert.deepEqual(p.on,{},'another browser is touched as well');assert.equal(p.enlarged(),false)}
 
 // Nowhere may a pinch be allowed again: `auto` and `manipulation` stand only before the word that forbids it.
-const files=['public/style.css','public/races.css'];for(const d of ['src','src/yard'])for(const f of readdirSync(d))if(/\.js$/.test(f)&&f!=='hold-size.js')files.push(d+'/'+f);
+const files=['public/style.css','public/races.css'];for(const d of ['src','src/yard','src/yard/play','src/home'])for(const f of readdirSync(d))if(/\.js$/.test(f)&&f!=='hold-size.js')files.push(d+'/'+f);
 for(const f of files){const text=readFileSync(f,'utf8');for(const m of text.matchAll(/touch-action:\s*(auto|manipulation)([^;}]*)([;}]\s*(touch-action:(none|pan-[xy][^;}]*))?)/g)){
   const line=text.slice(text.lastIndexOf('\n',m.index)+1,m.index);assert(m[1]==='auto'&&line.startsWith('.enlarged')||m[1]==='manipulation'&&m[4],f+': a pinch enlarges the page at «'+text.slice(m.index-60,m.index+40)+'»')}}
 assert(existsSync('src/hold-size.js'));
