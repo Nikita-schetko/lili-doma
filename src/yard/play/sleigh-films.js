@@ -53,6 +53,12 @@ export function ride(run,h,o,t){
   }else if(h==='red'){
     f.sit=1;f.neck=.55+.2*fast;f.wag=.4;f.puff=.7*max(near,up);o.bank+=-.24*lean;f.hz=.15*lean;f.hy=.35*sin(t*.7)*(1-fast);f.mouth=max(.6*near,.7*up);f.shut=max(.75*fast*(1-near)*(sin(t*1.1)>.2?1:0),.8*down)
   }
+  // The throwing arm: back, and forward over the shoulder. A cat bats the ball off with his paw.
+  const w=run.balls&&run.balls.arm[h];if(w!==undefined&&w<.5){const k=bump(w,0,.5),q=go(w,.05,.26);if(h==='girl'){f.right=max(f.right,k);f.rx=-.30;f.ry=mix(1.05,.78,q)*k+f.ry*(1-k);f.rz=mix(-.22,.44,q)*k;f.flat=max(f.flat,k);f.grip*=1-k;f.laugh=max(f.laugh,.6*k)}else f.mouth=max(f.mouth,.6*k)}
+  // Nobody plays her and she dreams: she waves to somebody over there.
+  if(h==='girl'&&run.dreamy&&!(w<.5)){f.right=1;f.rx=-.42;f.ry=1.02;f.rz=.05+.06*sin(t*9);f.flat=1;f.grip=0;f.hy=-.8;f.laugh=.4}
+  // The more they lean out, the more one sees it; clinging they duck down.
+  if(run.hold&&h==='girl'){f.squash=max(f.squash,.22);f.shut=max(f.shut,.5*near)}
   o.white=run.powder||0;o.snow=.8*(run.powder||0);return o
 }
 // Lili before it. The more it pulls, the lower her breast.
@@ -61,6 +67,8 @@ export function yoke(run,o,t){
   f.pull=.92*heavy;f.whee=.85*fast;f.wind=.7*fast;f.tongue=.35+.5*fast;f.lap=.5*sin(t*14)*fast;f.mouth=.3+.4*fast;f.wag=T.v<.2?.9:.5;
   // A look back over the shoulder: is everybody still there?
   const back=T.v<.2?hold(t%7,3.2,5,.3):0;f.hy=.95*back+-.55*near*sign(T.bal||1);f.wide=near;f.hx=-.05*back;
+  // The road: no, no. And all four paws against it for «Тпру!».
+  if(T.kerb>0){f.hy=.75*sin(t*13);f.wide=1;f.mouth=0}if(T.brake>0&&T.v>.3){f.skid=1;f.pull=0;f.wide=1}
   o.white=run.powder||0;o.snow=.8*(run.powder||0);return o
 }
 
