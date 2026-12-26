@@ -50,6 +50,13 @@
 //   pink()         the pink button while busy: {id,to:'',label,icon,tap}, `icon` without «antic-», or null
 //   gauge()        the scale for the right moment, or null: {value 0…1, from, to, icon?, fill?, warm?, hot?}. `warm` orange,
 //                  `hot` red: [a,b] or a list of such pairs. makeSkill in ../skill.js throws the dice for the green part
+//   pads()         two to four big round buttons in a row at the bottom, or null: {list:[{id,icon,label,color?,lit?,mark?}],
+//                  down(i), up?(i,seconds)}. Heard the moment a finger comes down, several at once too, and the arrows on
+//                  a keyboard. Meanwhile no gauge(); prompt() may still have the yellow button, for the way out
+//   finger(phase,q)  while busy: a finger on the picture itself. Phase 0 comes down, true: it is mine until it goes up and
+//                  the camera does not turn. 1 moves, 2 is up. q: {x,y} pixels, {dx,dy} since the last word, `travel` in all,
+//                  at({x,y,z}) where a place of the yard is on the screen: {x,y,front}. After a short touch tap() comes as
+//                  well, unless phase 2 says true. Circles: makeTwirl in ../twirl.js
 // `make` gets as well:
 //   tickets        .fee('bike',then): the player himself wants to begin something that costs a ticket. then() runs
 //                  at once, or after the sums, see ../tickets.js. Never in the middle of a game
@@ -116,7 +123,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   for(const g of all)if(g.round)rounds.add(g.name,g.round);
   // Whoever comes may have been here before, on a page that has been thrown away: then he sits on nothing any more. Or
   // his tablet has slept, he sits there still and does not know that nobody saw him: so he is asked (word 4).
-  let asked='',answered=-9;
+  let asked='',answered=-9,held=null;
   function greet(h){for(const g of all){if(g.gone)g.gone(h);if(g.greet)g.greet(h)}if(seat>=0&&heroes.indexOf(h)>=0)tell(seat,4,heroes.indexOf(h));answered=clock}
   function hearRounds(h,kind,...v){if(kind!==4)rounds.hear(h,kind,...v);else if(heroes[v[0]]===myself()&&clock-answered>1)asked=h}
   if(seat>=0)all[seat]=Object.assign(all[seat],{hear:hearRounds,greet:rounds.greet,tick(dt){if(asked){const h=asked;asked='';answered=clock;each('greet',h)}rounds.tick(dt)},offers(lead){
@@ -223,7 +230,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     // A round has my hero: its name, else ''. `mute`: and nobody plays pranks meanwhile.
     rounds,only,
     // I have said yes and it has not begun yet: nothing else on the yellow button, or a thumb would be on the swing when it starts.
-    waits(){const r=rounds.now();return !!r&&r.at===0&&r.in(myself())},mute:rounds.mute,drafted:a=>rounds.drafted(heroOf(a)),gauge:()=>first('gauge'),pink:()=>calls()||first('pink'),
+    waits(){const r=rounds.now();return !!r&&r.at===0&&r.in(myself())},mute:rounds.mute,drafted:a=>rounds.drafted(heroOf(a)),gauge:()=>first('gauge'),pads:()=>first('pads'),finger(phase,q){if(phase===0)held=all.find(g=>g.finger&&(!g.busy||g.busy())&&g.finger(0,q))||null;else if(held){const g=held;if(phase===2)held=null;return !!g.finger(phase,q)}return !!held},pink:()=>calls()||first('pink'),
     // Everything one could play now, the rounds first. The card of a round that goes on without me lets me in.
     menu(){
       const on=rounds.open()?rounds.now().name:'';

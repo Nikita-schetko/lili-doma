@@ -169,7 +169,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     ui.button(!off&&!rules.busy()&&!name&&!s.carry&&!s.projecting&&!nooks.coming());
     // Somebody calls while he sits in a nook, has a toy in his mouth or lies in the bunk: then it is the banner that asks.
     // The strings and the xylophone cover all the other buttons, only the banner with class `ask` shows through.
-    const call=rules.rounds.view(),yes=!!call&&call.call&&(!(mine&&/^round-/.test(o.id))||/strings-on|tunes-on/.test(hud.className))&&!paused()&&!quiet()&&!s.door.busy()&&!s.activity&&!s.wash;ui.round(call,rules.rounds.quit,yes?come:null);{const c=off||paused()?null:rules.rounds.encore();ui.again(c,c&&(()=>rules.rounds.start(c.name)))}ui.gauge(off&&!hush?null:rules.gauge())
+    const call=rules.rounds.view(),yes=!!call&&call.call&&(!(mine&&/^round-/.test(o.id))||/strings-on|tunes-on/.test(hud.className))&&!paused()&&!quiet()&&!s.door.busy()&&!s.activity&&!s.wash;ui.round(call,rules.rounds.quit,yes?come:null);{const c=off||paused()?null:rules.rounds.encore();ui.again(c,c&&(()=>rules.rounds.start(c.name)))}ui.gauge(off&&!hush?null:rules.gauge());ui.pads(off?null:rules.pads())
   }
   // Every frame, before the steps of my own hero. In a pause the others go on, my stick does not.
   function frame(dt,a,f){
@@ -216,6 +216,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     if(rules.only())return rules.tap(floor(),off)||'floor';
     return false
   }
+  function finger(phase,q){if(!rules)return false;if(phase===0&&(paused()||quiet()||s.door.busy()))return false;q.at=p=>world.project(p.x,p.y||0,p.z);return rules.finger(phase,q)}
   function click(id){
     if(!rules)return false;
     if(id==='yard-act-down')return !!shown&&rules.grab(true);
@@ -230,7 +231,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   }
   // A test puts a game of its own at the end of both lists: the numbers of the others stay.
   function plug(name,make,part){reset();games.push([name,make]);if(part){parts.push([name,part]);all=null}}
-  return {plug,frame,draw,reset,tap,click,key,out,keyup(code){if(rules&&(code==='KeyX'||code==='Enter'||!code))rules.grab(false)},window:open,
+  return {plug,frame,draw,reset,tap,finger,click,key,out,keyup(code){if(rules&&(code==='KeyX'||code==='Enter'||!code))rules.grab(false)},window:open,
     // For main.js: my hero is led by a game, or a game wants the raw stick.
     steer:(a,f,dt)=>!!rules&&rules.steer(a,f,dt),drives:()=>!!rules&&rules.drives(),speed:()=>rules?rules.speed():1,
     busy:()=>!!rules&&rules.busy(),only:()=>rules?rules.only():'',full:()=>!!rules&&rules.full(),mute:()=>!!rules&&rules.mute(),

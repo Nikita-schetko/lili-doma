@@ -35,6 +35,19 @@ const css=`
 #play-gauge i{position:absolute;top:50%;left:0;width:calc(var(--b)*.86);height:calc(var(--b)*.86);min-width:42px;min-height:42px;margin:calc(var(--b)*-.43) 0 0 calc(var(--b)*-.43);will-change:transform}
 #play-gauge i svg{width:100%;height:100%}
 #play-gauge.good i svg{animation:playBeat .5s ease-in-out infinite}
+/* Two to four big round buttons in a row, see pads(). They have the place of the scale. */
+#play-pads{position:absolute;left:50%;bottom:calc(6% + .16 * var(--b));transform:translateX(-50%);display:flex;pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#play-pads[hidden]{display:none}
+#hud #play-pads button{position:relative;pointer-events:auto;flex:none;width:calc(var(--b)*1.7);height:calc(var(--b)*1.7);min-width:0;min-height:0;margin:0 calc(var(--b)*.11);padding:0;border-radius:50%;border:4px solid #a4603d;background:#fff5dc;color:#6b2f22;box-shadow:0 5px 0 #a4603d,0 9px 16px #4a1e1a40;transition:transform .07s linear;touch-action:none}
+#hud #play-pads.four button{width:calc(var(--b)*1.42);height:calc(var(--b)*1.42);margin:0 calc(var(--b)*.07)}
+#play-pads button svg{position:absolute;left:14%;top:14%;width:72%;height:72%;pointer-events:none}
+#play-pads button kbd{display:none}
+#hud #play-pads button.lit{transform:scale(1.13);border-color:#ff9d00;box-shadow:0 0 0 5px #ffe27a,0 5px 0 5px #d9821b,0 10px 22px #ff9d0080}
+#hud #play-pads button.good{border-color:#4d9a3a;box-shadow:0 0 0 5px #a6e88f,0 5px 0 5px #4d9a3a}#hud #play-pads button.bad{border-color:#c0322b;animation:playShake .12s linear 3}
+#hud #play-pads button.dim{opacity:.5}
+#hud #play-pads button.down{transform:translateY(4px) scale(.96);box-shadow:0 1px 0 #a4603d}
+/* Whoever sits before a computer sees which keys do the same. */
+@media(hover:hover) and (pointer:fine){#play-pads button kbd{display:block;position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);min-width:24px;height:22px;padding:0 5px;border-radius:7px;background:#a4603d;color:#fff;font:bold 14px/22px sans-serif}}
 #play-medal{position:absolute;left:0;right:0;top:20%;margin:0 auto;width:420px;width:min(420px,84vw);width:-moz-fit-content;width:fit-content;max-width:86vw;display:flex;align-items:center;pointer-events:none;padding:8px 20px 8px 10px;border-radius:32px;background:#fff5dc;border:3px solid #a4603d;box-shadow:0 5px 0 #a4603d,0 10px 20px #4a1e1a40;color:#5f3a30;animation:playIn .45s cubic-bezier(.2,1.6,.5,1) both}
 #play-medal[hidden]{display:none}
 #play-medal .coin{width:calc(var(--b)*1.5);height:calc(var(--b)*1.5);min-width:66px;min-height:66px;margin-right:12px}
@@ -91,12 +104,17 @@ const css=`
 @media(max-width:350px) and (orientation:portrait){#play-cards button{font-size:12.500px;padding-left:2px;padding-right:2px}#play-cards button>svg{width:52px;height:52px}#play-sheet h2{font-size:18px}}
 @media(max-height:580px) and (min-aspect-ratio:1/1){
  #play-gauge{bottom:16px;width:34%;margin-left:-17%}
+ #play-pads{bottom:14px}
  #play-round{max-width:44vw}#play-round span{white-space:normal;font-size:12px;line-height:1.05;max-height:2.1em}#play-round b{font-size:15px}#play-awards{top:calc(var(--y) + 1.12*var(--b))}#play-awards div{width:112px;margin:3px;padding:4px 6px;font-size:14px}#play-awards svg{width:44px;height:44px;margin-bottom:1px}
  #play-cards button{width:112px;min-height:100px;font-size:14px}#play-cards button>svg{width:52px;height:52px}#play-cards button.shut{width:84px;min-height:78px;font-size:12px}#play-cards button.shut>svg{width:38px;height:38px}#play-cards h3{font-size:16px;margin-top:6px}#play-cards h3 svg{width:26px;height:26px}#play-sheet h2{font-size:22px;margin-bottom:6px}
  /* Low and wide: in the middle it would lie right over his face, just when one wants to see it. */
  #play-medal{top:23%;left:calc(var(--x) + .2 * var(--b));right:auto;margin:0;padding:5px 14px 5px 7px}#play-medal .coin{width:50px;height:50px;min-width:50px;min-height:50px;margin-right:9px}
 }
-@media(prefers-reduced-motion:reduce){#play-open.new,#play-again,#play-cards button.mate,#play-round em.soon,#play-gauge.good i svg,#play-medal,#play-awards,#play-count{animation:none!important}}`;
+/* The words have the place of the buttons, so they go up. */
+#hud.padding #tip{bottom:auto!important;top:22%}
+/* A narrow screen: above the stick and the arrow, and the yellow button over them all. */
+@media(max-width:800px) and (orientation:portrait){#play-pads{bottom:calc(6% + 2.72 * var(--b))}#hud.padding #yard-act,#hud.padding #yard-prank{bottom:calc(6% + 4.62 * var(--b))!important}}
+@media(prefers-reduced-motion:reduce){#play-open.new,#play-again,#play-cards button.mate,#play-round em.soon,#play-gauge.good i svg,#play-pads button,#play-medal,#play-awards,#play-count{animation:none!important}}`;
 export const playIcons=`<symbol id="pro-icon" viewBox="0 0 64 64"><path d="M32 5l8 17 19 2.500-14 13 3.700 19L32 47.500 15.300 56.500 19 37.500 5 24.500 24 22z" fill="#ffd23f" stroke="#8a4b12" stroke-width="3.500" stroke-linejoin="round"/><path d="M32 14l5 11" stroke="#fff6cf" stroke-width="4" stroke-linecap="round"/></symbol><symbol id="ticket-icon" viewBox="0 0 64 64"><g transform="rotate(-14 32 32)" stroke="#7a3a28" stroke-width="3" stroke-linejoin="round"><path d="M6 18h52v9a5 5 0 0 0 0 10v9H6v-9a5 5 0 0 0 0-10z" fill="#ff9d8a"/><path d="M42 19v26" stroke-dasharray="4 4" fill="none"/><path d="M24 40c-6-4-8-7-6.500-10 1.500-2.500 5-2 6.500.800 1.500-2.800 5-3.300 6.500-.800 1.500 3-.500 6-6.500 10z" fill="#fff6cf" stroke-width="2"/></g></symbol><symbol id="play-icon" viewBox="0 0 64 64"><g stroke="#5f3a30" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="33" r="25" fill="#fff"/><path fill="#ff7a6b" d="M32 33 24 9.300A25 25 0 0 1 40 9.300Z"/><path fill="#58cabb" d="M32 33 52 18A25 25 0 0 1 56.800 36Z"/><path fill="#ffcf4d" d="M32 33 50 50.300A25 25 0 0 1 33 58Z"/><path fill="#8fb6ff" d="M32 33 17 53A25 25 0 0 1 7.500 38Z"/><path fill="#c79bf0" d="M32 33 8 26A25 25 0 0 1 17 13Z"/><circle cx="32" cy="33" r="6.500" fill="#fff5dc"/></g></symbol>`;
 const faces={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'},names={girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Рыжик'};
 
@@ -123,11 +141,22 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
   const make=(tag,id,html='',at=hud)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;e.hidden=true;at.appendChild(e);return e};
   const button=make('button','play-open',use('play-icon'));button.insertAdjacentHTML('beforeend','<small>Игры</small>');button.className='round';button.setAttribute('aria-label','Во что поиграем?');button.title='Во что поиграем? (G)';
   const banner=make('div','play-round',use('play-icon')+'<div><b></b><span></span></div><i></i><em></em><button id="play-quit" aria-label="Больше не играть">×</button><button id="play-join">Играю!</button>');
-  const gauge=make('div','play-gauge','<p><s></s></p><i>'+use('paw')+'</i>'),medal=make('div','play-medal'),awards=make('div','play-awards');
+  const gauge=make('div','play-gauge','<p><s></s></p><i>'+use('paw')+'</i>'),pads=make('div','play-pads'),medal=make('div','play-medal'),awards=make('div','play-awards');
   const more=make('button','play-again',use('play-icon')+'<span>Ещё раз!</span>');
   const window_=make('div','play-window','<section id="play-sheet" role="dialog" aria-modal="true" aria-label="Во что поиграем?"></section>',document.body);
   let last={},quit=null,timer=0,queue=[],shown=null,count=null,later=0;
   const set=(k,v,f)=>{if(last[k]!==v){last[k]=v;f(v)}};
+  // ---- The big round buttons
+  const arrows={ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→'},rows={2:['ArrowLeft','ArrowRight'],3:['ArrowLeft','ArrowUp','ArrowRight'],4:['ArrowLeft','ArrowUp','ArrowDown','ArrowRight']},keysOf=n=>(rows[n]||[]).map(c=>[arrows[c],c]);
+  let board=null,touched=-1e4;const under={},now=()=>performance.now();
+  function strike(i,by){if(!board||!board.list[i]||under[i])return;under[i]={by,at:now()};pads.children[i].classList.add('down');last['pad'+i]='';board.down(+i)}
+  function lift(i){const q=under[i];if(!q)return;delete under[i];if(pads.children[i])pads.children[i].classList.remove('down');last['pad'+i]='';if(board&&board.up)board.up(+i,(now()-q.at)/1000)}
+  function letGo(){for(const i in under)lift(i)}
+  const padAt=t=>t&&t.closest?Array.from(pads.children).indexOf(t.closest('#play-pads button')):-1;
+  pads.addEventListener('touchstart',e=>{touched=now();for(const t of Array.from(e.changedTouches)){const i=padAt(t.target);if(i>=0)strike(i,'t'+t.identifier)}if(e.cancelable)e.preventDefault()},{passive:false});
+  pads.addEventListener('mousedown',e=>{const i=padAt(e.target);if(i>=0&&now()-touched>900){e.preventDefault();strike(i,'mouse')}});
+  for(const n of ['touchend','touchcancel'])window.addEventListener(n,e=>{for(const t of Array.from(e.changedTouches))for(const i in under)if(under[i].by==='t'+t.identifier)lift(i)},{capture:true,passive:true});
+  window.addEventListener('mouseup',()=>{for(const i in under)if(under[i].by==='mouse')lift(i)});window.addEventListener('blur',letGo);
   let encore=null;more.onclick=()=>{const f=encore;if(f){tap();f()}};
   button.onclick=()=>{tap();open()};
   $('play-quit').onclick=()=>{tap();if(quit)quit()};
@@ -164,6 +193,23 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
       set('fill',g.fill?Math.round(v*100):0,n=>{gauge.querySelector('s').style.width=n+'%'});
       gauge.querySelector('i').style.transform='translateX('+Math.round(v*w)+'px)';
       set('good',good,on=>gauge.classList.toggle('good',on))
+    },
+    // {list:[{id,icon,label,color?,lit?,mark?,dim?}] two to four of them, down(i), up?(i,seconds)}, or null. A finger is heard
+    // the moment it comes down, several at once too; so are the keys 1-4 and the arrows. `lit` glows, `mark` is 'good' or 'bad'.
+    pads(p){
+      const list=p?p.list:[],sign=list.map(q=>q.id+'|'+q.icon+'|'+(q.color||'')).join();
+      if(last.pads!==sign){
+        last.pads=sign;letGo();pads.hidden=!list.length;hud.classList.toggle('padding',!!list.length);pads.className=list.length>3?'four':'';pads.innerHTML='';
+        list.forEach((q,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=use(known(q.icon))+'<kbd>'+(keysOf(list.length)[i]||[''])[0]+'</kbd>';if(q.color)b.style.background=q.color;b.setAttribute('aria-label',q.label||'');pads.appendChild(b);last['pad'+i]=''})
+      }
+      board=p||null;
+      list.forEach((q,i)=>set('pad'+i,(q.lit?'lit ':'')+(q.mark?q.mark+' ':'')+(q.dim?'dim ':'')+(under[i]?'down':''),c=>{pads.children[i].className=c}))
+    },
+    // A key goes down or up: true, it was mine.
+    padKey(code,down,again){
+      const n=board?board.list.length:0,i=n?keysOf(n).findIndex((k,i)=>k[1]===code||code==='Digit'+(i+1)):-1;
+      if(!down){for(const j in under)if(under[j]&&under[j].by===code){lift(j);return true}return false}
+      if(i<0)return false;if(!again)strike(i,code);return true
     },
     // view() of rounds.js, or null.
     // `onJoin`: there is no other «Играю!» on the page just now, so the banner has one.
@@ -234,6 +280,6 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
       a.onclick=()=>{tap();hide()};b.onclick=()=>{tap();hide();then()};window_.hidden=false;sheet.scrollTop=0;b.focus({preventScroll:true})
     },
     hide,showing:()=>!window_.hidden,
-    clear(){last={};quit=null;queue=[];shown=null;clearTimeout(timer);clearTimeout(awards.timer);hud.classList.remove('rounding','encore');for(const e of [more,button,banner,gauge,medal,awards,window_])e.hidden=true;this.count('')}
+    clear(){letGo();board=null;pads.innerHTML='';last={};quit=null;queue=[];shown=null;clearTimeout(timer);clearTimeout(awards.timer);hud.classList.remove('rounding','encore','padding');for(const e of [more,button,banner,gauge,pads,medal,awards,window_])e.hidden=true;this.count('')}
   }
 }

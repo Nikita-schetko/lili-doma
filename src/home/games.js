@@ -50,7 +50,7 @@ const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),ease=(dt,k)=>1-exp(-dt*k),puss=h=>h==='c
 // `host` is the flat: {me,body,here,live,mine,other(h),free(),nav,room,roomOf,go(p),halt(),film,nooks?}.
 export function makeHomeGames({host,season='winter',random=Math.random,keep,emit=()=>{},tell=()=>{},games=list,tickets=freely,pro=amateur}){
   const {nav}=host,me=()=>host.me(),bodyOf=h=>h?host.body(h):null,heroOf=b=>b?heroes.find(h=>host.body(h)===b)||'':'',lead=()=>bodyOf(me());
-  let time=0,script=null,inside=null,order=null,insist=0,eased=true,grip=null;
+  let touched=null,time=0,script=null,inside=null,order=null,insist=0,eased=true,grip=null;
   const aides={},motors={};for(const h of heroes)motors[h]={way:[],goal:null,refresh:0,stuck:0,pace:0,moved:false,at:-9};
   const given=h=>!!script&&script.list.indexOf(h)>=0||!!aides[h];
 
@@ -296,7 +296,7 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     things(){let out=none;const name=only();for(const g of all)if(g.things&&sole(g,name)){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
     // What else can be done with the thing in his hands or in this room: small buttons beside the yellow one, two at most.
     extras(){if(!lead()||amid()||!host.free())return none;const b=lead(),name=only();let out=none;for(const g of all)if(g.extras&&sole(g,name)){const q=g.extras(b);if(q&&q.length)out=out.concat(q)}return out.slice(0,2)},
-    whisper:()=>first('whisper'),view:()=>first('view'),gauge:()=>first('gauge'),nameless:b=>any('nameless',b),secret:b=>any('secret',b),full:()=>any('full'),nooks:()=>any('nooks'),keeps:h=>any('keeps',h),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
+    whisper:()=>first('whisper'),view:()=>first('view'),gauge:()=>first('gauge'),pads:()=>first('pads'),finger(phase,q){if(phase===0)touched=all.find(g=>g.finger&&(!g.busy||g.busy())&&g.finger(0,q))||null;else if(touched){const g=touched;if(phase===2)touched=null;return !!g.finger(phase,q)}return !!touched},nameless:b=>any('nameless',b),secret:b=>any('secret',b),full:()=>any('full'),nooks:()=>any('nooks'),keeps:h=>any('keeps',h),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
     menu(){
       const on=rounds.open()?rounds.now().name:'';
       const out=rounds.cards.map(c=>({id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.name===on?'':c.ticket,off:c.name===on?'':rounds.why(c.name),go:()=>c.name===on?rounds.join():rounds.start(c.name)})).filter(c=>c.off!=='summer'&&c.off!=='winter');

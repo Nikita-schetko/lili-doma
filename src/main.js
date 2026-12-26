@@ -208,7 +208,7 @@ function startGame(){
    save=null;try{localStorage.removeItem(key)}catch(e){}
  }
  function stopMoving(){
-   fun.cancel();pursuitUntil=0;follow.reset();pressed.clear();finger=drag=null;joy.x=joy.y=0;$('thumb').style.transform='';
+   fun.cancel();pursuitUntil=0;follow.reset();pressed.clear();if(drag&&drag.own)touching(2,drag.x,drag.y);finger=drag=null;joy.x=joy.y=0;$('thumb').style.transform='';
    route=[];trail=[];s.speed=0;walkingTo='';showTrailUntil=trailExpiry=0;
  }
  function hide(){
@@ -543,6 +543,7 @@ function startGame(){
      return
    }
    if(modal||s.mode==='menu'||outing.showing())return;
+   if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&outing.play.padKey(key,true,e.repeat)){e.preventDefault();return}
    if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyC','KeyZ','ShiftLeft','ShiftRight','KeyV','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyB','KeyM','KeyX','KeyF','KeyT','KeyR','KeyG','Enter'].indexOf(key)<0||e.metaKey||e.ctrlKey||e.altKey)return;
    // Enter on a button that has the focus is a press on that very button.
    if(key==='Enter'&&document.activeElement&&document.activeElement.tagName==='BUTTON'&&document.activeElement.offsetWidth)return;
@@ -562,10 +563,15 @@ function startGame(){
    if(key==='KeyT')toys.seek();if(key==='KeyR'&&s.carry)toys.toss();
    if(key==='KeyF')throwBall();if(key==='Space')jump();if(key==='KeyB')woof();if(key==='KeyM'&&(s.mode!=='chase'||s.stroll))reveal('map-view')
  });
- window.addEventListener('keyup',e=>{pressed.delete(e.code);if(s.mode==='yard')outing.keyup(e.code);else games.keyup(e.code)});
+ window.addEventListener('keyup',e=>{pressed.delete(e.code);if(outing.play.padKey(e.code,false))return;if(s.mode==='yard')outing.keyup(e.code);else games.keyup(e.code)});
  function stroll(x,y){
    const p=world.groundPoint(x,y);
    if(p&&roomAt(p.x,p.z)&&Math.hypot(s.p.x-p.x,s.p.z-p.z)<7.1)navigate(p)
+ }
+ // The finger on the picture belongs to a game that wants it, see finger() in yard/games.js.
+ function touching(phase,x,y,dx=0,dy=0){
+   if(s.mode==='watch'||modal&&phase!==2)return false;const q={x,y,dx,dy,travel:drag?drag.travel:0};
+   return !!(s.mode==='yard'?outing.finger(phase,q):games.finger(phase,q))
  }
  function input(type,id,x,y,target){
    if(fun.wash.busy()&&s.mode!=='watch'){
@@ -577,7 +583,7 @@ function startGame(){
      if(target.closest('#stick')){
        finger=id;route=[];pursuitUntil=0;
      }else if(target===$('world')){
-       drag={id,x,y,travel:0};
+       drag={id,x,y,travel:0};drag.own=touching(0,x,y);
      }else return;
    }
    if(id===finger){
@@ -591,10 +597,13 @@ function startGame(){
    }else if(drag&&id===drag.id){
      if(type===1){
        toys.unpan();const dx=x-drag.x,dy=y-drag.y;drag.travel+=Math.abs(dx)+Math.abs(dy);
-       if(s.mode==='yard')outing.orbit(dx,dy);
+       if(drag.own){touching(1,x,y,dx,dy)}
+       else if(s.mode==='yard')outing.orbit(dx,dy);
        else{follow.orbit(-dx*.006);s.tilt=clamp(s.tilt+dy*.004,-.47,.72)}
        drag.x=x;drag.y=y
      }else if(type===2){
+       // A game has had this finger: a short touch is still a tap, unless it was all the game wanted.
+       if(drag.own&&(touching(2,x,y)||drag.travel>=8)){drag=null;return}
        if(drag.travel<8&&!modal&&s.mode!=='watch'){
          if(s.mode==='yard'){drag=null;outing.tap(x,y);return}
          if(s.mode==='chase'&&!chase.moving()){drag=null;return}

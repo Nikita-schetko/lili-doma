@@ -990,6 +990,8 @@ export function makeOuting({world,sound,s,ui}){
     const lead=leader();
     yard.view.heading=lead.heading;yard.follow.center()
   }
+  // A finger on the picture that a game wants for itself, see finger() in games.js.
+  function finger(phase,q){if(!active||!yard||busy||mode||play.showing()){if(phase===2&&walk)walk.games.finger(2,q);return false}q.at=p=>yard.project(p.x,p.y||0,p.z);return walk.games.finger(phase,q)}
   function orbit(dx,dy){if(!yard||busy)return;yard.follow.orbit(-dx*.006);yard.view.tilt=clamp(yard.view.tilt+dy*.004,-.4,.9)}
   // Less than 1: the house stands between the lens and the point.
   function sight(q){
@@ -1203,7 +1205,7 @@ export function makeOuting({world,sound,s,ui}){
     if(mode||walk.car.riding()||walk.antics&&walk.antics.view())offered.doing=null;else if(due)offered.doing=walk.button();
     const doing=offered.doing;face.act(doing);face.hop(doing&&doing.hop);
     const peep=mode?null:walk.hunt.peep();face.peep(peep,peep&&yard.project(peep.b.x,peep.b.y+.46,peep.b.z));
-    const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);{const c=mode||filming||still?null:walk.games.rounds.encore();play.again(c,c&&(()=>{dismount();walk.games.rounds.start(c.name)}))}play.gauge(mode||still?null:walk.games.gauge());face.speech(mode?null:walk.games.speech());
+    const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);{const c=mode||filming||still?null:walk.games.rounds.encore();play.again(c,c&&(()=>{dismount();walk.games.rounds.start(c.name)}))}play.gauge(mode||still?null:walk.games.gauge());play.pads(mode||still||filming?null:walk.games.pads());face.speech(mode?null:walk.games.speech());
     if(walk.antics){if(mode||filming)offered.prank=null;else if(due)offered.prank=walk.antics.button();face.prank(offered.prank,walk.antics.waiting())}
     const w=walk.wish(),own=feline();
     face.calls(!!w&&!!w.voice&&!mode);
@@ -1313,7 +1315,7 @@ export function makeOuting({world,sound,s,ui}){
     if(mode!=='end')face.card('');
     return true
   }
-  return {showing:()=>play.showing()||study.showing()||active&&(face.showing()||circle.showing()||dash.showing()),play,medals,tickets,pro,study,keep,open,close,frame,click,key,keyup,tap,orbit,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
+  return {showing:()=>play.showing()||study.showing()||active&&(face.showing()||circle.showing()||dash.showing()),play,medals,tickets,pro,study,keep,open,close,frame,click,key,keyup,tap,orbit,finger,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
     // For social.js: news from the server while the yard is open.
     // The same button, sounds and flash for the pranks at home, see home-antics.js.
     // And the names and portraits of the friends for home-visit.js.
