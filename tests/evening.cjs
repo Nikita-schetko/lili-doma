@@ -49,7 +49,7 @@ function eyes(){
     if(E.place!==c.place+c.me){E.place=c.place+c.me;E.since=now}
     // He pushes and pushes, and nothing has him.
     if(!E.held||c.busy||c.has||c.curtain||covered()||c.only==='statue'||c.only==='sums')  {if(c.busy||c.has||c.curtain)E.stuck=0,E.from=null}
-    else{if(!E.from||near(E.from,[b.x,b.y,b.z])>.35){E.from=[b.x,b.y,b.z];E.stuck=0;E.ways={}}else if(E.ways[E.held]=1,(E.stuck+=dt)>8&&Object.keys(E.ways).length>2){E.stuck=0;E.faults.push(['stuck',c.place+' '+c.me+' '+E.from.map(v=>v.toFixed(2))+' '+c.act+' only='+c.only+' '+el('hud').className])}}
+    else{if(!E.from||near(E.from,[b.x,b.y,b.z])>.2){E.from=[b.x,b.y,b.z];E.stuck=0;E.ways={}}else if(E.ways[E.held]=1,(E.stuck+=dt)>8&&Object.keys(E.ways).length>2){E.stuck=0;E.faults.push(['stuck',c.place+' '+c.me+' '+E.from.map(v=>v.toFixed(2))+' '+c.act+' only='+c.only+' '+el('hud').className])}}
     const r=c.rounds.now(),key=r?r.id+r.key:'';
     if(key!==E.key){
       E.key=key;if(r){
@@ -59,6 +59,8 @@ function eyes(){
       }else E.rounds.push([now,0,'','',''])
     }
     if(r&&r.at===0&&r.in(c.me)){if(!E.gather)E.gather=now}else if(E.gather){if(r&&r.at>0&&r.in(c.me))E.waits.push([r.name,(now-E.gather)/1000]);E.gather=0}
+    // Somebody calls, and there is no «Играю!» anywhere: he cannot say yes.
+    if(r&&c.rounds.open()&&!c.curtain&&!covered()&&!['yard-act','yard-prank','play-join'].some(id=>seen(el(id))&&/Играю!/.test(el(id).textContent))){if((E.mute=(E.mute||0)+dt)>4){E.mute=-30;E.faults.push(['nobody can say «Играю!» in '+c.place,r.name+' '+r.key+' '+c.me+' '+(c.act||c.only)+' '+el('hud').className])}}else E.mute=0;
     if(!r||r.key==='gather')E.left+=dt;else E.left=0;
     // What a round must not leave behind, four seconds after it is over.
     if(!r&&E.left>4&&!c.curtain&&!covered()){
@@ -93,7 +95,7 @@ function eyes(){
   // Everything a press could have changed.
   E.sign=()=>{
     const c=E.here();if(!c)return 'gone';const b=c.own,a=el('yard-act'),r=c.rounds.now(),f=b.fun||{};
-    return JSON.stringify([c.place,a.hidden?'':a.textContent+a.className,E.tip,c.busy,c.has,c.act,r?r.id+r.key+r.players().join()+r.extra:'',el('play-gauge').hidden,el('play-window').hidden,el('yard-prank').hidden?'':el('yard-prank').textContent,[b.x,b.y,b.z].map(v=>Math.round(v*12)),Math.round(b.heading*6),!!b.air,Object.keys(f).map(k=>typeof f[k]==='number'?Math.round(f[k]*12):0),covered(),el('woof').innerHTML.length,el('play-medal').hidden,L.outing.busy(),E.sounds])
+    return JSON.stringify([c.place,a.hidden?'':a.textContent+a.className,E.tip,c.busy,c.has,c.act,r?r.id+r.key+r.players().join()+r.extra:'',el('play-gauge').hidden,el('play-window').hidden,el('yard-prank').hidden?'':el('yard-prank').textContent,[b.x,b.y,b.z].map(v=>Math.round(v*12)),Math.round(b.heading*6),!!b.air,!!b.low,Math.round((b.wiggle||0)*6),Math.round((b.creep||0)*6),Object.keys(f).map(k=>typeof f[k]==='number'?Math.round(f[k]*12):0),covered(),el('woof').innerHTML.length,el('play-medal').hidden,L.outing.busy(),E.sounds])
   }
 }
 
@@ -115,7 +117,7 @@ async function act(q){
     if(cards.length&&r()<.6&&!scene.quiet)await tap(q,r.pick(cards));else if(shut&&r()<.85)await tap(q,shut);else{const l=windows.filter(b=>!leads.test(b.id)&&!/Домой|В меню|Кто играет/.test(b.text)&&!/season/.test(b.in));if(l.length)await tap(q,r.pick(l))}
     await wait(r.in(200,700));return
   }
-  const yellow=by('yard-act'),pink=by('yard-prank'),come=[yellow,pink].find(b=>b&&/Играю!/.test(b.text));
+  const yellow=by('yard-act'),pink=by('yard-prank'),come=[by('play-join'),yellow,pink].find(b=>b&&/Играю!/.test(b.text));
   if(come&&r()<.8){await tap(q,come);q.said=(q.said||0)+1;await wait(300);return}
   if(yellow&&/Начали!/.test(yellow.text)&&r()<.9){await wait(300);return}
   const play=!!s.only,n=r();
