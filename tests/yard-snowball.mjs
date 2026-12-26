@@ -97,7 +97,9 @@ for(const [season,team] of [['winter',['girl','dog']],['summer',['dog','cat']],[
   const t=battle(all[0]).now.teams;for(const p of all)assert.deepEqual(battle(p).now.teams,t,why+': other teams');
   const men=[0,1].map(s=>team.filter(h=>t[h]===s).length);assert(Math.abs(men[0]-men[1])<=1,why+': '+JSON.stringify(t));
   const play=new Map(all.map((p,i)=>[p,thumb(i%2?'hold':'tap')]));for(const p of all)p.steady=0;y.each=()=>{for(const p of all){p.steady+=1/30;sane(p,why)}};y.run(80,p=>play.get(p)(p));y.each=null;
-  y.run(3);const m=battle(all[0]).now.men;for(const p of all){const q=battle(p).now.men;assert(q.every((k,s)=>k.done===m[s].done&&Math.abs(k.units-m[s].units)<=6),why+' '+p.hero+': other snowmen')}
+  // The friends go on throwing, and the word of a snowman that is finished just now is on its way for a third of a second.
+  y.run(3);const m=battle(all[0]).now.men,alike=p=>battle(p).now.men.every((k,s)=>k.done===m[s].done&&Math.abs(k.units-m[s].units)<=6);
+  for(let i=0;i<15&&!all.every(alike);i++)y.run(.1);for(const p of all)assert(alike(p),why+' '+p.hero+': other snowmen')
   assert(m[0].units+m[1].units+10*(m[0].done+m[1].done)>=8,why+': hardly a hit');
   y.run(45,()=>null,1/12);for(const p of all){assert.equal(card(p),null,why);quiet(p,why+' '+p.hero)}
 }
