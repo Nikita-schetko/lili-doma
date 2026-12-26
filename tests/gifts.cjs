@@ -71,9 +71,10 @@ const base=process.env.BASE||'http://127.0.0.1:'+(process.env.PORT||4175),kit=pr
   }
   // Whoever drums goes on for a moment when the lid is off: the new games stay, no button is hit by that.
   async function drum(){
-    for(const [w,h] of [[390,844],[844,390],[320,568]]){const p=await page(w,h);await p.day(28);await p.gift(0).tap(hop);await p.waitForTimeout(250);const r=await p.locator('.stage').boundingBox();let after=0;
-      for(let n=0;n<40&&after<6;n++){await p.touchscreen.tap(r.x+r.width/2,r.y+r.height*.93);await p.waitForTimeout(110);if(await p.locator('#gift-cards.pop').count())after++;else assert(!after,w+'x'+h+': the drumming has thrown the new games away')}
-      assert(after>=6);await p.waitForTimeout(700);await p.locator('.cta.next').tap();assert.equal(await p.locator('.stage').count(),1,'«Ещё подарок!» does not work afterwards');await p.context().close()}
+    for(const [w,h] of [[390,844],[844,390],[320,568]]){const p=await page(w,h);await p.day(28);await p.gift(0).tap(hop);await p.waitForTimeout(250);const r=await p.locator('.stage').boundingBox();let after=0,first=0;
+      // Six tenths of a second more: on a busy computer that is not many taps, later on a tap is meant.
+      for(let n=0;n<60&&!(after>1&&Date.now()-first>600);n++){await p.touchscreen.tap(r.x+r.width/2,r.y+r.height*.93);await p.waitForTimeout(110);if(await p.locator('#gift-cards.pop').count()){if(!after++)first=Date.now()}else assert(!after,w+'x'+h+': the drumming has thrown the new games away')}
+      assert(after>1);await p.waitForTimeout(700);await p.locator('.cta.next').tap();assert.equal(await p.locator('.stage').count(),1,'«Ещё подарок!» does not work afterwards');await p.context().close()}
   }
   // And whoever drums on one and the same spot: the middle of the window, the star that is still dark, the sky beside the tree.
   async function spot(){
@@ -81,6 +82,17 @@ const base=process.env.BASE||'http://127.0.0.1:'+(process.env.PORT||4175),kit=pr
       const p=await page(w,h);await p.day(31);await p.gift(i).tap(hop);await p.waitForTimeout(200);const r=await p.locator('.stage').boundingBox(),k=Math.min(r.width/400,r.height/300);
       for(let n=0;n<22&&!(await p.locator('#gift-cards.pop').count());n++){await p.touchscreen.tap(r.x+r.width/2+x*k,r.y+r.height/2+y*k);await p.waitForTimeout(90)}
       await p.waitForSelector('#gift-cards.pop',{timeout:2000}).catch(()=>assert(0,w+'x'+h+': gift '+i+' stays shut under a drumming finger at '+x+' '+y));await p.context().close()}
+  }
+  // Shut half way: it begins anew. Shut while the lid still flies: it is his, and nothing springs up later by itself.
+  async function half(){
+    const p=await page(1024,768),knock=async n=>{const r=await p.locator('.stage').boundingBox();for(let i=0;i<n;i++)await p.touchscreen.tap(r.x+r.width/2,r.y+r.height*.6)};await p.day(27);
+    await p.gift(0).tap(hop);await knock(2);await p.locator('#gift-close').tap();assert.equal((await p.states()).split(',')[0],'ready');await p.gift(0).tap(hop);await p.waitForTimeout(250);await knock(2);await p.waitForTimeout(1300);assert.equal(await p.locator('.stage').count(),1);
+    await knock(1);await p.locator('#gift-close').tap();await p.waitForTimeout(1500);assert(await p.locator('#gift-window').isHidden());assert.equal((await p.states()).split(',')[0],'done');await p.gift(0).tap(hop);assert.equal(await p.locator('#gift-cards div').count(),6);await p.locator('#gift-sheet .cta').last().tap();await p.waitForTimeout(300);assert(await p.locator('#lobby').isVisible());assert.deepEqual(p.errors,[]);await p.context().close()
+  }
+  // In summer there is no snow in the gift either: it holds what the summer yard has.
+  async function summer(){
+    const p=await page(1024,768);await p.goto(base+'/?calendar=28');await p.evaluate(()=>localStorage.setItem('lili.3d.season','summer'));await p.day(28);await p.gift(1).tap(hop);assert.equal(await p.$$eval('.stage>svg use',l=>l.filter(e=>!document.getElementById(e.getAttribute('href').slice(1))).length),0,'a picture is missing');await p.locator('#gift-close').tap();
+    await p.evaluate(()=>localStorage.setItem('lili.3d.gifts','{"open":["2026-12-28"],"seen":[]}'));await p.day(28);await p.gift(1).tap(hop);assert.deepEqual(await p.$$eval('#gift-cards span',l=>l.map(e=>e.textContent)),['Водяной бой','Лесенка','Плюх с полки!']);await p.context().close()
   }
   // At home the way out is a card like the others: it does not stand among what is still shut.
   async function home(){
@@ -105,7 +117,7 @@ const base=process.env.BASE||'http://127.0.0.1:'+(process.env.PORT||4175),kit=pr
     const p=await page(1024,768);await p.goto(base+'/?calendar=31');await p.evaluate(()=>localStorage.setItem('lili.3d.gifts',JSON.stringify({open:['27','28','29','30','31'].map(d=>'2026-12-'+d),seen:['yard:hoop']})));await p.reload();await p.waitForFunction(()=>window.liliTest);await p.waitForTimeout(500);assert(await p.locator('#gifts').isVisible(),'the gifts are gone while it is still the 31st');
     await p.addInitScript(()=>{const now=Date.now.bind(Date),from=now(),start=new Date(2027,0,1,9).getTime();Date.now=()=>start+now()-from});await p.goto(base+'/?calendar');await p.waitForFunction(()=>window.liliTest);await p.waitForTimeout(500);assert(await p.locator('#gifts').isHidden(),'the last day is over, the row is still there');await p.context().close()
   }
-  const parts={menu:()=>menu(1024,768),phone:()=>menu(390,844),flat:()=>menu(844,390),small:()=>menu(320,568),night,yard:()=>yard(1024,768),pocket:()=>yard(390,844),twice,drag,drum,spot,home,keys,thumb,last},want=(process.env.PART||'menu,phone,flat,small,night,yard,pocket,twice,drag,drum,spot,home,keys,thumb,last').split(',');
+  const parts={menu:()=>menu(1024,768),phone:()=>menu(390,844),flat:()=>menu(844,390),small:()=>menu(320,568),night,yard:()=>yard(1024,768),pocket:()=>yard(390,844),twice,drag,drum,spot,half,summer,home,keys,thumb,last},want=(process.env.PART||'menu,phone,flat,small,night,yard,pocket,twice,drag,drum,spot,half,summer,home,keys,thumb,last').split(',');
   for(const n of want){await parts[n]();console.log('ok · '+n)}
   await browser.close();console.log('PASS · gifts: grey ones wait, each is unwrapped with taps, the new games stand first, a page open over night renews itself')
 })().catch(e=>{console.error(e);process.exit(1)});

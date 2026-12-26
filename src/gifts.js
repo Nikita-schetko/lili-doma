@@ -122,8 +122,8 @@ const ways=[
   }
 ];
 
-// `play` opens what stands behind the yellow button. `free()`: the first screen is there with nothing over it.
-export function makeGifts({sound,play,free=()=>true,book=giftBook()}){
+// `play` opens what stands behind the yellow button, `season()`: some games of the yard are others in summer. `free()`: the first screen is there with nothing over it.
+export function makeGifts({sound,play,free=()=>true,season=()=>'winter',book=giftBook()}){
   const $=id=>document.getElementById(id);
   document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
   document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+giftIcons+'</defs></svg>');
@@ -151,7 +151,7 @@ export function makeGifts({sound,play,free=()=>true,book=giftBook()}){
   const button=(text,f,cls='')=>{const b=document.createElement('button');b.type='button';b.className='cta '+cls;b.textContent=text;b.onclick=()=>{if(Date.now()<landed)return;noise('tap');f()};sheet.appendChild(b);return b};
   function cards(d,cls){
     const box=document.createElement('div');box.id='gift-cards';box.className=cls;
-    inside(d).forEach((c,i)=>{const q=document.createElement('div');q.innerHTML=picture(c.icon)+(cls==='grey'?'<s>'+picture('lock')+'</s>':'')+'<span></span><small></small>';q.children[q.children.length-2].textContent=c.title;q.lastChild.textContent=c.place==='yard'?'Во дворе':'Дома';q.style.animationDelay=.12*i+'s';box.appendChild(q)});sheet.appendChild(box)
+    inside(d,season()).forEach((c,i)=>{const q=document.createElement('div');q.innerHTML=picture(c.icon)+(cls==='grey'?'<s>'+picture('lock')+'</s>':'')+'<span></span><small></small>';q.children[q.children.length-2].textContent=c.title;q.lastChild.textContent=c.place==='yard'?'Во дворе':'Дома';q.style.animationDelay=.12*i+'s';box.appendChild(q)});sheet.appendChild(box)
   }
   function confetti(){
     const box=document.createElement('div');box.className='gift-bits';for(let i=0;i<34;i++){const e=document.createElement('i');e.style.background=colors[i%5];box.appendChild(e)}
@@ -169,7 +169,7 @@ export function makeGifts({sound,play,free=()=>true,book=giftBook()}){
     if(is==='done'){show(d,false);return}
     if(is==='shut'){const w=when(d.day);page(w==='завтра'?'Откроется завтра!':'Откроется '+w,sleeps(d.day));const n=document.createElement('div');n.className='nights';const left=nights(d.day);n.innerHTML=Array.from({length:min(7,left)},()=>moon).join('');sheet.appendChild(n);cards(d,'grey');button('Хорошо!',hide).focus({preventScroll:true});return}
     page('Подарок!','');const stage=document.createElement('div');stage.className='stage';sheet.appendChild(stage);
-    let over=false;act=ways[i%ways.length]({stage,color:colors[i%colors.length],cards:inside(d),play:noise,say:t=>{sheet.querySelector('p').textContent=t},
+    let over=false;act=ways[i%ways.length]({stage,color:colors[i%colors.length],cards:inside(d,season()),play:noise,say:t=>{sheet.querySelector('p').textContent=t},
       done(ms){if(over)return;over=true;book.unwrap(d.day);timer=setTimeout(()=>show(d,true),ms)}});
     sheet.querySelector('p').textContent=act.word;stage.setAttribute('role','button');stage.tabIndex=0;stage.setAttribute('aria-label',act.word);
     listen(stage);stage.focus({preventScroll:true})

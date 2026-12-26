@@ -472,7 +472,7 @@ function startGame(){
  }
  bind('play-object',()=>fun.use());
  bind('duo',()=>social.open());
- const gifts=makeGifts({sound,play:()=>social.open(),book:outing.gifts,free:()=>s.mode==='menu'&&!modal&&!outing.busy()&&!social.showing()});
+ const gifts=makeGifts({sound,play:()=>social.open(),book:outing.gifts,season:()=>outing.season(),free:()=>s.mode==='menu'&&!modal&&!outing.busy()&&!social.showing()});
  bind('spectate',watchGame);bind('view-start',watchGame);
  bind('view-dog',()=>spectator.choose('dog'));bind('view-cat',()=>spectator.choose('cat'));
  bind('view-exit',exitScreen);
