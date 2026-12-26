@@ -100,7 +100,7 @@ export const list=[
   ['rounds',()=>({})]
 ].concat(rules);
 const none=[],{min,max,hypot,sin,cos}=Math;
-export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},tell=()=>{},games=list,tickets=freely,pro=amateur}){
+export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},tell=()=>{},games=list,tickets=freely,pro=amateur,shut=()=>false}){
   // Two games may each want to know of the other whether it has her: whoever is asking is not asked back.
   const asking=games.map(()=>false);
   function taken(i,a){
@@ -118,8 +118,11 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     here(h){const j=h===skin()?walk.tom:walk.mate;return h==='girl'||h==='dog'||!!j&&!!j.out},
     // Off whatever I sit on: the seesaw, a scene of mine, or a game that has the stick, a sledge as well as a swing.
     stop(){if(walk.see&&walk.see.riding()||walk.busy&&walk.busy()||any('busy'))walk.stop()}}});
-  const all=games.map(([name,make],i)=>Object.assign({name},make({walk,nav,season,random,keep,rounds,tickets,pro,bodyOf,heroOf,taken:a=>taken(i,a),
-    emit:(what,d)=>emit('game',Object.assign({},d,{game:name,what})),tell:(...v)=>tell(i,...v)})));
+  // A game behind its door (calendar.js) keeps its place, says nothing and hears nothing. What stands of it in the yard is
+  // still drawn: show() gives it to its part, find() does not know it.
+  const behind={},all=games.map(([name,make],i)=>closed(name,Object.assign({name},make({walk,nav,season,random,keep,rounds,tickets,pro,bodyOf,heroOf,taken:a=>taken(i,a),
+    emit:(what,d)=>emit('game',Object.assign({},d,{game:name,what})),tell:(...v)=>tell(i,...v)}))));
+  function closed(name,g){if(!shut(name))return g;behind[name]=g;return {name,shut:true}}
   for(const g of all)if(g.round)rounds.add(g.name,g.round);
   // Whoever comes may have been here before, on a page that has been thrown away: then he sits on nothing any more. Or
   // his tablet has slept, he sits there still and does not know that nobody saw him: so he is asked (word 4).
@@ -213,7 +216,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     if(w.rank===0)road.from=clock;
     if(by>=0&&w.rank>0&&(road.dull>patience||clock-road.from>2*patience&&clock-road.moved>onto)){back[by].key=key;back[by].till=clock+cold;road.key=''}
   }
-  return {all,passing:i=>!!all[i]&&!!all[i].passing,find:name=>named[name]||null,lively:name=>{const i=all.indexOf(named[name]);return i<0||doze[i].live},
+  return {all,passing:i=>!!all[i]&&!!all[i].passing,find:name=>named[name]&&!named[name].shut?named[name]:null,show:name=>behind[name]||named[name]||null,lively:name=>{const i=all.indexOf(named[name]);return i<0||doze[i].live},
     busy:()=>any('busy'),has:a=>any('has',a),keepsOff:a=>any('keepsOff',a),
     offers(lead){
       let out=none;const name=only()||(this.waits()?'rounds':'');

@@ -48,7 +48,7 @@ const {hypot,sin,cos,min,max,atan2,exp}=Math,none=[],run=2.42,ground=.018;
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),ease=(dt,k)=>1-exp(-dt*k),puss=h=>h==='cat'||h==='red';
 
 // `host` is the flat: {me,body,here,live,mine,other(h),free(),nav,room,roomOf,go(p),halt(),film,nooks?}.
-export function makeHomeGames({host,season='winter',random=Math.random,keep,emit=()=>{},tell=()=>{},games=list,tickets=freely,pro=amateur}){
+export function makeHomeGames({host,season='winter',random=Math.random,keep,emit=()=>{},tell=()=>{},games=list,tickets=freely,pro=amateur,shut=()=>false}){
   const {nav}=host,me=()=>host.me(),bodyOf=h=>h?host.body(h):null,heroOf=b=>b?heroes.find(h=>host.body(h)===b)||'':'',lead=()=>bodyOf(me());
   let touched=null,time=0,script=null,inside=null,order=null,insist=0,eased=true,grip=null;
   const aides={},motors={};for(const h of heroes)motors[h]={way:[],goal:null,refresh:0,stuck:0,pace:0,moved:false,at:-9};
@@ -179,7 +179,8 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   }
   const rounds=makeRounds({tickets,emit:(what,d)=>emit(Object.assign({},d,{game:'rounds',what})),tell:(...v)=>{if(seat>=0)tell(seat,...v)},
     w:{me,here:h=>host.here(h),live:h=>host.live(h),mine:h=>host.mine(h),season:()=>season,random,stop(){if(script||order||busy())stop()}}});
-  const all=games.map(([name,make],i)=>Object.assign({name},make({w,nav,season,random,keep,rounds,tickets,pro,bodyOf,heroOf,taken:b=>taken(i,b),
+  // Behind its door, see calendar.js: it keeps its place, says nothing and hears nothing.
+  const all=games.map(([name,make],i)=>shut(name)?{name,shut:true}:Object.assign({name},make({w,nav,season,random,keep,rounds,tickets,pro,bodyOf,heroOf,taken:b=>taken(i,b),
     emit:(what,d)=>emit(Object.assign({},d,{game:name,what})),tell:(...v)=>tell(i,...v)})));
   for(const g of all)if(g.round)rounds.add(g.name,g.round);
   // As in the yard: a new page of his knows nothing of what he did here, and one that has slept is asked (word 4).
@@ -282,7 +283,7 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     stop();dismiss();rounds.stop('off');
     for(const h of heroes){const b=bodyOf(h);if(!b)continue;b.quiet=null;b.fun=null;b.tilt=b.bank=b.tumble=b.sink=0;if(!away(b)&&!b.air&&b.y>ground+.05){b.floor=nav.move(b,0,0);if(b.y>b.floor+.05){b.air=true;b.v=0}}}
   }
-  return {all,w,find:name=>all.filter(g=>g.name===name)[0]||null,rounds,tick,close,stop,send,
+  return {all,w,find:name=>all.filter(g=>g.name===name&&!g.shut)[0]||null,rounds,tick,close,stop,send,
     busy:amid,drives,only,mute:rounds.mute,has:b=>!!b&&(hasBody(b)||!!script&&script.list.indexOf(heroOf(b))>=0),
     // For home-crew.js: 3 a game has him, he may be anywhere, 2 he is led with a speed of his own.
     holds(b){const h=heroOf(b);return !b?0:hasBody(b)||!!script&&script.list.indexOf(h)>=0?3:drafted(h)||!!aides[h]||any('keepsOff',b)?2:0},

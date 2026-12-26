@@ -30,7 +30,9 @@ import {makeCompany} from './company.js';
 import {makeKadjar} from './kadjar.js';
 import {makeCarProps} from './kadjar-props.js';
 import {makeWinterProps} from './winter-props.js';
-import {makeParts} from './game-parts.js';
+import {makeParts,parts as allParts} from './game-parts.js';
+import {rules as laterGames} from './play/rules.js';
+import {shutters} from '../calendar.js';
 import {overSill} from './door.js';
 import {makeEyeline,makeBow,shapes} from './eyeline.js';
 import {makeFade} from './fade.js';
@@ -164,7 +166,7 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
   const snowfall=makeWinterProps(season);yield;
   scene.add(snowfall.root);
   // The pictures of the later games, see game-parts.js.
-  const parts=makeParts({season,lightDevice,reduced,models:{girl,dog,cat:tom,red:()=>red,cast:()=>company.cast},shake:greenery.shake});yield;
+  const doors=shutters('yard',laterGames),parts=makeParts({season,lightDevice,reduced,models:{girl,dog,cat:tom,red:()=>red,cast:()=>company.cast},shake:greenery.shake},allParts.filter(p=>doors.drawn(p[0])));yield;
   for(const r of parts.roots){scene.add(r);r.traverse(m=>{if(m.isMesh)small.push(m)})}
   const nodes=swift(scene),movers=[auto.root,dog.root,girl.root,null,null];
   const head=dog.root.getObjectByName('Head'),spine=dog.root.getObjectByName('Spine'),ears=[],paws=[];

@@ -34,8 +34,9 @@ import {makeTickets} from '../tickets.js';
 import {makePro} from '../pro.js';
 import {makeStudy} from '../study.js';
 import {parentLink} from '../parent-link.js';
-import {medals as yardMedals} from './play/rules.js';
-import {medals as flatMedals} from '../home/rules.js';
+import {medals as yardMedals,rules as yardRules} from './play/rules.js';
+import {shutters} from '../calendar.js';
+import {medals as flatMedals,rules as flatRules} from '../home/rules.js';
 import {huntMedals} from './hunt.js';
 
 const $=id=>document.getElementById(id);
@@ -89,7 +90,7 @@ export function makeOuting({world,sound,s,ui}){
   const face=makeYardUI(click,pickSeason),circle=makeFriendsUI(click),dash=makeCarUI(click);
   // The window «Во что поиграем?», the banner of a round, medals: the flat uses the same ones, see play-ui.js.
   const play=makePlayUI({hud:$('hud'),tap:()=>{sound.unlock();sound.play('tap')},open:()=>{if(active)playroom();else ui.playroom&&ui.playroom()}});
-  const medals=makeMedals({all:yardMedals.concat(huntMedals,flatMedals),show(m){play.medal(m);if(!$('sound').classList.contains('off'))noises.setEnabled(true);noises.play('friend')}});
+  const medals=makeMedals({all:yardMedals.filter(shutters('yard',yardRules).medal).concat(huntMedals,flatMedals.filter(shutters('flat',flatRules).medal)),show(m){play.medal(m);if(!$('sound').classList.contains('off'))noises.setEnabled(true);noises.play('friend')}});
   // Tickets for the games one could play for ever, the sums that earn them, «Профи»: one of each for the yard and the flat.
   const tickets=makeTickets(),study=makeStudy({hud:$('hud'),sound,noises,medals,tickets,say:(...v)=>say(...v)});
   const pro=makePro({show:q=>play.medal({name:q.title?q.title+': профи!':'Профи!',icon:q.icon||'pro',text:'Открылось! Ищи звёздочку'})});
@@ -119,7 +120,7 @@ export function makeOuting({world,sound,s,ui}){
     if(was)walk.swap('cat');
     if(crew)gather();
     walk.antics=makeAntics(yardPlace({walk,crew:crew||lonely(walk),nav,emit:event,winter:season==='winter'}));
-    walk.games=makeGames({walk,nav,season,keep,tickets,pro,emit:event,tell:(...n)=>{if(crew&&!echo)crew.tell('game',...n)}});
+    walk.games=makeGames({walk,nav,season,shut:shutters('yard',yardRules).shut,keep,tickets,pro,emit:event,tell:(...n)=>{if(crew&&!echo)crew.tell('game',...n)}});
     alarm=makeAlarm(walk);
     // The way home, see door.js: what of it belongs to the page.
     doorway().hooks({say,leave:()=>event('leave'),home:()=>goHome(),trail:()=>show(60),run(){sound.play('hint');say('Бежим домой!',1.8)}});

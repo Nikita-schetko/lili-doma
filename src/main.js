@@ -26,6 +26,9 @@ import {makeOuting} from './yard/outing.js';
 import {makeHomeDoor} from './home-door.js';
 import {makeMud} from './yard/mud.js';
 import {makeHomeMud} from './home-mud.js';
+import {calendar} from './calendar.js';
+// In a debug build every game is open, `?calendar` shows the doors as they are outside.
+if(DEBUG&&!/[?&]calendar\b/.test(location.search))calendar.all=true;
 const $=id=>document.getElementById(id);
 const sound=window.LiliAudio;
 let time=0,modal='',tipUntil=0,showTrailUntil=0,route=[],trail=[],trailExpiry=0,refresh=0;

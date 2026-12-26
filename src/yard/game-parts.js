@@ -40,7 +40,7 @@ export function makeParts(options,made=parts){
       for(let i=0;i<all.length;i++){
         const p=all[i],q=naps[i];if(!p.update)continue;
         if(q.off&&q.till<now&&q.late+dt<.12&&!(G&&G.lively&&G.lively(p.name))&&++q.n%4){q.late+=dt;continue}
-        p.update(dt+q.late,t,G?G.find(p.name):null,walk,camera);q.late=0;q.off=!!unseen&&!!p.root&&unseen(p.root)
+        p.update(dt+q.late,t,G?G.show?G.show(p.name):G.find(p.name):null,walk,camera);q.late=0;q.off=!!unseen&&!!p.root&&unseen(p.root)
       }
     },
     event(d,tools){for(let i=0;i<all.length;i++){const p=all[i];if(p.name===d.game){naps[i].till=now+1.5;if(p.event)p.event(d.what,d,tools)}}},

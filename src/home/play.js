@@ -6,6 +6,8 @@ import {makeLoose} from '../nook-parts.js';
 import {heroes} from '../rounds.js';
 import {names as marks} from '../yard/keep.js';
 import {rooms,roomAt} from '../world.js';
+import {rules as made} from './rules.js';
+import {shutters} from '../calendar.js';
 
 // The page around games.js: whose flat it is just now, the yellow button, the window «Во что поиграем?»,
 // the banner, the lens, the light, what one sees and hears of the games (shows.js). Two kinds of stay have
@@ -34,7 +36,7 @@ const smooth=x=>x*x*(3-2*x),{hypot,min,max,exp}=Math;
 export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say,go,halt,locate,quiet,paused,shelf}){
   const $=id=>document.getElementById(id),hud=$('hud'),{play:ui,medals,face,pranks,tickets,pro}=outing,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
-  const games=list.slice(),parts=shows.slice();
+  const doors=shutters('flat',made),games=list.slice(),parts=shows.filter(p=>doors.drawn(p[0]));
   const more=document.createElement('div'),pills=[0,1].map(i=>{const b=document.createElement('button');b.type='button';b.id='flat-more-'+i;b.className='pill';b.hidden=true;b.onclick=()=>{const o=extra[i];if(o&&rules&&!paused()){sound.unlock();sound.play('tap');o.tap()}};more.appendChild(b);return b});more.id='flat-more';more.hidden=true;hud.appendChild(more);
   let extra=[],written='';
   function others(list){
@@ -140,7 +142,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   function begin(){
     build();watching=[];const h=s.house;
     if(!h){for(const k in slant)slant[k]=0;s.slung=slant}
-    rules=makeHomeGames({host,season:outing.season(),keep,tickets,pro,emit:event,tell:(...v)=>{if(h&&s.house===h)h.tell('game',...v)},games});
+    rules=makeHomeGames({host,shut:doors.shut,season:outing.season(),keep,tickets,pro,emit:event,tell:(...v)=>{if(h&&s.house===h)h.tell('game',...v)},games});
     clean=false;hud.classList.add('flat-play')
   }
   function reset(){
