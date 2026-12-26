@@ -4,9 +4,10 @@ import {carousel} from '../furniture.js';
 import {hub,pace} from './spin-films.js';
 
 // The carousel: what one sees and hears of it. The disc with its chairs is one mesh. When it gets wild
-// a second one appears: the colours run into rings, and streaks of wind go round with it. Five stars stand
-// over the pole while I sit there and it is fast. The rules are in spin.js.
-const {PI,sin,cos,min,max,hypot,random,round,exp,abs}=Math,tau=PI*2;
+// a second one appears: the colours run into rings, and streaks of wind go round with it. The stars hang in bows over the
+// pole, one for each wild turn; saved they rain into the pocket of the one who has braked, lost they are scattered over
+// the ground. The first time a drawn hand shows the circles. The rules are in spin.js.
+const {PI,sin,cos,min,max,hypot,random,round,exp,abs,floor}=Math,tau=PI*2;
 const smooth=(a,b,x)=>{const k=min(1,max(0,(x-a)/(b-a)));return k*k*(3-2*k)};
 
 // Rings on the disc and round the chairs, streaks outside. Colours with their own strength: r, g, b, a.
@@ -28,46 +29,96 @@ export function spinParts({season='summer'}){
   const winter=season==='winter',root=new T.Group();root.name='Spin';
   const ride=group(root,hub.x,0,hub.z);carousel(ride,null,winter);const body=bake(ride);body.name='Carousel';
   const fast=new T.Mesh(blur(),new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:0}));fast.material.forceSinglePass=true;fast.position.set(hub.x,0,hub.z);fast.visible=false;fast.renderOrder=3;fast.name='CarouselBlur';if(winter)fast.material.color.set(0xdfe6f2);root.add(fast);
-  const N=5,stars=new T.InstancedMesh(starShape(),new T.MeshBasicMaterial({side:T.DoubleSide,fog:false,transparent:true,depthTest:false}),N);stars.material.forceSinglePass=true;stars.name='CarouselStars';stars.frustumCulled=false;stars.visible=false;stars.renderOrder=6;for(let i=0;i<N;i++)stars.setColorAt(i,new T.Color(1,1,1));root.add(stars);
-  const M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),R=new T.Vector3(),turn=new T.Quaternion(),Z=new T.Vector3(0,0,1),gold=new T.Color(0xffc62e),dull=new T.Color(0x8d97ab),pop=[9,9,9,9,9];let shown=0,told=0,jolly=0;
+  // `row` stars to a bow, the next bow above it. The rest of the mesh are those on their way.
+  const row=8,most=32,N=most*2,stars=new T.InstancedMesh(starShape(),new T.MeshBasicMaterial({side:T.DoubleSide,fog:false,transparent:true,depthTest:false}),N);stars.material.forceSinglePass=true;stars.name='CarouselStars';stars.frustumCulled=false;stars.visible=false;stars.renderOrder=6;for(let i=0;i<N;i++)stars.setColorAt(i,new T.Color(1,1,1));root.add(stars);
+  const M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),W=new T.Vector3(),turn=new T.Quaternion(),Z=new T.Vector3(0,0,1),gold=new T.Color(0xffc62e),dull=new T.Color(0xa7b2c6),tint=new T.Color(),pop=[],loose=[];
+  let shown=0,told=0,jolly=0,smoke=0,bell=0,tools=null,right={x:1,z:0};
+  // Where star `i` of `n` hangs.
+  function spotOf(i,n){const r=floor(i/row),k=min(row,n-r*row),u=i-r*row-(k-1)/2;P.set(hub.x+right.x*u*.29,1.86+r*.27-.024*u*u,hub.z+right.z*u*.29);return -.09*u}
+  function draw(j,x,y,z,s,a,c,camera){Q.copy(camera.quaternion).multiply(turn.setFromAxisAngle(Z,a));stars.setMatrixAt(j,M.compose(P.set(x,y,z),Q,S.set(s,s,s)));stars.setColorAt(j,c)}
   function update(dt,t,game,walk,camera){
-    if(!game||!game.disc)return;const d=game.disc;ride.rotation.y=d.a%tau;
+    if(!game||!game.disc)return;const d=game.disc,my=game.my;ride.rotation.y=d.a%tau;
     // A little out of balance when it is wild.
     const k=smooth(pace.wild,pace.mad,d.w);ride.rotation.x=.022*k*sin(t*17);ride.rotation.z=.022*k*cos(t*15);
     fast.visible=d.whirl>.02;if(fast.visible){fast.material.opacity=.92*d.whirl;fast.rotation.y=(d.a*1.7)%tau}
-    const on=(game.my.on==='ride'||game.my.on==='push')&&(d.w>2.4||d.lit>.05);jolly=max(0,jolly-dt);
-    shown+=((on||jolly>0?1:0)-shown)*(1-exp(-dt*5));stars.visible=shown>.02;if(!stars.visible)return;
-    // In a bow over the pole, always towards the lens.
-    R.set(1,0,0).applyQuaternion(camera.quaternion);
-    for(let i=0;i<N;i++){
-      const u=i-(N-1)/2,part=jolly>0?1:min(1,max(0,d.lit-i)),full=part>=1;pop[i]=full?pop[i]+dt:0;const s=shown*(1.15+.5*part+.7*(full?exp(-pop[i]*5)*cos(pop[i]*13):0)+(jolly>0?.25*sin(t*11+i):0));
-      Q.copy(camera.quaternion).multiply(turn.setFromAxisAngle(Z,-.10*u+(full?.12*sin(t*4+i):0)));P.set(hub.x+R.x*u*.31,1.72-.035*u*u,hub.z+R.z*u*.31);stars.setMatrixAt(i,M.compose(P,Q,S.set(s,s,s)));stars.setColorAt(i,tint.copy(dull).lerp(gold,part))
+    pointer(t,game,camera);
+    // Dust and sparks from under every shoe as long as somebody brakes.
+    if(tools&&d.brake>0&&d.w>.5&&(smoke-=dt)<0){
+      smoke=.09;for(const h in game.on){const q=game.on[h],b=game.body(h);if(!b||q.stage!=='on'||q.stop<.4||random()<.35)continue;const e=hypot(b.x-hub.x,b.z-hub.z)||1,f=1.0/e;tools.burst(winter?'snow':'puffs',hub.x+(b.x-hub.x)*f,.07,hub.z+(b.z-hub.z)*f,.55);if(d.w>2)tools.burst('stars',hub.x+(b.x-hub.x)*f,.10,hub.z+(b.z-hub.z)*f,.22)}
     }
-    stars.instanceMatrix.needsUpdate=stars.instanceColor.needsUpdate=true
+    // ---- The stars
+    jolly=max(0,jolly-dt);W.set(1,0,0).applyQuaternion(camera.quaternion);right={x:W.x,z:W.z};
+    const mine=my.on==='ride'||my.on==='push',near=mine||d.near<14,next=mine&&d.w>pace.wild&&d.n<most,n=min(most,d.n),all=n+(next?1:0);let j=0;
+    shown+=((near&&all?1:0)-shown)*(1-exp(-dt*7));
+    if(near)for(let i=0;i<all;i++){
+      const full=i<n;pop[i]=full?(pop[i]||0)+dt:0;
+      const a=spotOf(i,all)+(full?.12*sin(t*4+i):0),s=full?1.32+.8*exp(-pop[i]*5)*cos(pop[i]*13)+.12*sin(t*5+i*.8):.35+.75*d.part;
+      draw(j++,P.x,P.y+(full?.02*sin(t*6+i):0),P.z,s*max(.2,shown),a,full?gold:tint.copy(dull).lerp(gold,.55*d.part*d.part),camera)
+    }
+    for(let i=n;i<pop.length;i++)pop[i]=0;
+    for(let i=loose.length;i--;){
+      const q=loose[i];q.t+=dt;if(q.t<0){draw(j++,q.x,q.y,q.z,1.32,0,gold,camera);continue}
+      if(q.to){
+        // Up a little, then into the pocket, one after the other.
+        const b=game.body(q.to),u=min(1,q.t/.5);if(!b||u>=1){loose.splice(i,1);if(b&&tools){tools.play('spin-coin',{x:b.x,y:b.y+.5,z:b.z},.7,{n:bell++});tools.burst('stars',b.x,b.y+(q.to==='girl'?.82:.42),b.z,.25)}continue}
+        const e=u*u,x=q.x+(b.x-q.x)*e,z=q.z+(b.z-q.z)*e,y=q.y+(b.y+(q.to==='girl'?.75:.38)-q.y)*e+.35*sin(PI*u);draw(j++,x,y,z,1.32-.65*u,u*4,gold,camera)
+      }else{
+        q.v-=6.5*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=q.v*dt;if(q.y<.10){q.y=.10;q.v=abs(q.v)*.42;q.vx*=.6;q.vz*=.6}q.a+=q.spin*dt*(q.y>.12?1:.2);
+        if(q.t>2.6){loose.splice(i,1);continue}const s=1.25*(q.t<1.7?1:max(0,1-(q.t-1.7)/.9));draw(j++,q.x,q.y,q.z,s,q.a,gold,camera)
+      }
+    }
+    stars.count=j;stars.visible=j>0;if(j){stars.instanceMatrix.needsUpdate=stars.instanceColor.needsUpdate=true}
   }
-  const tint=new T.Color(),voices={girl:0,dog:1,cat:2,red:3};
+  // The string comes off: to somebody, or everywhere.
+  function off(n,to){
+    n=min(most,n);bell=0;for(let i=0;i<n&&loose.length<most;i++){
+      spotOf(i,n);const w=random()*tau,v=.9+1.7*random();
+      loose.push(to?{x:P.x,y:P.y,z:P.z,t:-.07*i,to}:{x:P.x,y:P.y,z:P.z,t:0,a:0,vx:cos(w)*v,vz:sin(w)*v,v:1+1.6*random(),spin:(random()-.5)*14})
+    }
+  }
+  // ---- The first time: a hand that draws circles on the picture, with the arrow of its way.
+  let hand=null,paw=null,seen=0;
+  function pointer(t,game,camera){
+    const want=!!game.hint&&game.hint();seen+=((want?1:0)-seen)*.12;if(!want&&seen<.03){if(hand&&!hand.hidden)hand.hidden=true;return}
+    if(!hand){hand=document.createElement('div');hand.id='spin-hand';hand.setAttribute('aria-hidden','true');hand.style.cssText='position:absolute;left:0;top:0;width:300px;height:220px;margin:-110px 0 0 -150px;pointer-events:none;z-index:1';hand.innerHTML=pointing;(document.getElementById('hud')||document.body).appendChild(hand);paw=hand.querySelector('.paw')}
+    hand.hidden=false;W.set(hub.x,.55,hub.z).project(camera);const w=innerWidth,h=innerHeight,k=min(1.5,max(.72,min(w,h)/560)),a=t*3.6;
+    hand.style.opacity=seen.toFixed(2);hand.style.transform='translate('+((W.x+1)/2*w).toFixed(1)+'px,'+((1-W.y)/2*h).toFixed(1)+'px) scale('+k.toFixed(3)+')';
+    paw.setAttribute('transform','translate('+(150+104*cos(a)).toFixed(1)+' '+(104+66*sin(a)).toFixed(1)+')')
+  }
+  const voices={girl:0,dog:1,cat:2,red:3};
   function event(what,d,k){
-    const {x=hub.x,y=.6,z=hub.z,who}=d,own=!!who&&who===k.own(),v=voices[who]||0;
+    tools=k;const {x=hub.x,y=.6,z=hub.z,who}=d,own=!!who&&who===k.own(),v=voices[who]||0;
     switch(what){
       case 'hop':k.play('hup',d,.4);break;
-      case 'grab':case 'sit':k.play('swing-sit',d,.7);if(own&&!told){told=1;k.say('Жми, когда попадёшь в зелёное!',3)}break;
+      case 'grab':case 'sit':k.play('swing-sit',d,.7);if(own&&!told){told=1;k.say('Крути пальцем по кругу!',3)}break;
       case 'push':k.play('spin-push',d,.8*(.6+.4*d.q),{n:min(9,round(d.w*1.7)),k:d.q});if(d.w<3)k.burst(winter?'snow':'puffs',x,.08,z,.45*d.q);break;
-      case 'miss':k.play('spin-miss',d,.8);k.burst('puffs',x,.08,z,.7);if(who==='girl')k.play('giggle',d,.35,{voice:0});break;
       case 'round':k.play('spin-round',d,.25+.12*min(4,d.w),{n:d.w});break;
-      case 'level':if(d.n===1)k.play('giggle',d,.8,{voice:v});else k.play('sled-whee',d,.9,{voice:v,n:1});if(d.n===2&&told<2){told=2;k.say('Держись!',1.6)}break;
-      case 'slip':k.play('gasp',d,.6);break;
-      case 'star':k.play('spin-star',d,.9,{n:d.n});break;
-      case 'space':jolly=2.6;k.play('spin-space',d,1);k.hearts(x,y+.8,z);k.burst('stars',hub.x,1.5,hub.z,1.4);k.say('Космонавт!',2.4);break;
+      case 'level':if(d.n===1)k.play('giggle',d,.8,{voice:v});else k.play('sled-whee',d,.9,{voice:v,n:1});if(d.n===2&&told<2){told=2;k.say('Держись! Каждый круг — звезда!',2.2)}break;
+      // A finger lets go, and one more; then a whole hand.
+      case 'finger':k.play('spin-finger',d,d.own?.9:.35,{n:d.n});break;
+      case 'slip':k.play('spin-oy',d,d.own?1:.5,{voice:v});if(own)k.say('Ой-ой-ой!',1.1);break;
+      case 'star':k.play('spin-star',d,1,{n:d.n});if(d.k>1)k.play('spin-star',d,.6,{n:d.n+2});break;
+      case 'save':off(d.n,who);if(d.own){k.play('giggle',d,.7,{voice:v});k.say(d.record?'Рекорд: '+many(d.all)+'!':(d.all>d.n?'Уже ':'')+many(d.all)+'!',2.2)}break;
+      case 'lost':off(d.n,'');k.play('spin-scatter',d,.9,{n:d.n});break;
+      // What the ride has brought, as he lies there.
+      case 'sum':if(d.n&&d.record){k.play('spin-space',d,.8);k.say('Дзынь! Рекорд: '+many(d.n)+'!',2.6)}else if(d.n)k.say('В кармане '+many(d.n)+'!',2.4);else if(d.fell)k.say(d.lost?'Ой! Звёзды разлетелись!':'Ух, вот это полёт!',2.2);break;
+      case 'space':k.hearts(x,y+.8,z);k.burst('stars',hub.x,1.5,hub.z,1.4);break;
       case 'off':k.play('whoosh',d,.7);break;
-      case 'brake':k.play('sled-skid',d,.45);k.burst('puffs',x,.06,z,.7);break;
+      case 'brake':k.play(d.w>1.6?'spin-squeal':'sled-skid',d,d.w>1.6?.8:.45);k.burst('puffs',x,.06,z,.7);break;
       case 'cheer':k.play('giggle',d,.5,{voice:v});break;
       case 'woozy':k.play('sled-dizzy',d,.8);if(own)k.say('Ой, всё кружится!',1.8);break;
       case 'bonk':k.play('swing-bonk',d,.9);k.play('oof',d,.5);k.burst('stars',x,y+.35,z,1);if(d.me)k.say('Бум!',1.2);break;
       case 'film':film(d,k,x,y,z,v,winter)
     }
   }
-  return {root,update,event,clear(){stars.visible=fast.visible=false;shown=jolly=0},dispose(){for(const m of [body,fast,stars]){m.geometry.dispose();if(m!==body)m.material.dispose()}}}
+  return {root,update,event,clear(){stars.visible=fast.visible=false;shown=jolly=seen=0;loose.length=0;tools=null;if(hand){hand.remove();hand=paw=null}},dispose(){for(const m of [body,fast,stars]){m.geometry.dispose();if(m!==body)m.material.dispose()}}}
 }
+// One, two, five of them.
+export const many=n=>n+' '+(n%100>10&&n%100<15?'звёзд':n%10===1?'звезда':n%10>1&&n%10<5?'звезды':'звёзд');
+// A big white glove, its fingertip at 0 0, and the ring it draws. The arrow runs with the hand, clockwise.
+const pointing='<svg viewBox="0 0 300 220" width="300" height="220" style="overflow:visible"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="150" cy="104" rx="104" ry="66" stroke="#4a2c26" stroke-opacity=".5" stroke-width="17"/><ellipse cx="150" cy="104" rx="104" ry="66" stroke="#ffd23f" stroke-width="10"/>'+
+  '<path d="M134 22 158 38 134 54M166 186 142 170 166 154" stroke="#4a2c26" stroke-opacity=".6" stroke-width="17"/><path d="M134 22 158 38 134 54M166 186 142 170 166 154" stroke="#ffd23f" stroke-width="10"/></g>'+
+  '<g class="paw" transform="translate(254 104)"><path d="M-9 4C-10-10 10-10 11 3L14 34C18 28 28 29 30 36 36 32 44 35 45 42 51 40 57 45 57 52L56 74C55 92 45 100 28 100 10 100 2 94-6 82L-24 56C-29 47-17 39-10 46L-5 52Z" fill="#fffdf6" stroke="#5f3a30" stroke-width="5" stroke-linejoin="round"/><path d="M30 37V52M45 43V55" stroke="#5f3a30" stroke-width="4" stroke-linecap="round" fill="none"/></g></svg>';
 // The noises on the way down, for the carousel and for the machine.
 export function film(d,k,x,y,z,v,winter){
   const dusty=g=>{k.burst(winter?'snow':'puffs',x,.12,z,g);if(!winter&&g>.8)k.burst('leaves',x,.15,z,.5)};
@@ -87,16 +138,27 @@ export function film(d,k,x,y,z,v,winter){
 }
 
 // ---- Sounds, cooked in the kitchen of yard-sounds.js, soft and short
-export const spinGaps={'spin-push':.12,'spin-miss':.4,'spin-round':.3,'spin-star':.3,'spin-space':2};
-export const spinRecipes=({tone,puff,chime,spring})=>{
+export const spinGaps={'spin-push':.12,'spin-round':.3,'spin-star':0,'spin-space':2,'spin-finger':.08,'spin-oy':.9,'spin-squeal':.5,'spin-coin':0,'spin-scatter':.5};
+export const spinRecipes=({tone,puff,chime,throat})=>{
   const up=n=>261.63*Math.pow(2,n/12),scale=[0,2,4,7,9,12,14,16,19,21];
   return {
     // A foot on the ground, air, and a note that climbs with the speed.
     'spin-push'(t,g,{n=0,k=1}){puff(t,380+90*n,.30,.22*g,{to:1200+160*n,q:.7,attack:.05});tone(t,150,.07,.16*g,{to:90,attack:.004});if(k>.8)chime(t+.05,up(scale[n]+12),.42,.075*g)},
-    'spin-miss'(t,g){puff(t,1900,.26,.16*g,{to:600,q:1.6,attack:.01});spring(t+.05,300,210,.4,.11*g,{fast:15,slow:7,deep:.2})},
     // The old bearing sings once in every turn.
     'spin-round'(t,g,{n=1}){const k=1+.12*n;tone(t,470*k,.22,.035*g,{to:590*k,type:'triangle',attack:.07,trill:17});puff(t,500*k,.4,.09*g,{to:900*k,q:.6,attack:.14})},
-    'spin-star'(t,g,{n=1}){const k=[0,4,7,12,16][min(4,max(0,n-1))];chime(t,up(k+12),.6,.10*g);chime(t+.07,up(k+19),.5,.06*g)},
+    // Each star a step higher than the last one, for ever.
+    'spin-star'(t,g,{n=1}){const i=max(0,round(n)-1),k=min(30,scale[i%5]+12*floor(i/5));chime(t,up(k+9),.6,.10*g);chime(t+.07,up(k+16),.5,.055*g)},
+    // Skin on a smooth rail: a small squeak, and the next one is higher.
+    'spin-finger'(t,g,{n=1}){const k=1+.16*n;tone(t,620*k,.11,.075*g,{to:930*k,type:'triangle',attack:.012,trill:28});puff(t,2100*k,.07,.05*g,{to:2900*k,q:2,attack:.01})},
+    // Oy, oy, oy, higher and higher.
+    'spin-oy'(t,g,{voice=0}){
+      const f=[430,300,560,480][voice]||430,girl=voice===0;
+      for(let i=0;i<3;i++){const k=f*(1+.13*i);throat(t+i*.24,.21,.26*g,{type:'triangle',pitch:[[0,k*1.25],[.45,k*1.05],[1,k*1.45]],mouth:[[0,520],[.5,760],[1,girl?2100:1700]],rough:.08,hold:.6,attack:.02,q:1.3,top:3200})}
+    },
+    // Rubber on the ground and iron on iron, down with the speed.
+    'spin-squeal'(t,g){tone(t,1250,.95,.045*g,{to:560,type:'triangle',attack:.05,trill:31});tone(t+.03,1890,.7,.018*g,{to:840,attack:.05,trill:23});puff(t,2200,1,.17*g,{to:520,q:.8,attack:.03})},
+    'spin-coin'(t,g,{n=0}){const k=min(24,scale[n%5]+12*floor(n/5));chime(t,up(k+12),.32,.10*g)},
+    'spin-scatter'(t,g,{n=4}){for(let i=0;i<min(9,n+2);i++)chime(t+.10+i*.09+.03*sin(i*7),up(24-2*i+(i%2?5:0)),.35,.065*g);puff(t,900,.4,.10*g,{to:2600,q:.7,attack:.03})},
     'spin-space'(t,g){[0,4,7,12,16,19,24].forEach((n,i)=>{chime(t+i*.08,up(n+12),.8,.075*g);tone(t+i*.08,up(n),.26,.04*g,{type:'triangle',attack:.012})});for(const n of [0,7,16])tone(t+.6,up(n),1,.045*g,{type:'triangle',attack:.05})}
   }
 };
@@ -117,7 +179,7 @@ export const spinIcons=
   icon('spin-push',`<g transform="translate(18 2) scale(.80)">${disc}${pole}</g>`+line('M24 34 38 30',5,pink)+at(15,33,1.02,child)+line('M12 47 6 58M19 47 25 57',5)+line('M4 24H-1M5 32H0',3,teal)+line('M34 12Q48 4 60 14M60 14 60 6M60 14 52 13',3.500,teal))+
   // One foot against the ground.
   icon('spin-foot',line('M4 57H60',3.500)+at(35,31,.94,shape('M-8-28H6L8-4 22 2Q27 4 26 12H-9Z',red)+line('M-8 7H26',3.500,'#fff')+line('M6-12 1-10M7-6 2-4',2.600,'#fff'))+line('M22 49Q12 48 7 38M7 38 4 46M7 38 14 41',3.800,teal))+
-  // For the scale: the disc from above.
-  icon('spin-disc',`<circle cx="32" cy="32" r="25" fill="${sun}"/>`+shape('M32 32V7A25 25 0 0 1 57 32ZM32 32V57A25 25 0 0 1 7 32Z',red)+`<circle cx="32" cy="32" r="6" fill="#fff3d6"/>`)+
+  // A shoe that brakes, the arrow is held up.
+  icon('spin-brake',line('M4 57H60',3.500)+at(37,33,.98,shape('M-8-28H6L8-4 22 2Q27 4 26 12H-9Z',red)+line('M-8 7H26',3.500,'#fff')+line('M6-12 1-10M7-6 2-4',2.600,'#fff'),-14)+line('M22 50 12 46M20 43 11 35M26 54 14 56',3.500,'#ff9d2e')+line('M8 8V26M17 5V24',5,teal))+
   // A helmet, and all the stars.
   icon('spin-space',star(10,14,.55)+star(54,14,.55)+star(8,46,.42)+star(57,45,.42)+`<circle cx="32" cy="32" r="21" fill="#eaf4ff"/>`+shape('M16 34C16 22 24 18 32 18S48 22 48 34 40 46 32 46 16 42 16 34Z','#8fd8ea')+at(32,36,.92,face())+line('M20 26Q23 21 28 20',2.800,'#fff')+shape('M18 53H46L48 61H16Z','#eaf4ff')+`<circle cx="32" cy="57" r="2.500" fill="${red}"/>`);
