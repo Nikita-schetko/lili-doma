@@ -218,7 +218,7 @@ async function until(f,seconds,every=400){const end=Date.now()+seconds*1000;whil
 
 const played={},tried={};
 // Somebody opens the window «Во что поиграем?» and takes this card. `kind`: 'round:seek' or 'cinema'.
-async function call(kind,first){
+async function call(kind,first,again=true){
   const name=kind.replace('round:',''),reasons=[],order=(first?[first]:[]).concat(players().sort(()=>luck()-.5).filter(q=>q!==first));let why='';
   for(const q of order){
     await mine(q);const p=q.p;let done=false;
@@ -240,6 +240,8 @@ async function call(kind,first){
     }catch(e){why=q.hero+': '+e.message.slice(0,120)}
     finally{q.rest=false;if(why){reasons.push(why);why=''}}
   }
+  // One of them was quicker with «Ещё раз!»: that one first.
+  if(again){await settle();return call(kind,first,false)}
   fault('nobody could begin '+kind,null,reasons.join('; '));return null
 }
 // The children have begun one by themselves: it is played as well, before the next one is called.
