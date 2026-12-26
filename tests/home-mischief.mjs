@@ -91,6 +91,8 @@ const free=(p,why)=>{const b=p.games.w.lead();assert(!p.games.busy(),why+': she 
   put(p,.36,2.7);p.go(.2);use(p,'hall-bed');for(let i=0;i<60&&!h.sleepers.dog;i++)p.go(1/30);assert(h.sleepers.dog,'she does not go to bed');let turned=0,was=b.heading;for(let i=0;i<84;i++){p.go(1/30);let d=b.heading-was;d-=Math.PI*2*Math.round(d/Math.PI/2);turned+=d;was=b.heading}assert(abs(turned)>5*Math.PI,'she does not turn round three times '+turned);
   p.go(1.5);assert(h.napping('dog'));assert(b.y>.1&&gap(b,H.bed)<.2);assert(h.view()&&!p.games.gauge(),'a scale in the dream');assert(h.dream.on);assert(p.count('snore')>=1||(p.go(3),p.count('snore')>=1));
   dream(p,run,d=>d.n>=24);assert(p.count('feast')>=2&&h.dream.sky===2);assert.equal(p.medal('hall-dream'),1);assert(p.count('bite')>=24&&p.count('film',d=>d.kind==='chomp')>3);
+  // A finger on the picture lifts him, again and again.
+  for(let i=0;i<3;i++){h.dream.y=.2;h.dream.v=-.2;p.games.tap({x:9,z:9},()=>99);assert(h.dream.v>.3,'the finger does not lift him');p.go(.1)}
   // The stick steers as well, and does not get her up. Firmly to the side does.
   const y0=h.dream.y;p.raw={a:0,f:y0>.3?-1:1};p.stick={x:0,z:1};p.go(1.1);assert(abs(h.dream.y-y0)>.1&&h.napping('dog'),'the stick does not steer');p.raw={a:1,f:0};p.go(1.6);p.raw=p.stick=null;p.go(1);free(p,'the bed');
   // Whoever does nothing is found by the clocks: three, and it bursts, and she jumps up. That is a lost game, and the next begins anew.

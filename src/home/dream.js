@@ -8,10 +8,10 @@ const {sin,min,max,abs,hypot,floor,PI}=Math,clamp=(x,a,b)=>x<a?a:x>b?b:x;
 export const TREAT=0,CLOCK=1,PILLOW=2;
 
 export function makeDream({random=Math.random,cue=()=>{}}={}){
-  const d={on:false,up:false,t:0,x:HX,y:.30,v:0,n:0,z:most,hurt:9,ate:9,food:0,items:[],speed:0,sky:0,skyAt:9,far:0,next:.55,path:.30,over:false,best:0,record:false,since:0,flap:9};
+  const d={on:false,up:false,t:0,x:HX,y:.30,v:0,n:0,z:most,hurt:9,ate:9,food:0,items:[],speed:0,sky:0,skyAt:9,far:0,next:.55,path:.30,over:false,best:0,record:false,since:0,beat:9};
   let id=0,calm=0;
   const add=(kind,x,y,more)=>{const q=Object.assign({id:++id,kind,x,y:clamp(y,.07,TALL-.07),y0:clamp(y,.07,TALL-.07),food:0,wave:0,gone:0},more);d.items.push(q);return q};
-  function begin(food=0){Object.assign(d,{on:true,up:false,t:0,y:.30,v:0,n:0,z:most,hurt:9,ate:9,food,items:[],speed:.28,sky:0,skyAt:9,far:0,next:.30,path:.30,over:false,record:false,since:0,flap:9});calm=2}
+  function begin(food=0){Object.assign(d,{on:true,up:false,t:0,y:.30,v:0,n:0,z:most,hurt:9,ate:9,food,items:[],speed:.28,sky:0,skyAt:9,far:0,next:.30,path:.30,over:false,record:false,since:0,beat:9});calm=2}
   // What comes next: a string of good things that leads somewhere, then a clock, most likely where he is flying just now.
   function more(){
     const lead=1.12,hard=min(1,d.n/40);d.since++;
@@ -29,7 +29,7 @@ export function makeDream({random=Math.random,cue=()=>{}}={}){
     }
   }
   function step(dt,tilt=0){
-    if(!d.on)return;d.t+=dt;d.hurt+=dt;d.ate+=dt;d.skyAt+=dt;d.flap+=dt;if(d.over)return;
+    if(!d.on)return;d.t+=dt;d.hurt+=dt;d.ate+=dt;d.skyAt+=dt;d.beat+=dt;if(d.over)return;
     if(abs(tilt)>.2)d.v+=(tilt*.62-d.v)*min(1,dt*9);else d.v=clamp(d.v+(d.up?1.75:-1.05)*dt,-.62,.56);
     d.y+=d.v*dt;if(d.y<.075){d.y=.075;d.v=max(0,-d.v*.35)}if(d.y>TALL-.075){d.y=TALL-.075;d.v=min(0,d.v)}
     d.speed+=(.28+.030*min(9,d.n/6)-d.speed)*min(1,dt*1.5);const s=d.speed*(d.hurt<.5?.45:1)*dt;d.far+=s;
@@ -48,6 +48,6 @@ export function makeDream({random=Math.random,cue=()=>{}}={}){
   }
   function rung(q){q.gone=1e-3;d.z--;d.hurt=0;d.v=.32;cue('rung',{z:d.z,n:d.n});if(d.z<=0){d.over=true;cue('over',{n:d.n,best:d.best,record:d.record})}}
   // A tap lifts him a little.
-  const flap=()=>{if(d.on&&!d.over){d.v=max(d.v,.34);d.flap=0}};
+  const flap=()=>{if(d.on&&!d.over){d.v=max(d.v,.34);d.beat=0}};
   return Object.assign(d,{begin,step,flap,burst(){d.over=true;d.hurt=.12},end(){d.on=d.up=false;d.items=[]}})
 }
