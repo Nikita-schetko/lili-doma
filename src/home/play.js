@@ -89,7 +89,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   }
   // What all rounds have in common, as in the yard.
   function party(d){
-    if(d.what==='call'){pranks.play('friend',1);if(!d.mine){const r=rules.rounds.now();say(called(d.host)+' зовёт играть: '+(r?r.card.title:'')+'!',3)}}
+    if(d.what==='call'){pranks.play('friend',1);if(!d.mine){const r=rules.rounds.now();say(called(d.host)+' зовёт играть: '+(r?r.card.title:'').replace(/([^?!])$/,'$1!'),3)}}
     else if(d.what==='join'){if(!d.mine)sound.play('hint')}
     else if(d.what==='beat'){ui.count(String(d.n));pranks.play('car-tick',1)}
     else if(d.what==='phase'){if(d.mine)pranks.play('season-card',1)}
@@ -137,6 +137,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     if(!clean){clean=true;last={};ui.clear();face.act(null);face.hop(0);for(const c of ['flat-play','flat-first','flat-busy','flat-act'])hud.classList.remove(c)}
   }
   const flag=(name,on)=>{if(last[name]!==on){last[name]=on;hud.classList.toggle(name,on)}};
+  function come(){if(!rules||!rules.rounds.open())return;if(nooks.busy())nooks.free();if(s.carry)toys.toss();halt(true);rules.rounds.join()}
   // The thing whose old button stands where the yellow one wants to be, and how far away it is.
   function rival(){
     let d=Infinity;const p=!hud.classList.contains('kid')&&!$('play-object').hidden&&fun.place();
@@ -150,7 +151,9 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     won=mine;shown=mine?o:null;face.act(shown);face.hop(shown&&shown.hop);
     flag('flat-first',mine||rules.busy()||!!name);flag('flat-busy',rules.busy()||!!name);flag('flat-act',mine);
     ui.button(!off&&!rules.busy()&&!name&&!s.carry&&!s.projecting&&!nooks.coming());
-    ui.round(rules.rounds.view(),rules.rounds.quit);{const c=off||paused()?null:rules.rounds.encore();ui.again(c,c&&(()=>rules.rounds.start(c.name)))}ui.gauge(off&&!hush?null:rules.gauge())
+    // Somebody calls while he sits in a nook, has a toy in his mouth or lies in the bunk: then it is the banner that asks.
+    // The strings and the xylophone cover all the other buttons, only the banner with class `ask` shows through.
+    const call=rules.rounds.view(),yes=!!call&&call.call&&(!(mine&&/^round-/.test(o.id))||/strings-on|tunes-on/.test(hud.className))&&!paused()&&!quiet()&&!s.door.busy()&&!s.activity&&!s.wash;ui.round(call,rules.rounds.quit,yes?come:null);{const c=off||paused()?null:rules.rounds.encore();ui.again(c,c&&(()=>rules.rounds.start(c.name)))}ui.gauge(off&&!hush?null:rules.gauge())
   }
   // Every frame, before the steps of my own hero. In a pause the others go on, my stick does not.
   function frame(dt,a,f){

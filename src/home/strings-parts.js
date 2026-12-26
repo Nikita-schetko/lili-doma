@@ -10,7 +10,7 @@ import {stringsGaps,stringsRecipes} from './strings-sound.js';
 // the open strings with their names, then three frets, on the right the hole over which one strums.
 export {stringsIcons,stringsGaps,stringsRecipes};
 const css=`
-#hud.strings-on>*:not(#strings):not(#play-medal):not(#play-awards):not(#tip):not(#stats):not(#score){visibility:hidden!important}
+#hud.strings-on>*:not(.ask):not(#strings):not(#play-medal):not(#play-awards):not(#tip):not(#stats):not(#score){visibility:hidden!important}
 #hud.strings-on #score>*:not(#pause){visibility:hidden!important}
 #hud.strings-on~#stick,#hud.strings-on #stick{display:none!important}
 #strings{position:absolute;left:0;right:0;bottom:0;pointer-events:auto;display:flex;flex-direction:column;z-index:3;touch-action:none;-webkit-user-select:none;user-select:none;padding:0 0 6px;background:linear-gradient(#7a432900,#7a4329cc 12%,#6b3825)}

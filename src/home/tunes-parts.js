@@ -9,7 +9,7 @@ import {tunesGaps,tunesRecipes,lend} from './tunes-sound.js';
 // coloured keys on the screen. The keys are one canvas: bars, drum, paw, and over them the round or the falling drops.
 export {tunesIcons,tunesGaps,tunesRecipes};
 const css=`
-#hud.tunes-on>*:not(#tunes):not(#play-medal):not(#play-awards):not(#tip):not(#stats):not(#score){visibility:hidden!important}
+#hud.tunes-on>*:not(.ask):not(#tunes):not(#play-medal):not(#play-awards):not(#tip):not(#stats):not(#score){visibility:hidden!important}
 #hud.tunes-on #score>*:not(#pause){visibility:hidden!important}
 #hud.tunes-on~#stick,#hud.tunes-on #stick{display:none!important}
 #tunes{position:absolute;left:0;right:0;bottom:0;pointer-events:auto;z-index:3;touch-action:none;-webkit-user-select:none;user-select:none;background:linear-gradient(#5a3a7a00,#5a3a7acc 14%,#43295f)}

@@ -60,4 +60,11 @@ const games=[['rounds',()=>({})],['toy',toy]],T=p=>p.walk.games.find('toy').me,R
   let kept=null,shown=[],t=0;const m=makeMedals({all:[{id:'a',name:'А',hint:'',icon:'heart'}],read:()=>({a:2,b:9}),write:v=>kept=v,show:q=>shown.push(q),now:()=>t});
   assert.equal(m.count('a'),2);assert(m.give('a'));assert(!m.give('a'),'the same deed');t=9;assert(m.give('a'));assert.equal(kept.a,4);assert(!m.give('b'));assert(!shown[0].first)
 }
+// ---- Two bosses for a moment, a page was too slow. For one of them it is over: then it is over for both, and once only
+{
+  reseed(21);const y=post({games,lag:[.05,.2]}),a=y.join('girl','A'),b=y.join('dog','B');y.run(2);assert(R(a).start('toy'));y.run(1);b.walk.action().tap();y.run(8);
+  for(const p of [a,b])assert.equal(R(p).now().key,'run');R(b).now().host='dog';assert(R(b).now().next()&&R(b).now().next());assert.equal(R(b).now().key,'end');
+  y.run(1);for(const p of [a,b]){assert.equal(R(p).now().key,'end',p.hero+' plays on');assert.equal(T(p).begun,1);assert.equal(T(p).ended,1,p.hero)}
+  y.run(12);for(const p of [a,b]){assert(!R(p).now());assert.equal(T(p).ended,1,p.hero+': it ends twice')}
+}
 console.log('PASS · rounds: the call, the phases, late, away, alone, two at once, lost words, medals ('+log.join(', ')+')');
