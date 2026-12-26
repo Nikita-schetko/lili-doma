@@ -36,4 +36,9 @@ for(const season of ['summer','winter']){
   reseed(5);const y=post(),a=y.join('girl','A'),b=y.join('cat','B');y.run(1);W(b).level.cat=.8;W(b).greet();y.run(1);y.leave(b);y.run(.5);const w=a.walk;assert(W(a).level.cat>.7);
   if(w.tom.out){for(let i=0;i<60&&!of(a,'cat').act;i++)y.run(.5);assert.equal(of(a,'cat').act,'wash','he never washes');w.games.rounds.start('marks');y.run(8);assert.equal(of(a,'cat').act,'');assert(w.games.find('marks').kids[2].on);w.games.rounds.quit();y.run(1)}else log.push('Винтер ушёл домой');clean(a,'free')
 }
+// ---- He washes, and somebody calls: he plays, and on no screen does he go on licking his paw
+{
+  reseed(6);const y=post({lag:[.05,.25]}),a=y.join('girl','A'),b=y.join('red','B');y.run(1.5);W(b).level.red=.95;W(b).greet();y.run(1);W(b).offers(b.walk.lead())[0].tap();y.run(1.5);
+  assert.equal(of(a,'red').act,'wash');assert(a.walk.games.rounds.start('kids'));y.run(.6);assert(b.walk.games.rounds.join());y.run(1);assert.equal(of(b,'red').act,'');assert.equal(of(a,'red').act,'','he washes on her screen');clean(a,'he plays')
+}
 console.log('PASS · коты умываются: '+log.join('; '));

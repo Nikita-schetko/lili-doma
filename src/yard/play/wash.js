@@ -57,6 +57,8 @@ export function makeWash({walk,nav,season,random=Math.random,bodyOf,taken=()=>fa
       const pat=hold(t,1.18,1.9,.09,.2);f.sit=1;f.shut=.9*hold(t,.45,1.05,.1);f.arch=.5*hold(t,.4,1.2,.2);f.puff=hold(t,.4,1.4,.15);f.droop=hold(t,.4,1.2,.15);f.hx=-.10;f.paw=pat;f.px=-.02;f.py=.40;f.pz=.36;f.wide=hold(t,1.05,2.0,.1);f.lash=hold(t,.5,2.4,.2);
       if(t>1.24&&t-dt<=1.24)say('boop',c);if(dog.cat===c&&mine(b)&&walk.dog)b.heading+=turn(b.heading,atan2(walk.dog.x-b.x,walk.dog.z-b.z))*min(1,dt*10)
     }
+    // On his own screen he has got up and runs, and that word has been lost.
+    c.off=!mine(b)&&t>.6&&b.pace>.6?(c.off||0)+dt:0;if(c.off>.5){c.off=0;c.act='';c.face.bare(b);return}
     c.shown=.3;c.face.wear(b,k,dt,13);
     if(t<lasts[c.act])return;
     const was=c.act;if(was==='help'&&level[c.h]>stages[0]&&mine(b)){begin(c,'wash');return}if(was==='pfu'&&mine(b)){begin(c,'wash');c.rush=0;return}stop(c)
@@ -125,5 +127,6 @@ export function makeWash({walk,nav,season,random=Math.random,bodyOf,taken=()=>fa
       if(n>=0)level[c.h]=clamp(n/100,0,1);if(!what){c.act='';return}begin(c,what,arg,true)
     },
     greet(){greeted=true},
-    release(){letGo();dog.near=null;for(const c of all)if(c.act){c.act='';c.face.bare(c.body)}},clock:()=>time}
+    // The others see him wash: they have to hear that he has stopped, or he would lick his paw all the way through the next game.
+    release(){letGo();dog.near=null;for(const c of all)if(c.act){stop(c);c.face.bare(c.body)}},clock:()=>time}
 }
