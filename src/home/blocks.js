@@ -310,7 +310,7 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
       if(scared&&!d){f.mouth=max(f.mouth,.35*scared);f.hz=.10*sin(time*9)*scared}
       return true
     }
-    if(h===me()&&wind.i>=0){const s=sin(time*(10+8*wind.t)),k=drawn();if(girl){f.lean=.8-.15*k;hands(f,.07,.38+.03*s,.38-.12*k);f.hx=.2;f.wide=.4}else{f.bow=.6;f.paw=1;f.px=.05*s;f.py=.12;f.pz=.32-.10*k;f.wag=1;f.wide=.4}return true}
+    if(h===me()&&wind.i>=0){const s=sin(wind.t*(10+4*wind.t)),k=drawn();if(girl){f.lean=.8-.15*k;hands(f,.07,.38+.03*s,.38-.12*k);f.hx=.2;f.wide=.4}else{f.bow=.6;f.paw=1;f.px=.05*s;f.py=.12;f.pz=.32-.10*k;f.wag=1;f.wide=.4}return true}
     const o=toss.held(h);if(o){if(girl){f.right=f.left=1;f.rx=-.09;f.lx=.09;f.ry=f.ly=.86;f.rz=f.lz=.24}else{f.mouth=.28;f.hx=-.14;f.wag=1;f.hz=.12*sin(time*9)*min(1,b.pace)}return true}
     return false
   }

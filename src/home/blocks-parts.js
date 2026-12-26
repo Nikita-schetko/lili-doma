@@ -82,7 +82,7 @@ function models(){
 }
 
 export function blocksParts({scene,reduced,tools,models:who}){
-  const set=pieces(scene,models(),'Nursery blocks',tools.seen),V={x:0,y:0,z:0},H={};let time=0,land=9,march=0,wag=0,spin=0,hum=0,moved=0,ring=9,rx=0,ry=0,face=1,told=9;
+  const set=pieces(scene,models(),'Nursery blocks',tools.seen),V={x:0,y:0,z:0},H={};let time=0,tremble=0,land=9,march=0,wag=0,spin=0,hum=0,moved=0,ring=9,rx=0,ry=0,face=1,told=9;
   const mat=new T.MeshLambertMaterial({vertexColors:true}),cubes=new T.InstancedMesh(cube(),mat,most+3),M=new T.Matrix4(),K=new T.Color(),tint=[];
   mat.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <color_vertex>','vColor=dot(color,vec3(1.))>2.98?instanceColor:color;')};mat.customProgramCacheKey=()=>'tower-cubes';
   for(let i=0;i<most+3;i++)cubes.setColorAt(i,K.setHex(colors[0]));
@@ -177,7 +177,7 @@ export function blocksParts({scene,reduced,tools,models:who}){
     if(back>0){const x=homes[0].x-tower.x,z=homes[0].z-tower.z,l=sqrt(x*x+z*z),d=.27*back+.006*sin(time*50)*back*(g.wind.t>1.6?2.2:1);place(set.at(P.marble),p.x+x/l*d,.058,p.z+z/l*d,.4,-back*4.5,0)}
     else place(set.at(P.marble),p.x,.058,p.z,p.a,roll,0);
     p=g.where(b,V);const go=g.rolling(b),wind=g.wind.i===ROBOT,hard=wind?min(1.15,g.wind.t/g.steam()):0,ph=time*(b.on===4?6:13),wild=(b.on===3||b.on===5)&&go,over=b.on&&!go?b.t-(b.path.length-1)/30:0;
-    const flop=b.on===2||b.on===3||b.on===5?soft(over/.35):0,dance=b.on===1&&over>0&&over<2.6?1:0,jig=wind&&hard>.45?(hard-.45)*.11*abs(sin(time*(9+7*hard))):0,y=.072+(go?.012*abs(sin(ph)):0)+(wild?.12*abs(sin(time*9)):0)+(dance?.05*abs(sin(time*10)):0)+(wind?.004*sin(time*60)*hard+jig:0),turn=(b.on?p.a:.15)+(dance?over*7:0)+(wild?time*6:0)+(wind?.10*sin(time*37)*hard:0),lie=flop*half;
+    const flop=b.on===2||b.on===3||b.on===5?soft(over/.35):0,dance=b.on===1&&over>0&&over<2.6?1:0,jig=wind&&hard>.45?(hard-.45)*.11*abs(sin(tremble+=dt*(9+7*hard))):0,y=.072+(go?.012*abs(sin(ph)):0)+(wild?.12*abs(sin(time*9)):0)+(dance?.05*abs(sin(time*10)):0)+(wind?.004*sin(time*60)*hard+jig:0),turn=(b.on?p.a:.15)+(dance?over*7:0)+(wild?time*6:0)+(wind?.10*sin(time*37)*hard:0),lie=flop*half;
     const tilt=(go?.09*sin(ph):0)+(wind?.10*sin(time*43)*hard*hard:0);place(set.at(P.robot),p.x,y*(1-.35*flop),p.z,turn,lie,tilt,1+(wind?.05*hard*hard:0),(1+(wind?.05*hard*hard:0))*(1-(wind?.06*hard*abs(sin(time*20)):0)));
     for(const k of [0,1]){const swing=go||dance?.55*sin(ph+k*PI):flop?.5*sin(over*20+k*PI)*max(0,1-over*.5):0;place(set.at(P.left+k),p.x,(y+(go?.012*max(0,sin(ph+k*PI)):0))*(1-.35*flop),p.z,turn,lie+swing*.5,tilt*.4)}
     wag+=dt*(wind?6+10*hard:go?wild?-30:-5:0);const kx=sin(turn)*-.048,kz=cos(turn)*-.048;place(set.at(P.key),p.x+kx*(1-flop),y*(1-.35*flop)+.13*(1-flop)+.05*flop,p.z+kz*(1-flop),turn,lie,wag,wind?1.25:1);

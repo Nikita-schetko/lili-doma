@@ -136,7 +136,7 @@ function cat(q,o,f,t,time){
   if(q.stage==='dangle'){
     // Too far over: two paws, ten claws, and two very big eyes, right below the rail and turned to the lens.
     if(q.rail){
-      const e=q.t,k=1-(q.saved<9?go(q.saved,0,.42):0),w=.10*sin(time*(4+3*e));o.h=q.rail>0?0:PI;o.bank=w*k;o.tilt=.16*sin(time*3.1)*k;o.x=q.x+.05*sin(time*4)*k;o.z=q.z-q.rail*.09*k;o.y=rig.top-.03-.72*k;f.held=k;f.hands=1;f.hh=.72*k+.1*(1-k);f.hd=.10;f.hw=.075;f.kick=sin(time*(11+9*e))*k;f.wide=1;f.mouth=.55*(1-go(e,.3,.6))+.35*go(e,.8,1.5);f.puff=.95;f.hy=(.28*sin(time*5)-(q.x>rig.x-.3?.30:0))*k;f.hx=.05*k;o.air=true;return
+      const e=q.t,k=1-(q.saved<9?go(q.saved,0,.42):0),w=.10*sin(e*(4+1.5*e));o.h=q.rail>0?0:PI;o.bank=w*k;o.tilt=.16*sin(time*3.1)*k;o.x=q.x+.05*sin(time*4)*k;o.z=q.z-q.rail*.09*k;o.y=rig.top-.03-.72*k;f.held=k;f.hands=1;f.hh=.72*k+.1*(1-k);f.hd=.10;f.hw=.075;f.kick=sin(e*(11+4.5*e))*k;f.wide=1;f.mouth=.55*(1-go(e,.3,.6))+.35*go(e,.8,1.5);f.puff=.95;f.hy=(.28*sin(time*5)-(q.x>rig.x-.3?.30:0))*k;f.hx=.05*k;o.air=true;return
     }
     // His paws went between the bars. Nobody has seen that.
     const e=q.t,k=1-go(e,SCRAMBLE-.35,SCRAMBLE);o.h=q.head;o.bank=.14*sin(time*5)*k;o.x=q.x;o.z=q.z;o.y=rig.y-.56*k;f.held=k;f.hands=1;f.hh=.56*k+.1*(1-k);f.hd=.135;f.hw=.05;f.kick=sin(time*(e<.7?21:15));f.wide=1-go(e,.5,.8);f.mouth=.6*(1-go(e,.3,.6));f.puff=.8*(1-go(e,.6,1));f.shut=.9*bump(e,.7,1.2);o.air=true;return
