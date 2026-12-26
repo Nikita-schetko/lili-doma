@@ -341,7 +341,10 @@ function* chart(zone,W,H,draw){
       },
       // A rectangle with a blurred rim. The rectangle itself stays off the canvas.
       slab(x0,x1,z0,z1,ch,v,blur){
-        mode(v);c.save();c.shadowColor=paint(ch,v);c.shadowBlur=blur*W/zone.w;c.shadowOffsetX=3*W;c.fillStyle='#000';
+        mode(v);c.save();
+        // Only its own piece of the canvas: without this fence the browser blurs all of it, five milliseconds for each of three hundred.
+        const mx=blur*1.8,mz=mx*(W/zone.w)/(H/zone.d);c.beginPath();c.rect(x0-mx,z0-mz,x1-x0+2*mx,z1-z0+2*mz);c.clip();
+        c.shadowColor=paint(ch,v);c.shadowBlur=blur*W/zone.w;c.shadowOffsetX=3*W;c.fillStyle='#000';
         c.fillRect(x0-3*zone.w,z0,x1-x0,z1-z0);c.restore()
       },
       rect(x0,x1,z0,z1,ch,v){mode(v);c.fillStyle=paint(ch,v);c.fillRect(x0,z0,x1-x0,z1-z0)},
