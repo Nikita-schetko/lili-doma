@@ -16,6 +16,8 @@ const css=`
 #play-round em{font-style:normal;font-weight:bold;font-size:calc(var(--b)*.52);min-width:1.5em;text-align:center;margin-left:10px;color:#b8363e}
 #play-round em.soon{animation:playBeat 1s ease-in-out infinite}
 #play-round>div{flex:1 1 auto;min-width:0;overflow:hidden}#play-round i{display:flex;flex:none;margin-left:10px}#play-round i svg{width:calc(var(--b)*.5);height:calc(var(--b)*.5);min-width:24px;min-height:24px;margin-left:-3px}
+#play-again{position:absolute;left:50%;top:var(--y);margin-left:calc(var(--b)*-2);width:calc(var(--b)*4);height:calc(var(--b)*1.06);display:flex;align-items:center;justify-content:center;pointer-events:auto;border-radius:99px;border:3px solid #3b7a35;background:linear-gradient(#c9f29b,#8fd763);box-shadow:0 4px 0 #35702f,0 8px 14px #4a1e1a33;color:#24491f;font-size:calc(var(--b)*.42);font-weight:bold;white-space:nowrap;padding:0;animation:playHop 1.1s ease-in-out infinite}
+#play-again[hidden]{display:none}#play-again svg{width:calc(var(--b)*.86);height:calc(var(--b)*.86);margin-right:.35em}#hud.encore #room{display:none!important}
 #play-quit{pointer-events:auto;width:34px;height:34px;min-width:34px;min-height:34px;margin:0 -8px 0 8px;font-size:22px;line-height:1;border-radius:50%;background:#fffdf2;border:2px solid #a4603d;color:#7a3a28;padding:0}
 @keyframes playBeat{0%,100%{transform:none}50%{transform:scale(1.24)}}
 #hud.rounding #room,#hud.rounding #chores,#hud.rounding #friends,#hud.rounding #counter,#hud.rounding #fetch,#hud.rounding #tricks{display:none!important}
@@ -68,12 +70,15 @@ const css=`
 #play-medals button{width:104px;margin:4px;padding:8px 2px 4px;background:none;border:0;box-shadow:none;color:#5f3a30;font-size:13px;line-height:1.1;white-space:normal;display:block}
 #play-medals .coin{width:62px;height:62px;margin:0 auto 6px}
 #play-tabs{display:flex;justify-content:center;margin:0 0 10px}#play-tabs button{min-height:44px;padding:0 18px;margin:0 4px;border-radius:22px;border:3px solid #a4603d;background:#fffdf2;color:#7a3a28;font-size:17px;font-weight:bold}#play-tabs button.on{background:linear-gradient(#ffeb89,#ffc34e)}
-#play-awards{position:absolute;left:0;right:0;top:20%;margin:0 auto;width:560px;max-width:92vw;pointer-events:none;display:flex;flex-wrap:wrap;justify-content:center;animation:playIn .5s cubic-bezier(.2,1.6,.5,1) both}
+#play-awards{position:absolute;left:0;right:0;top:calc(var(--y) + 1.25*var(--b));margin:0 auto;width:560px;max-width:92vw;pointer-events:none;display:flex;flex-wrap:wrap;justify-content:center;animation:playIn .5s cubic-bezier(.2,1.6,.5,1) both}
 #play-awards[hidden]{display:none}
 #play-awards div{width:124px;margin:5px;padding:8px 6px;border-radius:22px;background:#fff5dc;border:3px solid #a4603d;box-shadow:0 4px 0 #a4603d,0 8px 16px #4a1e1a33;color:#5f3a30;text-align:center;font-size:16px;line-height:1.12;font-weight:bold}
 #play-awards div.me{background:#fff0b3}#play-awards svg{width:62px;height:62px;display:block;margin:0 auto 4px}#play-awards small{display:block;font-weight:normal;font-size:13px;margin-bottom:2px}
 @media(max-width:540px) and (orientation:portrait){
  #play-round{top:calc(var(--y) + 1.24 * var(--b));left:var(--x);right:calc(var(--x) + 1.16 * var(--b));transform:none;max-width:none;padding-right:8px}#play-round span{white-space:normal;font-size:13px;line-height:1.1}#play-round b{font-size:16px}#play-round>svg{width:38px;height:38px;min-width:38px;min-height:38px;margin-right:5px}#play-round em{margin-left:5px;font-size:24px}#play-round i{margin-left:4px}#play-round i svg{min-width:20px;min-height:20px;width:20px;height:20px;margin-left:-5px}#play-quit{margin:0 -4px 0 4px}
+ /* Who plays is seen while they gather, and later on the right: then the name of the game needs the room. */
+ #play-round.going i{display:none}
+ #play-again{top:calc(var(--y) + 1.24*var(--b))}
  #play-gauge{bottom:calc(6% + 3.72 * var(--b));width:56%;margin-left:-28%}
  #play-sheet.paid h2{margin:50px 6px 8px}
  #play-awards,#play-medal{top:25%}
@@ -82,10 +87,10 @@ const css=`
 }
 @media(max-height:580px) and (min-aspect-ratio:1/1){
  #play-gauge{bottom:16px;width:34%;margin-left:-17%}
- #play-round{max-width:44vw}#play-awards,#play-medal{top:25%}
+ #play-round{max-width:44vw}#play-awards,#play-medal{top:calc(var(--y) + 1.12*var(--b))}#play-awards div{width:112px;margin:3px;padding:4px 6px;font-size:14px}#play-awards svg{width:44px;height:44px;margin-bottom:1px}
  #play-cards button{width:112px;min-height:100px;font-size:14px}#play-cards button>svg{width:52px;height:52px}#play-cards button.shut{width:84px;min-height:78px;font-size:12px}#play-cards button.shut>svg{width:38px;height:38px}#play-cards h3{font-size:16px;margin-top:6px}#play-cards h3 svg{width:26px;height:26px}#play-sheet h2{font-size:22px;margin-bottom:6px}
 }
-@media(prefers-reduced-motion:reduce){#play-open.new,#play-cards button.mate,#play-round em.soon,#play-gauge.good i svg,#play-medal,#play-awards,#play-count{animation:none!important}}`;
+@media(prefers-reduced-motion:reduce){#play-open.new,#play-again,#play-cards button.mate,#play-round em.soon,#play-gauge.good i svg,#play-medal,#play-awards,#play-count{animation:none!important}}`;
 export const playIcons=`<symbol id="pro-icon" viewBox="0 0 64 64"><path d="M32 5l8 17 19 2.500-14 13 3.700 19L32 47.500 15.300 56.500 19 37.500 5 24.500 24 22z" fill="#ffd23f" stroke="#8a4b12" stroke-width="3.500" stroke-linejoin="round"/><path d="M32 14l5 11" stroke="#fff6cf" stroke-width="4" stroke-linecap="round"/></symbol><symbol id="ticket-icon" viewBox="0 0 64 64"><g transform="rotate(-14 32 32)" stroke="#7a3a28" stroke-width="3" stroke-linejoin="round"><path d="M6 18h52v9a5 5 0 0 0 0 10v9H6v-9a5 5 0 0 0 0-10z" fill="#ff9d8a"/><path d="M42 19v26" stroke-dasharray="4 4" fill="none"/><path d="M24 40c-6-4-8-7-6.500-10 1.500-2.500 5-2 6.500.800 1.500-2.800 5-3.300 6.500-.800 1.500 3-.500 6-6.500 10z" fill="#fff6cf" stroke-width="2"/></g></symbol><symbol id="play-icon" viewBox="0 0 64 64"><g stroke="#5f3a30" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="33" r="25" fill="#fff"/><path fill="#ff7a6b" d="M32 33 24 9.300A25 25 0 0 1 40 9.300Z"/><path fill="#58cabb" d="M32 33 52 18A25 25 0 0 1 56.800 36Z"/><path fill="#ffcf4d" d="M32 33 50 50.300A25 25 0 0 1 33 58Z"/><path fill="#8fb6ff" d="M32 33 17 53A25 25 0 0 1 7.500 38Z"/><path fill="#c79bf0" d="M32 33 8 26A25 25 0 0 1 17 13Z"/><circle cx="32" cy="33" r="6.500" fill="#fff5dc"/></g></symbol>`;
 const faces={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'},names={girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Рыжик'};
 
@@ -113,16 +118,18 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
   const button=make('button','play-open',use('play-icon'));button.insertAdjacentHTML('beforeend','<small>Игры</small>');button.className='round';button.setAttribute('aria-label','Во что поиграем?');button.title='Во что поиграем? (G)';
   const banner=make('div','play-round',use('play-icon')+'<div><b></b><span></span></div><i></i><em></em><button id="play-quit" aria-label="Больше не играть">×</button>');
   const gauge=make('div','play-gauge','<p><s></s></p><i>'+use('paw')+'</i>'),medal=make('div','play-medal'),awards=make('div','play-awards');
+  const more=make('button','play-again',use('play-icon')+'<span>Ещё раз!</span>');
   const window_=make('div','play-window','<section id="play-sheet" role="dialog" aria-modal="true" aria-label="Во что поиграем?"></section>',document.body);
-  let last={},quit=null,timer=0,queue=[],count=null,later=0;
+  let last={},quit=null,timer=0,queue=[],shown=null,count=null,later=0;
   const set=(k,v,f)=>{if(last[k]!==v){last[k]=v;f(v)}};
+  let encore=null;more.onclick=()=>{const f=encore;if(f){tap();f()}};
   button.onclick=()=>{tap();open()};
   $('play-quit').onclick=()=>{tap();if(quit)quit()};
   window_.addEventListener('click',e=>{if(e.target===window_)hide()});
   function hide(){window_.hidden=true}
   // One word at a time, a medal may have to wait for another one.
   function next(){
-    clearTimeout(timer);const q=queue.shift();if(!q){medal.hidden=true;return}
+    clearTimeout(timer);const q=shown=queue.shift()||null;if(!q){medal.hidden=true;return}
     medal.innerHTML='<span class="coin">'+use(known(q.icon))+'</span><div><b></b><small></small></div>';
     medal.querySelector('b').textContent=q.name;medal.querySelector('small').textContent=q.text?q.text:q.first?'Новая медалька!':'Медалька: уже '+q.count;
     medal.hidden=false;medal.style.animation='none';void medal.offsetWidth;medal.style.animation='';timer=setTimeout(next,2700)
@@ -157,7 +164,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
       set('rounding',!!v&&(v.in||v.call),on=>hud.classList.toggle('rounding',on));
       set('round',v&&(v.in||v.call)?v.id+v.key:'',k=>{banner.hidden=!k;if(k)pointIcon(banner.querySelector('use'),known(v.icon))});
       if(!v||!v.in&&!v.call)return;
-      const wait=v.key==='gather',end=v.key==='end';
+      const wait=v.key==='gather',end=v.key==='end';set('going',!wait&&!end,on=>banner.classList.toggle('going',on));
       set('title',v.title,t=>{banner.querySelector('b').textContent=t});
       set('text',end?'Молодцы!':v.text||(wait?v.in?v.words:'Играем вместе?':v.words),t=>{banner.querySelector('span').textContent=t});
       set('crew',v.players.join()+'|'+v.live.join(),()=>{banner.querySelector('i').innerHTML=v.players.map(h=>use(faces[h])).join('')});
@@ -165,18 +172,22 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
       set('left',end||v.len>900?'':String(n),t=>{e.textContent=t;e.className=n<6&&t?'soon':''});
       set('cross',v.in&&!end,on=>{$('play-quit').style.display=on?'':'none'})
     },
+    // Played to its end: once more with one finger, where the banner has been. `card`: that of the round, or null.
+    again(card,go){encore=go;set('again',card?card.icon:'',icon=>{more.hidden=!icon;hud.classList.toggle('encore',!!icon);if(icon)pointIcon(more.querySelector('use'),known(icon))})},
     // «3, 2, 1» in the middle of the picture.
     count(text){
       if(count)count.remove();clearTimeout(later);count=null;if(!text)return;
       count=document.createElement('div');count.id='play-count';count.textContent=text;count.setAttribute('aria-hidden','true');hud.appendChild(count);later=setTimeout(()=>{if(count)count.remove();count=null},950)
     },
     awards(list,me){
-      clearTimeout(awards.timer);awards.hidden=!list||!list.length;if(awards.hidden)return;
+      clearTimeout(awards.timer);awards.hidden=!list||!list.length;if(awards.hidden){if(queue.length&&medal.hidden)next();return}
       awards.innerHTML=list.map(q=>'<div'+(q.hero===me?' class="me"':'')+'>'+use(faces[q.hero])+'<small>'+names[q.hero]+'</small><span></span></div>').join('');
       list.forEach((q,i)=>{awards.children[i].querySelector('span').textContent=q.title});
-      awards.style.animation='none';void awards.offsetWidth;awards.style.animation='';awards.timer=setTimeout(()=>{awards.hidden=true},6200)
+      awards.style.animation='none';void awards.offsetWidth;awards.style.animation='';awards.timer=setTimeout(()=>{awards.hidden=true;if(queue.length&&medal.hidden)next()},6200);
+      // They share one place: a medal comes after them, also the one that has only just flown in.
+      if(!medal.hidden){clearTimeout(timer);medal.hidden=true;if(shown)queue.unshift(shown)}
     },
-    medal(m){queue.push(m);if(queue.length>3)queue.shift();if(medal.hidden)next()},
+    medal(m){queue.push(m);if(queue.length>3)queue.shift();if(medal.hidden&&awards.hidden)next()},
     // list: [{id,title,icon,all,off,who,pro,ticket,mates:[{hero,name}]}], pick(id), medals: list() of medals.js,
     // told(hint), tickets: those of tickets.js. `company`: there are other players, `place`: where all this is, `me`: my hero.
     window(list,{pick,medals,told,tickets,company=false,place='Во дворе',me=''}){
@@ -214,6 +225,6 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
       a.onclick=()=>{tap();hide()};b.onclick=()=>{tap();hide();then()};window_.hidden=false;sheet.scrollTop=0;b.focus({preventScroll:true})
     },
     hide,showing:()=>!window_.hidden,
-    clear(){last={};quit=null;queue=[];clearTimeout(timer);clearTimeout(awards.timer);hud.classList.remove('rounding');for(const e of [button,banner,gauge,medal,awards,window_])e.hidden=true;this.count('')}
+    clear(){last={};quit=null;queue=[];shown=null;clearTimeout(timer);clearTimeout(awards.timer);hud.classList.remove('rounding','encore');for(const e of [more,button,banner,gauge,medal,awards,window_])e.hidden=true;this.count('')}
   }
 }

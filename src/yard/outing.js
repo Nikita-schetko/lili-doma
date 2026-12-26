@@ -1197,7 +1197,7 @@ export function makeOuting({world,sound,s,ui}){
     face.where(t<placed,side==='front');
     const doing=mode||walk.car.riding()||walk.antics&&walk.antics.view()?null:walk.button();face.act(doing);face.hop(doing&&doing.hop);
     const peep=mode?null:walk.hunt.peep();face.peep(peep,peep&&yard.project(peep.b.x,peep.b.y+.46,peep.b.z));
-    const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);play.gauge(mode||still?null:walk.games.gauge());face.speech(mode?null:walk.games.speech());
+    const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);{const c=mode||filming||still?null:walk.games.rounds.encore();play.again(c,c&&(()=>{dismount();walk.games.rounds.start(c.name)}))}play.gauge(mode||still?null:walk.games.gauge());face.speech(mode?null:walk.games.speech());
     if(walk.antics)face.prank(mode||filming?null:walk.antics.button(),walk.antics.waiting());
     const w=walk.wish(),own=feline();
     face.calls(!!w&&!!w.voice&&!mode);

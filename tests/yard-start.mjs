@@ -36,4 +36,11 @@ import {arrange} from '../src/play-ui.js';
   for(const [x,z] of [[6,-2],[9,-7],[-7,-7]]){const l=b.walk.lead();l.x=x;l.z=z;y.run(.1);const o=b.walk.action();assert(!o||/^round-/.test(o.id),'while they wait: '+(o&&o.id))}
   for(let i=0;i<40&&b.walk.games.waits();i++)y.run(.5);assert.equal(b.walk.games.only(),'worm');assert(!b.walk.games.waits())
 }
+// ---- Played to its end: once more with one finger, for a while. Not after a cross.
+{
+  const y=post(),a=y.join('girl','A'),b=y.join('dog','B'),R=p=>p.walk.games.rounds;y.run(1);
+  R(a).start('potato');y.run(.5);R(b).join();assert(!R(a).encore());for(let i=0;i<500&&R(a).now();i++)y.run(.5);y.run(1);
+  assert(R(a).encore()&&R(a).encore().name==='potato'&&R(b).encore());R(b).start(R(b).encore().name);y.run(.6);assert.equal(R(a).now().name,'potato');assert(R(a).open()&&!R(a).encore()&&!R(b).encore());
+  R(a).join();y.run(.5);R(a).quit();R(b).quit();y.run(3);assert(!R(a).encore()&&!R(b).encore(),'again after a cross')
+}
 console.log('yard start: ok');

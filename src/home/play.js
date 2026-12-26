@@ -150,7 +150,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     won=mine;shown=mine?o:null;face.act(shown);face.hop(shown&&shown.hop);
     flag('flat-first',mine||rules.busy()||!!name);flag('flat-busy',rules.busy()||!!name);flag('flat-act',mine);
     ui.button(!off&&!rules.busy()&&!name&&!s.carry&&!s.projecting&&!nooks.coming());
-    ui.round(rules.rounds.view(),rules.rounds.quit);ui.gauge(off&&!hush?null:rules.gauge())
+    ui.round(rules.rounds.view(),rules.rounds.quit);{const c=off||paused()?null:rules.rounds.encore();ui.again(c,c&&(()=>rules.rounds.start(c.name)))}ui.gauge(off&&!hush?null:rules.gauge())
   }
   // Every frame, before the steps of my own hero. In a pause the others go on, my stick does not.
   function frame(dt,a,f){

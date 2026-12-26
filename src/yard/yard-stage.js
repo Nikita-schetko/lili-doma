@@ -304,7 +304,9 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     let best=-9,yaw=view.yaw;
     for(let i=0;i<24;i++){
       const y=view.yaw+i*Math.PI/12,x=Math.sin(y),z=-Math.cos(y);
-      let q=1.6*Math.min(space(nav,lead,-x,-z,3.7,1.78),hoods(nav,lead,-x,-z,3.7,1.78))/3.7+1.4*space(nav,lead,x,z,16,1.2)/16-.1*Math.abs(turn(y,view.yaw));
+      const back=Math.min(space(nav,lead,-x,-z,3.7,1.78),hoods(nav,lead,-x,-z,3.7,1.78));
+      // With a wall right behind it the lens would look down on his back.
+      let q=1.6*back/3.7-(back<2.8?1.2:0)+1.4*space(nav,lead,x,z,16,1.2)/16-.1*Math.abs(turn(y,view.yaw));
       for(const p of pals){const u=p.x-lead.x,v=p.z-lead.z,l=Math.hypot(u,v);if(l>.7&&l<14&&(u*x+v*z)/l>.86){q+=.5;break}}
       if(q>best+1e-6){best=q;yaw=y}
     }
