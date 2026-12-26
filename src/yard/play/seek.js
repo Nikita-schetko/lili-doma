@@ -34,7 +34,7 @@ export const hideFor=20,seekFor=70;
 export {smell,pause};
 // How long he tumbles out.
 export const popFor=.75;
-const again=3,late=.85;
+const again=3,soon=.8,late=.85;
 const bit=h=>1<<heroes.indexOf(h);
 // The film when he is found: who has found him does it to him.
 const joy={girl:{dog:'hug',cat:'carry',red:'carry'},dog:{girl:'lick',cat:'lick',red:'lick'},cat:{girl:'rub',dog:'rub',red:'rub'}};
@@ -45,7 +45,7 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
   const now={on:false,phase:'',seeker:'',st:{},fakes:[],checked:{},sniff:0,rest:0,heat:0,near:99,count:0,peek:0,look:0,aim:null,time:0,masks,places,left:0,of:0,late:0,pools,things:[],nose:'',scent:[],scentAt:0,sense:'',held:false,tickle:makeTickle(),shut:0};
   const steps=makeSteps();
   let R=null,time=0,said={},beatAt=0,lookAt=0,busyTill=0,shoutAt=-9,done=0,openAt=0,armed=true,pushed=0;
-  const blank=()=>({mode:'run',i:-1,t:0,found:false,helper:false,by:'',foundAt:-99,pop:null,film:0,hop:0,shiver:0,peep:0,moved:0,dare:0,dareAt:0,brave:false,kuku:0,kukuAt:-9,trail:makeTrail(),act:'',actT:0,from:null,as:'',wrong:0});
+  const blank=()=>({mode:'run',i:-1,t:0,echo:0,found:false,helper:false,by:'',foundAt:-99,pop:null,film:0,hop:0,shiver:0,peep:0,moved:0,dare:0,dareAt:0,brave:false,kuku:0,kukuAt:-9,trail:makeTrail(),act:'',actT:0,from:null,as:'',wrong:0});
   const me=()=>walk.me?walk.me():walk.who,mine=h=>!R||R.mine(h),live=h=>!!R&&R.live(h);
   const playing=()=>!!R&&now.on&&(now.phase==='hide'||now.phase==='seek');
   const st=h=>now.st[h]||(now.st[h]=blank());
@@ -112,9 +112,10 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
     }
     if(!quiet&&!found&&b)emit('out',{h,mine:h===me(),x:b.x,z:b.z,kind:was==='place'?places[i].kind:masks[i],mask:was==='mask'})
   }
-  // What the others must know of a body of mine. Said again now and then: a word may be lost.
+  // What the others must know of a body of mine. Said again now and then: a word may be lost. Right
+  // after something new twice in a hurry: two in one bush must not find out about each other late.
   function report(h,quiet){
-    const s=st(h),b=bodyOf(h);said[h]=time;const n=heroes.indexOf(h);
+    const s=st(h);said[h]=time;s.echo=quiet?max(0,s.echo-1):2;const n=heroes.indexOf(h);
     if(s.mode==='place')tell(IN,n,s.i,+!!quiet);else if(s.mode==='mask')tell(MASK,n,s.i,+!!quiet);else tell(OUT,n,+!!quiet)
   }
   const go=(h,i)=>{enter(h,i);report(h)},wear=(h,k)=>{mask(h,k);report(h)},quit=h=>{leave(h);report(h)};
@@ -122,7 +123,7 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
   // ---- Found!
   function found(h,by,quiet){
     const s=st(h),b=bodyOf(h),q=by&&bodyOf(by);if(!R||!b||s.found||s.helper||h===now.seeker)return false;
-    s.found=true;s.by=by;s.foundAt=time;s.film=0;s.was=s.mode;now.late=time;
+    s.found=true;s.by=by;s.foundAt=said[h]=time;s.film=0;s.was=s.mode;now.late=time;
     const kind=s.mode==='place'?places[s.i].kind:s.mode==='mask'?masks[s.i]:'';
     leave(h,s,quiet,q,true);if(kind)s.as=kind;
     emit('found',{h,by,mine:h===me(),did:by===me(),x:b.x,z:b.z,kind,mask:s.was==='mask',left:hiders().filter(hidden).length});
@@ -282,10 +283,13 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
     }
     if(s.mode==='place'){
       const p=places[s.i];
-      if(!m){if(gap(b,p)>2.6)s.lostFor=(s.lostFor||0)+dt;else s.lostFor=0;if(s.lostFor>1.2){s.mode='run';s.i=-1;s.lostFor=0}return}
+      const taken=(holder(s.i)||h)!==h;
+      if(!m){if(taken||gap(b,p)>2.6)s.lostFor=(s.lostFor||0)+dt;else s.lostFor=0;if(s.lostFor>1){s.mode='run';s.i=-1;s.lostFor=0}return}
       // Two have jumped into the same place: the first one of the four stays, the other one bounces off.
-      const o=heroes.find(o=>o!==h&&now.st[o]&&hidden(o)&&now.st[o].mode==='place'&&now.st[o].i===s.i);
-      if(o&&(now.st[o].t>s.t+.5||abs(now.st[o].t-s.t)<=.5&&heroes.indexOf(o)<heroes.indexOf(h))){emit('full',{h,mine:own,x:b.x,z:b.z});quit(h);return}
+      // Never by who was there earlier: every screen has a clock of its own and would say «me». Nobody is
+      // driven out of an old place by this, the button does not offer one that is taken. The others know
+      // the rule too: whoever has lost the place there stands outside, even if his word got lost.
+      if(taken){emit('full',{h,mine:own,x:b.x,z:b.z});quit(h);return}
       const from=now.phase==='seek'&&q||base;
       if(p.kind==='trunk'){const a=atan2(p.x-from.x,p.z-from.z);s.turn=s.turn===undefined?a:s.turn+clamp(turn(s.turn,a),-1.9*dt,1.9*dt);b.pace=min(1.2,abs(turn(s.turn,a))*3)}
       else b.pace=0;
@@ -353,7 +357,9 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
     const m=me();for(const h of R.players())step(h,dt,push,input);
     hearing(dt);tickles(dt);feels(dt);
     // My own word, now and then once more.
-    for(const h of R.players())if(mine(h)&&h!==now.seeker&&hidden(h)&&time-(said[h]||0)>again)report(h,true);
+    for(const h of R.players())if(mine(h)&&h!==now.seeker&&hidden(h)&&time-(said[h]||0)>(st(h).echo?soon:again))report(h,true);
+    // Whoever has found somebody says so until the boss has it in his list, from there it comes to all.
+    for(const h of R.players()){const s=st(h);if(s.found&&s.by&&mine(s.by)&&!R.boss()&&!(floor((R.extra-1)/4)&bit(h))&&time-(said[h]||0)>soon){said[h]=time;tell(FOUND,heroes.indexOf(h),heroes.indexOf(s.by))}}
     // How hot it is, and the heart: both for whoever seeks and for whoever is sought.
     const a=bodyOf(m);now.near=99;
     if(now.phase==='seek'&&a){

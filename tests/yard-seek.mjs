@@ -84,9 +84,9 @@ say('one child as each hero, in both seasons');
   assert(loud.first>32&&still.first>loud.first,'found too soon: '+loud.first+' '+still.first);assert(loud.never>0&&loud.never<12&&still.never<12,'never found '+loud.never+' '+still.never);assert(loud.giggles>12&&still.giggles<loud.giggles*.2,'holding on does not help: '+loud.giggles+' '+still.giggles);
   say('the seeker of the game is kind: '+loud.never+' of 12 stay hidden, the first is found after '+loud.first.toFixed(0)+' s; with the button held '+still.never+', '+still.first.toFixed(0)+' s, giggles '+loud.giggles+' and '+still.giggles)
 }
-// ---- Four players on a slow line that loses words
-{
-  reseed(5);const y=post({lag:[.1,.4]}),P=heroes.map((h,i)=>y.join(h,'ABCD'[i])),[girl,dog,cat,red]=P;y.run(2.5);
+// ---- Four players on a slow line that loses words. SEEDS=1,2,3 plays that part with other dice.
+for(const seed of (process.env.SEEDS||'5,6').split(',').map(Number)){
+  reseed(seed);const y=post({lag:[.1,.4]}),P=heroes.map((h,i)=>y.join(h,'ABCD'[i])),[girl,dog,cat,red]=P;y.run(2.5);
   for(const p of P){const take=p.crew.take;let n=0;p.crew.take=(h,m)=>{if(++n%5===0&&m.e)m=Object.assign({},m,{e:undefined});take(h,m)}}
   assert(R(cat).start('seek'));for(let i=0;i<6;i++){y.run(.4);for(const p of P)if(R(p).open())R(p).join()}y.run(6);
   for(const p of P){assert.equal(R(p).now().key,'hide',p.hero);assert.equal(N(p).seeker,'dog',p.hero)}
@@ -106,7 +106,7 @@ say('one child as each hero, in both seasons');
   // The seeker leaves in the middle: somebody else goes on, a helper first.
   y.run(5);y.leave(dog);assert(until(y,()=>[girl,cat,red].every(p=>R(p).now()&&N(p).seeker),6)>=0);y.run(1.5);const s=N(girl).seeker;for(const p of [cat,red])assert.equal(N(p).seeker,s);
   assert(until(y,()=>[girl,cat,red].every(p=>!R(p).now()),seekFor+30)>=0,'it never ends');y.run(1);for(const p of [girl,cat,red]){clean(p,'four');assert(p.log.filter(q=>q[0]==='game'&&q[1].game==='seek'&&q[1].what==='off').length===1)}
-  const most=Math.max(...P.map(p=>Math.max(...p.sizes)));assert(most<900);say('four players, a bad line, two in one bush, a helper, the seeker leaves; longest message '+most)
+  const most=Math.max(...P.map(p=>Math.max(...p.sizes)));assert(most<900);say('dice '+seed+': four players, a bad line, two in one bush, a helper, the seeker leaves; longest message '+most)
 }
 // ---- Somebody comes late, once while they count and once while she seeks
 {
