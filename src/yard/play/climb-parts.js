@@ -52,7 +52,8 @@ export function climbParts({season='summer',models={}}){
     const q=b.getBoundingClientRect();finger.style.display='';finger.style.transform='translate('+Math.round(q.left+q.width/2-36)+'px,'+Math.round(q.top-49)+'px)';finger.firstChild.style.transform='rotate(180deg) translateY('+(down?0:20)+'px)'
   }
   function light(dt,t,game){
-    const n=game.next&&game.next(),q=game.on.girl,on=!!n&&n.on;// Caught it glows on for a moment; let go by it is dark at once: a light that lingers would call for a press that is a miss.
+    const n=game.next&&game.next(),q=game.on.girl,on=!!n&&n.on;
+    // Caught it glows on for a moment; let go by it is dark at once: a light that lingers would call for a press that is a miss.
     shine+=((on?1:0)-shine)*(1-Math.exp(-dt*(on?40:n&&q&&q.mv>=q.step?30:12)));
     const show=!!n&&(n.k>.35||shine>.03)||shine>.03;bar.visible=print.visible=show;bar2.visible=!!n&&!!n.far&&on;
     if(show&&n){bar.position.set(n.x,rig.y,rig.z);bar2.position.set(n.far||n.x,rig.y,rig.z);print.position.set(n.x,rig.y-.005,rig.z+.40)}
