@@ -28,9 +28,9 @@ export function makeSpin(given){
   const {walk,nav,taken=()=>false,pro=amateur}=given,K=makeStand('spin',{walk,nav,season:given.season,emit:given.emit||(()=>{}),tell:given.tell||(()=>{}),taken}),{tell,emit,mine,me,body,lead,there,live,led,random,ground,bare,wear,put,heroOf}=K;
   // games.js makes a copy of what comes out of here, so everything that changes lives one step deeper.
   const disc=R.ride(),on={},air={},dizzy={},knocks={},jobs={};
-  // `raw` what my finger has drawn since the last step, `sum` since the last word to the others. `idle`, `calm`: the seconds
-  // without any of my hands, without a new star. `taught`: the first full circle has been drawn, the hand on the picture goes.
-  const my={on:'',t:0,tug:0,loose:true,stick:0,friend:0,hitAt:-9,raw:0,sum:0,sentAt:-9,finger:false,drawn:0,taught:false,idle:0,calm:0,pocket:0,record:false,medal:false,brake:false,brakeTill:-9,brakeAt:-9,knob:'foot',saved:0,again:false,fell:-99,over:false,lost:0};
+  // `raw` what my finger has drawn since the last step, `sum` since the last word to the others. `idle`, `calm`, `astray`: the
+  // seconds without any of my hands, without a new star, without anything like a circle. `taught`: the first full circle has been drawn, the hand on the picture goes.
+  const my={on:'',t:0,tug:0,loose:true,stick:0,friend:0,hitAt:-9,raw:0,sum:0,sentAt:-9,finger:false,drawn:0,taught:false,idle:0,calm:0,pocket:0,record:false,medal:false,brake:false,brakeTill:-9,brakeAt:-9,knob:'foot',saved:0,again:false,fell:-99,over:false,lost:0,mark:0,downAt:-9,astray:0,way:null,stir:0,round:false};
   const twirl=makeTwirl();let time=0,said=0,film=0,lens=null;
   const pose=freshPose(),spare=freshPose();
   const winter=K.winter,played=h=>!!h&&live(h),crowd=()=>heroes.filter(h=>on[h]);
@@ -52,7 +52,7 @@ export function makeSpin(given){
   }
   const ready=()=>K.ready()&&!my.on&&!air[me()]&&!knocks[me()];
   function begin(h,rail,stage='go'){on[h]={h,i:rail?4:0,rail,stage,t:0,grip:1,left:9,off:0,peel:0,legs:0,stop:0,saves:0,firm:firm[h]*(played(h)?1:.80+.24*random()),rate:0,kick:0,foot:0,miss:9,turns:0,from:null,to:null};delete dizzy[h];return on[h]}
-  const fresh=more=>Object.assign(my,{t:0,tug:0,friend:0,raw:0,sum:0,idle:0,calm:0,pocket:0,record:false,medal:false,brake:false,brakeTill:-9,knob:'foot',again:false,fell:-99,over:false,lost:0},more);
+  const fresh=more=>Object.assign(my,{t:0,tug:0,friend:0,raw:0,sum:0,idle:0,calm:0,pocket:0,record:false,medal:false,brake:false,brakeTill:-9,knob:'foot',again:false,fell:-99,over:false,lost:0,astray:0,way:null,stir:0,round:false},more);
   function come(rail){
     if(!ready())return false;if(walk.busy())walk.stop();if(walk.tom&&walk.tom.on&&walk.who==='cat')walk.tom.alight();
     begin(me(),rail);lead().goal=null;fresh({on:rail?'push':'ride',loose:my.stick<.2});
@@ -122,16 +122,25 @@ export function makeSpin(given){
   }
   // ---- My finger. Clockwise on the screen is clockwise seen from above, and there `a` gets smaller.
   function finger(phase,q){
-    if(phase===0){if(my.on!=='ride'&&my.on!=='push')return false;twirl.down(q.x,q.y);my.drawn=0;return my.finger=true}
-    if(!my.finger)return false;if(phase===2){my.finger=false;twirl.up();return false}
-    const d=twirl.move(q.x,q.y),p=on[me()];if(d&&p&&p.stage==='on'){my.raw-=d;my.drawn+=d;my.idle=0;if(abs(my.drawn)>5.6)my.taught=true}
-    return true
+    if(phase===0){if(my.on!=='ride'&&my.on!=='push')return false;twirl.down(q.x,q.y);my.drawn=my.mark=0;my.downAt=time;return my.finger=true}
+    // A swipe is no circle, but it is not nothing: it gives a kick, as a short tap does.
+    if(!my.finger)return false;if(phase===2){my.finger=false;twirl.up();if(q.travel>=40&&abs(my.drawn)<1.6)press();return false}
+    turned(twirl.move(q.x,q.y));return true
+  }
+  function turned(d){
+    const p=on[me()];if(!d||!p||p.stage!=='on')return;my.raw-=d;my.drawn+=d;my.idle=0;if(abs(my.drawn)>5.6)my.taught=true;
+    if(abs(my.drawn-my.mark)>2.4){my.mark=my.drawn;my.astray=0}
+  }
+  // A thumb that goes round on the stick means the same circles, and not that he wants to get off: true.
+  function stirred(dt,input){
+    const a=input&&my.stick>.5?atan2(input.z,input.x):null,d=a===null||my.way===null?0:turn(my.way,a);my.way=a;
+    my.stir=my.stir*exp(-dt/.25)+(abs(d)<2.2?d:0)/.25;if(a===null)my.stir=0;const round=abs(my.stir)>1.6;if(round&&!my.finger){if(!my.round)my.drawn=my.mark=0;turned(d)}return my.round=round
   }
   function draw(dt){
     const q=on[me()];if(!q||q.stage!=='on'){my.raw=0;return}
     q.rate=q.rate*exp(-dt/.22)+my.raw/.22;my.sum+=my.raw;my.raw=0;
     if(abs(my.sum)>.3&&time-my.sentAt>.34){my.sentAt=time;tell(4,heroes.indexOf(me()),my.sum,0);my.sum=0}
-    if(my.brake||time<my.brakeTill){my.idle=0;drag(.25)}
+    my.astray=my.brake||disc.w>2?0:my.astray+dt;if(my.brake||time<my.brakeTill){my.idle=0;drag(.25)}
   }
   // Feet on the ground. The others hear it twice a second as long as it lasts.
   function drag(k){
@@ -231,8 +240,9 @@ export function makeSpin(given){
     if(walk.kit.go(b,j.spot,2.6,dt,.25)){walk.kit.rest(b,dt);walk.kit.face(b,hub,dt,5);j.there=true;if(h==='girl'&&disc.w>pace.joy&&floor(j.t/4)!==floor((j.t-dt)/4)){b.cheer=1;emit('cheer',mid(h))}}else j.there=false
   }
 
-  // Shall the drawn hand show how it goes? Until the first circle, and again when nobody has understood.
-  const hint=()=>{const q=on[me()];return !!q&&q.stage==='on'&&!my.finger&&disc.w<2&&(!my.taught&&pro.best('spin')===null||my.idle>5)};
+  // Shall the drawn hand show how it goes? Until the first circle, and again when nobody has understood, also under a finger
+  // that only scratches to and fro.
+  const hint=()=>{const q=on[me()];return !!q&&q.stage==='on'&&disc.w<2&&(my.finger?my.astray>2&&time-my.downAt>2:!my.taught&&pro.best('spin')===null||my.astray>5)};
 
   // ---- How h looks at this moment. Nothing: he goes on his own feet.
   function shape(h,o){
@@ -253,7 +263,7 @@ export function makeSpin(given){
       // His own screen says every 1.3 s that he sits here. Long nothing: he has got off, and that word was lost.
       if(mine(b))q.dumb=0;else if((q.dumb=(q.dumb||0)+dt)>5.5&&q.stage==='on'){leave(h,false);continue}
       if(q.stage==='on')hang(q,dt);else getOn(q,dt)}
-    settle();steer(dt);friends(dt);soar(dt);stagger(dt);sky(dt);
+    settle();steer(dt,input);friends(dt);soar(dt);stagger(dt);sky(dt);
     // A round for everybody has begun, and he is in it.
     const round=given.rounds&&given.rounds.now();if(round&&round.key!=='end')for(const h of heroes)if(mine(body(h))&&round.in(h)){if(on[h])leave(h,true);if(dizzy[h]){delete dizzy[h];bare(body(h))}}
     for(const h of crowd())if(mine(body(h))&&h!==me()&&!jobs[h]&&!live(h)&&on[h].stage==='on'&&(!crowd().some(played)||taken(body(h)))){if(disc.w<1.3||taken(body(h)))leave(h,true)}
@@ -273,9 +283,9 @@ export function makeSpin(given){
     for(const h of crowd()){const q=on[h];if(q.stage==='go')continue;const o=crowd().find(k=>k!==h&&on[k].stage!=='go'&&on[k].i===q.i&&heroes.indexOf(k)<heroes.indexOf(h));if(o&&mine(body(h))){const i=place(h,q.i>3);if(i>=0){q.i=i;tell(1,heroes.indexOf(h),i,2)}else leave(h,true)}}
   }
   // The stick lets go: at a walk one gets off, faster one drags a foot first.
-  function steer(dt){
+  function steer(dt,input){
     if(my.on!=='ride'&&my.on!=='push'){return}
-    const q=on[me()];if(!q){my.on='';return}
+    const q=on[me()];if(!q){my.on='';return}if(stirred(dt,input))my.tug=0;
     if(q.stage==='go'){my.tug=my.stick>.35?my.tug+dt:0;if(my.tug>(my.loose?.32:1.7)){leave(me(),true);emit('cancel',{})}return}
     my.tug=my.loose&&my.stick>.5||my.stick>.5&&my.tug>0?my.tug+dt:0;if(q.stage!=='on')return;
     if(my.tug>.38){if(q.i>3||disc.w<1.1){launch(me(),F.STEP);return}drag(.25)}

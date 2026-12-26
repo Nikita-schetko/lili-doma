@@ -71,7 +71,9 @@ function slips(q,w,o,u,t){
   const f=o.f,a=smooth(q.off),p=q.peel*(1-a),jerk=p*(.5+.5*sin(floor(q.peel*4.2)*2.1+t*3));
   // Round the hand that still holds on the rest of him flaps to and fro: `g` is that place, on the wheel or on the rail.
   const g=q.i>3?hub.rail:hub.wheel,from=spot(w,g),far=hypot(o.x-from.x,o.z-from.z);
-  o.bank+=.06*p*sin(t*19);o.h+=a*(.30+.34*sin(t*6.3))+.06*p*sin(t*9);if(u>.5){const k=clamp(u*2-1,0,1);o.x=mix(o.x,from.x-far*sin(o.h),k);o.z=mix(o.z,from.z-far*cos(o.h),k)}
+  // On somebody small one paw in the air is hardly seen: Lili and the cats are thrown about like a fish on a line instead.
+  const pet=q.h==='girl'?0:1;o.bank+=.06*p*sin(t*19)+pet*(.10*p*sin(t*15)+.6*a*sin(t*8.1));o.y+=pet*.12*a*(.5+.5*sin(t*11.3));
+  o.h+=a*(.30+(.34+.26*pet)*sin(t*6.3))+.06*p*sin(t*9);if(u>.5){const k=clamp(u*2-1,0,1);o.x=mix(o.x,from.x-far*sin(o.h),k);o.z=mix(o.z,from.z-far*cos(o.h),k)}
   if(q.h==='girl'){
     f.ry+=.03*jerk;f.ly-=.02*p;f.flat=max(f.flat,.5*p);
     f.lx=mix(f.lx,.47+.05*sin(t*17),a);f.ly=mix(f.ly,.98+.20*sin(t*13+1),a);f.lz=mix(f.lz,.02+.16*sin(t*11),a);f.grip=mix(f.grip,.35,p);if(a>.5)f.grip=0;f.hy+=.35*a

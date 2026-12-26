@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {post,nav,gap,reseed} from './yard-post.mjs';
 import * as F from '../src/yard/play/spin-films.js';
 import * as R from '../src/yard/play/spin-ride.js';
+import {pose as freshPose} from '../src/yard/play/swing-films.js';
 import {spinMedals,enough} from '../src/yard/play/spin.js';
 
 const {hub,pace:F0}=F,heroes=['girl','dog','cat','red'],S=p=>p.walk.games.find('spin'),own=p=>p.walk.who==='cat'?p.walk.cat:p.walk[p.walk.who],say=t=>console.log('ok',t);
@@ -93,6 +94,29 @@ say('every hero, summer and winter: up, circles, stars, brake, saved, off, again
   y.each=()=>hand(p,6);y.run(3);const w=g.disc.w,dir=g.disc.dir;y.each=()=>hand(p,-6);y.run(1);assert(g.disc.w<w-1,'the other way does not brake');y.run(3);assert.equal(g.disc.dir,-dir);still(p);y.each=null;p.walk.stop();y.run(4);grounded(p,'both ways')
 }
 say('again at once, kicks, doing nothing, scratching, the other way round');
+// ---- A swipe is answered by a kick, and whoever only scratches is shown the circle again, even under his finger and with a record
+{
+  reseed(6);const y=post({given:{pro:{open:()=>false,grant:()=>false,best:()=>7,record:()=>false}}}),p=y.join('girl','Соня'),g=S(p),G=p.walk.games;y.run(2);beside(p);y.run(.1);g.sit();until(y,()=>sits(p),6);assert(!g.hint(),'she knows it already');
+  // One stroke to the right and back, a little crooked as a child does it, half a second each.
+  const strokes=(up,n)=>{for(let k=0;k<n;k++){if(up||!k)G.finger(0,{x:0,y:0});for(let i=1;i<=15;i++){G.finger(1,{x:k%2?90-6*i:6*i,y:8*Math.sin(i/5)});y.run(1/30)}if(up||k===n-1)G.finger(2,{x:0,y:0,travel:90})}};
+  const before=log(p,'spin','push').filter(d=>d.own).length;strokes(true,3);assert.equal(log(p,'spin','push').filter(d=>d.own).length-before,3,'a swipe is not answered');
+  beside(p);until(y,()=>g.disc.w<.3,20);if(!sits(p)){y.run(4);beside(p);y.run(.1);g.sit();until(y,()=>sits(p),6)}let shown=false;y.each=()=>{shown=shown||g.my.finger&&g.hint()};strokes(false,14);y.each=null;assert(shown,'nobody shows the circle to a finger that only scratches');
+  y.each=()=>hand(p,6);y.run(1.5);assert(!g.hint(),'the hand is still there though she draws circles');y.each=null;still(p);p.walk.stop();y.run(4);grounded(p,'swipes')
+}
+say('a swipe is a kick, scratching brings the drawn hand back');
+// ---- A thumb that goes round on the stick draws circles too; the stick to one side means off, as ever
+for(const way of [1,-1]){
+  reseed(9);const y=post(),p=y.join('girl','Соня'),g=S(p);y.run(2);beside(p);y.run(.1);g.sit();until(y,()=>sits(p),6);let a=0;y.run(8,()=>{a+=way*5/30;return {x:Math.cos(a),z:Math.sin(a)}});
+  assert(sits(p),'thrown off by circles on the stick');assert(g.disc.w>2.5,'circles on the stick do not turn it '+g.disc.w);assert.equal(g.disc.dir,-way,'the stick turns it the other way');
+  y.run(9,()=>({x:.9,z:.1}));assert(!g.my.on,'the stick does not let go any more');y.run(4);grounded(p,'the stick')
+}
+say('circles on the stick');
+// ---- The end of the hold is seen on each of them: with one hand off he is thrown about, far more than before
+for(const h of heroes)for(const i of [0,5]){
+  const wide=off=>{const list=[];for(let t=2;t<4;t+=1/60){const o=freshPose();F.seated({h,i,t,legs:1,peel:off,off,stop:0,kick:0,foot:0,miss:9,grip:.1},{a:.4,w:5,dir:1},o);list.push([o.h,o.bank,h==='girl'?o.f.ly:o.y])}return [0,1,2].map(k=>Math.max(...list.map(q=>q[k]))-Math.min(...list.map(q=>q[k])))};
+  const a=wide(0),b=wide(1);assert(b[0]+b[1]>a[0]+a[1]+(h==='girl'?.5:1.5),h+' at '+i+': one does not see that he slips '+a.concat(b).map(k=>k.toFixed(2)))
+}
+say('the end of the hold shows on the body, on the small ones as well');
 // ---- The arrow, the stick, stopping at any moment
 {
   reseed(5);const y=post(),p=y.join('girl','Соня');y.run(2);
