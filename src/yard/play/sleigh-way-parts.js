@@ -99,6 +99,9 @@ export function wayParts(){
           const d=walk.dog,w=Math.max(0,near(d,n));for(let i=0;i<3;i++){const u=(time*1.1+i/3)%1,a=2.3+u*3.6;ahead(d,w,a,spot);const x=spot.x,z=spot.z;ahead(d,w,a+.4,spot);const e=.030,sx=(heightAt(x+.3,z)-heightAt(x-.3,z))/.6,sz=(heightAt(x,z+.3)-heightAt(x,z-.3))/.6,h=Math.atan2(spot.x-x,spot.z-z);batch.stamp(chevron,batch.place(x,low(x,z)+e+.02,z,h,-(sx*sin(h)+sz*cos(h)),0,.8),yellow,.9*sin(PI*u)*smooth(grow))}
         }
       }
+      // It goes over and she who sits there does not lean yet: two arrows beside her point to where she has to.
+      {const T=run.team,b=T.bal,s=b>0?-1:1;if(game.my.on==='ride'&&walk.who!=='dog'&&run.go&&!run.tip&&run.acts.dog&&abs(b)>.40&&game.my.lean*s<.35)
+        for(let i=0;i<2;i++){const u=(time*2.1+i*.5)%1,d=.58+.55*u;batch.stamp(chevron,batch.place(T.x+cos(T.h)*s*d,low(T.x,T.z)+T.y+.80,T.z-sin(T.h)*s*d,T.h+s*PI/2,0,s*1.05,.62),yellow,1-u*u,.55)}}
       if(run.sign){const q=run.sign,t=game.time()-q.at,k=spring(t*1.6)*(1-smooth((t-3.4)/.5));if(t<4&&k>.02)batch.stamp(sign,batch.place(q.x+sin(q.h)*.35,low(q.x,q.z)-(1-k)*1.5,q.z+cos(q.h)*.35,q.h+PI+.25*sin(t*13)*exp(-t*2.2),0,0,1),white)}
       if(g)for(const q of g.balls)if(q.t>=0){const y=q.y+heightAt(q.x,q.z);batch.stamp(ball,batch.place(q.x,y,q.z,q.t*9,q.t*7,0,.088),white);for(let i=1;i<4;i++){const u=max(0,q.t-i*.035)/q.T;batch.stamp(snow,batch.place(mix(q.sx,q.ax,u),mix(q.sy,q.ay,u)+.3*4*u*(1-u)*.5+heightAt(q.x,q.z),mix(q.sz,q.az,u),0,0,0,.05-.01*i),white,.7-.17*i)}}
       batch.end()

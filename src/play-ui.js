@@ -79,7 +79,7 @@ const css=`
  /* Who plays is seen while they gather, and later on the right: then the name of the game needs the room. */
  #play-round.going i{display:none}
  #play-again{top:calc(var(--y) + 1.24*var(--b))}
- #play-gauge{bottom:calc(6% + 3.72 * var(--b));width:56%;margin-left:-28%}
+ #play-gauge{bottom:calc(6% + 4.55 * var(--b));width:56%;margin-left:-28%}
  #play-sheet.paid h2{margin:50px 6px 8px}
  #play-awards,#play-medal{top:25%}
  /* Three in a row on every phone. */

@@ -90,7 +90,11 @@ export function down(h,a,o){
 
 // ---- Over it goes. `tip` is where the sledge was (x, z, h), to which side, and which of the jokes. Every
 // screen plays all of it from that one word, for everybody.
-export const kinds=['roll','spin','dive'],LAST=3.0;
+export const kinds=['roll','spin','dive','angel'],LAST=3.0,ANGEL=3;
+// The angel: flat on her back she stays for a while, arms and legs to and fro, and Lili stands and looks.
+// For so long the film waits at that place, `tip.wings` runs instead, see tumbled() in sleigh.js.
+export const REST=.5,WINGS=1.9,FLAPS=3;
+export const flap=w=>.5-.5*cos(w/WINGS*FLAPS*tau);
 const LAND=.46,LICK=[1.42,2.22],BACK=2.28;
 // Everything beside the sledge is told from it: `s` metres out into the snow, `f` ahead.
 export function beside(tip,s,f,o={x:0,z:0}){const n=sin(tip.h),c=cos(tip.h);o.x=tip.x+c*s*tip.side+n*f;o.z=tip.z-n*s*tip.side+c*f;return o}
@@ -144,7 +148,7 @@ export function tipped(run,h,o,t){
   }
   if(h==='girl'){
     // Through the air with everything spread out, a turn on the snow, and there she sits.
-    const slide1=kind==='spin'?1-(1-line(e,LAND,1.25))*(1-line(e,LAND,1.25)):kind==='roll'?1-(1-line(e,LAND,1.02))*(1-line(e,LAND,1.02)):1,far=kind==='dive'?1:.62,k=mix(far*fly,1,slide1*(fly>=1?1:0));
+    const slide1=kind==='spin'?1-(1-line(e,LAND,1.25))*(1-line(e,LAND,1.25)):kind==='roll'?1-(1-line(e,LAND,1.02))*(1-line(e,LAND,1.02)):1,far=kind==='dive'||kind==='angel'?1:.62,k=mix(far*fly,1,slide1*(fly>=1?1:0));
     const rise=kind==='dive'?.62:.46;o.x=mix(A.x,C.x,k);o.z=mix(A.z,C.z,k);o.air=fly>0&&fly<1;o.y=max(0,DECK*(1-fly))+4*rise*fly*(1-fly);o.v=4*rise*(1-2*fly)/LAND;
     f.hip=1-go(e,0,.12);f.hipy=mix(DECK+P.over,.12,go(e,0,.12));seated(f,go(e,.02,.14));f.wide=1-go(e,1.6,1.75);f.mouth=.95*(1-go(e,.9,1.2));arms(f,hold(e,.02,kind==='spin'?1.3:.95,.1,.2),kind==='spin'?.62:.84);
     const white=go(e,LAND+.02,LAND+.25);o.white=.95*white;o.snow=.8*white;
@@ -153,6 +157,12 @@ export function tipped(run,h,o,t){
       o.h=tip.h+turn(tip.h,out)*go(e,0,.2);o.tumble=2*smooth(line(e,.08,1.0));o.h+=turn(o.h,tip.face)*go(e,.96,1.2);f.squash=.45*bump(e,.98,1.2);f.shut=hold(e,.5,1.24,.08);f.brush=0
     }else if(kind==='spin'){
       const q=line(e,.1,1.35),n=1-pow2(1-q);o.h=tip.h+(turn(tip.h,tip.face)+tip.side*tau*2)*n;f.hz=.25*(1-n)*tip.side;o.dizzy=hold(e,1.05,2.05,.15);f.hx=.10*sin(e*7)*o.dizzy;f.hz+=.16*sin(e*6)*o.dizzy;f.laugh=.5*hold(e,.6,1.3,.2);f.squash=.4*bump(e,LAND,LAND+.25);o.white*=.6
+    }else if(kind==='angel'){
+      // Flop, on her back, her boots to whoever looks on.
+      const lies=go(e,.14,LAND),up=go(e,.60,.92),u=lies*(1-up),s=flap(tip.wings||0),b=.30+1.75*s;
+      o.h=tip.h+turn(tip.h,tip.face)*go(e,0,.3);o.tilt=-1.5*u;o.sink=-.12*u;o.x+=sin(tip.face)*.56*u*(fly>=1?1:fly);o.z+=cos(tip.face)*.56*u*(fly>=1?1:fly);
+      f.seat=up;if(u>.02){f.hip=u;f.hipy=.66;f.feet=u;f.ux=-.06-.17*s;f.vx=.06+.17*s;f.uy=f.vy=.03;f.uz=f.vz=.045;f.right=f.left=u;f.flat=u;f.rx=-.10-.33*sin(b);f.lx=.10+.33*sin(b);f.ry=f.ly=.92-.33*cos(b);f.rz=f.lz=-.02}
+      f.mouth=.9*(1-go(e,.2,.46));f.wide=1-lies;f.laugh=.95*lies;f.shut=.55*u*s;f.squash=.35*bump(e,LAND-.04,LAND+.16)
     }else{
       // Head first. Two boots look out of the snow and kick.
       const in1=go(e,.10,LAND),out1=go(e,1.12,1.34),u=in1*(1-out1);o.h=tip.h+turn(tip.h,out)*go(e,0,.2);o.h+=turn(o.h,tip.face)*go(e,1.16,1.36);o.tumble=.5*in1+.5*out1;o.sink=mix(0,.24,go(e,LAND-.1,LAND+.04))*(1-out1);
@@ -191,7 +201,7 @@ export const CHEEK=.60;
 // What one hears of it: [when, what, who].
 export function score(run){
   const tip=run.tip,out=[[0,'over'],[.04,'yell','girl'],[LAND,'flump','girl']],kind=kinds[tip.kind];
-  if(kind==='roll')out.push([.74,'soft','girl'],[1.0,'soft','girl']);else if(kind==='spin')out.push([.6,'glide','girl'],[1.1,'dizzy','girl']);else out.push([.62,'kick','girl'],[.86,'kick','girl'],[1.14,'pop','girl']);
+  if(kind==='roll')out.push([.74,'soft','girl'],[1.0,'soft','girl']);else if(kind==='spin')out.push([.6,'glide','girl'],[1.1,'dizzy','girl']);else if(kind==='angel')out.push([.7,'pop','girl']);else out.push([.62,'kick','girl'],[.86,'kick','girl'],[1.14,'pop','girl']);
   out.push([.3,'yip','dog'],[LICK[0]+.06,'lick','dog'],[LICK[0]+.36,'lick','dog'],[1.46,'laugh','girl'],[LICK[0]+.62,'love','girl'],[1.99,'up'],[BACK+.55,'sit','girl']);
   for(const h of ['cat','red'])out.push([LAND+.06,'plop',h],[1.0,'shake',h],[1.62,'laugh',h],[BACK+.6,'sit',h]);
   return out.filter(q=>!q[2]||run.acts[q[2]]).sort((a,b)=>a[0]-b[0])

@@ -62,7 +62,7 @@ for(const season of ['summer','winter'])for(const who of ['girl','dog','cat']){
   // Running with it: it comes along.
   y.run(1,()=>({x:-1,z:0}));assert.equal(g.holder(),who);assert(gap(g.core,a)<.75,'the ball stays behind');assert(a.fun&&a.fun.hoop);
   // A finger that stays: the scale runs, then he throws.
-  put(a,g.home.x-3,-27.2,-Math.PI/2);y.run(.2);w.button();y.run(.3);w.button();assert(w.grab(true),'the button is not held');y.run(.2);const s1=w.games.gauge();assert(s1&&s1.to>s1.from+.1,'no scale');assert(w.games.busy());
+  put(a,2.55,-27.2,-Math.PI/2);y.run(.2);w.button();y.run(.3);w.button();assert(w.grab(true),'the button is not held');y.run(.2);const s1=w.games.gauge();assert(s1&&s1.to>s1.from+.1,'no scale');assert(w.games.busy());
   const x=a.x;y.run(.5,()=>({x:1,z:0}));assert(Math.abs(a.x-x)<.12,'he runs while he aims');
   green(y,p);const n=g.core.n;w.grab(false);y.run(.05);assert(!w.games.gauge());assert.equal(g.core.n,n+1);assert(['swish','bank','dance','stuck'].includes(F.ends[g.core.shot.out]),F.ends[g.core.shot.out]);
   assert(until(y,()=>g.core.total===1,6)>=0,'no stroke on the board');assert.equal(count(p,'goal'),1);
@@ -100,7 +100,7 @@ for(const who of ['girl','dog','cat']){
 // ---- Three in a row, from the middle, over the head
 {
   const y=post(),p=y.join('girl','A'),w=p.walk,g=G(p),a=own(p),got=()=>p.log.filter(([n,d])=>n==='game'&&d.what==='medal').map(([,d])=>d.id);y.run(.3);
-  const throw_=(x,z,h,e)=>{until(y,()=>g.core.where!=='air',12);if(g.holder()!=='girl'){g.release();g.take('girl')}put(a,x,z,h);y.run(.05);g.force(e);until(y,()=>g.core.done,8);y.run(.2)};
+  const throw_=(x,z,h,e)=>{until(y,()=>g.core.where!=='air',12);if(g.holder()!=='girl'){g.release();g.take('girl')}put(a,x,z,h);g.my.look=0;y.run(.05);g.force(e);until(y,()=>g.core.done,8);y.run(.2)};
   throw_(1,-27,-1.5,'swish');throw_(1,-27,-1.5,'front');throw_(1,-27,-1.5,'swish');throw_(1,-27,-1.5,'bank');assert.deepEqual(got(),[]);throw_(1,-27,-1.5,'dance');assert.deepEqual(got(),['hoop-three']);
   throw_(5.4,-27.2,-1.5,'swish');assert.deepEqual(got(),['hoop-three','hoop-far']);
   throw_(1.4,-27.2,1.5,'swish');assert.deepEqual(got(),['hoop-three','hoop-far','hoop-back','hoop-three'].slice(0,got().length));assert(got().includes('hoop-back'));

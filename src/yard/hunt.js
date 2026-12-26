@@ -98,11 +98,12 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
     return null
   }
   const ready=()=>{const t=tom();return !live&&!(rest>0)&&mine(cat)&&!!t&&t.out&&!t.on&&!t.arc&&!t.den&&!cat.air&&!(cat.y>.2)&&!cat.perch&&!walk.over};
-  function offers(){
+  // `card`: he has asked for it in the window of games, then the door behind him does not count.
+  function offers(card){
     const t=tom();
     if(walk.who!=='cat'||!ready())return none;
     // At his own door the button means «home».
-    if(gap(cat,walk.threshold)<2.3)return none;
+    if(card!==true&&gap(cat,walk.threshold)<2.3)return none;
     const f=near();
     if(!f)return none;
     // The first time it is a real adventure, above all when he is looking at them. After
