@@ -2,7 +2,7 @@
 // come first, a page left open over night in that window renews itself and never twice, and two friends whose pages are of
 // different days play in one yard. Wants the debug build. PORT=4372, PART=start,night,clock,offline,card,site,two, BROWSER=webkit, SHOTS=/folder.
 const assert=require('node:assert/strict'),browsers=require('./browser.cjs');
-const base=process.env.BASE||'http://127.0.0.1:'+(process.env.PORT||4175),kit=process.env.BROWSER==='webkit',shots=process.env.SHOTS;
+const base=(process.env.BASE||'http://127.0.0.1:'+(process.env.PORT||4175)).replace(/\/$/,''),kit=process.env.BROWSER==='webkit',shots=process.env.SHOTS;
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),code=()=>Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('');
 (async()=>{
   const browser=await (kit?browsers.webkit:browsers.chromium).launch(kit?{}:{args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});

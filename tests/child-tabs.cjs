@@ -31,7 +31,8 @@ async function until(check,description){
       route.continue():route.abort());
     await page.addInitScript(()=>{
       if(location.protocol==='http:'||location.protocol==='https:')
-        window.storageAtEntry=localStorage.length
+        // The gifts are put there by browser.cjs, on every device.
+        window.storageAtEntry=Object.keys(localStorage).filter(k=>k!=='lili.3d.gifts').length
     });
     // Lose the old device's one 'full' notification as if Wi-Fi failed at
     // the instant of handoff. Keep the native close event: the game will

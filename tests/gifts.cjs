@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict'),browsers=require('./browser.cjs');
 // A gift hops all the time, the program would wait for it to stand still. A child does not.
 const hop={force:true};
-const base=process.env.BASE||'http://127.0.0.1:'+(process.env.PORT||4175),kit=process.env.BROWSER==='webkit',shots=process.env.SHOTS;
+const base=(process.env.BASE||'http://127.0.0.1:'+(process.env.PORT||4175)).replace(/\/$/,''),kit=process.env.BROWSER==='webkit',shots=process.env.SHOTS;
 (async()=>{
   const browser=await (kit?browsers.webkit:browsers.chromium).launch(kit?{}:{args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
   async function page(width,height){
