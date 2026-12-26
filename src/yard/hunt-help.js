@@ -103,7 +103,10 @@ export function makeHuntHelp({walk,nav,random=Math.random,emit=()=>{},tell=()=>{
     const start=()=>{const o=h.offers()[0];if(o)walk.play('guest',o.scene)};
     if(h&&h.offers){
       const card={id:'hunt',title:'Охота на голубей',icon:'antic-hunt',who:'cat'};
-      if(!cats)card.off='cat';else if(!f)card.off='Они улетели! Подожди.';else if(gap(a,f)<8&&h.offers().length)card.go=start;else{card.at=close(a,f,5.5);card.then=start}
+      if(!cats)card.off='cat';else if(!f)card.off='Они улетели! Подожди.';else if(gap(a,f)<8&&h.offers().length)card.go=start;else{
+        // At our own door the yellow button means «home», see offers() in hunt.js: away from it first.
+        const p=[5.5,4,2.8].map(r=>close(a,f,r)).filter(p=>gap(p,walk.threshold)>2.5)[0];card.at=p||close(a,f,2.8);card.then=start
+      }
       out.push(card);
       if(walk.who==='girl'){const c={id:'hunt-crumbs',title:'Кормить голубей',icon:'hunt-crumbs',who:'girl'},go=()=>{if(flockFor(girl,8)&&!walk.busy())walk.play('guest',toss)};if(!f)c.off='Они улетели! Подожди.';else if(gap(a,f)<5.5)c.go=go;else{c.at=close(a,f,3.6);c.then=go}out.push(c)}
     }

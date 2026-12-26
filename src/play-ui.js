@@ -94,7 +94,8 @@ const faces={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'
 // quick and easy ones stand before the others. What cannot be begun just now goes down, a «Профи» that is still
 // shut to the very end.
 const easy=['sleigh','bike','swing','slip','hoop','spin','hunt','cats','climb','bells','hunt-crumbs','gym',
-  'round:seek','round:battle','round:kids','round:worm','round:potato','round:statue','round:marks','round:sums'];
+  'bunk','shelf','cinema','hall-umbrella','blocks-tower','blocks-robot','hall-bed','strings','tunes','speaker','flat:toys','flat:out','lessons',
+  'round:hide','round:tag','round:seek','round:battle','round:kids','round:worm','round:potato','round:statue','round:marks','round:sums'];
 export function arrange(cards,company=false){
   const at=c=>{const i=easy.indexOf(c.id);return i<0?easy.length:i},put=list=>list.map((c,i)=>({c,i,n:(c.off?1e3:0)+at(c)})).sort((a,b)=>a.n-b.n||a.i-b.i).map(q=>q.c);
   const mates=cards.filter(c=>c.mates&&c.mates.length),rest=cards.filter(c=>mates.indexOf(c)<0),shut=rest.filter(c=>c.pro&&c.off),open=rest.filter(c=>shut.indexOf(c)<0);
@@ -202,14 +203,15 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
           }
         }
       };
-      page(0);window_.hidden=false;last.window=1;const c=$('play-close');if(c)c.focus({preventScroll:true})
+      // Shown first: what is not on the page cannot be scrolled back to its top.
+      window_.hidden=false;page(0);last.window=1;const c=$('play-close');if(c)c.focus({preventScroll:true})
     },
     // A question with one picture: yes or no. No tickets left: «Решим пять примеров?»
     ask({title,text,icon,yes='Давай!',no='Потом',then=()=>{}}){
       const sheet=$('play-sheet');sheet.className='';sheet.innerHTML='<div id="play-ask"><h2></h2>'+use(known(icon))+'<p></p><button class="no"></button><button class="yes"></button></div>';
       sheet.querySelector('h2').textContent=title;sheet.querySelector('p').textContent=text;
       const a=sheet.querySelector('.no'),b=sheet.querySelector('.yes');a.textContent=no;b.textContent=yes;
-      a.onclick=()=>{tap();hide()};b.onclick=()=>{tap();hide();then()};window_.hidden=false;b.focus({preventScroll:true})
+      a.onclick=()=>{tap();hide()};b.onclick=()=>{tap();hide();then()};window_.hidden=false;sheet.scrollTop=0;b.focus({preventScroll:true})
     },
     hide,showing:()=>!window_.hidden,
     clear(){last={};quit=null;queue=[];clearTimeout(timer);clearTimeout(awards.timer);hud.classList.remove('rounding');for(const e of [button,banner,gauge,medal,awards,window_])e.hidden=true;this.count('')}

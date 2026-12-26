@@ -945,7 +945,7 @@ export function makeOuting({world,sound,s,ui}){
   function portraitOf(i){
     const q=others[i];
     if(!q||walk.car.riding()||t-swapped<.38)return;
-    swapped=t;if(q.busy){if(q.here&&walk.games.secret(crew.body(q.hero)))say('Тс-с! '+known(q.hero,q.name)+' прячется!',1.8);else if(q.here)visitFriend(q.hero);else say(known(q.hero,q.name)+(q.inside?' дома!':' сейчас придёт!'),1.8)}else party.sit(q.hero)
+    swapped=t;if(q.busy){if(q.here&&walk.games.secret(crew.body(q.hero)))say('Тс-с! '+known(q.hero,q.name)+' прячется!',1.8);else if(q.here)visitFriend(q.hero);else if(q.inside&&!mode&&!light.on&&!walk.busy()&&!walk.games.busy()&&!walk.games.only()){say(known(q.hero,q.name)+' дома! Бежим!',1.8);dismount();doorway().go()}else say(known(q.hero,q.name)+(q.inside?' дома!':' сейчас придёт!'),1.8)}else party.sit(q.hero)
   }
   let swapped=-1;
   const iam={girl:'Привет! Теперь ты Девочка!',dog:'Гав! Теперь ты Лили!',cat:'Мяу! Теперь ты Винтер!',red:'Мяу! Теперь ты Рыжик!'};

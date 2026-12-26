@@ -97,6 +97,11 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     else if(d.what==='off'){ui.awards(null);if(d.why==='few')say('Позови друзей: вместе веселее!',3)}
   }
 
+  // To the front door and through it, false: just now he is busy.
+  function out(){
+    if(!rules||paused()||quiet()||s.door.busy()||rules.busy()||rules.only()||ui.showing())return false;
+    if(nooks.busy())nooks.free();if(s.carry)toys.toss();rules.send({x:0,z:4.3},()=>s.door.out());return true
+  }
   // ---- The window: what can be played at home, the old toys, and the way out
   function open(){
     if(!rules||paused()||quiet()||s.door.busy()||rules.busy()||rules.only()||ui.showing())return;
@@ -206,7 +211,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   }
   // A test puts a game of its own at the end of both lists: the numbers of the others stay.
   function plug(name,make,part){reset();games.push([name,make]);if(part){parts.push([name,part]);all=null}}
-  return {plug,frame,draw,reset,tap,click,key,keyup(code){if(rules&&(code==='KeyX'||code==='Enter'||!code))rules.grab(false)},window:open,
+  return {plug,frame,draw,reset,tap,click,key,out,keyup(code){if(rules&&(code==='KeyX'||code==='Enter'||!code))rules.grab(false)},window:open,
     // For main.js: my hero is led by a game, or a game wants the raw stick.
     steer:(a,f,dt)=>!!rules&&rules.steer(a,f,dt),drives:()=>!!rules&&rules.drives(),speed:()=>rules?rules.speed():1,
     busy:()=>!!rules&&rules.busy(),only:()=>rules?rules.only():'',full:()=>!!rules&&rules.full(),mute:()=>!!rules&&rules.mute(),
