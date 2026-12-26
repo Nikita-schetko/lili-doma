@@ -396,7 +396,8 @@ export function makeNooks(w,list=all){
     }
     if(finds[me])return true;
     if(!able())return false;
-    for(const h of heroes)if(h!==me&&acts[h]&&acts[h].phase==='stay'&&w.here(h)){
+    for(const h of heroes)if(h!==me&&acts[h]&&acts[h].phase==='stay'&&w.here(h)&&looks[h].h){
+      // He may have been told of in this very moment and not been drawn yet.
       const p=spot(acts[h]),g=list[acts[h].n].grab(looks[h]),c=point(p,g[0]-.1,g[1]);
       if(gap(w.body(me),p)<6&&hit(c.x,g[2],c.z,.26)){lit.free();return seize(h)}
     }

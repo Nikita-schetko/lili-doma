@@ -638,8 +638,20 @@ function startGame(){
    sound.setEnabled(!muted&&!document.hidden);
    if(document.hidden){cancelAnimationFrame(frame);reset()}else{cancelAnimationFrame(frame);frame=requestAnimationFrame(animate)}
  });
- $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();reset();$('loading').textContent='Возвращаемся домой…';$('loading').hidden=false});
- $('world').addEventListener('webglcontextrestored',()=>window.location.reload());
+ // The device has taken the graphics away. It says so when they are back, but Safari often never does: then the
+ // page is loaded anew without that word, only not while it lies in the background. Twice within half a minute
+ // is too much for this device: a button instead of a page that turns in a circle.
+ let lost=0;const again='lili.3d.lost';
+ function reopen(){
+   clearTimeout(lost);
+   if(document.hidden){lost=setTimeout(reopen,1000);return}
+   let last=0;const now=Date.now();
+   try{last=+sessionStorage.getItem(again)||0;sessionStorage.setItem(again,String(now))}catch(e){}
+   if(now>=last&&now-last<30000)$('loading').innerHTML='<p>Лили присела отдохнуть.</p><button class="cta" onclick="window.location.reload()">Играть дальше</button>';
+   else window.location.reload()
+ }
+ $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();reset();$('loading').textContent='Возвращаемся домой…';$('loading').hidden=false;clearTimeout(lost);lost=setTimeout(reopen,4000)});
+ $('world').addEventListener('webglcontextrestored',reopen);
  setSound();menu();
  // Links for visiting a room in free play never replace the saved treasure hunt.
  const visit=new URLSearchParams(window.location.search).get('room');

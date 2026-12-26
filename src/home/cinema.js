@@ -223,7 +223,8 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       if(h!==me()||!now.inn)still[h]=b.pace<.06&&!b.air?(still[h]||0)+dt:0;else if(!goal&&push<.14)still[h]+=dt
     }
     const b=body(me());
-    if(b&&!now.inn&&eager&&time-left>.9&&dark()&&area(b)&&!b.air&&!w.busy()&&!w.other(b)&&!holds(me())&&!mine2()&&!taken(b))enter();
+    // Whoever only runs through the light on his way, sent by a finger, is not stopped in it.
+    if(b&&!now.inn&&eager&&time-left>.9&&(push>.2||(b.pace||0)<.5)&&dark()&&area(b)&&!b.air&&!w.busy()&&!w.other(b)&&!holds(me())&&!mine2()&&!taken(b))enter();
     if(now.inn)walk(dt,input);
     // A firm push while no hand is on the cord: he goes away from it.
     {const q=mine2();if(q&&!q.hold&&!q.fly){q.push=push>.5?q.push+dt:0;if(q.push>.25)loosen(me())}}

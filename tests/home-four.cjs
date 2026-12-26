@@ -63,7 +63,9 @@ const heroes=['girl','dog','cat','red'],wait=ms=>new Promise(r=>setTimeout(r,ms)
       words=await sonya.evaluate(()=>tips);for(const n of ['Папа','Мама','Аня'])assert(words.some(w=>w.includes(n)&&/дома/.test(w)),n+' comes home without a word: '+words);
       s=await agree(heroes);for(const h of heroes){assert.deepEqual(s[h].owners,heroes,h);await shot(all[h],h+'-arrives')}
       step='buttons';for(const p of [sonya,papa,mama,anya])for(const id of ['yard-swap','yard-cat','yard-red','yard-prank','woof','jump','atlas','center','toybox']){const r=await free(p,id);assert(r==='',p.who+': '+r)}
-      assert(!await sonya.locator('#toybox').isVisible()&&!await sonya.locator('#tags').isVisible(),'the girl has buttons for paws');assert(await papa.locator('#toybox').isVisible());
+      assert(!await sonya.locator('#toybox').isVisible()&&!await sonya.locator('#tags').isVisible(),'the girl has buttons for paws');
+      // On a narrow phone the yellow button takes the place of «Шалости»: then they are a card in the window.
+      if(!await papa.locator('#toybox').isVisible()){assert(await papa.locator('#yard-act').isVisible(),'no way to the old pranks');await papa.tap('#play-open');await papa.locator('#play-cards button',{hasText:'Шалости'}).waitFor({state:'visible'});await papa.keyboard.press('Escape');await wait(150)}
       step='all in the lounge';await put(sonya,-.6,-1.5);await put(papa,.35,-2.5,-2.2);await put(mama,-1.3,-2.9,.9);await put(anya,-.3,-3.5,0);
       s=await agree(heroes);assert(s.girl.tags.length===3&&s.girl.tags.includes('Папа'),'no names over the heads '+s.girl.tags);assert(s.girl.faces.every(f=>/^Бежать к игроку/.test(f)),JSON.stringify(s.girl.faces));
       for(const h of heroes)await shot(all[h],h+'-lounge');
