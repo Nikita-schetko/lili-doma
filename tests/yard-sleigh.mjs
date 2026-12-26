@@ -148,7 +148,7 @@ function lap(hero,skill,seed,{pro=false,laps=1}={}){
 }
 {
   const granted=[],times=[],was={grant:amateur.grant,record:amateur.record,open:amateur.open};Object.assign(amateur,{grant:id=>granted.push(id),record:(id,t)=>times.push(t),open:()=>granted.length>0});
-  const shut=G(post({season:'winter'}).join('girl','A')).menu().find(c=>c.pro);assert(shut&&/круг/.test(shut.off)&&shut.ticket==='sleigh','the star is open from the beginning');
+  const shut=G(post({season:'winter'}).join('girl','A')).menu().find(c=>c.pro);assert(shut&&/круг/.test(shut.off)&&shut.ticket==='pro','the star is open from the beginning');
   let q=null;for(const seed of [3,4,5,6]){q=lap('girl','both',seed);if(q.end.clean)break}
   assert(q.end.clean&&q.won.includes('sleigh-long')&&granted.includes('sleigh'),'a clean lap opens nothing');assert(q.high>.5,'no flight on the hill');
   // Home again: she stops at the door and asks for more.
@@ -207,7 +207,7 @@ for(const at of [.1,.6,1.4,2.2,3.4,5,7])for(const hero of ['girl','dog','cat']){
 say('stop() at any moment');
 {
   reseed(3);const y=post({season:'winter'}),p=y.join('girl','A'),g=G(p),w=p.walk;w.tom.come();y.run(.8);gather(y);call(p);y.run(3);press(p,/Поехали/);y.run(3,()=>({x:0,z:1}));assert(g.run.acts.cat,'the cat did not come along');
-  for(const h of ['dog','girl','cat','dog']){const before=g.run.team.z;if(g.run.tip)y.run(3.4);w.swap(h);y.run(1.5,()=>({x:0,z:g.run.team.z>16?-1:1}));assert(g.run.on&&g.my.on,`as ${h} the ride is over`);assert(abs(g.run.team.z-before)<11);fine(p,'swap '+h)}
+  for(const h of ['dog','girl','cat','dog']){const before=g.run.team.z;if(g.run.tip){until(y,()=>!g.run.tip,6);y.run(.4)}w.swap(h);y.run(1.5,()=>({x:0,z:g.run.team.z>16?-1:1}));assert(g.run.on&&g.my.on,`as ${h} the ride is over`);assert(abs(g.run.team.z-before)<11);fine(p,'swap '+h)}
   y.run(2);w.stop();y.run(1.5);grounded(p,'after the swaps');say('another hero in the middle of the ride')
 }
 

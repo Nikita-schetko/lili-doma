@@ -84,6 +84,13 @@ function ramps(){
 }
 const flake=()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.35,'rgba(255,255,255,.92)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64);const map=new T.CanvasTexture(c);map.generateMipmaps=false;map.minFilter=T.LinearFilter;return map};
 
+// The print of a snow angel, flat on the ground: her boots at 0, her head behind them.
+function angel(){
+  const p=[],fan=(x,z,rx,rz,a,b,n)=>{for(let i=0;i<n;i++){const u=a+(b-a)*i/n,v=a+(b-a)*(i+1)/n;p.push(x,0,z,x+Math.sin(u)*rx,0,z+Math.cos(u)*rz,x+Math.sin(v)*rx,0,z+Math.cos(v)*rz)}};
+  fan(0,-.76,.15,.24,0,2*Math.PI,16);fan(0,-1.26,.13,.15,0,2*Math.PI,14);
+  fan(.10,-.94,.42,.42,.35,2.1,8);fan(-.10,-.94,.42,.42,-2.1,-.35,8);fan(.05,-.62,.62,.62,.02,.33,4);fan(-.05,-.62,.62,.62,-.33,-.02,4);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(p),3));g.computeVertexNormals();return g
+}
 export function sleighParts({season,lightDevice,models}){
   if(season!=='winter')return {};
   const root=new T.Group();root.name='Sleigh';
@@ -135,6 +142,16 @@ export function sleighParts({season,lightDevice,models}){
     fP.needsUpdate=fC.needsUpdate=true
   }
 
+  // ---- What the angel leaves: her body, two wings, a skirt. It stays till the ride is over.
+  let print=null,printed=null;
+  function imprint(run,walk){
+    const tip=run.tip;if(tip&&tip.wings>0&&printed!==tip){
+      printed=tip;if(!print){print=new T.Mesh(angel(),new T.MeshBasicMaterial({color:'#8fa6d2',transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));print.name='SleighAngel';root.add(print)}
+      const g=walk.girl;print.position.set(g.x,floorY+.008+heightAt(g.x,g.z),g.z);print.rotation.y=g.heading
+    }
+    if(print)print.visible=run.on&&!!printed
+  }
+
   // ---- Every frame
   const at=V(0,0,0),nose=[V(0,0,0),V(0,0,0)],hand=V(0,0,0);let eye={x:0,z:0},ran=false,worn=null,due=0,still='';
   const roll=(x,y,o)=>{const b=o.b,s=b>0?-1:1,a=abs(b),c=cos(o.h),n=sin(o.h),X=x*cos(b)-y*sin(b)+s*HALF*(1-cos(a));o.out.set(o.x+c*X+n*o.z,o.y+y*cos(b)+x*sin(b)+HALF*sin(a),o.zz-n*X+c*o.z);return o.out};
@@ -164,7 +181,7 @@ export function sleighParts({season,lightDevice,models}){
       if(run.on&&!air&&v>1.4){const side=S.side,wild=clamp(abs(side)/1.6),fast=clamp((v-1.2)/4);due+=dt*(lightDevice?.5:1)*(16*fast+110*wild*fast);while(due>1){due--;const q=random()<.5+.5*wild?(side>0?1:-1):(side>0?-1:1),z=-.45+random()*1.0,ox=c*q*HALF+n*z,oz=-n*q*HALF+c*z,p=.5+2.2*wild*random();toss(S.x+ox,.05,S.z+oz,S.ux*.35+c*q*p,.6+1.9*wild*random()+.5*random(),S.uz*.35-n*q*p,.5+.35*wild,.9)}}else due=0
     }
     gP.needsUpdate=gC.needsUpdate=true;gg.setDrawRange(0,tail?gi.length:fixed);
-    harnessed(run,walk,t);land2(run,dt);drift(dt)
+    harnessed(run,walk,t);land2(run,dt);imprint(run,walk);drift(dt)
   }
   // The harness hangs on her spine and goes with every bound. The ropes lie in the snow without her.
   function harnessed(run,walk,t){
