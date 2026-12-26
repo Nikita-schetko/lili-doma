@@ -228,7 +228,10 @@ export function makeSpin(given){
     if(!my.on&&mine(lead())){const q=on[me()];if(q){Object.assign(my,{on:q.rail||q.i>3?'push':'ride',t:0,tug:0,loose:push2<.2,friend:1,zone:my.zone||skill.zone()});delete jobs[me()]}else if(air[me()])my.on='fly'}
     if(my.on)my.t+=dt;
     whirl(dt);
-    for(const h of crowd()){const q=on[h],b=body(h);if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}if(q.stage==='on')hang(q,dt);else getOn(q,dt)}
+    for(const h of crowd()){const q=on[h],b=body(h);if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}
+      // His own screen says every 1.3 s that he sits here. Long nothing: he has got off, and that word was lost.
+      if(mine(b))q.dumb=0;else if((q.dumb=(q.dumb||0)+dt)>5.5&&q.stage==='on'){leave(h,false);continue}
+      if(q.stage==='on')hang(q,dt);else getOn(q,dt)}
     settle();steer(dt);friends(dt);soar(dt);stagger(dt);space(dt);
     // A round for everybody has begun, and he is in it.
     const round=given.rounds&&given.rounds.now();if(round&&round.key!=='end')for(const h of heroes)if(mine(body(h))&&round.in(h)){if(on[h])leave(h,true);if(dizzy[h]){delete dizzy[h];bare(body(h))}}
@@ -275,12 +278,12 @@ export function makeSpin(given){
     const h=heroes[v[0]],b=h&&body(h);if(!b)return;const theirs=!mine(b);
     if(kind===1){
       if(!theirs)return;const [,i,stage]=v;if(air[h]&&stage)delete air[h];
-      const q=on[h]||begin(h,i>3);q.rail=i>3;q.host=from;if(stage===1&&q.stage==='go')hopOn(q,i,true);else if(stage===2){q.i=i;q.stage='on'}
+      const q=on[h]||begin(h,i>3);q.rail=i>3;q.host=from;q.dumb=0;if(stage===1&&q.stage==='go')hopOn(q,i,true);else if(stage===2){q.i=i;q.stage='on'}
     }else if(kind===2){
       let code=v[1];for(let k=heroes.length;k--;){
         const c=heroes[k],d=code%10;code=floor(code/10);const a=body(c),q=on[c];if(!a||mine(a))continue;
         if(d){if(air[c])continue;const n=q||begin(c,d>4);n.host=from;n.i=d-1;n.rail=d>4;if(n.stage==='go'||!q){n.stage='on';n.t=max(n.t,1)}}
-        else if(q&&q.host===from&&q.stage==='on'&&(q.quiet=(q.quiet||0)+1)>1)leave(c,false);if(d&&on[c])on[c].quiet=0
+        else if(q&&q.host===from&&q.stage==='on'&&(q.quiet=(q.quiet||0)+1)>1)leave(c,false);if(d&&on[c])on[c].quiet=on[c].dumb=0
       }
       if(v[2]){disc.fix=turn(disc.a%(PI*2),v[3]+v[4]*.22);disc.w+=(v[4]-disc.w-disc.boost)*.7;disc.w=clamp(disc.w,0,pace.most)}
     }else if(kind===3){

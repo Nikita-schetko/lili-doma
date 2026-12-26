@@ -156,7 +156,10 @@ export function makeGym(given){
     if(!(dt>0))return;K.due();time+=dt;my.stick=push;if(push<.2)my.loose=true;m.near=gap(lead(),rig);
     if(!my.on&&mine(lead())){if(on[me()]){Object.assign(my,{on:'train',t:0,tug:0,loose:push<.2,zone:my.zone||skill.zone()});delete jobs[me()]}else if(air[me()])my.on='fly'}
     if(my.on)my.t+=dt;
-    for(const h of crowd()){const q=on[h],b=body(h);if(!q)continue;if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}if(q.stage==='on')feel(q,dt);else getOn(q,dt)}
+    for(const h of crowd()){const q=on[h],b=body(h);if(!q)continue;if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}
+      // His own screen says every 1.3 s that he is up here. Long nothing: he has got off, and that word was lost.
+      if(mine(b))q.dumb=0;else if((q.dumb=(q.dumb||0)+dt)>5.5&&q.stage==='on'){leave(h,false);continue}
+      if(q.stage==='on')feel(q,dt);else getOn(q,dt)}
     run(dt);settle();steer(dt);friends(dt);soar(dt);
     // A round for everybody has begun, and he is in it.
     const round=given.rounds&&given.rounds.now();if(round&&round.key!=='end')for(const h of crowd())if(mine(body(h))&&round.in(h))leave(h,true);
@@ -189,7 +192,7 @@ export function makeGym(given){
     }else if(kind===2){
       let code=v[1];for(let k=heroes.length;k--;){
         const c=heroes[k],d=code%10;code=floor(code/10);const a=body(c),q=on[c];if(!a||mine(a))continue;
-        if(d){if(air[c])continue;const n=q&&q.i===d-1?q:begin(c,d-1);n.host=from;n.quiet=0;if(n.stage==='go'){n.stage='on';n.t=1}}
+        if(d){if(air[c])continue;const n=q&&q.i===d-1?q:begin(c,d-1);n.host=from;n.quiet=n.dumb=0;if(n.stage==='go'){n.stage='on';n.t=1}}
         else if(q&&q.host===from&&q.stage==='on'&&(q.quiet=(q.quiet||0)+1)>1)leave(c,false)
       }
       if(v[2]){m.rep=v[3];m.row=v[5];m.heat=min(1,m.rep/16);if(abs(v[4]-m.pull)>.05)m.pull=v[4]}
