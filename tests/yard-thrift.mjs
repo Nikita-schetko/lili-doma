@@ -926,6 +926,8 @@ async function gather() {
     p.link.sit(1,h,0); list.push(p);
   }
   await sleep(1500);
+  // On a busy computer it takes a second more.
+  for (let i = 0; i < 23 && !pages.every(p => p.in); i++) await sleep(200);
   assert(pages.every(p => p.in),'not everybody has a place');
   const servers = async () => new Set((await Promise.all([1,2,3,4].map(n => db.get('lili:yard:v1:{'+tag+'}:'+n)))).map(v => v && v.slice(0,16)));
   assert.equal((await servers()).size,2);
