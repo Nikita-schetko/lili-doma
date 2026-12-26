@@ -214,6 +214,9 @@ for(const season of ['winter','summer'])for(const fps of [12,30,60]){
   assert.equal(count(w,'+crumbs'),1);assert(gap(f,from)>.5&&f.grounded,'they do not run to the crumbs');assert(gap(f,w.last['+crumbs'])<.6,'not at the crumbs: '+JSON.stringify([f.x,f.z,f.state,f.goal,f.fed,from,w.girl.x,w.girl.z,w.last['+crumbs']]));
   const cards=w.games.menu().filter(c=>/^hunt/.test(c.id));assert.deepEqual(cards.map(c=>c.id),['hunt','hunt-crumbs']);assert.equal(cards[0].off,'cat');assert(cards.every(c=>c.title&&c.icon));
   w.stop();w.swap('cat');run(w,1);const card=w.games.menu().find(c=>c.id==='hunt');assert(card.go||card.at,'no way to the hunt');
+  // From his own door as well: the card has to begin a hunt there, wherever the nearest flock is.
+  {const c=w.cat,x=c.x,z=c.z;let tried=0;for(const [dx,dz] of [[.6,.4],[1.2,0],[1.6,1],[1.5,-.8],[2,.4],[1,1.5]]){w.stop();Object.assign(c,{x:w.threshold.x+dx,z:w.threshold.z+dz,goal:null,way:[]});if(!nav.valid(c.x,c.z,.22))continue;run(w,.1);const k=w.games.menu().find(q=>q.id==='hunt');if(k.off)continue;
+    if(k.go)k.go();else w.send(k.at,k.then);for(let i=0;i<300&&!w.hunt.on;i++)run(w,.05);assert(w.hunt.on,`the card does nothing at the door: ${dx} ${dz}`);tried++}assert(tried>1,'the door has not been tried: '+tried);w.stop();run(w,1);Object.assign(c,{x,z})}
   if(card.go)card.go();else{assert(nav.valid(card.at.x,card.at.z,.2)&&gap(card.at,f)>3);Object.assign(w.cat,card.at);run(w,.3);card.then()}
   run(w,.2);assert(w.hunt.on,'the card does not begin it');
   // Free friends help him now and then, all by themselves.

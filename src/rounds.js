@@ -67,7 +67,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
     return n<c.min?'few':''
   }
   function make(c,id,host,seed,first,late,at,t){
-    const all=steps(c);
+    const all=steps(c);last=null;
     r={name:c.name,card:c,id,host,seed,first,late,at,key:all[at][0],len:all[at][1],calm:!!all[at][2],t,data:{},extra:0,quiet:0,band:0,
       get left(){return max(0,this.len-this.t)},
       players:()=>r2.first.concat(r2.late),in:h=>r2.first.indexOf(h)>=0||r2.late.indexOf(h)>=0,
@@ -80,6 +80,9 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
   const say=()=>{said=time;tell(1,cards.indexOf(r.card)*16+r.at,r.id,r.t,maskOf(r.first)+16*maskOf(r.late)+256*band,r.seed,heroes.indexOf(r.host),r.extra)};
 
   // ---- Somebody calls
+  // For a while after a round that I have played to its end: its card, for the button «Ещё раз!».
+  let last=null;
+  const encore=()=>!r&&last&&time<last.till&&!why(last.name)?card(last.name):null;
   function start(name){
     if(why(name))return false;
     const c=card(name),me=w.me();if(c.ticket&&!tickets.take(c.ticket)){if(tickets.ask)tickets.ask(c.ticket,()=>start(name));return false}
@@ -119,7 +122,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
     r.at=at;r.key=all[at][0];r.len=all[at][1];r.calm=!!all[at][2];r.t=0;beats=-1;
     if(old===0||late){sorted();if(r.card.begin&&!r.begun){r.begun=true;r.card.begin(r)}}
     if(r.key==='end'){
-      const list=(r.card.awards&&r.card.awards(r)||[]).filter(q=>q&&r.in(q.hero));r.list=list;tidy();emit('end',{name:r.name,list,mine:r.in(w.me())});return
+      const list=(r.card.awards&&r.card.awards(r)||[]).filter(q=>q&&r.in(q.hero));r.list=list;last=r.in(w.me())?{name:r.name,till:time+END+10}:null;tidy();emit('end',{name:r.name,list,mine:r.in(w.me())});return
     }
     if(r.card.phase)r.card.phase(r,r.key,!!late);
     emit('phase',{name:r.name,key:r.key,len:r.len,mine:r.in(w.me())})
@@ -239,7 +242,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
   const greet=()=>{hasty=true};
   return {add,cards,start,join,quit,stop,tick,hear,greet,why,open,now:()=>r,band:()=>band,
     // The game that has my hero just now: nothing else is offered to him.
-    only:()=>r&&r.at>0&&r.key!=='end'&&r.in(w.me())?r.name:'',
+    encore,only:()=>r&&r.at>0&&r.key!=='end'&&r.in(w.me())?r.name:'',
     // Is this hero in it, and does the game `but` not ask for itself?
     drafted:(h,but)=>!!r&&r.at>0&&r.key!=='end'&&r.name!==but&&r.in(h),
     mute:()=>!!r&&r.at>0&&r.key!=='end'&&r.card.pranks===false&&r.in(w.me()),

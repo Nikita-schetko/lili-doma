@@ -282,7 +282,8 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     things(){let out=none;const name=only();for(const g of all)if(g.things&&sole(g,name)){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
     whisper:()=>first('whisper'),view:()=>first('view'),gauge:()=>first('gauge'),nameless:b=>any('nameless',b),secret:b=>any('secret',b),full:()=>any('full'),nooks:()=>any('nooks'),keeps:h=>any('keeps',h),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
     menu(){
-      const out=rounds.cards.map(c=>({id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.ticket,off:rounds.why(c.name),go:()=>rounds.start(c.name)})).filter(c=>c.off!=='summer'&&c.off!=='winter');
+      const on=rounds.open()?rounds.now().name:'';
+      const out=rounds.cards.map(c=>({id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.name===on?'':c.ticket,off:c.name===on?'':rounds.why(c.name),go:()=>c.name===on?rounds.join():rounds.start(c.name)})).filter(c=>c.off!=='summer'&&c.off!=='winter');
       for(const g of all)if(g.menu)for(const c of g.menu()||none)out.push(c);return out
     },
     greet,

@@ -42,7 +42,8 @@
 //   passing        true: what it tells is worth nothing two seconds later, it will say it again. Then a
 //                  screen that sleeps does not keep it, see crew.js
 //   round          a game for everybody at once, with a call, phases and an end, see ../rounds.js
-//   menu()         cards for the window «Во что поиграем?»: [{id,title,icon,at?,then?,go?,off?,who?}]. `at`: one
+//   menu()         cards for the window «Во что поиграем?»: [{id,title,icon,at?,then?,go?,off?,who?}], their order:
+//                  arrange() in ../play-ui.js. `off:'cat'`: for that hero, the page makes me him if he is free. `at`: one
 //                  runs there, `then()` when one has arrived; or `go()` at once. `off`: a short word why not now.
 //                  A round has its card without this.
 //                  `pro:true` puts a star on the card, `ticket:'bike'` a ticket
@@ -206,7 +207,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   return {all,passing:i=>!!all[i]&&!!all[i].passing,find:name=>named[name]||null,
     busy:()=>any('busy'),has:a=>any('has',a),keepsOff:a=>any('keepsOff',a),
     offers(lead){
-      let out=none;const name=only();
+      let out=none;const name=only()||(this.waits()?'rounds':'');
       all.forEach((g,i)=>{if(!g.offers||!sole(g,name))return;let q=g.offers(lead);if(q&&q.length&&clock-played[i]<rest)q=q.filter(o=>!o.ride);if(q&&q.length)out=out.concat(q)});
       return out
     },
@@ -218,12 +219,21 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     tap:(...v)=>all.some(g=>g.tap&&(!g.busy||g.busy())&&g.tap(...v)),
     things(){let out=none;for(const g of all)if(g.things){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
     // A round has my hero: its name, else ''. `mute`: and nobody plays pranks meanwhile.
-    rounds,only,mute:rounds.mute,drafted:a=>rounds.drafted(heroOf(a)),gauge:()=>first('gauge'),pink:()=>calls()||first('pink'),
-    // Everything one could play now, the rounds first.
+    rounds,only,
+    // I have said yes and it has not begun yet: nothing else on the yellow button, or a thumb would be on the swing when it starts.
+    waits(){const r=rounds.now();return !!r&&r.at===0&&r.in(myself())},mute:rounds.mute,drafted:a=>rounds.drafted(heroOf(a)),gauge:()=>first('gauge'),pink:()=>calls()||first('pink'),
+    // Everything one could play now, the rounds first. The card of a round that goes on without me lets me in.
     menu(){
-      const out=rounds.cards.map(c=>{const why=rounds.why(c.name);return {id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.ticket,off:why,go:()=>rounds.start(c.name)}}).filter(c=>c.off!=='summer'&&c.off!=='winter');
-      for(const g of all)if(g.menu)for(const c of g.menu()||none)out.push(c);
+      const on=rounds.open()?rounds.now().name:'';
+      const out=rounds.cards.map(c=>{const why=c.name===on?'':rounds.why(c.name);return {id:'round:'+c.name,game:c.name,title:c.title,icon:c.icon,all:true,ticket:c.name===on?'':c.ticket,off:why,go:()=>c.name===on?rounds.join():rounds.start(c.name)}}).filter(c=>c.off!=='summer'&&c.off!=='winter');
+      for(const g of all)if(g.menu)for(const c of g.menu()||none){c.game=g.name;out.push(c)}
       return out
+    },
+    // What this hero is at, as the name of a game that has a card: the round he is in, or what he sits on. Else ''.
+    plays(h){
+      const r=rounds.now(),b=bodyOf(h);if(r&&r.key!=='end'&&r.in(h))return r.name;
+      for(const g of all)if(g.menu&&(g.post&&g.post(b)||g.name==='bike'&&h==='girl'&&!!g.run.ride||g.name==='hoop'&&g.holder()===h))return g.name;
+      return ''
     },
     // Does another game go on right now, though nobody has her hands on it this very moment?
     engaged:name=>all.some((g,i)=>{const w=g.name!==name&&wishOf(i);return !!w&&w.rank===0}),
