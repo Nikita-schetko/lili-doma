@@ -48,9 +48,9 @@ const same=['statue-pose','potato-dash'];
 function free(y,p){
   p.push=null;p.holding=false;p.did.push('LETS GO');let w=p.walk;w.grab(false);if(w.antics)w.antics.grab(false);if(w.games.rounds.now())w.games.rounds.quit();w.stop();
   // Free for a moment at least: what comes to him afterwards by itself, he may walk away from.
-  const b=w.lead();let freed=false,had='';for(let i=0;i<16;i++){y.go(.25);if(p.walk!==w)return;had=names(p);freed=freed||!w.games.busy()}
+  const b=w.lead();let freed=false,own=false,had='';for(let i=0;i<16;i++){y.go(.25);if(p.walk!==w)return;had=names(p);freed=freed||!w.games.busy();own=own||!w.games.has(b)}
   if(!freed)fault(p,had+' does not let go',last(p));
-  else if(!w.games.busy()&&!up(p)&&w.games.has(b))fault(p,having(p,b)+' still has him',last(p));
+  else if(!own&&!w.games.busy()&&!up(p))fault(p,having(p,b)+' still has him',last(p));
   else if(b.y>.12&&!b.air&&!up(p)&&!w.see.riding()&&!w.busy()&&!w.games.busy())fault(p,'he hangs in the air',b.y.toFixed(2)+' '+last(p));
   // What is still on him. Twice: a fright may just have come from another player, but it passes.
   const marks=()=>{const l=[];if(w.games.busy()||w.busy()||up(p)||w.see.riding()||w.games.only())return l;

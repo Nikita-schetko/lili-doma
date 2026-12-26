@@ -117,18 +117,17 @@ function free(f,p){
   else if(!p.games.busy()&&p.games.has(b))fault(p,having(p,b)+' still has him',p.last);
   else if(!p.games.busy()&&(b.y>b.floor+.03&&!b.air||b.y>.9))fault(p,'he hangs in the air',b.y.toFixed(2)+' over '+b.floor.toFixed(2)+' '+p.last);
   else if(b.floor<.05&&!nav.valid(b.x,b.z,.24))fault(p,'he is let go in the furniture',b.x.toFixed(2)+' '+b.z.toFixed(2)+' '+p.last);
-  const trace=when=>{
-    if(p.games.busy()||p.antics.acting(p.me())||p.nooks.held(b))return;
-    for(const k of ['tilt','bank','tumble','sink'])if(abs(b[k]||0)>.03)fault(p,k+' is left on him',b[k].toFixed(2)+' '+p.last);
+  // What is still on him. Twice: a laugh that has just come from another player passes by itself.
+  const marks=()=>{const l=[];if(p.games.busy()||p.antics.acting(p.me())||p.nooks.held(b)||p.s.speed<.5)return l;
+    for(const k of ['tilt','bank','tumble','sink'])if(abs(b[k]||0)>.03)l.push([k+' is left on him',b[k].toFixed(2)]);
     // With a slipper in his mouth he looks like that.
-    if(b.fun&&b.fun.k>.05&&!p.games.full())fault(p,'a pose is left on him',Object.keys(b.fun).filter(k=>abs(b.fun[k])>.02||typeof b.fun[k]==='string').map(k=>k+' '+(+b.fun[k]).toFixed(2)).join()+' '+p.last);
-    if(b.quiet&&b.quiet.k>.05)fault(p,'a quiet pose is left on him',p.last)
-  };
+    if(b.fun&&b.fun.k>.05&&!p.games.full())l.push(['a pose is left on him',Object.keys(b.fun).filter(k=>abs(b.fun[k])>.02).map(k=>k+' '+(+b.fun[k]).toFixed(2)).join()]);
+    if(b.quiet&&b.quiet.k>.05)l.push(['a quiet pose is left on him','']);return l};let old=null;
   // He walks off wherever he likes.
-  const goals=[[0,-2],[0,2.5],[4.6,-1.4],[8.2,-2.8],[4.4,.9]].map(([x,z])=>({x,z})).filter(q=>gap(q,b)>1.5),to=pick(goals),x=b.x,z=b.z;let far=0,looked=false;
+  const goals=[[0,-2],[0,2.5],[4.6,-1.4],[8.2,-2.8],[4.4,.9]].map(([x,z])=>({x,z})).filter(q=>gap(q,b)>1.5),to=pick(goals),x=b.x,z=b.z;let far=0;
   for(let i=0;i<34;i++){const w=nav.path(p.s.p,[to]),g=w.find(a=>gap(a,p.s.p)>.12)||to,d=gap(g,p.s.p)||1;p.stick={x:(g.x-p.s.p.x)/d,z:(g.z-p.s.p.z)/d};f.run(.1);far=max(far,hypot(b.x-x,b.z-z));
     // On the way: whoever stands may well sway to a song or look at the film of the others.
-    if(i>14&&p.s.speed>.5&&!looked){looked=true;trace()}}
+    if(i===7)old=marks();if(i>30&&old){const now=marks();if(now.length||i===33){for(const [k,t] of now)if(old.some(o=>o[0]===k))fault(p,k,t+' '+p.last);old=null}}}
   // Into a corner? Then he tries it another way.
   for(let i=0;i<4&&far<.7;i++){p.stick={x:[1,0,-1,0][i],z:[0,1,0,-1][i]};f.run(.8);far=max(far,hypot(b.x-x,b.z-z))}
   p.stick=null;if(far<.7&&!p.paused)fault(p,'he cannot walk off',far.toFixed(2)+' m, '+(names(p)||p.last))
@@ -183,14 +182,13 @@ function play(n){
   // The end: all let go, whoever is led has time to finish.
   for(const p of f.players.slice())free(f,p);
   for(const p of f.players)if(p.rounds.now())p.rounds.quit();f.run(45);
-  for(const p of f.players){
-    if(p.rounds.now())fault(p,'a round without anybody in it goes on',p.rounds.now().name+' '+p.rounds.now().key);
-    for(const h of heroes){const a=p.body(h);if(!a)continue;
-      // Whoever stands before the film looks at it by himself, and walks off when he likes.
-      if(p.games.has(a)){if(h!==p.hero)fault(p,having(p,a)+' has somebody else for ever',h+' '+p.last)}
-      else if(a.y>1.2)fault(p,h+' is seen up there for ever',a.y.toFixed(2));
-      const q=p.house&&f.players.find(q=>q.hero===h);if(q&&q!==p&&gap(q.s.p,a)>.5)fault(p,h+' is seen elsewhere',gap(q.s.p,a).toFixed(2)+' '+having(q,q.body(h)))}
-  }
+  for(const p of f.players)if(p.rounds.now())fault(p,'a round without anybody in it goes on',p.rounds.now().name+' '+p.rounds.now().key);
+  // What one sees of the others. A word is a second under way: only what does not pass counts.
+  const seen={};for(let i=0;i<8;i++){f.run(.5);for(const p of f.players)for(const h of heroes){
+    const a=p.body(h),q=f.players.find(q=>q.hero===h),own=q||f.players.find(q=>!q.house||q.house.crew.mine(h)),bad=[];if(!a)continue;
+    if(p.games.has(a)&&own&&own!==p&&!own.games.has(own.body(h)))bad.push([having(p,a)+' has somebody else for ever',h]);
+    if(a.y>1.2)bad.push([h+' is seen up there for ever',a.y.toFixed(2)]);if(p.house&&q&&q!==p&&gap(q.s.p,a)>.5)bad.push([h+' is seen elsewhere',gap(q.s.p,a).toFixed(2)]);
+    for(const [k,t] of bad){const n=p.hero+k;seen[n]=(seen[n]||0)+1;if(seen[n]===8)fault(p,k,t+' '+p.last)}}}
   for(const p of f.players){p.games.close()}
 }
 // ---- No gap between the furniture out of which there is no way
@@ -204,6 +202,13 @@ for(const dt of [1/60,1/48])for(const cat of [false,true])for(let i=0;i<700;i++)
   const s={p:{x:1.45+random()*.5,y:.568,z:-4.6+random()*3},speed:0,floor:.568},a=random()*6.28,from=random()*.6,to=from+.1+random()*1.2;resetJump(s);prepareJump(s,cat);
   for(let t=0;t<1.8;t+=dt){settleTimers(s,dt);const k=t>from&&t<to?dt*2.3:0;leapStep(s,s.p,dt,cat);s.floor=nav.move(s.p,sin(a)*k,cos(a)*k);settle(s,s.p)}
   assert(s.floor>.05||s.air||nav.valid(s.p.x,s.p.z,.24),'he has leapt into the sofa '+s.p.x.toFixed(2)+' '+s.p.z.toFixed(2))
+}
+// ---- Whoever stands in something comes out beside it, never through the wall at the end of it
+for(const [x,z] of [[9.7,-2.23],[9.0,.2],[1.2,2.9],[2,-3]])for(const [dx,dz] of [[-.05,0],[.05,0],[0,-.05],[0,.05]]){const p={x,y:.05,z};nav.move(p,dx,dz);assert(nav.valid(p.x,p.z,.25)&&gap(p,{x,z})<.9,'from '+x+','+z+' to '+p.x.toFixed(2)+','+p.z.toFixed(2))}
+// ---- Each round to its end, and away from it while the kind words are still on the screen
+for(const name of ['tag','hide']){
+  const f=flats({lag:.1,lose:0}),p=f.join('dog','A');f.run(1);assert(p.rounds.start(name),name+': '+p.rounds.why(name));for(let i=0;i<4000&&p.rounds.now()&&p.rounds.now().key!=='end';i++)f.run(.1);
+  assert(p.rounds.now(),name+' has no end');assert(p.rounds.quit());f.run(3);assert(!p.rounds.now()&&!p.games.busy());f.leave(p)
 }
 const began=Date.now();for(let n=first;n<first+runs;n++){try{play(n)}catch(e){console.error('seed '+n);throw e}if(loud)console.log('seed '+n+' '+((Date.now()-began)/1000).toFixed(0)+' s, faults '+faults.size)}
 if(loud)console.log('seconds in a game: '+Object.keys(played).map(k=>k+' '+played[k].toFixed(0)).join(', '));

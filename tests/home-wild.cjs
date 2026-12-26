@@ -28,7 +28,7 @@ function look(){
   }
   const L=liliTest,s=L.state,g=L.games,house=s.house,me=house?house.hero:'dog',m=L.world.model(me),night=L.world.scene.getObjectByName('Night'),hud=document.getElementById('hud');
   const seen=Array.from(document.querySelectorAll('#hud>*,body>*')).filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.05&&!/^(SCRIPT|STYLE)$/.test(e.tagName)).map(e=>e.id||e.className||e.tagName);
-  return {me,mode:s.mode,busy:g.busy(),only:g.only(),night:!!night&&night.visible,light:g.light.k,seen,hud:hud.className,x:s.p.x,y:s.p.y,z:s.p.z,floor:s.floor,air:!!s.air,fun:s.fun&&s.fun.k>.05?Object.keys(s.fun).filter(k=>Math.abs(s.fun[k])>.02).join():'',
+  return {me,lamps:g.rules?g.rules.find('hall').g.lights.bits:0,mode:s.mode,busy:g.busy(),only:g.only(),night:!!night&&night.visible,light:g.light.k,seen,hud:hud.className,x:s.p.x,y:s.p.y,z:s.p.z,floor:s.floor,air:!!s.air,fun:s.fun&&s.fun.k>.05?Object.keys(s.fun).filter(k=>Math.abs(s.fun[k])>.02).join():'',
     model:m?[m.root.position.y,m.root.scale.x,m.root.scale.y,m.root.rotation.x,m.root.rotation.z].map(v=>+v.toFixed(3)):null,shown:!!m&&m.root.visible,lens:L.world.camera.position.toArray().map(v=>+v.toFixed(2)),shot:g.shot.k,loading:!document.getElementById('loading').hidden}
 }
 const pressed=new Set();
@@ -43,7 +43,8 @@ async function hands(page,hero,errors){
     // He may have walked out through the front door by himself: home again.
     if(q.mode==='yard'&&first.mode!=='yard'){did.push('HOME AGAIN');await p.waitForFunction(()=>!liliTest.outing.busy());await p.evaluate(()=>liliTest.outing.click('yard-leave'));await p.waitForFunction(()=>liliTest.state.mode!=='yard'&&!liliTest.outing.busy()&&!liliTest.state.door.busy());await wait(2500);q=await p.evaluate(look)}
     if(q.loading)await note('the page says it is loading',JSON.stringify(q.seen));
-    if(q.night||q.light>.02)await note('it stays dark',q.light+' '+q.hud);
+    // The lamp he has switched off himself comes on again after fifty seconds.
+    if((q.night||q.light>.02)&&!q.lamps)await note('it stays dark',q.light+' '+q.hud);
     if(q.busy)await note('a game does not let go',q.hud);
     if(!q.shown)await note('one does not see him','');
     if(!q.air&&(q.y>q.floor+.04||q.model&&Math.abs(q.model[0]-q.y)>.35))await note('he hangs in the air',q.y+' '+q.floor+' '+q.model);
@@ -60,7 +61,7 @@ async function hands(page,hero,errors){
     const list=await p.evaluate(visible),ok=list.filter(b=>b.free&&b.inside);
     // What a child sees: no button lies on another, none is cut off, nothing covers one of them.
     // The shelf of the old pranks is a window of its own, and behind the curtain nothing shall be pressed.
-    if(!list.some(b=>b.by==='yard-fade')&&!list.some(b=>!b.hud&&b.free||b.id==='trick-close')){
+    if(!list.some(b=>/^(yard-fade|door-light)$/.test(b.by))&&!list.some(b=>!b.hud&&b.free||b.id==='trick-close')){
       for(const b of list.filter(b=>b.hud)){if(!b.free&&b.inside&&!/^(world|HTML|BODY)$/.test(b.by)&&!/trick/.test(b.id))await note('button '+b.id+' is covered by '+b.by,b.text);if(b.l<-1||b.t<-1||b.l+b.w>width+1||b.t+b.h>height+1)await note('button '+b.id+' is cut off',[b.l,b.t,b.w,b.h].map(Math.round)+' '+b.text)}
       const h=list.filter(b=>b.hud&&!/trick/.test(b.id));h.forEach((a,i)=>h.slice(i+1).forEach(b=>{const x=Math.min(a.l+a.w,b.l+b.w)-Math.max(a.l,b.l),y=Math.min(a.t+a.h,b.t+b.h)-Math.max(a.t,b.t);if(x>5&&y>5)note('buttons '+a.id+' and '+b.id+' lie on each other',Math.round(x)+'x'+Math.round(y)+' '+a.text+' / '+b.text)}))
     }
