@@ -111,7 +111,7 @@ for(const season of ['summer','winter']){
     const begs=o&&o.id==='ask'&&!(q&&(q.id==='ball'||q.id==='water'));
     // Nor does she call a round for everybody on her way: it ends by itself after a minute or two, but each
     // costs that much of the ten minutes.
-    if(o&&!begs&&(q&&hypot(lead.x-q.at.x,lead.z-q.at.z)<4.5||o.id==='lapUp'||o.hop>1)&&!/^(leave|pat|roll|car|again|kis)/.test(o.id)&&!/^(seek-call|worm-go|statue-go|potato-go|kids-tag|round-join)$/.test(o.id)){w.use();presses++;c.wait=1.2;return null}
+    if(o&&!begs&&(q&&hypot(lead.x-q.at.x,lead.z-q.at.z)<4.5||o.id==='lapUp'||o.hop>1)&&!/^(leave|pat|roll|car|again|kis)/.test(o.id)&&!/^(seek-call|worm-go|statue-go|potato-go|marks-start|kids-tag|round-join)$/.test(o.id)){w.use();presses++;c.wait=1.2;return null}
     if(q&&q.id==='pigeons'&&hypot(lead.x-q.at.x,lead.z-q.at.z)<1.5){w.flock(1);c.wait=1;return null}
     if(!w.ordered()&&q)w.send(q.at);return null
   };
