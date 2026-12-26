@@ -71,14 +71,17 @@ const ways=[
     const c=stage.querySelector('canvas'),g=c.getContext('2d'),k=min(stage.clientWidth/400,stage.clientHeight/300)||1,W=c.width=Math.ceil(stage.clientWidth/k)||400,H=c.height=Math.ceil(stage.clientHeight/k)||300,left=(W-400)/2,top=(H-300)/2,sky=g.createLinearGradient(0,0,W,H);sky.addColorStop(0,'#eaf8ff');sky.addColorStop(.5,'#b9e0f5');sky.addColorStop(1,'#dff3ff');g.fillStyle=sky;g.fillRect(0,0,W,H);g.translate(left,top);
     g.strokeStyle='#ffffffcc';g.lineCap='round';
     for(let i=0;i<34;i++){const x=random()*W-left,y=random()*H-top,r=12+random()*30;g.lineWidth=2+random()*2;for(let k=0;k<6;k++){const a=k*Math.PI/3+i,q=(d,b)=>[x+Math.cos(a+b)*d*r,y+Math.sin(a+b)*d*r];g.beginPath();g.moveTo(x,y);g.lineTo(...q(1,0));for(const b of [-.32,.32]){g.moveTo(...q(.6,0));g.lineTo(...q(.92,b))}g.stroke()}}
-    const clean={};let last=null,on=true,rubbed=0;g.globalCompositeOperation='destination-out';
-    function rub(p){
+    const clean={},place=(x,y)=>floor(x/40)+' '+floor(y/37.5);let last=null,on=true,rubbed=0,wide=42;g.globalCompositeOperation='destination-out';
+    function rub(p,r=42){
       const from=last||p,n=max(1,Math.ceil(hypot(p.x-from.x,p.y-from.y)/12));
-      for(let i=1;i<=n;i++){const x=from.x+(p.x-from.x)*i/n,y=from.y+(p.y-from.y)*i/n;g.beginPath();g.arc(x,y,42,0,7);g.fill();for(let u=0;u<10;u++)for(let v=0;v<8;v++)if(hypot(u*40+20-x,v*37.5+19-y)<44)clean[u+' '+v]=1}
+      for(let i=1;i<=n;i++){const x=from.x+(p.x-from.x)*i/n,y=from.y+(p.y-from.y)*i/n;g.beginPath();g.arc(x,y,r,0,7);g.fill();for(let u=0;u<10;u++)for(let v=0;v<8;v++)if(hypot(u*40+20-x,v*37.5+19-y)<r+2)clean[u+' '+v]=1}
       last=p;rubbed+=n;if(rubbed>5){rubbed=0;play('volley',1)}
       if(on&&Object.keys(clean).length>46){on=false;c.style.transition='opacity .5s';c.style.opacity='0';play('found',2);done(800)}
     }
-    return {word:'Потри окошко пальчиком!',down(p){last=null;rub(p)},move:rub,up(){last=null}}
+    return {word:'Потри окошко пальчиком!',down(p){
+      // Whoever knocks at one and the same spot makes the hole wider each time.
+      if(clean[place(p.x,p.y)])wide+=12;last=null;rub(p,wide)
+    },move:p=>rub(p),up(){last=null}}
   },
   // 29: a cracker. The string follows the finger; let go far enough down, or pluck it three times, and it bangs.
   function cracker({stage,color,play,done}){
@@ -105,14 +108,14 @@ const ways=[
       if(found){on=false;say('Вот он!');play('meow',1);done(1100)}else{say(guest[1]+' Ищи ещё!');play(tried===1?'duck':'mouse',1)}
     }}
   },
-  // 31: five dark lamps. The nearest one to the finger lights up, with all of them the star.
+  // 31: five dark lamps. The nearest one to the finger lights up, however far it is, with all of them the star.
   function tree({stage,play,done}){
     stage.classList.add('night');
     const lamps=[[200,104,'#ff6b62'],[164,158,'#ffd23f'],[238,164,'#5bc8ff'],[140,218,'#7ddc6a'],[256,222,'#ff8ad1']],star='m200 14 10 21 23 3-17 16 4 23-20-11-20 11 4-23-17-16 23-3Z';
     stage.innerHTML='<svg viewBox="0 0 400 300"><g fill="#fff" opacity=".7">'+[[40,50],[88,120],[330,60],[362,150],[60,210],[316,236],[120,34],[284,28]].map(q=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="3"/>').join('')+'</g><path fill="#a5683f" stroke="#4a2c22" stroke-width="5" d="M184 250h32v38h-32z"/><path fill="#3f9d60" stroke="#24523a" stroke-width="6" stroke-linejoin="round" d="m200 50 48 66h-22l46 60h-26l48 78H106l48-78h-26l46-60h-22Z"/><path fill="none" stroke="#24523a" stroke-width="4" d="M168 128q36 22 66 2M150 190q50 28 102 2"/>'+lamps.map(l=>'<g class="lamp"><circle class="glow" cx="'+l[0]+'" cy="'+l[1]+'" r="30" fill="'+l[2]+'" opacity="0"/><circle class="bulb" cx="'+l[0]+'" cy="'+l[1]+'" r="13" fill="#5d6680" stroke="#24304a" stroke-width="4"/></g>').join('')+'<path class="star" fill="#8f8aa8" stroke="#4a3f66" stroke-width="5" stroke-linejoin="round" d="'+star+'"/></svg>';
     const groups=Array.from(stage.querySelectorAll('.lamp')),lit=[];
     return {word:'Зажги ёлку!',down(p){
-      let best=-1,near=150;lamps.forEach((l,i)=>{const d=hypot(l[0]-p.x,l[1]-p.y);if(!lit[i]&&d<near){near=d;best=i}});if(best<0)return;
+      let best=-1,near=1e9;lamps.forEach((l,i)=>{const d=hypot(l[0]-p.x,l[1]-p.y);if(!lit[i]&&d<near){near=d;best=i}});if(best<0)return;
       lit[best]=1;groups[best].querySelector('.glow').setAttribute('opacity','.45');groups[best].querySelector('.bulb').setAttribute('fill',lamps[best][2]);const n=lit.filter(Boolean).length;play('found',n);
       if(n===5){const s=stage.querySelector('.star');s.setAttribute('fill','#ffd23f');spin(s,200,48);wobble(s);done(700)}
     }}
