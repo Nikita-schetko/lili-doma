@@ -64,11 +64,14 @@ export function kidsParts({season,lightDevice}){
     const s=spots[n%4],r=.60,x=s.x+sin(s.h)*.72,z=s.z+cos(s.h)*.72,c=n%4,w=clamp(k),h=s.h+PI,ax=cos(h),az=-sin(h),bx=-sin(h),bz=-cos(h);
     quad(i,x+ax*r*(w-1),floorY+.012+heightAt(x,z),z+az*r*(w-1),ax*r*w,0,az*r*w,bx*r,0,bz*r,[c/4,1,(c+w)/4,.75],1,1,1,.92*a)
   }
-  let time=0,shyAt=-9;
+  let time=0,shyAt=-9,owed=0,idle=0;
   function update(dt,t,game,walk,camera){
     if(!game||!game.core){root.visible=false;return}
     const {core}=game,a=walk.lead();let near=99;for(const k of core.kids)near=min(near,hypot(k.x-a.x,k.z-a.z));
-    root.visible=near<FAR;if(!root.visible)return;time+=dt;
+    root.visible=near<FAR;if(!root.visible)return;time+=dt;owed+=dt;
+    // Behind the house or behind one's back it is enough to know where they are.
+    if(model.mesh.userData.hid&&++idle%4){model.where(core);return}
+    dt=owed;owed=0;
     model.kid.forEach(q=>{q.lowly=walk.who!=='girl'});
     model.update(min(dt,.1),core.time,core);
     core.kids.forEach((k,i)=>{

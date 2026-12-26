@@ -145,7 +145,7 @@ export function makeKidsModel({season,lightDevice}){
       else at(scoop,w0.x,w0.y,w0.z,small.heading,.2)
     }
   }
-  return {root,mesh,kid,update(dt,t,core){
+  return {root,mesh,kid,where,update(dt,t,core){
     const steps=[];core.kids.forEach((k,i)=>{if(bend(kid[i],k,core,dt,t))steps.push(k)});carry(core,dt,t);root.updateMatrixWorld(true);where(core);return steps},
     // The middle of his head, for whatever flies round it.
     head(i,out){return kid[i].own[HEAD].getWorldPosition(out)},triangles:ids.length/3,

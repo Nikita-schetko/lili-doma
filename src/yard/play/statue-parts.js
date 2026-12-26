@@ -39,7 +39,7 @@ export function statueParts({season='summer'}={}){
   board(new T.PlaneGeometry(.03,.11).rotateZ(.95),0xfffaf0,-.088,-.03,.0275);
   const ground=new T.Mesh(h.done(),new T.MeshLambertMaterial({vertexColors:true}));ground.name='Statue lines';ground.castShadow=false;ground.visible=false;root.add(ground);
   const ring=new T.Mesh(new T.RingGeometry(.44,.60,36).rotateX(-PI/2),new T.MeshBasicMaterial({color:0x5fd35a,transparent:true,opacity:.85,depthWrite:false}));ring.position.set(chief.x,.032,chief.z);ring.visible=false;ring.renderOrder=3;root.add(ring);
-  let man=null,shown=false,gone=0,tools=null,beat=-1,last='',turned=PI/2,hop=0,glow=0;
+  let man=null,work=null,shown=false,gone=0,tools=null,beat=-1,last='',turned=PI/2,hop=0,glow=0;
   const p={},arms={l:[0,0,0],r:[0,0,0]},go=(side,x,y,z)=>{const a=arms[side];a[0]=x;a[1]=y;a[2]=z;p.reach[side]=a};
   const still=()=>Object.assign(p,{speed:0,look:0,nod:0,twist:0,sit:0,lean:0,bend:0,crouch:0,reach:{l:null,r:null},palm:{l:null,r:null},grip:{l:0,r:0},point:{l:0,r:0},wave:0,laugh:0,wonder:0,shh:0,slap:0,smile:.5,eyes:1,wink:0,glasses:1,hat:1,coat:1,talk:0});
   // What he does at this moment of the song. Gives back where he looks and how high he is off the ground.

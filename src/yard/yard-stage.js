@@ -122,13 +122,14 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
   });
   // What belongs to the games, once their parts are made: `small` in the same way. A mesh is as big as its ball; one
   // that three may not judge by itself says in `userData.spots` where it is, six numbers for every place as in
-  // sight.js, or it is always drawn. `userData.only(list)` hears which of these places are in the picture.
+  // sight.js, or it is always drawn. `userData.only(list)` hears which of these places are in the picture,
+  // `userData.hid` stays behind: nobody sees it now, its limbs need not be reckoned in every frame.
   const small=[],ball=new T.Sphere(),cube=new Float32Array(6),seenAt=new Uint8Array(16);
   function hideSmall(){
     for(const m of small){
       let v=m.visible;for(let o=m.parent;v&&o&&o!==scene;o=o.parent)v=o.visible;if(!v)continue;
       const spots=m.userData.spots;let any=false;
-      if(spots){for(let i=0,n=spots.length/6;i<n;i++){seenAt[i]=+sight.shown(spots,i*6);if(seenAt[i])any=true}if(any&&m.userData.only)m.userData.only(seenAt)}
+      if(spots){for(let i=0,n=spots.length/6;i<n;i++){seenAt[i]=+sight.shown(spots,i*6);if(seenAt[i])any=true}m.userData.hid=!any;if(any&&m.userData.only)m.userData.only(seenAt)}
       else{
         if(!m.frustumCulled||m.isInstancedMesh||m.isSkinnedMesh)continue;
         const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const {center:c,radius:r}=ball.copy(g.boundingSphere).applyMatrix4(m.matrixWorld);
