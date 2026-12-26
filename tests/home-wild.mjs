@@ -197,6 +197,14 @@ function play(n){
   const parts=[];for(let s=0;s<X*Z;s++)if(ok[s]===1){const q=[s];ok[s]=2;for(let k=0;k<q.length;k++)for(const d of [1,-1,X,-X])if(ok[q[k]+d]===1){ok[q[k]+d]=2;q.push(q[k]+d)}parts.push({n:q.length,at:at(s).map(v=>v.toFixed(2)).join()})}
   assert.equal(parts.length,1,'closed gaps in the flat at '+parts.filter(p=>p.n<9999).map(p=>p.at))
 }
+// ---- And no top of anything from which no way leads down again
+{
+  const all=blocks(),bad=new Set();
+  for(const b of all)if(!b.wall&&b.h<1.45)for(let x=b.x0-.24;x<b.x1+.24;x+=.06)for(let z=b.z0-.24;z<b.z1+.24;z+=.06){
+    const y=b.h+.01;if(abs(nav.move({x,y,z},0,0)-y)>.002||all.some(o=>o.h>y+.046&&x>o.x0-.252&&x<o.x1+.252&&z>o.z0-.252&&z<o.z1+.252))continue;
+    let off=false;for(let i=0;i<16&&!off;i++){const p={x,y,z};for(let t=0;t<60&&!off;t++)off=(p.y=nav.move(p,sin(i*.393)*.05,cos(i*.393)*.05))<.05}if(!off)bad.add(b.id+' '+b.x.toFixed(2)+','+b.z.toFixed(2))}
+  assert.deepEqual([...bad],[],'up there one is caught')
+}
 // ---- Nobody falls through the sofa he leaps on, however long a step of the clock is
 for(const dt of [1/60,1/48])for(const cat of [false,true])for(let i=0;i<700;i++){
   const s={p:{x:1.45+random()*.5,y:.568,z:-4.6+random()*3},speed:0,floor:.568},a=random()*6.28,from=random()*.6,to=from+.1+random()*1.2;resetJump(s);prepareJump(s,cat);
