@@ -9,7 +9,7 @@ import {heroes,tower,box as chest,most,size,unit,middle,tilt,strain,topX,breath,
 export {blocksIcons};
 const {PI,sin,cos,min,max,abs,exp,floor,sqrt,round}=Math,half=PI/2,soft=x=>{x=max(0,min(1,x));return x*x*(3-2*x)},mix=(a,b,u)=>a+(b-a)*u;
 
-export const blocksGaps={'blocks-put':.12,'blocks-neat':.12,'blocks-gold':.8,'blocks-let':.1,'blocks-rotor':.11,'blocks-weak':.3,'blocks-bring':.4,'blocks-sway':.8,'blocks-crash':.6,'blocks-own':.3,'blocks-beside':.2,'blocks-done':1.6,'blocks-tidy':.5,'blocks-sneak':.8,'blocks-click':.06,'blocks-steam':.2,'blocks-aim':.1,'blocks-roll':.4,'blocks-kick':.12,'blocks-march':.18,'blocks-spring':1.0,'blocks-robot-end':1.2,'blocks-robot-flop':.6,'blocks-toy':.15};
+export const blocksGaps={'blocks-put':.12,'blocks-neat':.12,'blocks-gold':.8,'blocks-let':.1,'blocks-rotor':.11,'blocks-weak':.3,'blocks-bring':.4,'blocks-sway':.8,'blocks-crash':.6,'blocks-own':.3,'blocks-beside':.2,'blocks-tidy':.5,'blocks-sneak':.8,'blocks-click':.06,'blocks-steam':.2,'blocks-aim':.1,'blocks-roll':.4,'blocks-kick':.12,'blocks-march':.18,'blocks-spring':1.0,'blocks-robot-end':1.2,'blocks-robot-flop':.6,'blocks-toy':.15};
 const major=[523,587,659,784,880,988,1175,1319,1568];
 export const blocksRecipes=({tone,puff,throat,flutter,chime})=>({
   // Wood on wood, every storey a note higher. Neat: two bells on top of it.
@@ -18,7 +18,7 @@ export const blocksRecipes=({tone,puff,throat,flutter,chime})=>({
   'blocks-gold'(t,g){[0,2,4,7].forEach((k,i)=>chime(t+.10+i*.07,major[k]*2,.7,.06*g))},
   // The hook opens.
   'blocks-let'(t,g){puff(t,2100,.02,.22*g,{q:2.4,attack:.001});tone(t,900,.22,.06*g,{to:360,type:'triangle',attack:.004})},
-  'blocks-rotor'(t,g){puff(t,240,.05,.09*g,{to:170,q:1.1,attack:.012})},
+  'blocks-rotor'(t,g){puff(t,240,.05,.065*g,{to:170,q:1.1,attack:.012})},
   'blocks-weak'(t,g){tone(t,210,.09,.07*g,{to:120,type:'triangle',attack:.01});puff(t+.02,300,.07,.10*g,{to:120,q:.8,attack:.01})},
   'blocks-bring'(t,g){tone(t,440,.30,.05*g,{to:700,type:'triangle',attack:.05,trill:14})},
   // It creaks, slower and slower, and then nothing for a moment.
@@ -27,7 +27,6 @@ export const blocksRecipes=({tone,puff,throat,flutter,chime})=>({
   'blocks-own'(t,g){puff(t,700,.05,.32*g,{to:300,attack:.002});tone(t,300,.10,.2*g,{to:180,type:'triangle',attack:.003})},
   // The edge, and off it goes.
   'blocks-beside'(t,g){puff(t,760,.05,.28*g,{to:320,attack:.002});tone(t,392,.34,.13*g,{to:150,type:'triangle',attack:.01})},
-  'blocks-done'(t,g){[0,2,4,0,2,4,7,8].forEach((k,i)=>{tone(t+i*.10,major[k],.16,.08*g,{type:'triangle',attack:.01});chime(t+i*.10,major[k],.5,.055*g)})},
   'blocks-tidy'(t,g){for(let i=0;i<7;i++)tone(t+i*.11,330+i*50,.09,.09*g,{to:520+i*60,type:'triangle',attack:.01})},
   'blocks-sneak'(t,g){[0,.28,.56,.84].forEach((d,i)=>tone(t+d,[196,185,208,196][i],.13,.12*g,{type:'triangle',attack:.02}))},
   'blocks-click'(t,g,{n=0}={}){puff(t,1900+80*n,.025,.20*g,{q:2.4,attack:.002});tone(t,420+45*n,.035,.06*g,{type:'triangle',attack:.002})},
@@ -199,7 +198,7 @@ export function blocksParts({scene,reduced,tools,models:who}){
       land=0;if(!d.q){ring=0;q.play('blocks-neat',at,1,{n:d.n-1});q.burst('stars',d.x,d.y,d.z+.06,d.gold?1:.45)}else q.play('blocks-put',at,1,{n:d.n-1});
       if(d.gold){q.play('blocks-gold',at,1);q.burst('hearts',d.x,d.y+.1,d.z)}if(abs(d.s)>.6)q.play('creak',at,.5+.5*min(1,abs(d.s)))
     }
-    else if(what==='done'){land=0;q.play('blocks-neat',at,1,{n:7});q.play('blocks-done',at,1);q.play('fanfare',at,1);q.burst('stars',d.x,d.y+.15,d.z);q.burst('hearts',d.x,d.y,d.z)}
+    else if(what==='done'){land=0;q.play('blocks-neat',at,1,{n:7});q.play('fanfare',at,1);q.burst('stars',d.x,d.y+.15,d.z);q.burst('hearts',d.x,d.y,d.z)}
     else if(what==='sway'){q.play('blocks-sway',at,1);q.play('gasp',at,.6)}
     else if(what==='crash'){const k=min(1,.5+d.n/20);q.play('blocks-crash',at,k);q.burst('puffs',d.x,.3,d.z,.9);q.burst('puffs',d.x+.3,.2,d.z+.2,.7);q.burst('stars',d.x,d.y+.2,d.z,.6)}
     else if(what==='beside'){q.play('blocks-beside',at,1);q.burst('puffs',d.x,d.y+.05,d.z,.3)}

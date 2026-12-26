@@ -18,6 +18,7 @@ let seed=+process.env.SEED||31;const random=()=>((seed=Math.imul(seed,1664525)+1
 
 // ---- The numbers
 for(const q of B.spots)assert(nav.valid(q.x,q.z,.252),'nobody can stand there '+q.x+' '+q.z);
+for(const q of B.homes)assert(nav.valid(q.wx,q.wz,.252)&&gap({x:q.wx,z:q.wz},B.tower)>.38,'nobody can stand there '+q.wx+' '+q.wz);
 for(let i=0;i<4;i++)for(let j=0;j<i;j++)assert(gap(B.spots[i],B.spots[j])>.45,'two of them stand in one place');
 { // A whole tower goes to the others and comes out again, and no number is more than the post takes (a million, api/yard.js).
   for(let k=0;k<200;k++){const n=k%(B.most+1),l=Array.from({length:n},()=>k<2?9:Math.floor(random()*19)-9),p=B.pack(l).map(v=>Math.round(v*100)/100);assert(p.every(v=>v<=1e6),'the post does not take it '+p);assert.deepEqual(B.unpack(p,n).map(v=>v+0),l.map(v=>v+0))}
@@ -35,6 +36,28 @@ for(let i=0;i<4;i++)for(let j=0;j<i;j++)assert(gap(B.spots[i],B.spots[j])>.45,'t
   }
 }
 
+// ---- Hands of different ages, the rules without the room. `late`: he sees the cube so long ago and reckons on, which he
+// misjudges by `err` of it; `slip`: so often he presses anywhere near. The game shall last a child half a minute, his
+// father a minute, and for nobody for ever.
+{
+  const gauss=()=>Math.sqrt(-2*Math.log(random()+1e-9))*Math.cos(6.283*random()),med=a=>a.sort((x,y)=>x-y)[a.length>>1];
+  function go({late,err,slip,wise}){
+    let list=[],t=0,miss=0,calm=0;
+    while(list.length<B.most){
+      const n=list.length,die=Math.floor(random()*100),at=x=>B.carry(n,die,x).x,aim=-wise*B.strain(list)*B.size/2,from=B.come+.25+random()*.2;let press=B.spent,last=null,skip=random()<.35?1:0;
+      if(random()<slip){for(let k=0;k<900;k++)if(at(from+k/60)*at(from+(k+1)/60)<=0){press=from+k/60;break}press=Math.max(B.come,press+(random()-.5)*.6)}
+      else for(let k=0;k<900;k++){const now=from+k/60,a=at(now-late),est=a+(a-at(now-late-1/30))*30*late;if(last!==null&&(last-aim)*(est-aim)<=0&&!skip--){press=now+gauss()*err*late;break}last=est}
+      t+=press+.47;const d=at(press)/B.unit;
+      if(abs(d)>B.rim){t+=1.1;calm=0;if(++miss>1)break;continue}
+      const next=list.concat(abs(d)<=B.neat?0:Math.max(-9,Math.min(9,Math.round(d))));if(abs(B.strain(next))>B.limit){t+=B.breath;break}list=next;if(++calm>=B.forgive)miss=0
+    }
+    return [list.length,t]
+  }
+  for(const [who,o,low,high] of [['a child',{late:.40,err:.22,slip:.27,wise:.1},20,50],['his father',{late:.25,err:.16,slip:.05,wise:.5},38,90],['a robot',{late:.03,err:.05,slip:0,wise:0},40,180]]){
+    const r=Array.from({length:120},()=>go(o)),t=med(r.map(q=>q[1])),n=med(r.map(q=>q[0]));assert(t>low&&t<high,'the game lasts '+who+' '+t);assert(who==='a child'?n>=5&&n<=12&&r.some(q=>q[0]>=B.good):n>=B.good,who+' builds '+n)
+  }
+}
+
 // ---- The page in short, as in home-mischief.mjs
 const other=[['rounds',()=>({})],['blocks',B.makeBlocks],['sofa',({w})=>{let on=false;return {offers:()=>[],has:b=>on&&b===w.lead(),busy:()=>on,start(){on=true},release(){on=false},hear(){}}}]];
 const purse=()=>{let kept=null;return makePro({read:()=>kept,write:v=>{kept=JSON.parse(JSON.stringify(v))}})};
@@ -43,7 +66,7 @@ function person(s){
   const body=h=>p.house?p.house.here(h)?p.house.body(h):null:h==='dog'?p.solo:null,me=()=>p.house?p.house.hero:'dog';
   const host={me,body,nav,here:h=>p.house?p.house.here(h):h==='dog',live:h=>p.house?h===me()||p.house.crew.here(h):h==='dog',mine:h=>p.house?h===me()||p.house.crew.mine(h):h==='dog',
     other:h=>p.busy&&h===me(),free:()=>!p.busy,room:()=>roomOf(s.p),roomOf,go(q){p.route=nav.path(s.p,[q]).concat([{x:q.x,z:q.z}])},halt(){p.route=[];s.speed=0},film:()=>false};
-  p.play=()=>{p.games=makeHomeGames({host,random,games:other,pro:p.pro,emit:d=>p.events.push(d),tell:(...v)=>{assert(v.length<=9&&v.every(q=>Number.isFinite(q)&&abs(q)<=1e6),v.join());p.told=(p.told||0)+1;if(p.house)p.house.tell('game',...v)}});s.games={holds:p.games.holds,fit:p.games.fit};p.b=p.games.find('blocks')};
+  p.play=()=>{p.games=makeHomeGames({host,random,games:other,pro:p.pro,emit:d=>p.events.push(d),tell:(...v)=>{assert(v.length<=9&&v.every(q=>Number.isFinite(q)&&abs(q)<=1e6),v.join());if(p.hears)return;p.told=(p.told||0)+1;if(p.house)p.house.tell('game',...v)}});s.games={holds:p.games.holds,fit:p.games.fit};p.b=p.games.find('blocks')};
   p.drive=dt=>{
     const cat=me()==='cat'||me()==='red',q=p.stick;settleTimers(s,dt);
     for(let k=0;k<2;k++){
@@ -77,7 +100,7 @@ const free=(p,why)=>{const b=p.games.w.lead();assert(!p.games.busy(),why+': he i
 const ready=(p,run,most=6)=>{for(let t=0;t<most;t+=1/60){if(p.b.mayDrop())return true;run(1/60)}return false};
 function drop(p,run,units=0,tap=false){
   assert(ready(p,run),'no cube comes');const x0=()=>(p.b.hanging({}).x-p.b.top())/B.unit-units;
-  let was=x0();for(let i=0;i<900;i++){run(1/60);if(!p.b.mayDrop())return false;const x=x0();if(x*was<=0&&abs(x-was)<9)break;was=x}
+  let was=x0();for(let i=0;i<900;i++){run(1/60);if(!p.b.mayDrop())return false;const x=x0(),v=x-was;/* the next picture would not be nearer */if(abs(v)<9&&(x*was<=0||x*v<0&&abs(x)<=abs(v)/2))break;was=x}
   const n=p.b.tw.n;if(tap)assert(p.games.finger(0,{x:1,y:1}),'the picture does not listen');else{assert.equal(p.games.action().id,'blocks-put');p.games.grab(true);p.games.grab(false)}
   assert(!p.b.mayDrop()&&p.b.flights.some(f=>f.own),'not at once');run(.42);return p.b.tw.n>n
 }
@@ -119,7 +142,7 @@ if(part!=='crew'){
 }
 // ---- The marble that is drawn back, the robot that is wound up: one sees it on them.
 if(part!=='crew'){
-  const p=alone(),g=p.b,run=t=>p.go(t),hold=(id,sec)=>{const h=B.homes[id==='blocks-robot'?1:0];put(p,h.sx,h.sz);run(1);assert.equal(p.games.action().id,id);p.games.button();assert(p.games.grab(true));for(let t=0;t<sec;t+=1/60)run(1/60);p.games.grab(false)};run(.3);
+  const p=alone(),g=p.b,run=t=>p.go(t),hold=(id,sec)=>{const h=B.homes[id==='blocks-robot'?1:0];put(p,h.sx,h.sz);run(1);assert.equal(p.games.action().id,id);p.games.button();assert(p.games.grab(true));for(let t=0;t<sec;t+=1/60){run(1/60);if(g.wind.i>=0)assert.equal(p.games.action().id,id,'the button changes under the finger')}p.games.grab(false)};run(.3);
   g.setAll([0,1,-1,0,0,1],0,B.STANDS);hold('blocks-marble',.3);assert.equal(g.runs[0].on,1);run(5);assert.equal(g.tw.mode,B.STANDS,'hardly drawn back and it knocks it over');run(20);
   hold('blocks-marble',1.1);run(1.6);assert.equal(g.tw.mode,B.STRUCK,'the marble does not hit');assert.equal(p.medal('blocks-strike'),1);run(20);assert.equal(g.runs[0].on,0);
   const wound=[];for(const [sec,on] of [[.3,2],[1.0,1],[9,3]]){hold('blocks-robot',Math.min(sec,2.75));run(.1);wound.push(g.runs[1].on);assert.equal(g.runs[1].on,on,'wound up for '+sec);if(on===3)assert(!p.medal('blocks-robot'));put(p,7,-1.8);run(24);assert.equal(g.runs[1].on,0,'the robot does not come home')}
@@ -135,7 +158,7 @@ function flats({lag=[.05,.3]}={}){
       const send=m=>{const text=JSON.stringify({t:'m',...m});assert(text.length<1000,text);assert(!m.e||m.e.length<=8&&m.e.every(r=>r.length<=10&&r.every(v=>Number.isFinite(v)&&abs(v)<=1e6)),text);
         if(p.asleep)return true;if(f.lose&&random()<f.lose&&m.e)m=Object.assign({},m,{e:undefined});
         for(const q of players)if(q!==p){const at=Math.max(q.last||0,t+lag[0]+random()*(lag[1]-lag[0]));q.last=at;mail.push({at,to:q,h:i,m:JSON.parse(JSON.stringify(m))})}return true};
-      p.house=makeHousehold({s,nav,hero,seats,send,random,now:()=>t,held:a=>p.games?p.games.holds(a):0,emit:(n,d)=>{if(n==='come'&&p.games)p.games.greet(d.hero)},hear:(h,n,v)=>{if(n==='game')p.games.hear(h,v)}});
+      p.house=makeHousehold({s,nav,hero,seats,send,random,now:()=>t,held:a=>p.games?p.games.holds(a):0,emit:(n,d)=>{if(n==='come'&&p.games)p.games.greet(d.hero)},hear:(h,n,v)=>{/* what one says while one listens is swallowed */if(n==='game'){p.hears=true;p.games.hear(h,v);p.hears=false}}});
       Object.assign(s.p,{x,z});p.play();p.b.thief.next=1e9;players.push(p);for(const q of players)q.house.seats(seats);return p
     },
     leave(p,silent){if(silent)p.house.tell=()=>{};p.games.close();seats[heroes.indexOf(p.hero)]=null;p.house.close();players.splice(players.indexOf(p),1);for(const q of players)q.house.seats(seats)},
@@ -183,6 +206,6 @@ if(part!=='alone'){
   }
   f.lose=0;assert(best>=3,'nobody ever builds anything');for(const p of all)p.games.stop();f.run(8);agree(f,'after the storm');for(const p of all){free(p,'after the storm '+p.hero);const rate=p.told/(260*.9);assert(rate<9,'too many words '+rate)}
   // And once more, all of them, from the floor.
-  for(const p of all)builds(f,p);const from=all[0].b.tw.n;turn(f);turn(f);agree(f,'they go on');assert(all[0].b.tw.n>=Math.min(B.most,2),'it does not go on '+from+' '+all[0].b.tw.n)
+  for(const p of all)builds(f,p);const from=all[0].b.tw.n;/* one of these cubes may have hung there so long that its battery is just going flat */for(let i=0;i<5&&all[0].b.tw.n<from+2;i++){turn(f);f.run(.6)}agree(f,'they go on');assert(all[0].b.tw.n>=Math.min(B.most,from+2),'it does not go on '+from+' '+all[0].b.tw.n)
 }
 console.log('PASS · the tower: neat, gold, crooked, beside it, asleep, again; the marble, the robot; in turns, a slow post, somebody vanishes'+(part?' · '+part:''))
