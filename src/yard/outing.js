@@ -705,7 +705,7 @@ export function makeOuting({world,sound,s,ui}){
   }
   // ---- A game for everybody, see rounds.js: what all of them have in common.
   function party_(d){
-    if(d.what==='call'){noises.play('friend');if(!d.mine){const r=walk.games.rounds.now();say((crew&&crew.name(d.host)||titles[d.host])+' зовёт играть: '+(r?r.card.title:'')+'!',3)}}
+    if(d.what==='call'){noises.play('friend');if(!d.mine){const r=walk.games.rounds.now();say((crew&&crew.name(d.host)||titles[d.host])+' зовёт играть: '+(r?r.card.title:'').replace(/([^?!])$/,'$1!'),3)}}
     else if(d.what==='join'){if(!d.mine)sound.play('hint')}
     else if(d.what==='beat'){play.count(String(d.n));noises.play('car-tick',1)}
     else if(d.what==='phase'){if(d.mine)noises.play('season-card')}
