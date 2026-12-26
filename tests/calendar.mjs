@@ -56,7 +56,9 @@ for(const season of ['summer','winter']){
   setClock(noon(2026,12,28));begin();assert.equal(today(),'2026-12-28');assert(!stale());
   assert(!stale(Date.now()+11*36e5),'the same evening');assert(stale(Date.now()+13*36e5),'after midnight there is a new gift');
   setClock(noon(2026,12,31));begin();assert(!stale(Date.now()+40*864e5),'nothing new comes after the last door');
-  setClock(NaN);assert.equal(today(),'2026-12-31');setClock(Date.now());
+  setClock(NaN);assert.equal(today(),'2026-12-31');
+  // `?calendar=26` looked at on the 28th: that page is not old, it would load itself anew for ever.
+  setClock(noon(2026,12,28));begin('2026-12-26');assert(!stale(),'a day that was asked for is old at once');assert(stale(Date.now()+13*36e5));setClock(Date.now());
 }
 // ---- The grey cards are those of the real games: title and picture.
 {
@@ -79,6 +81,10 @@ for(const season of ['summer','winter']){
   g.unwrap('2026-12-27');g.unwrap('2026-12-27');g=book();assert.deepEqual(g.ready().map(d=>d.day),['2026-12-28']);assert(g.opened('2026-12-27'));
   assert(g.news('yard')&&g.news('flat'));for(const n of ['battle','climb','bike'])g.tried('yard',n);assert(!g.news('yard'),'every card of the yard was tapped');assert(g.news('flat'));g=book();assert(!g.fresh('yard','battle')&&g.fresh('flat','shelf'));
   begin('2027-01-04');assert(!book().news('flat'),'not new for ever');
+  // «Кто играет?» opens by itself, but not over the gifts: not at the first start of a day, not as long as a gift waits.
+  kept=null;begin('2026-12-26');assert(book().first(),'nobody has seen the grey gifts yet');assert(!book().first(),'once is enough while all of them are shut');
+  begin('2026-12-27');for(let i=0;i<3;i++)assert(book().first(),'a gift waits');g=book();g.unwrap('2026-12-27');assert(!g.first()&&!book().first());begin('2026-12-28');assert(book().first());
+  for(const d of days)book().unwrap(d.day);begin('2027-01-04');assert(!book().first(),'nothing to see there any more');calendar.all=true;assert(!giftBook({read:()=>null,write(){}}).first());calendar.all=false;
   for(const bad of [null,5,'x',{open:7,seen:{}},{open:[1,null,'2026-12-27'],seen:[{}]}]){kept=bad;begin('2026-12-27');const q=book();q.ready();q.fresh('yard','gym');q.tried('yard','gym')}
 }
 // ---- Beside what stands there although it is shut a sign says when, and nothing else happens.
@@ -86,6 +92,15 @@ for(const day of ['2026-12-26','2026-12-31']){
   begin(day);const said=[],y=post({season:'winter',given:{shut:yard.shut,sign:(n,d)=>signOf('yard',n,d)}}),p=y.join('girl','A');y.run(1);
   for(const n of ['swing','spin','climb','gym','hoop']){const g=p.walk.games.all.find(g=>g.name===n);if(day>'2026-12-30'){assert(!g.shut);continue}
     const o=g.offers(p.walk.lead())[0];assert(o&&o.icon==='lock'&&/^Откроется (завтра|\d+ декабря)$/.test(o.label),n);const b=p.walk.lead();b.x=o.at.x;b.z=o.at.z;assert.equal(o.id,'door-'+n);o.tap();y.run(.3);assert(!p.walk.games.busy()&&!p.walk.games.rounds.now(),n+' has begun')}
+}
+// ---- A friend's page may be of yesterday, or of 1.19.0 with its fixed doors, which are those of the 26th: a round that is
+// shut for him he does not hear of, and never of another one instead. Whoever has the door open plays, and it ends for all.
+{
+  const dates=['2026-12-26'].concat(days.map(d=>d.day)),doorsOf=day=>{begin(day);const l=rules.filter(r=>yard.shut(r[0])).map(r=>r[0]);return n=>l.indexOf(n)>=0},heard=(p,name)=>{const r=p.walk.games.rounds.now();return !r?'':r.name===name?'yes':r.name};
+  for(const a of dates)for(const b of dates){const given={},y=post({season:'winter',given});given.shut=doorsOf(a);const p=y.join('girl','A');given.shut=doorsOf(b);const q=y.join('dog','B');y.run(1);
+    for(const c of p.walk.games.rounds.cards){const known=q.walk.games.rounds.cards.some(d=>d.name===c.name);assert(p.walk.games.rounds.start(c.name),c.name);y.run(.6);assert.equal(heard(q,c.name),known?'yes':'','the page of '+a+' calls '+c.name+', what the page of '+b+' hears');p.walk.games.rounds.quit();y.run(.6);assert.equal(heard(p)+heard(q),'')}}
+  // «Паровозик» has the number 0: it is the only round that 1.19.0 knows.
+  const told=[],y=post({season:'winter'}),p=y.join('girl','A'),q=y.join('dog','B');y.run(1);p.walk.games.rounds.start('worm');y.run(.5);for(const [h,n,v] of q.heard)if(n==='game'&&list[v[0]][0]==='rounds'&&v[1]===1)told.push(v[2]);assert(told.length&&told.every(n=>n<16),'the number of the only round of 1.19.0: '+told)
 }
 begin('2026-12-26');
 console.log('PASS · shut games have no button and no medal, but a grey card with their day; each has one door, and all are open on the last day');

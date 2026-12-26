@@ -1,6 +1,7 @@
 // Medals: a kind word one can keep. Every game names its own in a list `medals`:
 // {id,name,hint,icon}, `icon` is a picture from its icons without «-icon». They are never lost and
-// nobody else has a say in them, `open(m)` is false as long as its game is behind a door of calendar.js. They they lie in this browser: how often one has got each of them.
+// nobody else has a say in them, they lie in this browser: how often one has got each of them. `open(m)` is false as long
+// as its game is behind a door of calendar.js: then it is only not shown.
 const key='lili.3d.medals';
 export function makeMedals({all=[],read=()=>{try{return JSON.parse(localStorage.getItem(key))}catch(e){return null}},write=v=>{try{localStorage.setItem(key,JSON.stringify(v))}catch(e){}},open=()=>true,show=()=>{},now=()=>Date.now()/1000}={}){
   const have={},got=read(),last={};

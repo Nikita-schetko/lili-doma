@@ -2,7 +2,7 @@
 // lock and its number. A gift whose day has come hops until it is unwrapped, and each is unwrapped in a way of its own:
 // knock at the box, rub the frost off the window, pull the cracker, find Winter, light the tree. Inside lie the new games.
 // The games open with the day itself, also for whoever never touches his gift: friends must find the same yard.
-import {calendar,days,reached,nights,sleeps,when,inside,giftBook,stale} from './calendar.js';
+import {calendar,days,reached,nights,sleeps,when,inside,giftBook,renew} from './calendar.js';
 const colors=['#ff6b62','#46b3ea','#9b7be0','#46bd74','#ffab2b'];
 export const giftIcons=`<symbol id="gift-icon" viewBox="0 0 64 64"><g stroke="#74402e" stroke-width="3" stroke-linejoin="round"><path fill="currentColor" d="M10 31h44v24q0 4-4 4H14q-4 0-4-4Z"/><path fill="#fff" fill-opacity=".22" stroke="none" d="M12 33h12v24H14q-2 0-2-2Z"/><path fill="#fff1b8" d="M27 31h10v28H27z"/><path fill="currentColor" d="M6 21h52v11H6z"/><path fill="#fff1b8" d="M27 21h10v11H27z"/><path fill="#fff1b8" d="M32 20C12 24 8 4 20 5c7 0 11 8 12 15C33 13 37 5 44 5c12-1 8 19-12 15Z"/></g></symbol>
 <symbol id="gift-open-icon" viewBox="0 0 64 64"><path fill="#ffe27a" d="M14 32 4 6l18 12L32 2l10 16L60 6 50 32Z" opacity=".85"/><g stroke="#74402e" stroke-width="3" stroke-linejoin="round"><path fill="#8a5138" d="M12 30h40v8H12z"/><path fill="#ffd23f" d="m32 9 5 10 11 1.500-8 7.500 2 11-10-5-10 5 2-11-8-7.500L27 19Z"/><path fill="currentColor" d="M9 35h46v20q0 4-4 4H13q-4 0-4-4Z"/><path fill="#fff1b8" d="M27 35h10v24H27z"/></g></symbol>`;
@@ -182,7 +182,7 @@ export function makeGifts({sound,play,free=()=>true,book=giftBook()}){
   window.addEventListener('keydown',e=>{if(win.hidden)return;if(e.code==='Escape')hide();else if(win.contains(e.target)||e.code==='Tab')return;e.stopPropagation();e.preventDefault()},true);
   win.addEventListener('keydown',e=>e.stopPropagation());
   // The page has been open over night: a new one brings the new gift, as soon as nobody plays.
-  function wake(){if(!document.hidden&&win.hidden&&free()&&stale())location.reload()}
+  function wake(){renew(()=>!document.hidden&&win.hidden&&free())}
   document.addEventListener('visibilitychange',wake);setInterval(wake,20000);
-  draw();return {draw,open,hide,showing:()=>!win.hidden,ways:ways.length}
+  draw();return {draw,wake,open,hide,showing:()=>!win.hidden,ways:ways.length}
 }

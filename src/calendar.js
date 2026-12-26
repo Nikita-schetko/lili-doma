@@ -33,10 +33,19 @@ export const calendar={all:false};
 let shift=0,fixed='';
 const two=n=>(n<10?'0':'')+n,date=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())};
 export const setClock=ms=>{if(ms>0)shift=ms-Date.now()};
-export function begin(day){fixed=day||date(Date.now()+shift)}
+// A day that was asked for goes on from its noon, or the page would think all the time that it is old.
+export function begin(day){if(day){const [y,m,d]=day.split('-');setClock(new Date(+y,m-1,+d,12).getTime())}fixed=day||date(Date.now()+shift)}
 export const today=()=>fixed||date(Date.now()+shift);
 export const reached=day=>calendar.all||today()>=day;
 export const stale=(now=Date.now())=>!calendar.all&&!!fixed&&days.some(d=>d.day>fixed&&date(now+shift)>=d.day);
+// Then a new page, but only when the site answers: a tablet that has just woken up has no network yet, and the browser would
+// put a page of its own in place of the game. The answer also says which day it really is, whatever the tablet believes:
+// /api/home is made anew for everybody (middleware.js), the page itself may come out of a store. A computer at home has only the page.
+let asking=false;
+export function renew(free=()=>true,fail=()=>{}){
+  if(asking||!stale()||!free())return;asking=true;const no=()=>{asking=false;fail()};
+  const site=location.protocol==='https:';fetch(site?'/api/home':location.pathname,{credentials:'same-origin',cache:'no-store'}).then(r=>{if(site)setClock(Date.parse(r.headers.get('date')));if(r.ok&&stale()&&free())location.reload();else no()}).catch(no)
+}
 const number=day=>{const [y,m,d]=day.split('-');return Date.UTC(+y,m-1,+d)/864e5};
 export const nights=day=>Math.max(0,number(day)-number(today()));
 const months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -62,14 +71,17 @@ export const signOf=(place,name,day)=>{const d=dayOf(place,name);return d&&!reac
 // ---- What this child has done with it, in this browser: the gifts unwrapped, and the cards of new games already tapped.
 const key='lili.3d.gifts';
 export function giftBook({read=()=>{try{return JSON.parse(localStorage.getItem(key))}catch(e){return null}},write=v=>{try{localStorage.setItem(key,JSON.stringify(v))}catch(e){}}}={}){
-  const words=l=>Array.isArray(l)?l.filter(q=>typeof q==='string'&&q.length<40).slice(0,99):[],got=read()||{},open=words(got.open),seen=words(got.seen),save=()=>write({open,seen});
-  let some={};
+  const words=l=>Array.isArray(l)?l.filter(q=>typeof q==='string'&&q.length<40).slice(0,99):[],got=read()||{},open=words(got.open),seen=words(got.seen),save=()=>write({open,seen,looked});
+  let some={},looked=typeof got.looked==='string'?got.looked:'';
   const latest=()=>{const l=days.filter(d=>reached(d.day));return l.length?l[l.length-1]:null};
   const fresh=(place,name)=>{const d=latest();return !calendar.all&&!!d&&d[place].indexOf(name)>=0&&number(today())-number(d.day)<2&&seen.indexOf(place+':'+name)<0};
   return {
     opened:day=>open.indexOf(day)>=0,unwrap(day){if(open.indexOf(day)<0){open.push(day);save()}},
     // Gifts that may be unwrapped and are not yet, the oldest first.
     ready:()=>calendar.all?[]:days.filter(d=>reached(d.day)&&open.indexOf(d.day)<0),
+    // On the site the page begins with «Кто играет?», and that lies over the gifts. Not the first time on a day of the
+    // calendar, and never as long as a gift waits: then the first screen comes first.
+    first(){const day=today(),once=looked!==day&&day<=days[days.length-1].day;if(calendar.all)return false;if(once){looked=day;save()}return once||this.ready().length>0},
     // «Новое!» is what the last door has opened, for two days, until it has been tapped.
     fresh,
     // Is there any such card in this place? Asked in every frame. What has a card in winter only does not count.

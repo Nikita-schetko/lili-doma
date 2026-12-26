@@ -242,7 +242,7 @@ function startGame(){
  }
  function menu(){
    spectatorInvite.close();spectator.close();outing.close();social.left();outing.atMenu();
-   remember();stopMoving();hide();chase.close();fun.reset();nooks.reset();games.reset();s.fun=s.slung=null;s.mode='menu';s.mud.reset();ball.reset();toys.reset(false);$('cover').hidden=false;$('hud').hidden=true;gifts.draw();
+   remember();stopMoving();hide();chase.close();fun.reset();nooks.reset();games.reset();s.fun=s.slung=null;s.mode='menu';s.mud.reset();ball.reset();toys.reset(false);$('cover').hidden=false;$('hud').hidden=true;gifts.draw();setTimeout(gifts.wake,600);
    document.body.classList.remove('in-game');
  }
  function guestDoor(){
@@ -472,7 +472,9 @@ function startGame(){
  }
  bind('play-object',()=>fun.use());
  bind('duo',()=>social.open());
- const gifts=makeGifts({sound,play:()=>social.open(),book:outing.gifts,free:()=>s.mode==='menu'&&!modal&&!outing.busy()&&!social.showing()});
+ const gifts=makeGifts({sound,play:()=>social.open(),book:outing.gifts,free:()=>s.mode==='menu'&&!modal&&!outing.busy()&&!waits()});
+ // «Кто играет?» may stay open over night as well: a new page takes nothing from anybody there, unless he waits for a place or writes his name.
+ const waits=()=>{const l=social.link();return !!l&&!!(l.line()||l.place())||social.showing()&&/^input$/i.test((document.activeElement||{}).tagName||'')};
  bind('spectate',watchGame);bind('view-start',watchGame);
  bind('view-dog',()=>spectator.choose('dog'));bind('view-cat',()=>spectator.choose('cat'));
  bind('view-exit',exitScreen);
@@ -677,7 +679,7 @@ function startGame(){
  const visit=new URLSearchParams(window.location.search).get('room');
  const query=new URLSearchParams(window.location.search);
  if(viewer)guestDoor();
- else if(!visit&&!query.has('yard')&&(yard.linked||yard.first)&&!(chase.family&&(interrupted()||['walk','hide','chase'].some(k=>query.has(k)))))social.open();
+ else if(!visit&&!query.has('yard')&&(yard.linked||yard.first)&&!(chase.family&&(interrupted()||['walk','hide','chase'].some(k=>query.has(k))))){if(!outing.gifts.first())social.open()}
  else if(chase.family&&!visit)chase.open();
  else if(chase.guest)chase.open(chase.guest,chase.guestHide);
  else if(query.has('walk'))chase.open('',false,true);
