@@ -48,7 +48,7 @@ export function climbParts({season='summer',models={}}){
     if(!on){if(finger)finger.style.display='none';return}
     const b=document.getElementById('yard-act');if(!b||b.hidden){if(finger)finger.style.display='none';return}
     if(!finger){finger=document.createElement('div');finger.setAttribute('aria-hidden','true');finger.style.cssText='position:fixed;left:0;top:0;width:74px;height:74px;pointer-events:none;z-index:40;-webkit-transition:-webkit-transform .12s;transition:transform .12s';finger.innerHTML='<svg viewBox="0 0 64 64" width="74" height="74"><use href="#climb-finger-icon" xlink:href="#climb-finger-icon"/></svg>';document.body.appendChild(finger)}
-    const q=b.getBoundingClientRect(),x=q.left+q.width*.62,y=q.top+q.height*(down?.42:-.55);finger.style.display='';finger.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) scale('+(down?.86:1)+')'
+    const q=b.getBoundingClientRect(),x=min(q.left+q.width*.62,window.innerWidth-66),y=q.top+q.height*(down?.42:-.55);finger.style.display='';finger.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) scale('+(down?.86:1)+')'
   }
   function light(dt,t,game){
     const n=game.next&&game.next(),q=game.on.girl,on=!!n&&n.on;shine+=((on?1:n?.0:0)-shine)*(1-Math.exp(-dt*(on?40:12)));

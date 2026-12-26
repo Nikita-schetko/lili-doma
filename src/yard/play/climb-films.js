@@ -30,12 +30,12 @@ const {exp,pow,asin}=Math,tau=2*PI;
 export const reach=1.25;
 export const rhythm=f=>.62+.98*exp(-f/16),breadth=f=>clamp(.50+.30*(1-exp(-f/6)),.42,.80);
 // So many seconds her free hand is at the next bar: a little less with every bar, without an end.
-export const span=n=>.74*pow(.966,n);
+export const span=n=>.82*pow(.964,n);
 // Over the ladder she cannot swing.
 const room=pos=>asin(clamp((rig.x+1.0-hangX(pos))/reach,.1,1));
 export const lean=q=>{const c=-cos(tau*q.u);return c*((c>0)===(q.a>0)?q.A:min(q.A,room(q.pos)))};
 const W={from:0,to:0};
-export function open(q){const w=span(q.n)/q.T;W.from=.5-.62*w;W.to=.5+.38*w;return W}
+export function open(q){const w=span(q.n)/q.T;W.from=.5-.54*w;W.to=.5+.46*w;return W}
 // Can she catch it now? The rule and the eye ask the same.
 export const free=q=>q.stage==='hang'&&q.mv>=q.step&&!q.skip;
 export const near=q=>{const w=open(q);return free(q)&&q.u>=w.from&&q.u<=w.to};
@@ -115,12 +115,13 @@ function girl(q,o,f,t,time){
   // Upside down. `w` 0…1: from the hands to the knees, backwards when she gets up again.
   const w=q.back?1-line(t,0,FLIP):line(t,0,FLIP),X=barX(Math.round(q.pos)+1);
   hanging(q,o,f,time);A.x=o.x;A.y=o.y;A.z=o.z;const lift=go(w,0,.55),over=go(w,.42,1),down=go(w,.55,1),wave=q.hello<1.5?hold(q.hello,0,1.5,.15,.25):0;
-  o.tilt=mix(o.tilt,-PI+q.swing,smooth(line(w,.05,.95)));o.bank=0;
+  // She breathes. And never hangs at exactly half a turn: there the model takes her trunk for the wrong way up.
+  const dreamy=q.swing+.045+.03*sin(time*1.7);o.tilt=mix(o.tilt,-PI+dreamy,smooth(line(w,.05,.95)));o.bank=0;
   f.dangle=1-lift;f.hip=lift;f.hipy=.62;f.feet=lift;f.ux=-.075;f.vx=.075;f.uy=f.vy=mix(.42,.30,over);f.uz=f.vz=mix(.24,-.22,over);f.toe=.35;
   f.grip=1-over;f.right=f.left=max(1-over,down);const s=.10*sin(time*3)*(1-abs(q.swing));
   f.rx=mix(f.rx,-.20-.05*wave,down);f.lx=mix(f.lx,.20,down);f.ry=mix(f.ry,1.24,down);f.ly=mix(f.ly,1.24,down);f.rz=mix(f.rz,.06+s,down);f.lz=mix(f.lz,.06-s,down);
   if(wave){f.rx=mix(f.rx,-.34-.09*sin(time*12),wave);f.ry=mix(f.ry,1.08,wave);f.rz=mix(f.rz,.16,wave);f.flat=wave}
-  f.laugh=max(.55*down,wave,q.glad>0?1:0);f.wide=.7*bump(w,.2,.9)*(q.back?0:1);f.mouth=.5*bump(w,.2,.9);f.hx=-.30*down;f.hy=(.45+.15*sin(time*1.6))*down*(1-wave*.6);f.puff=.35*down*(1-f.laugh);f.whee=min(1,abs(q.spin||0)*.35)*down;
+  f.laugh=max(.55*down,wave,q.glad>0?1:0);f.wide=.7*bump(w,.2,.9)*(q.back?0:1);f.mouth=.5*bump(w,.2,.9);f.hx=-.30*down;f.hy=q.a*(.45+.15*sin(time*1.6))*down*(1-wave*.6);f.puff=.35*down*(1-f.laugh);f.whee=min(1,abs(q.spin||0)*.35)*down;
   const B=Object.assign({},A,{h:o.h,tilt:o.tilt,bank:0});pin(B,0,knee[0],knee[1],X,rig.y+.02,rig.z);const C=Object.assign({},A,{h:o.h,tilt:o.tilt,bank:0});pin(C,0,mix(up,up-.35,lift),.10*lift,hangX(q.pos),rig.y-.035,rig.z);
   const k=go(w,.38,.72);o.x=mix(C.x,B.x,k);o.y=mix(C.y,B.y,k);o.z=rig.z
 }
@@ -132,7 +133,7 @@ function cat(q,o,f,t,time){
   if(q.stage==='dangle'){
     // Too far over: two paws, ten claws, and two very big eyes.
     if(q.rail){
-      const e=q.t,k=1-(q.saved<9?go(q.saved,0,.42):0),w=.10*sin(time*(4+3*e));o.h=q.rail>0?0:PI;o.bank=w*k;o.tilt=.16*sin(time*3.1)*k;o.x=q.x+.05*sin(time*4)*k;o.z=q.z-q.rail*.09*k;o.y=rig.top-.03-.52*k;f.held=k;f.hands=1;f.hh=.56*k+.1*(1-k);f.hd=.10;f.hw=.075;f.kick=sin(time*(11+9*e))*k;f.wide=1;f.mouth=.55*(1-go(e,.3,.6))+.35*go(e,.8,1.5);f.puff=.95;f.hy=.35*sin(time*5)*k;f.hx=-.15;o.air=true;return
+      const e=q.t,k=1-(q.saved<9?go(q.saved,0,.42):0),w=.10*sin(time*(4+3*e));o.h=q.rail>0?0:PI;o.bank=w*k;o.tilt=.16*sin(time*3.1)*k;o.x=q.x+.05*sin(time*4)*k;o.z=q.z-q.rail*.09*k;o.y=rig.top-.03-.60*k;f.held=k;f.hands=1;f.hh=.62*k+.1*(1-k);f.hd=.10;f.hw=.075;f.kick=sin(time*(11+9*e))*k;f.wide=1;f.mouth=.55*(1-go(e,.3,.6))+.35*go(e,.8,1.5);f.puff=.95;f.hy=.35*sin(time*5)*k;f.hx=-.15;o.air=true;return
     }
     // His paws went between the bars. Nobody has seen that.
     const e=q.t,k=1-go(e,SCRAMBLE-.35,SCRAMBLE);o.h=q.head;o.bank=.14*sin(time*5)*k;o.x=q.x;o.z=q.z;o.y=rig.y-.56*k;f.held=k;f.hands=1;f.hh=.56*k+.1*(1-k);f.hd=.135;f.hw=.05;f.kick=sin(time*(e<.7?21:15));f.wide=1-go(e,.5,.8);f.mouth=.6*(1-go(e,.3,.6));f.puff=.8*(1-go(e,.6,1));f.shut=.9*bump(e,.7,1.2);o.air=true;return
@@ -166,7 +167,7 @@ function dog(q,o,f,t,time){
   if(q.eye!==undefined&&q.stage==='snap'){const e=clamp((q.eye-q.x)*(q.side>0?-1:1)*1.6,-.8,.8);f.hy=e;f.hz=-.35*e;f.wide=.35;f.droop=0}
   if(q.stage==='nose'){
     // Nose to nose with somebody who is upside down.
-    const r=go(t,.1,.5),l=q.lick<1.2?hold(q.lick,0,1.2,.1):0,j=l>0?bump((q.lick%.6),.04,.52):.35*bump(t%1.9,1.1,1.6);f.rear=r;f.hands=.75*r;f.hh=.50;f.hx=-.30;f.neck=.8*r;o.h=-PI/2;o.y=.36*j;o.x-=.10*j;o.air=j>.05;f.squash=-.15*j;f.tongue=.3+.7*l;f.lap=l*sin(time*15);f.aim=0;f.mouth=.25+.3*l;f.shut=.7*l
+    const r=go(t,.1,.5),l=q.lick<1.2?hold(q.lick,0,1.2,.1):0,j=l>0?bump((q.lick%.6),.04,.52):.35*bump(t%1.9,1.1,1.6);f.rear=r;f.hands=.75*r;f.hh=.50;f.hx=-.30;f.neck=.8*r;const to=q.to<0?-1:1;o.h=-to*PI/2;o.y=.36*j;o.x-=.10*j*to;o.air=j>.05;f.squash=-.15*j;f.tongue=.3+.7*l;f.lap=l*sin(time*15);f.aim=0;f.mouth=.25+.3*l;f.shut=.7*l
   }
 }
 // From the ground onto the thing: a little leap.

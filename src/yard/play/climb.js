@@ -37,7 +37,7 @@ export function makeClimb(given){
   const spotOf=h=>{const b=body(h);return {x:b.x,y:max(0,b.y-floorY)+(h==='girl'?1.1:.45),z:b.z,who:h}};
   const ready=()=>K.ready()&&!my.on&&!air[me()];
   // Whom one is for the hints, both cats learn the same.
-  const novice=()=>my.learnt[isCat(me())?'cat':me()]<(me()==='girl'?3:2);
+  const novice=()=>{const h=me(),k=isCat(h)?'cat':h;return my.learnt[k]<(k==='girl'?3:2)&&!(k==='girl'&&pro.best('climb')>=6)&&!(k==='cat'&&pro.best('climb-top')>=10)};
   const door=(h,b)=>F.doorsOf(h).filter(d=>nav.valid(d.x,d.z,.22)).sort((p,q)=>gap(p,b)-gap(q,b))[0]||F.doorsOf(h)[0];
 
   // ---- Who does what up there
@@ -59,7 +59,7 @@ export function makeClimb(given){
     const q=begin(h),b=body(h);b.goal=null;delete jobs[h];if(isCat(h)){const d=door(h,b);q.a=d.a;q.b=d.b}
     // Led by the game she begins behind the bars: before them she would hide the shoe.
     if(h==='dog')q.side=h===me()&&b.z>=rig.z?1:-1;
-    if(h===me())Object.assign(my,{on:'up',t:0,tug:0,loose:hypot(my.side,my.fwd)<.2,clean:true,score:null,pad:-9});else q.bot=true;
+    if(h===me())Object.assign(my,{on:'up',hitAt:time,t:0,tug:0,loose:hypot(my.side,my.fwd)<.2,clean:true,score:null,pad:-9});else q.bot=true;
     tell(1,idx(h),0,0,q.a*2+q.b,0,0);emit('come',spotOf(h));return true
   }
   function leave(h,tellIt){
@@ -91,12 +91,12 @@ export function makeClimb(given){
     if(F.near(q)){const d=F.far(q)?2:1;q.n+=d;q.risk=max(0,q.risk-1);my.learnt.girl++;reachOut(q,d,d+1);return}
     miss(q)
   }
-  function miss(q){my.clean=false;if(q.risk>0){fall(q);return}q.risk=q.n<6?1:2;reachOut(q,1,0)}
+  function miss(q){my.clean=false;if(q.risk>0){fall(q);return}q.risk=q.n<8?1:2;reachOut(q,1,0)}
   function again(q){const idle=q.idle;stage(q,'hang');q.idle=idle>6?4:0}
   function fall(q){my.falls++;launch('girl',my.falls%3?F.DOWN:F.THROWN,my.falls%3?0:1)}
   function hello(q){
     q.hello=0;let to='',d=2.6;const g=body('girl');for(const h of heroes)if(h!=='girl'&&there(h)&&!isUp(h)&&gap(body(h),g)<d){d=gap(body(h),g);to=h}
-    if(to&&on[to])on[to].lick=0;if(to&&mine(body(to))&&to!==me())body(to).cheer=1;tell(11,idx(to));emit('hello',Object.assign(spotOf('girl'),{to}));if(to&&me()==='girl')emit('medal',{id:'climb-bat'})
+    if(to&&on[to])on[to].lick=0;if(to&&mine(body(to))&&to!==me())body(to).cheer=1;tell(11,idx(to));emit('hello',Object.assign(spotOf('girl'),{to}));if(to&&me()==='girl')earn('climb-bat')
   }
   const isUp=h=>is(h,'post','top','dangle');
   function flip(q){if(q.stage==='hang'&&q.mv>=q.step&&q.turn>=F.ROUND)stage(q,'bat');else if(q.stage==='bat'&&q.t>F.FLIP&&!q.back){q.back=true;q.t=0;tell(12)}}
@@ -201,11 +201,13 @@ export function makeClimb(given){
       if(q.t<(q.got?F.LEAP+.35:F.LEAP+.85))return;q.side=-q.side;q.stage='snap';q.t=0;if(!q.got){if(m&&q.misses>=3){q.misses=0;stage(q,'pout')}return}
       if(m)leave('dog',true);return
     }
-    q.eye=hangs()?F.shoeX(on.girl):g.x;if(!m)return;
+    q.eye=hangs()?F.shoeX(on.girl):g.x;if(on.girl)q.to=on.girl.a;if(!m)return;
     if(q.stage==='pout'&&q.t>=F.POUT){stage(q,'snap');return}
     if(!aloft()){q.wait+=dt;if(q.wait>1.4&&q.stage!=='pout')leave('dog',true);return}q.wait=0;
-    if(is('girl','bat')&&on.girl.t>.4&&q.stage==='snap'){q.x=F.barX(Math.round(on.girl.pos)+1)+.40;q.z=rig.z;stage(q,'nose');return}
+    if(is('girl','bat')&&on.girl.t>.4&&q.stage==='snap'){q.x=F.hangX(Math.round(on.girl.pos))+.40*on.girl.a;q.z=rig.z;stage(q,'nose');return}
     if(q.stage==='nose'&&!is('girl','bat')){q.z=rig.z+q.side*1.02;stage(q,'snap');return}
+    // Whoever plays her and does nothing at all has had enough after a while.
+    if(q.h===me()&&q.stage==='snap'&&time-my.hitAt>18){leave('dog',true);return}
     // Not right below her, there the shoe goes by too quickly: a little ahead, where it turns.
     if(q.stage==='snap'){const s=on.girl,to=hangs()?F.hangX(s.go)-s.a*.62*F.reach*sin(F.breadth(s.flow)):g.x;q.x+=clamp(clamp(to,rig.x-1.2,rig.x+1.2)-q.x,-dt*1.3,dt*1.3);q.z=rig.z+q.side*1.02}
   }
@@ -269,7 +271,7 @@ export function makeClimb(given){
     if(q.stage==='up'){if(q.wait>.45){q.wait=0;pressGirl(q)}}
     else if(q.stage==='hang'&&q.mv>=q.step){
       // With Lili's player below she swings lazily and takes her time.
-      const slow=live('dog')&&is('dog','snap','leap','pout');if(slow)q.flow=min(q.flow,-6);else q.flow=min(3,max(0,q.flow));if(shoe.by){if(q.wait>1.7)launch('girl',F.JUMP);return}
+      const slow=live('dog')&&is('dog','snap','leap','pout');if(slow)q.flow=min(q.flow,-6);else q.flow=min(3,max(0,q.flow));if(shoe.by){if(shoe.t>1.6)launch('girl',F.JUMP);return}
       if(q.a<0){if(q.wait>.8)launch('girl',F.JUMP);return}
       if(q.pos===3&&!q.done&&q.wait>.9&&!slow){q.done=1;stage(q,'bat');return}
       if(q.wait<(slow?3:.3)||!F.near(q)||abs(q.u-.5)*q.T>.1)return;q.wait=0;if(random()<.13&&q.slips<2)reachOut(q,1,0);else reachOut(q,1,2)
@@ -319,7 +321,7 @@ export function makeClimb(given){
   // ---- Every step
   function tick(dt,push=0,input=null){
     if(!(dt>0))return;K.due();time+=dt;const ix=input?input.x||0:0,iz=input?input.z||0:0,cy=cos(eye.yaw),sy=sin(eye.yaw);my.side=ix*cy+iz*sy;my.fwd=ix*sy-iz*cy;if(push<.2)my.loose=true;
-    if(!my.on&&mine(lead())){if(on[me()]){Object.assign(my,{on:'up',t:0,tug:0,loose:push<.2,clean:false});on[me()].bot=false;delete jobs[me()]}else if(air[me()])my.on='fly'}
+    if(!my.on&&mine(lead())){if(on[me()]){Object.assign(my,{on:'up',t:0,tug:0,loose:push<.2,clean:false});const q=on[me()];q.bot=false;q.idle=0;q.flow=max(0,q.flow);my.hitAt=time;delete jobs[me()]}else if(air[me()])my.on='fly'}
     if(my.on)my.t+=dt;
     for(const h of crowd()){
       const q=on[h],b=body(h);if(!q)continue;if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}
@@ -369,7 +371,7 @@ export function makeClimb(given){
     if(kind===8){if(mine(body('girl'))&&!live('girl'))callGirl();return}
     if(kind===5){if(!shoe.by&&!mine(body('dog')))grabShoe(false);return}
     if(kind===6){giveBack(true);return}
-    if(kind===4){const q=on.girl;if(!q||mine(body('girl')))return;q.mv=9;q.pos=v[0];q.a=v[1]<0?-1:1;q.flow=v[3]||0;q.hand=v[4]<0?-1:1;if(q.stage!=='hang'&&v[2]>0){q.stage='hang';q.t=0;q.skip=false}if(v[2]>0&&abs(q.u-.5)>.2)q.u=.5;reachOut(q,abs(v[1]),v[2],true);q.flow=v[2]>0?(v[3]||0)+abs(v[1]):v[3]||0;return}
+    if(kind===4){const q=on.girl;if(!q||mine(body('girl')))return;q.mv=9;q.pos=v[0];q.a=v[1]<0?-1:1;q.flow=v[3]||0;q.hand=v[4]<0?-1:1;if(q.stage!=='hang'&&v[2]>0){q.stage='hang';q.t=0;q.skip=false}if(v[2]>0&&abs(q.u-.5)>.2)q.u=.5;reachOut(q,abs(v[1]),v[2],true);return}
     if(kind===10){const q=on.dog;if(mine(body('dog')))return;const d=q||begin('dog','snap');d.host=from;d.x=v[0];d.side=v[1]<0?-1:1;d.got=!!v[2];d.dx=v[3]||0;d.stage='leap';d.t=0;emit('leap',Object.assign(spotOf('dog'),{got:d.got}));return}
     if(kind===11){const q=on.girl;if(!q||mine(body('girl')))return;q.hello=0;const to=heroes[v[0]]||'';if(to&&on[to])on[to].lick=0;if(to&&mine(body(to))&&to!=='girl')body(to).cheer=1;emit('hello',Object.assign(spotOf('girl'),{to}));return}
     if(kind===12){const q=on.girl;if(q&&!mine(body('girl'))&&q.stage==='bat'){q.back=true;q.t=0}return}
@@ -381,7 +383,7 @@ export function makeClimb(given){
     if(kind===1){const s=stages[v[1]];if(!s)return;if(s==='go'){if(!on[h]){delete air[h];const q=begin(h);q.host=from;q.a=v[3]<0?-1:1;q.b=v[3]-q.a*2<0?-1:1}return}const had=on[h];const q=had||theirs(h,from,'go',v[2],v[3],v[4]);if(!q)return;q.host=from;q.quiet=0;q.a=v[3]<0?-1:1;q.b=v[3]-q.a*2<0?-1:1;if(isCat(h))q.rail=v[2];else q.pos=q.go=q.at=v[2];q.mv=9;if(v[4]){q.x=v[4];q.z=v[5]}if(s==='top')q.lean=q.push=0;stage(q,s,true)}
     else if(kind===2){const s=stages[v[1]],q=theirs(h,from,s,v[2],v[3],0);if(!q)return;if(h==='dog'&&q.stage!=='leap')q.side=v[4]<0?-1:1;if(isCat(h)){q.rail=v[2];if(abs(q.lean-v[4])>.5)q.lean=v[4]}if(q.stage!==s&&q.t>1&&s!=='slip'&&s!=='leap'&&s!=='reach'){q.stage=s;q.t=9}
       // Her swing may be a little off on a bad line: what counts is said by the word that she has one.
-      if(h==='girl'&&q.mv>=q.step&&q.turn>=F.ROUND&&s!=='reach'){if(abs(q.pos-v[2])>.5)q.pos=q.go=q.at=v[2];q.a=q.a===(v[3]<0?-1:1)?q.a:v[3]<0?-1:1;q.flow=v[4];q.skip=false;if(q.stage==='hang'&&abs((q.u-v[6]+1.5)%1-.5)>.15)q.u=v[6]}if(v[5]&&!shoe.by&&!mine(body('dog'))){shoe.by='dog';shoe.t=4}}
+      if(h==='girl'&&q.mv>=q.step&&q.turn>=F.ROUND&&s!=='reach'){if(abs(q.pos-v[2])>.5)q.pos=q.go=q.at=v[2];q.a=q.a===(v[3]<0?-1:1)?q.a:v[3]<0?-1:1;q.flow=v[4];q.skip=false;if(q.stage==='hang'&&abs((q.u-v[6]+1.5)%1-.5)>.3)q.u=v[6]}if(v[5]&&!shoe.by&&!mine(body('dog'))){shoe.by='dog';shoe.t=4}}
     else if(kind===3){K.fresh(spare);const o=shape(h,spare)||Object.assign(spare,{x:b.x,y:max(0,b.y-floorY),z:b.z,h:b.heading,tilt:0});fly(h,v[1]%10,floor(v[1]/10)%10,o,v[2],v[3],floor(v[1]/100))}
     else if(kind===7)leave(h,false)
   }
@@ -395,19 +397,23 @@ export function makeClimb(given){
     const h=me(),q=on[h],b=lead();let x=0,z=rig.z+.2,y=1.28,far=3.15,high=1.5,yaw=.42,id='';
     if(q&&q.stage!=='go'){
       id='climb';x=b.x;
-      if(h==='girl'){if(q.stage==='up'){yaw=.02;y=.95+q.way*.4;x=rig.x+.55}else if(q.stage==='bat'){yaw=-.42;y=1.45;far=3.1;high=1.5;x=F.barX(Math.round(q.pos)+1)+.15}else{
+      if(h==='girl'){if(q.stage==='up'){yaw=.02;y=.95+q.way*.4;x=rig.x+.55}else if(q.stage==='bat'){
+        // Upside down she looks the other way. At the ends the lens stands on the inner side again.
+        const X=F.hangX(Math.round(q.pos));yaw=-.42*q.a;if(abs(X-rig.x-rig.end*q.a)<.7)yaw=.12*q.a;y=1.45;far=2.8;high=1.45;x=X+.15*q.a}else{
         // From the side, so that one sees her swing and the next two bars; at the far end from the inner side of the post.
         const pos=q.stage==='reach'?0:q.pos,ahead=q.a>0?pos:last-pos;x=F.hangX(pos)-q.a*.26;y=1.42;far=2.55;high=1.36;yaw=q.a*(.46-.70*clamp((ahead-2.4)/3,0,1))}}
       else if(h==='dog'){x=q.stage==='nose'?b.x-.25:b.x;y=1.05;far=3.0;high=1.25;yaw=q.stage==='nose'?.35:.06}
       else{if(q.stage==='post'){x=b.x-q.a*.25;y=1.4;far=3.3;high=2.35;yaw=.6}else{
         // Along the rail: so left is left and right is right when he leans over.
-        x=rig.x+(q.x-rig.x)*.75;z=rig.z+rig.half*.8;y=q.stage==='dangle'?1.95:2.28;far=2.5;high=q.stage==='dangle'?1.95:2.62;yaw=1.12}}
+        x=rig.x+(q.x-rig.x)*.75;z=rig.z+rig.half*.8;y=q.stage==='dangle'?1.80:2.20;far=q.stage==='dangle'?2.2:2.25;high=q.stage==='dangle'?1.55:2.55;yaw=q.stage==='dangle'?.72:1.12}}
     }else if(h==='dog'&&shoe.by==='dog'&&shoe.t<2.1&&!(my.look>.3)&&!walk.over){
       // The thief with her booty in her mouth, from before. The stick takes the lens away at once.
       if(eye.id&&!my.thief){my.thief=true;eye.id=''}id='climb';x=b.x+sin(b.heading)*.12;z=b.z+cos(b.heading)*.12;y=.44;far=1.75;high=.72;yaw=-b.heading-.45
 }else if(air[h]){const u=air[h].t/air[h].T;id='climb';x=b.x;z=b.z;y=u<.7?.9:h==='girl'?.60:.38;far=u<.7?3.2:h==='girl'?2.05:1.8;high=u<.7?1.35:.92;yaw=eye.yaw*(u<.7?1:.4)}
     if(!id){lens=null;eye.id='';return}
     if(!eye.id){eye.id='climb'+(++film);Object.assign(eye,{x,z,y,far,high,yaw});lens={id:eye.id,x,z,yaw,far,y,high,free:false,own:true,melt:true}}
+    // Upright the stage steps back a good deal: a little nearer again, or she would be too small to see her hand.
+    if(my.tall&&q&&q.stage!=='go')far*=.86;
     const e=1-exp(-dt*(air[h]?6:3));for(const n of ['x','z','y','far','high','yaw'])lens[n]=eye[n]+=({x,z,y,far,high,yaw}[n]-eye[n])*e
   }
 
@@ -468,7 +474,7 @@ export function makeClimb(given){
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||jobs[h])};
   return {on,air,jobs,my,shoe,body,offers,prompt,pink,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,pads,finger,next,novice,balance,things,come,press,launch,jump,callGirl,giveBack,pose:shape,time:()=>time,
-    flip:()=>over.tap(),place:{x:rig.x,z:rig.z,r:15},busy:()=>!!my.on,view:()=>lens,tap(){return !!my.on},
+    flip:()=>over.tap(),place:{x:rig.x,z:rig.z,r:15},busy:()=>!!my.on,view:aspect=>{my.tall=aspect<.8;return lens},tap(){return !!my.on},
     loose:()=>!!shoe.by||['girl','dog'].some(h=>on[h]||air[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(air[h]||on[h]&&on[h].stage!=='go')},
     post:b=>{const h=heroOf(b);return h&&on[h]&&on[h].stage!=='go'&&h!=='dog'?{x:rig.x-.5,z:rig.z+1.35}:null}}
 }
