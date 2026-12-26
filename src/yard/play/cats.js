@@ -445,7 +445,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     bowling();chase(dt);meet(dt);manner(dt);
     if(!T.left&&!T.run||T.left<most){if((refill+=T.run?0:dt)>(T.left?40:24)){refill=0;T.left=most;emit('refill',{x:table.x,z:table.z})}}
     // Lili and the thief. Whoever leads her on this screen lets her run.
-    if(walk.aide&&walk.alone&&walk.alone(dog)&&firm('dog')&&!walk.over&&!walk.treasure&&!(walk.due&&walk.due(dog))){
+    if((T.run||me()==='cat')&&walk.aide&&walk.alone&&walk.alone(dog)&&firm('dog')&&!walk.over&&!walk.treasure&&!(walk.due&&walk.due(dog))){
       const r=T.run,chased=r&&r.t<1.5&&r.t>.05&&!r.dogs&&!r.bot;
       if(chased){r.dogs=true;if(walk.aide.busy())walk.aide.stop();walk.aide.start(hound,'dog',{far:20,loose:true,name:'cats'})}
       else if(!T.guard&&lurking()&&!walk.busy()&&T.time>cooled&&gap(body('cat'),table)<5.4&&gap(dog,table)<11&&!(rounds&&rounds.only())&&(!walk.aide.busy()||walk.aide.name!=='cats')){if(walk.aide.busy())walk.aide.stop();walk.aide.start(watch,'dog',{far:20,loose:true,name:'cats'})}

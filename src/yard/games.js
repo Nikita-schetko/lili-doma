@@ -136,7 +136,8 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   const any=(f,a,b)=>{const l=those(f);for(let i=0;i<l.length;i++)if(l[i][f](a,b))return true;return false};
   // Whoever sleeps, see `place` above, wakes up a quarter of a second after somebody comes near, and at once by a word from
   // another screen. The time he owes comes with the first step.
-  const doze=all.map((g,i)=>({look:0,far:false,late:0,n:i})),bodies=()=>[walk.girl,walk.dog,walk.tom&&walk.tom.out?walk.cat:null,walk.mate&&walk.mate.out?walk.mate:null].filter(Boolean);
+  const named={};for(const g of all)if(!named[g.name])named[g.name]=g;
+  const doze=all.map((g,i)=>({look:0,far:false,late:0,n:i,owed:0,live:true})),bodies=()=>[walk.girl,walk.dog,walk.tom&&walk.tom.out?walk.cat:null,walk.mate&&walk.mate.out?walk.mate:null].filter(Boolean);
   function dozes(i,dt){
     const g=all[i],q=doze[i];q.late+=dt;
     if((q.look-=dt)<=0){q.look=.25;q.far=!(g.busy&&g.busy())&&!bodies().some(b=>hypot(b.x-g.place.x,b.z-g.place.z)<g.place.r||!!g.has&&g.has(b))}
@@ -202,7 +203,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     if(w.rank===0)road.from=clock;
     if(by>=0&&w.rank>0&&(road.dull>patience||clock-road.from>2*patience&&clock-road.moved>onto)){back[by].key=key;back[by].till=clock+cold;road.key=''}
   }
-  return {all,passing:i=>!!all[i]&&!!all[i].passing,find:name=>all.filter(g=>g.name===name)[0]||null,
+  return {all,passing:i=>!!all[i]&&!!all[i].passing,find:name=>named[name]||null,
     busy:()=>any('busy'),has:a=>any('has',a),keepsOff:a=>any('keepsOff',a),
     offers(lead){
       let out=none;const name=only();
@@ -240,6 +241,16 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
         if(nav&&nav.valid&&!nav.valid(p.x,p.z,.25)&&nav.valid(ox,oz,.25)){p.x=ox;p.z=oz}
       }
     },
-    tick(dt,push,input){clock+=dt;for(let i=0;i<all.length;i++){const g=all[i];if(g.busy&&g.busy())played[i]=clock;if(!g.tick)continue;const n=g.place?dozes(i,dt):dt;if(n>0)g.tick(n,push,input)}},release:()=>each('release'),greet,
-    hear(h,v){const g=all[v[0]];if(!g)return;doze[v[0]].look=0;if(g.hear)g.hear(h,...v.slice(1))}}
+    // A slow tablet walks several small steps for one picture (`input.more`: another one follows). A game that has nobody and
+    // is not busy goes along once for the picture, with the time of all of them: nobody can see the difference.
+    tick(dt,push,input){
+      clock+=dt;const more=!!input&&!!input.more,by=more?null:bodies(),name=rounds.now()?rounds.now().name:'';
+      for(let i=0;i<all.length;i++){
+        const g=all[i],q=doze[i];if(!g.tick)continue;
+        if(more&&!q.live){q.owed+=dt;continue}
+        const n=g.place?dozes(i,dt+q.owed):dt+q.owed;q.owed=0;if(n>0)g.tick(n,push,input);
+        if(!more){const on=!!g.busy&&!!g.busy();if(on)played[i]=clock;q.live=on||g.name===name||g.name==='rounds'||!!g.has&&by.some(b=>g.has(b))}
+      }
+    },release:()=>each('release'),greet,
+    hear(h,v){const g=all[v[0]];if(!g)return;doze[v[0]].look=0;doze[v[0]].live=true;if(g.hear)g.hear(h,...v.slice(1))}}
 }
