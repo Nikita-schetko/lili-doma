@@ -1,5 +1,6 @@
 // The carousel and the training machine for two through the lobby and a real server: one sits, the other
 // pushes, both draw circles with a real finger, one brakes and both have the stars, both fly off; then they pull against each other. Debug build, about a minute.
+// Before that one alone before a computer: mouse and X, off, and again. PART=alone or PART=two: only this half.
 //   BASE=http://127.0.0.1:4175/ SHOTS=/folder node tests/yard-spin.cjs
 const {chromium,webkit}=require('./browser.cjs'),assert=require('node:assert/strict');
 const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,kind=process.env.ENGINE==='webkit'?webkit:chromium,home=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
@@ -21,7 +22,19 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,ki
     const run=(async()=>{while(on){await wait(14);const now=Date.now();a+=(now-was)/1000*turns*2*Math.PI;was=now;await s.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:at()})}await s.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})})();p.drawing=async()=>{on=false;await run}
   };
   const until=async(f,what,ms=30000)=>{for(const t=Date.now();Date.now()-t<ms;){if(await f())return;await wait(120)}throw new Error('waited in vain: '+what)};
+  // ---- Alone before a computer: the mouse draws, X brakes, one flies off and begins again
+  async function alone(){
+    const c=await browser.newContext({viewport:{width:1280,height:800}}),p=await c.newPage();p.on('pageerror',e=>errors.push('alone: '+(e.stack||e.message)));p.on('console',m=>{if(m.type()==='error')errors.push('alone: '+m.text())});p.setDefaultTimeout(25000);
+    await p.goto(base+'?yard=1&season=summer');await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden&&document.getElementById('hud').classList.contains('yard'));await wait(2500);const see=()=>state(p,'spin'),act=()=>p.locator('#yard-act').textContent();
+    let on=false,run=null,a=0;const at=()=>[600+110*Math.cos(a),330+90*Math.sin(a)],mouse=async go=>{if(go){await p.mouse.move(...at());await p.mouse.down();on=true;run=(async()=>{while(on){a+=.42;await p.mouse.move(...at());await wait(45)}})()}else{on=false;await run;await p.mouse.up()}};
+    await put(p,4.8,-1.6);await wait(800);assert(/Карусель/.test(await act()));await p.click('#yard-act');await until(async()=>(await see()).on.some(q=>q.h==='girl'&&q.stage==='on'),'she sits');await until(()=>p.evaluate(()=>{const h=document.getElementById('spin-hand');return !!h&&!h.hidden&&+h.style.opacity>.8}),'the hand shows how it goes');
+    const yaw=()=>p.evaluate(()=>{const e=liliTest.outing.debug().yard.camera.matrixWorld.elements;return Math.atan2(e[8],e[10])});await wait(900);const was=await yaw();await mouse(true);await until(async()=>(await see()).n>=2,'two stars');assert(Math.abs(await yaw()-was)<.12,'the camera turns under the mouse');assert(await p.evaluate(()=>document.getElementById('spin-hand').hidden),'the hand stays');await mouse(false);
+    await p.keyboard.down('KeyX');await until(async()=>(await see()).saved>=2,'X brakes',4000);await p.keyboard.up('KeyX');assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('lili.3d.pro')).best.spin),(await see()).saved,'no record');
+    await mouse(true);await until(async()=>(await see()).my==='fly','she flies off',30000);await mouse(false);await p.waitForFunction(()=>/Ещё раз/.test(document.getElementById('yard-act').textContent)&&!document.getElementById('yard-act').hidden);await p.click('#yard-act');await until(async()=>(await see()).on.some(q=>q.h==='girl'&&q.stage==='on'),'again');
+    await p.evaluate(()=>{const o=liliTest.outing;(o.debug().walk).stop()});await wait(500);assert(!(await see()).my);await c.close();console.log('ok the mouse, X, off and again')
+  }
   try{
+    if(process.env.PART!=='two')await alone();if(process.env.PART==='alone'){assert.deepEqual(errors,[]);return}
     const [a,b]=[await page('Папа',[1024,768]),await page('Аня',[390,844])],P=[a,b];
     const join=async(p,h)=>{if(!await p.evaluate(()=>liliTest.social.showing()))await p.tap('#duo');if(await p.locator('#lobby-ask').isVisible()){await p.fill('#lobby-name',p.who);await p.tap('#lobby-ask .lobby-yellow')}
       const i=[2,0,1,3][h];await p.waitForFunction(i=>document.querySelectorAll('.lobby-seat')[i].dataset.state==='free',i);await p.locator('#lobby-seats .lobby-seat').nth(i).tap();await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard')&&!document.getElementById('yard-fade').classList.contains('on')&&!liliTest.outing.busy()&&liliTest.outing.party())};

@@ -143,6 +143,12 @@ say('a tablet sleeps in the middle and comes back');
   assert(!S(a).my.on&&!S(b).my.on)
 }
 say('another game begins, a late comer sees the ride');
+// ---- Whoever is played and stands by gets the rail, and not the friend whom nobody plays
+{
+  reseed(8);const y=post({lag:[.05,.2]}),a=y.join('girl','A'),b=y.join('red','B');y.run(3);beside(a,0);beside(b,1);y.run(.5);S(a).sit();y.run(6);assert(sits(a));assert(b.walk.games.offers(own(b)).some(o=>o.id==='spin-push'),'the rail is taken '+Object.keys(S(b).on));
+  S(b).push();assert(until(y,()=>[a,b].every(p=>S(p).on.red&&S(p).on.red.i>3&&sits(p,'red')),8)>=0,'he does not push');y.each=()=>hand(b,3);y.run(4);assert(S(a).disc.w>1.2&&S(b).disc.w>1.2,'his circles do not turn it');y.each=null;hand(b,0);for(const p of [a,b])p.walk.stop();y.run(6);for(const p of [a,b]){p.walk.stop();y.run(1);grounded(p,'the rail')}
+}
+say('the rail is for whoever is played');
 
 // ======== The training machine
 const G=p=>p.walk.games.find('gym'),up=(p,h=p.hero)=>!!G(p).on[h]&&G(p).on[h].stage==='on';

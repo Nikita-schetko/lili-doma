@@ -211,9 +211,9 @@ export function makeSpin(given){
       let j=jobs[h];if(!j)j=jobs[h]={kind:'watch',t:0,next:.3+.5*k,at:0,there:false};j.t+=dt;
       const q=on[h];
       if(!q){
-        // The first ride has a helper. Later it is me who has to do it.
+        // The first ride has a helper, unless somebody who is played stands by: the rail is his. Later it is me who has to do it.
         if(slow&&(j.next-=dt)<0){
-          const rail=my.on==='ride'&&!pushing&&!my.friend;if(place(h,rail)<0)return;
+          const rail=my.on==='ride'&&!pushing&&!my.friend&&!heroes.some(o=>o!==me()&&played(o)&&!on[o]&&there(o)&&gap(body(o),hub)<5);if(place(h,rail)<0)return;
           if(rail){pushing=true;my.friend=1}begin(h,rail);tell(1,heroes.indexOf(h),rail?4:0,0);j.next=4;return
         }
         looksOn(h,j,k,dt);return
@@ -226,7 +226,8 @@ export function makeSpin(given){
   }
   function endJob(h){delete jobs[h];const b=body(h);if(b&&!on[h]&&!air[h]&&!knocks[h]&&!dizzy[h])bare(b)}
   function looksOn(h,j,k,dt){
-    const b=body(h);if(!j.spot||j.t-(j.spotAt||0)>9){j.spot=door({x:hub.x+[-2,2.1,1.2][k%3],z:hub.z+[1.4,1.2,2][k%3]},2.05);j.spotAt=j.t}
+    const b=body(h);// On the far side of the disc: his face is in the picture, and he does not stand before the lens.
+    if(!j.spot||j.t-j.spotAt>9||eye.id&&abs(turn(j.yaw,eye.yaw))>.9){const w=(j.yaw=eye.yaw)+PI+[-.55,.55,1.15][k%3];j.spot=door({x:hub.x-2*sin(w),z:hub.z+2*cos(w)},2.05);j.spotAt=j.t}
     if(walk.kit.go(b,j.spot,2.6,dt,.25)){walk.kit.rest(b,dt);walk.kit.face(b,hub,dt,5);j.there=true;if(h==='girl'&&disc.w>pace.joy&&floor(j.t/4)!==floor((j.t-dt)/4)){b.cheer=1;emit('cheer',mid(h))}}else j.there=false
   }
 
