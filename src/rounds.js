@@ -246,8 +246,8 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
     // For the page, see round() in play-ui.js.
     view(){
       if(!r)return null;
-      const me=r.in(w.me()),{title,icon,words,label}=r.card;
-      return {id:r.id,title,icon,words,key:r.key,left:r.left,len:r.calm?999:r.len,in:me,call:open(),players:r.players(),live:r.players().filter(h=>w.live(h)),host:r.host,
+      const me=r.in(w.me()),{title,short,icon,words,label}=r.card;
+      return {id:r.id,title:short||title,icon,words,key:r.key,left:r.left,len:r.calm?999:r.len,in:me,call:open(),players:r.players(),live:r.players().filter(h=>w.live(h)),host:r.host,
         text:label&&r.at>0&&r.key!=='end'?label(r):'',list:r.key==='end'?r.list||[]:null}
     }}
 }

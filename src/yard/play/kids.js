@@ -127,6 +127,8 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     const c=walk.lens,a=lead(),R=rounds&&rounds.now(),all=R&&R.at>0&&R.in(me())&&R.name!=='kids';if(!c||!isFinite(c.x+c.z))return;
     const x=a.x-c.x,z=a.z-c.z,l=hypot(x,z);if(l<1||l>(all?8.5:7))return;
     const f=((k.x-c.x)*x+(k.z-c.z)*z)/l,o=((k.x-c.x)*z-(k.z-c.z)*x)/l;if(f<-.3||f>l-.35)return;
+    // On his way he may pass: pushed back at every step he would stand there for good.
+    if(all&&k.speed>.5&&k.stuck<.4)return;
     let r=.16+.44*clamp(f/l,0,1)+.12,lo=-r,hi=r;
     if(all){
       // As the lens sees them: near to it the gap may be narrower.
