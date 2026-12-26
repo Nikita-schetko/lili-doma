@@ -7,4 +7,5 @@
 - `src/skill.js`: `makeSkill({wide})`: `zone(part)` даёт зелёную зону каждый раз в другом месте, `near(z)` — оранжевые края, `done(hit)` — после трёх промахов чуть шире, после трёх попаданий чуть уже. Игроку об этом не говорим.
 - Шкала `gauge()`: кроме `from,to` есть `warm` и `hot`, пара `[a,b]` или список пар.
 - `makeGames` и `makeHomeGames` дают каждой игре `tickets` и `pro`. В тестах без них: `freely`, `amateur`.
-- Проверка: `tests/play-base.mjs`.
+- Порядок карточек, лица друзей на них, «Ещё раз!»: `docs/start.md`.
+- Проверка: `tests/play-base.mjs`, `tests/yard-start.mjs`.
