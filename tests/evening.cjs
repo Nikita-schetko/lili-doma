@@ -242,6 +242,8 @@ async function call(kind,first,again=true){
   }
   // One of them was quicker with «Ещё раз!»: that one first.
   if(again){await settle();return call(kind,first,false)}
+  // A finger on the face of a friend who is out in the yard leads out as well: then there is no such card any more.
+  if(reasons.length&&reasons.every(w=>/no such card/.test(w))){count(notes,'all had gone somewhere else before '+name);return null}
   fault('nobody could begin '+kind,null,reasons.join('; '));return null
 }
 // The children have begun one by themselves: it is played as well, before the next one is called.
@@ -311,7 +313,7 @@ async function goOut(){
     try{for(let i=0;i<14&&!ok;i++){
       if(await q.p.evaluate(()=>liliTest.state.mode==='yard')){ok=true;break}
       const s=await q.p.evaluate(()=>eve.buttons()),card=s.list.find(b=>b.in==='play-cards'&&/Гулять во дворе/.test(b.text)),b=s.list.find(b=>b.id==='go-out')||s.list.find(b=>b.id==='play-open'),shut=s.list.find(b=>/^(resume|close|trick-close|study-close)$/.test(b.id)||/strings|speaker|study/.test(b.id+b.in)&&/×|Закрыть/.test(b.text));
-      if(s.list.some(b=>b.in==='play-cards')){await q.p.locator('#play-cards button').last().tap();await wait(6000)}else if(card)await tap(q,card);else if(shut)await tap(q,shut);else if(b)await tap(q,b);else{await q.p.keyboard.press('Escape');await hold(q,keys[i%4],700)}
+      if(s.list.some(b=>b.in==='play-cards')){await q.p.locator('#play-cards button').last().tap();await wait(6000)}else if(card)await tap(q,card);else if(shut)await tap(q,shut);else if(b)await tap(q,b);else{if(i%4===3)await q.p.keyboard.press('Escape');await hold(q,keys[i%4],1200)}
       await wait(900)
     }
     await inYard(q);q.calm=Date.now()+6000}catch(e){fault('the way out into the yard',q,e.message.slice(0,140)+' '+await q.p.evaluate(()=>document.getElementById('hud').className).catch(()=>''))}q.rest=false
