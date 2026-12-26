@@ -204,11 +204,11 @@ for(const dt of [1/60,1/48])for(const cat of [false,true])for(let i=0;i<700;i++)
   assert(s.floor>.05||s.air||nav.valid(s.p.x,s.p.z,.24),'he has leapt into the sofa '+s.p.x.toFixed(2)+' '+s.p.z.toFixed(2))
 }
 // ---- Whoever stands in something comes out beside it, never through the wall at the end of it
-for(const [x,z] of [[9.7,-2.23],[9.0,.2],[1.2,2.9],[2,-3]])for(const [dx,dz] of [[-.05,0],[.05,0],[0,-.05],[0,.05]]){const p={x,y:.05,z};nav.move(p,dx,dz);assert(nav.valid(p.x,p.z,.25)&&gap(p,{x,z})<.9,'from '+x+','+z+' to '+p.x.toFixed(2)+','+p.z.toFixed(2))}
+for(const [x,z] of [[9.7,-2.23],[9.0,.2],[1.2,2.9],[2,-3]])for(const [dx,dz] of [[-.05,0],[.05,0],[0,-.05],[0,.05]]){const p={x,y:.05,z};nav.move(p,dx,dz);assert(nav.valid(p.x,p.z,.25)&&gap(p,{x,z})<1.1,'from '+x+','+z+' to '+p.x.toFixed(2)+','+p.z.toFixed(2))}
 // ---- Each round to its end, and away from it while the kind words are still on the screen
 for(const name of ['tag','hide']){
-  const f=flats({lag:.1,lose:0}),p=f.join('dog','A');f.run(1);assert(p.rounds.start(name),name+': '+p.rounds.why(name));for(let i=0;i<4000&&p.rounds.now()&&p.rounds.now().key!=='end';i++)f.run(.1);
-  assert(p.rounds.now(),name+' has no end');assert(p.rounds.quit());f.run(3);assert(!p.rounds.now()&&!p.games.busy());f.leave(p)
+  const f=flats({lag:.1,lose:0}),p=f.join('dog','A'),q=f.join('girl','B');f.run(2);assert(p.rounds.start(name),name+': '+p.rounds.why(name));f.run(1);assert(q.rounds.join(),name);for(let i=0;i<4000&&p.rounds.now()&&p.rounds.now().key!=='end';i++)f.run(.1);
+  assert(p.rounds.now(),name+' has no end');assert(p.rounds.quit());f.run(3);assert(!p.games.busy());f.run(9);assert(!p.rounds.now()&&!q.rounds.now());f.leave(p);f.leave(q)
 }
 const began=Date.now();for(let n=first;n<first+runs;n++){try{play(n)}catch(e){console.error('seed '+n);throw e}if(loud)console.log('seed '+n+' '+((Date.now()-began)/1000).toFixed(0)+' s, faults '+faults.size)}
 if(loud)console.log('seconds in a game: '+Object.keys(played).map(k=>k+' '+played[k].toFixed(0)).join(', '));

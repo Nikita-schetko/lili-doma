@@ -15,14 +15,14 @@ export function navigation(blocks){
     for(const b of blocks)if(x>b.x0-R&&x<b.x1+R&&z>b.z0-R&&z<b.z1+R)return false;
     return true;
   }
+  // The nearest place where one can stand, round and round from here. Never on the other side of a wall far away.
+  function free(p,x,z){
+    p.x=x;p.z=z;
+    // First of all where a way leads on, not into the gap behind a cupboard.
+    for(const R of [.305,radius+.001])for(let i=0;i<420;i++){const l=i*.004,u=x+Math.sin(i*2.4)*l,v=z+Math.cos(i*2.4)*l;if(valid(u,v,R)){p.x=u;p.z=v;return}}
+  }
   function move(p,dx,dz){
-    // Whoever stands in something already, however he got there, comes out by the nearest side: pushed on in the
-    // direction he walks he would go along the whole wall and out of the flat at the end of it.
-    if(dx||dz)for(let n=0;n<3;n++){
-      const b=blocks.find(b=>b.h>p.y+.046&&p.x>b.x0-radius+.0001&&p.x<b.x1+radius-.0001&&p.z>b.z0-radius+.0001&&p.z<b.z1+radius-.0001);if(!b)break;
-      const out=[[b.x0-radius,p.z],[b.x1+radius,p.z],[p.x,b.z0-radius],[p.x,b.z1+radius]].sort((u,v)=>Math.abs(u[0]-p.x)+Math.abs(u[1]-p.z)-Math.abs(v[0]-p.x)-Math.abs(v[1]-p.z)),q=out.find(u=>valid(u[0],u[1],radius-.001))||out[0];
-      p.x=q[0];p.z=q[1]
-    }
+    const ox=p.x,oz=p.z;
     // Resolve each axis separately so the puppy can slide along cabinets.
     if(dx){
       p.x+=dx;
@@ -34,6 +34,9 @@ export function navigation(blocks){
       for(const b of blocks)if(b.h>p.y+.046&&p.z>b.z0-radius&&p.z<b.z1+radius&&p.x>b.x0-radius+.00001&&p.x<b.x1+radius-.00001)
         p.z=dz>0?b.z0-radius:b.z1+radius
     }
+    // He was inside something already, for instance let down a hair's breadth too near a wardrobe: that would put him
+    // out on its far side, and from there through the next wall, out of the flat.
+    if(Math.abs(p.x-ox)>Math.abs(dx)+.2||Math.abs(p.z-oz)>Math.abs(dz)+.2)free(p,ox,oz);
     let floor=.018;
     for(const b of blocks)if(p.x>b.x0-radius+.0001&&p.x<b.x1+radius-.0001&&p.z>b.z0-radius+.0001&&p.z<b.z1+radius-.0001&&b.h<=p.y+.05)
       floor=Math.max(floor,b.h+.01);

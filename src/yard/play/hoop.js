@@ -171,7 +171,16 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     // Older than what I know, or the same word again. Two have touched it in one moment: the first in the row has it.
     if(n<core.n||n===core.n&&(by===core.by||heroes.indexOf(by)>heroes.indexOf(core.by)))return;
     // Who is led on my own screen has no ball that I do not know of.
-    if(mine(body(by))&&kind!==LIE&&live(by)){if(n>core.n)core.n=n;return}
+    // His friends believe he has it, and he does not: a word has got lost. Then it lies at his feet, for all of them,
+    // or each would wait for the other one's throw for ever.
+    if(mine(body(by))&&kind!==LIE&&live(by)){
+      if(n>core.n){
+        core.n=n;const b=body(by);
+        // While my line was down somebody led me, and I have picked it up over there. A throw of mine goes on.
+        if(kind===HOLD&&holder()!==by){core.n=n+1;said=99;if(core.where!=='air'||core.by!==by)Object.assign(core,{by,where:'lie',kind:'',path:null,shot:null,to:'',x:r2(b.x),z:r2(b.z),y:low,t:0,since:0})}
+      }
+      return
+    }
     const was=holder();
     if(kind===HOLD){give(by,n);core.hot=!!v[3];const b=body(by);if(b)emit('take',{who:by,how:'',x:b.x,y:chest[by],z:b.z,me:false})}
     else if(kind===SHOT){const c=v[1]|0,s={by,hoop:c>>2&1,back:!!(c&8),ride:!!(c&16),hot:!!(c&32),x:v[2],y:v[3],z:v[4],out:floor(v[5]/1000),seed:v[5]%1000};if(!ends[s.out])return;launch(s,n,max(0,v[6]))}

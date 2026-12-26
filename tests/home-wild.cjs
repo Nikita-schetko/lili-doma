@@ -28,7 +28,7 @@ function look(){
   }
   const L=liliTest,s=L.state,g=L.games,house=s.house,me=house?house.hero:'dog',m=L.world.model(me),night=L.world.scene.getObjectByName('Night'),hud=document.getElementById('hud');
   const seen=Array.from(document.querySelectorAll('#hud>*,body>*')).filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.05&&!/^(SCRIPT|STYLE)$/.test(e.tagName)).map(e=>e.id||e.className||e.tagName);
-  return {me,lamps:g.rules?g.rules.find('hall').g.lights.bits:0,mode:s.mode,busy:g.busy(),only:g.only(),night:!!night&&night.visible,light:g.light.k,seen,hud:hud.className,x:s.p.x,y:s.p.y,z:s.p.z,floor:s.floor,air:!!s.air,fun:s.fun&&s.fun.k>.05?Object.keys(s.fun).filter(k=>Math.abs(s.fun[k])>.02).join():'',
+  return {me,lamps:g.rules?g.rules.find('hall').lights.bits:0,mode:s.mode,busy:g.busy(),only:g.only(),night:!!night&&night.visible,light:g.light.k,seen,hud:hud.className,x:s.p.x,y:s.p.y,z:s.p.z,floor:s.floor,air:!!s.air,fun:s.fun&&s.fun.k>.05?Object.keys(s.fun).filter(k=>Math.abs(s.fun[k])>.02).join():'',
     model:m?[m.root.position.y,m.root.scale.x,m.root.scale.y,m.root.rotation.x,m.root.rotation.z].map(v=>+v.toFixed(3)):null,shown:!!m&&m.root.visible,lens:L.world.camera.position.toArray().map(v=>+v.toFixed(2)),shot:g.shot.k,loading:!document.getElementById('loading').hidden}
 }
 const pressed=new Set();
