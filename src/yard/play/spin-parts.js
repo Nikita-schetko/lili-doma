@@ -48,7 +48,7 @@ export function spinParts({season='summer'}){
     }
     // ---- The stars
     jolly=max(0,jolly-dt);W.set(1,0,0).applyQuaternion(camera.quaternion);right={x:W.x,z:W.z};
-    const mine=my.on==='ride'||my.on==='push',near=mine||d.near<14,next=mine&&d.w>pace.wild&&d.n<most,n=min(most,d.n),all=n+(next?1:0);let j=0;
+    const mine=my.on==='ride'||my.on==='push',me=my.on==='fly'?walk.lead():null,near=mine||d.near<14,next=mine&&d.w>pace.wild&&d.n<most,n=min(most,d.n),all=n+(next?1:0);let j=0;
     shown+=((near&&all?1:0)-shown)*(1-exp(-dt*7));
     if(near)for(let i=0;i<all;i++){
       const full=i<n;pop[i]=full?(pop[i]||0)+dt:0;
@@ -64,7 +64,10 @@ export function spinParts({season='summer'}){
         const e=u*u,x=q.x+(b.x-q.x)*e,z=q.z+(b.z-q.z)*e,y=q.y+(b.y+(q.to==='girl'?.75:.38)-q.y)*e+.35*sin(PI*u);draw(j++,x,y,z,1.32-.65*u,u*4,gold,camera)
       }else{
         q.v-=6.5*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=q.v*dt;if(q.y<.10){q.y=.10;q.v=abs(q.v)*.42;q.vx*=.6;q.vz*=.6}q.a+=q.spin*dt*(q.y>.12?1:.2);
-        if(q.t>2.6){loose.splice(i,1);continue}const s=1.25*(q.t<1.7?1:max(0,1-(q.t-1.7)/.9));draw(j++,q.x,q.y,q.z,s,q.a,gold,camera)
+        if(q.t>2.6){loose.splice(i,1);continue}let s=1.25*(q.t<1.7?1:max(0,1-(q.t-1.7)/.9));
+        // Never over the face of whoever flies there.
+        if(me){const u=(q.x-me.x)*right.x+(q.z-me.z)*right.z,h=q.y-me.y-(me===walk.girl?1.1:.5);s*=.25+.75*smooth(.30,.70,hypot(u,h*.8))}
+        draw(j++,q.x,q.y,q.z,s,q.a,gold,camera)
       }
     }
     stars.count=j;stars.visible=j>0;if(j){stars.instanceMatrix.needsUpdate=stars.instanceColor.needsUpdate=true}
