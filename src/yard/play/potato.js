@@ -220,7 +220,7 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
     if(now.key==='best'){// As near as so many of them allow, and nearer all the time.
       const n=ons().length;feast.far=(tall?.8+1.02*n:2.0+.42*n)-.12*now.r.t;feast.high=1.18+.08*n;return feast}
     const h=kids[now.holder];
-    if(now.key==='run'&&now.stage===1&&h&&h.body&&now.t>.05){boom.id='potato-boom'+now.k;boom.x=h.body.x;boom.z=h.body.z;boom.y=h.i?.55:.78;boom.high=h.i?1.25:1.5;boom.far=tall?3.9:2.9;return boom}
+    if(now.key==='run'&&now.stage===1&&h&&h.body&&now.t>.05){boom.id='potato-boom'+now.k;boom.x=h.body.x;boom.z=h.body.z;boom.y=h.i?.55:.78;boom.high=h.i?1.15:1.35;boom.far=(tall?3.5:2.7)-.14*min(now.t,2.6);return boom}
     const b=own().body;lens.id='potato'+(now.key==='run'?now.k:0);
     // Held upright the phone looks along the court. Whoever has it is always in the picture as well.
     const q=h&&h.on&&h.body?h.body:b;

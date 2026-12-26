@@ -50,24 +50,25 @@ S['snow-splat']={who:'dog',season:'winter',n:12,dt:.15,go:()=>{put(W.dog,1,9,0);
 S['slip-tumble']={who:'girl',season:'winter',n:20,dt:.3,go:()=>{const g=G('slip');put(W.girl,g.home.x,g.home.z,0);put(W.dog,g.home.x+1,g.home.z,0);run(.5);g.call();until(()=>g.run.acts.girl&&g.run.acts.girl.stage==='slide',14);run(.6);g.run.acts.girl.o.bal=.99;return g.run.acts.girl.stage}};
 S['slip-boom']={who:'girl',season:'winter',n:20,dt:.25,go:()=>{const g=G('slip');put(W.girl,g.home.x,g.home.z,0);put(W.dog,g.home.x+1,g.home.z,0);run(.5);g.call();until(()=>g.run.acts.girl&&g.run.acts.girl.stage==='man',30);run(1.4);return g.run.acts.girl.stage}};
 S['cats-fade']={who:'cat',n:12,dt:.25,go:()=>{put(W.cat,1,9,0);put(W.dog,2.2,10,-2);put(W.girl,0,10.6,2.8);run(1.6);return G('cats').T.ghost.cat}};
-S['cats-flop']={who:'red',n:12,dt:.2,go:()=>{const g=G('cats'),b=W.red||W.lead();put(b,-6,8,0);run(.3);b.pace=3.4;const ok=g.flop('red');return [W.who,ok]}};
 S['marks-lift']={who:'dog',n:12,dt:.2,go:()=>{const g=G('marks'),p=g.posts[0];put(W.dog,p.x+.6,p.z+.5,0);put(W.cat,p.x+1.8,p.z+1.4,-2);run(.8);return [g.press(),p.x,p.z]}};
 // At home. Without `crew` it is Lili alone, else `who` and Lili, who is led by the game.
 const push=([i,who,at])=>{
   const g=G('shelf'),o=g.all[i],other=L.games.rules.w.body(who==='dog'?'girl':'dog');put(o.land.x-.6,o.land.z+.2,Math.PI/2);run(.6);g.things().filter(t=>Math.abs(t.x-o.x)<.1&&Math.abs(t.z-o.z)<.1)[0].tap();
   const up=until(()=>g.up[who]&&g.up[who].mode==='sit',14);if(at&&other)Object.assign(other,{x:o.land.x,z:o.land.z,way:[],goal:null});const t=auto(()=>g.now[i].kind>0,20);return [up,t,g.now[i].kind]};
 S['shelf-flour']={home:'kitchen',n:20,dt:.17,go:push,arg:[3,'dog']};
-S['shelf-pot']={home:'kitchen',n:16,dt:.17,go:push,arg:[6,'dog']};
 S['shelf-cat']={home:1,crew:1,who:'cat',n:20,dt:.17,go:push,arg:[3,'cat',1]};
 S['bunk-slide']={home:1,crew:1,who:'girl',n:16,dt:.2,go:()=>{const g=G('bunk');put(9.35,-1.8,0);run(.5);g.begin('girl','up',0);run(1.2);g.begin('girl','slide',0);run(.1);return g.riders.girl&&g.riders.girl.act}};
 S['bunk-pillow']={home:1,crew:1,who:'girl',n:16,dt:.17,go:()=>{const g=G('bunk');put(9.35,-1.8,0);run(.5);g.begin('girl','up',1);run(1.2);const d=B('dog');Object.assign(d,{x:8.9,z:-2.6,heading:0,way:[],goal:null});run(.2);key('KeyX',true);run(.5);const a=g.aim.on;Object.assign(g.aim,{x:d.x,z:d.z});key('KeyX',false);run(.1);return [a,g.items.map(i=>i.st).join('')]}};
 S['cinema-hit']={home:'kitchen',n:16,dt:.2,go:()=>{const c=card('Кино');const g=G('cinema'),t=auto(()=>g.now.inn,70);const u=auto(()=>g.film&&g.film.count>0,30);return [c,t,u,g.film&&g.film.count]}};
 S['hall-dream']={home:'playroom',n:16,dt:.25,go:()=>{const c=card('Сны'),g=G('hall');const t=auto(()=>g.dream?g.dream.n>=2:false,40);return [c,t,Object.keys(g)]}};
 S['hall-umbrella']={home:'playroom',n:16,dt:.2,go:()=>{const c=card('зонтик'),g=G('hall');const t=auto(()=>g.umb&&g.umb.phase===3,30);return [c,t,g.umb&&g.umb.phase]}};
-S['blocks-bang']={home:'playroom',n:18,dt:.17,go:()=>{
-  // A tower of six stands there already, and she leaps through it.
-  const g=G('blocks'),t=g.tw;put(8.05,-3.3,Math.PI);run(.3);let c=0;for(let i=0;i<6;i++)c+=(9+(i%3)-1)*Math.pow(19,i);Object.assign(t,{n:6,code:c,mode:0,t:0,at:0});run(.5);const n=t.n;const u=auto(()=>t.mode!==0,14);return [n,u,t.mode,t.n]}};
 S['tag-caught']={home:1,crew:1,who:'girl',n:16,dt:.2,go:()=>{R().start('tag');const g=G('tag').g;until(()=>g.phase==='run'||R().now()&&R().now().key==='run',12);if(g.it==='girl'){run(1);const d=B('dog');put(d.x+.45,d.z+.1,-Math.PI/2)}const it=g.it,t=until(()=>g.it!==it,40);return [it,g.it,t]}};
+S['strings-duet']={home:1,crew:1,who:'girl',n:14,dt:.3,go:()=>{const c=card('Гитара'),g=G('strings'),t=until(()=>g.busy&&g.busy(),12);auto(()=>false,3);return [c,t]}};
+S['tunes-play']={home:1,crew:1,who:'girl',n:14,dt:.3,go:()=>{const c=card('Ксилофон'),g=G('tunes'),t=until(()=>g.busy&&g.busy(),12);auto(()=>false,3);return [c,t]}};
+S['music-dance']={home:1,crew:1,who:'girl',n:16,dt:.2,go:()=>{const c=card('Музыка'),g=G('speaker'),t=until(()=>g.now(),12);run(1.5);put(4.6,-1.2,0);run(2.4);const p=until(()=>g.pulse()&&g.pulse().off<.05,3);g.dance();run(1/30);return [c,t,p,g.acts.girl&&g.acts.girl.kind]}};
+S['bells-window']={who:'girl',n:14,dt:.4,go:()=>{
+  // She rings, the cat stands beside her, and somebody looks out.
+  const g=G('bells'),e=g.doors.filter(d=>d.id===4)[0],at=(b,u,v)=>e.side==='x'?put(b,e.x+v,e.z-u):put(b,e.x-u,e.z-v);at(W.girl,1.3,1.2);at(W.dog,-.4,2.4);at(W.cat,.4,2.9);run(.6);g.core.next=37;const t=auto(()=>g.core.lines[4]&&g.core.lines[4].verdict,40);return [t,W.action()&&W.action().id]}};
 S['hide-found']={home:1,crew:1,who:'girl',n:18,dt:.2,go:()=>{
   // Lili seeks, and the girl stands in the open: she runs into her.
   const A=L.antics.antics,F=A.film,log=[];A.film=(...a)=>{const r=F(...a);log.push([a[0],r]);return r};

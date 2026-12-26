@@ -332,7 +332,7 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
       case 'beg':return tall?{x:7.95,y:.95,z:-3.2,tx:9.68,ty:1.10,tz:-1.15,fov:64}:{x:8.12,y:.82,z:-2.08,tx:9.40,ty:1.16,tz:-1.18,fov:66};
       case 'ride':case 'pull':case 'over':return tall?{x:8.8,y:1.75,z:-4.0,tx:9.25,ty:1.45,tz:-1.1,fov:62}:{x:8.45,y:1.72,z:-3.7,tx:9.15,ty:1.42,tz:-1.0,fov:56};
       // From beside the bed: her face on the one side, those below and the toy basket on the other.
-      case 'aim':case 'throw':{const r=aim.on||aim.after>0||act2(q)?aim:{x:8.4,z:-2.4},n=.5+.34*clamp(1.4-gap(r,crate)/.8,0,1);return tall?{x:7.0,y:2.05,z:-4.15,tx:mix2(o.x,r.x,n),ty:1.20,tz:mix2(o.z,r.z,n),fov:66,follow:6}:{x:6.64,y:2.0,z:-4.68,tx:9.02,ty:1.10,tz:-2.36,fov:now.aspect>1.7?50:57,follow:8}}
+      case 'aim':case 'throw':{const r=aim.on||aim.after>0||act2(q)?aim:{x:8.4,z:-2.4},n=.5+.34*clamp(1.4-gap(r,crate)/.8,0,1);return tall?{x:7.0,y:2.05,z:-4.15,tx:mix2(o.x,r.x,n),ty:1.02,tz:mix2(o.z,r.z,n),fov:70,follow:6}:{x:6.64,y:2.0,z:-4.68,tx:9.02,ty:1.10,tz:-2.36,fov:now.aspect>1.7?50:57,follow:8}}
       case 'slide':case 'hop':case 'loot':return tall?{x:7.75,y:1.55,z:-4.4,tx:mixed(o.x,8.9),ty:low(o),tz:-1.7,fov:62}:{x:7.55,y:1.50,z:-3.95,tx:mixed(o.x,8.9),ty:low(o),tz:-1.6-.35*(1-clamp(o.y/1.8,0,1)),fov:58};
       // Close to the book, right before her nose.
       case 'read':case 'nod':case 'flop':return heroes.some(h=>riders[h]&&riders[h].act==='flop')?{x:8.18,y:2.34,z:tall?-2.5:-2.05,tx:8.48,ty:2.04,tz:-.45,fov:tall?62:52}:{x:8.03,y:tent.on?2.42:2.56,z:-.84,tx:8.60,ty:2.02,tz:-.36,fov:tall?84:70}

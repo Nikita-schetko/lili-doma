@@ -28,7 +28,7 @@ for(const season of ['summer','winter'])for(const one of heroes)for(const two of
     y.each=()=>{
       const k=a.walk.antics.acting(one),q=b.walk.antics.acting(one);if(k&&k===q)both++;
       // Where the girl stands the lens at home takes all of her, see home-lens.js: without this word her head is cut off.
-      const v=a.walk.antics.view();if(v)assert.equal(!!v.tall,(one==='girl'||two==='girl')&&['carry','boo','rub','shake','drench'].includes(o.id),o.id+': the lens at home does not know how tall they are');
+      const v=a.walk.antics.view();if(v)assert.equal(!!v.tall,(one==='girl'||two==='girl')&&['carry','boo','rub','shake','drench','lick'].includes(o.id),o.id+': the lens at home does not know how tall they are');
       for(const p of [a,b])for(const h of heroes){const l=p.walk.antics.look(h);for(const f in calm)if(typeof calm[f]==='number')assert(Number.isFinite(l[f]),o.id+' '+f);assert(l.y>=0&&l.y<.8&&l.size<1.3&&l.high>.7);
         // The body may be drawn up to a step away from its place, never further. The whirled cat flies in a circle.
         assert(Math.hypot(l.dx,l.dz)<(o.id==='tail'?1.9:1.3),o.id+' is drawn '+Math.hypot(l.dx,l.dz).toFixed(2)+' m away');

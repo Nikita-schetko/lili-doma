@@ -273,7 +273,7 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     },
     view(){
       const h=me(),b=body(h),wide=g.now.aspect>=1;if(!b)return null;
-      if(sleepers[h]&&sleepers[h].phase!==OUT)return wide?lens(-.36,1.16,4.22,.80,.54,2.86,50):lens(-.30,1.45,4.55,.62,.62,2.86,62);
+      if(sleepers[h]&&sleepers[h].phase!==OUT)return wide?lens(-.36,1.16,4.22,.80,.54,2.86,50):lens(-.22,1.48,4.6,.88,.60,2.86,66);
       if(umb.own)return wide?lens(.22,1.30,max(.5,b.z-2.75),b.x*.7,.95+b.y*.35,b.z,58):lens(.22,1.35,max(.4,b.z-3.2),b.x*.8,1.0+b.y*.4,b.z,70);
       return null
     },
