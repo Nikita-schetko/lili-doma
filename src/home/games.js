@@ -205,7 +205,8 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     // In the middle of a game that has no button of its own just now, a call of the others is one.
     if(amid())return first('prompt')||(rounds.open()?all[seat].offers(b)[0]:null);
     if(!host.free())return null;
-    const name=only(),room=host.room();
+    // Who waits for a round to begin is not sent to bed or after a slipper meanwhile.
+    const name=only()||(rounds.now()&&!rounds.open()&&rounds.now().at===0&&rounds.now().in(me())?'rounds':''),room=host.room();
     for(const g of all)if(g.offers&&sole(g,name))for(const o of g.offers(b)||none){
       const d=gap(b,o.at);if(d<=o.range&&(o.far||d<.9||host.roomOf(o.at)===room))stock.push(Object.assign({},o,{score:d+(o.bias||0)}))
     }

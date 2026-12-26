@@ -361,10 +361,10 @@ function startGame(){
    if(s.mode==='play'&&!outing.busy()&&!games.only())checkItems();
    if((s.mode==='free'||s.basket)&&!games.only()&&!games.full()){
      toys.tick(dt);
-     if(!kitchenHint&&s.room==='kitchen'&&s.speed===0&&!route.length&&time>tipUntil&&!ball.position()&&!toys.light.active()){
+     if(!kitchenHint&&s.room==='kitchen'&&s.speed===0&&!route.length&&time>tipUntil&&!games.busy()&&!ball.position()&&!toys.light.active()){
        kitchenHint=true;announce('Нажми на проектор над диваном!',3.2);
      }
-     if(!firstHint&&time>hintAt&&!modal&&!ball.position()&&!s.carry&&!route.length&&s.room==='lounge'&&time>tipUntil){
+     if(!firstHint&&time>hintAt&&!modal&&!ball.position()&&!s.carry&&!route.length&&s.room==='lounge'&&time>tipUntil&&!games.busy()){
        firstHint=true;announce('Нажми на гитару на диване!',3.4);
      }
    }

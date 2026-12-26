@@ -37,7 +37,7 @@ export const perches=[
   {x:2.72,y:.40,z:3.55,h:3.14,s:[2.6,2.92]},{x:1.0,y:.13,z:2.86,h:-1.57,s:[.42,2.86]},{x:3.74,y:.785,z:-3.12,h:1.57,s:[4.44,-3.0]},{x:9.52,y:.45,z:-2.86,h:-1.57,s:[8.78,-2.86]},
   {x:-.98,y:.345,z:4.72,h:1.5,s:[-.3,4.55]},{x:4.47,y:.46,z:3.52,h:3.14,s:[4.47,2.96]},{x:5.78,y:.47,z:-6.1,h:-.6,s:[5.2,-5.8]},{x:-1.55,y:ground,z:-4.95,h:.3,s:[-1.5,-4.4]}
 ];
-const COUNT=1,BOO=2,FOUND=3,SNIFF=4,TOY=5,PEEP=6,EMPTY=7,HINT=8,GIGGLE=9;
+const COUNT=1,BOO=2,FOUND=3,SNIFF=4,TOY=5,PEEP=6,EMPTY=7,HINT=8,GIGGLE=9,GLANCE=10;
 
 const lately={};let turnNo=0,caughtFirst='',chickSeeks=false;   // who has sought and when, who was found first: for this browser only
 export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
@@ -194,7 +194,7 @@ export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
 
   // ---- The round, see rounds.js
   function begin(r){
-    R=r;Object.assign(g,{on:true,phase:'',seeker:'',st:{},perch:-1,count:0,open:false,time:0,at:0,sniff:0,rest:0,trail:[],near:99,heat:0,blind:0,peep:0,checked:{},look:null,party:0,finds:0,first:'',shown:0,known:0,wait:0,things:[],nose:'',sense:'',held:false,told:0});g.tickle.reset();legs.reset();giggled=-99;
+    R=r;Object.assign(g,{on:true,phase:'',seeker:'',st:{},perch:-1,count:0,open:false,time:0,at:0,sniff:0,rest:0,trail:[],near:99,heat:0,blind:0,peep:0,checked:{},look:null,party:0,finds:0,first:'',shown:0,known:0,wait:0,things:[],nose:'',sense:'',held:false,told:0,spy:0,pause:2.5});g.tickle.reset();legs.reset();giggled=-99;
     toy.on=false;ghost=null;done=0;armed=true;lensAt='';toldToy=0;bots.reset();for(const h of r.players())st(h);
     if(r.boss()){
       g.phase='hide';
@@ -334,7 +334,7 @@ export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
     if(!g.seeker)return;
     for(const h of team())step(h,dt,push);
     if(!playing())return;
-    hearing(dt);tickles(dt);feels(dt);
+    hearing(dt);tickles(dt);feels(dt);spying(dt);
     const m=me(),b=w.lead(),q=seeks(m)?nearest(b).d:hidden(m)&&body(g.seeker)&&g.phase==='seek'?gap(body(g.seeker),b)+(w.roomOf(b)===w.roomOf(body(g.seeker))?0:1.5):99;
     g.near=q;g.left=hiders().filter(hidden).length;g.of=hiders().length;g.heat+=(clamp((9-q)/7,0,1)-g.heat)*ease(dt,4);
     g.blind+=((m===g.seeker&&g.phase==='hide'&&R.in(m)?g.peep>0?.1:1:0)-g.blind)*ease(dt,g.peep>0?9:5);
@@ -368,13 +368,28 @@ export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
     if(m==='dog'){const o=g.things.filter(o=>hidden(o.h)&&gap(o,b)<.6).sort((p,q)=>gap(p,b)-gap(q,b))[0];if(o&&(g.nose!==o.h||!(g.rest>0)))return [put('hide-thing-'+o.h,'Понюхать!','hush-'+o.h,()=>sniff(false,o.h),1)]}
     return g.rest>0?none:[put('hide-sniff',{dog:'Нюхать!',girl:'Слушать!',cat:'Приглядеться!',red:'Напугать!'}[m],{dog:g.nose&&hidden(g.nose)&&g.nose!=='toy'?'hush-'+g.nose:'hide-nose',girl:'hide-ear',cat:'hush-eye',red:'hush-shout'}[m],()=>sniff())]
   }
+  // «Подглядеть!»: whoever sits in a nook has nothing else to do for a minute. As long as he holds the button he sees
+  // the face of whoever looks for him, and his nook wiggles meanwhile: it is a risk, and one gets better at choosing when.
+  const PEEK=2.4,PAUSE=5;let spot=null,spotAt=0;
+  const cosy=()=>{const m=me(),e=N&&N.act(m);return playing()&&g.phase==='seek'&&R.in(m)&&hidden(m)&&!!e&&e.phase==='stay'&&!!body(g.seeker)};
+  function spying(dt){
+    g.pause=max(0,g.pause-dt);if(!(g.spy>0))return;
+    g.spy+=dt;if(g.spy>PEEK||g.tickle.on||!cosy())unspy()
+  }
+  function unspy(){if(g.spy>0){g.spy=0;g.pause=PAUSE}}
+  const peer=()=>Object.assign(put('hide-peek','Подглядеть!','hush-eye',null,1),{hold:{down(){if(!cosy()||g.pause>0)return;g.spy=.001;spotAt=-9;N.knock();tell(GLANCE,no(me()))},up:unspy}});
+  function watched(){
+    const c=body(g.seeker),girl=g.seeker==='girl',toy2=g.seeker==='toy';if(!c)return null;
+    if(g.time-spotAt>.35){spotAt=g.time;spot=before(nav,c,girl?1.7:1.35,.45)}
+    return {x:spot.x,y:(girl?1.38:.80)+.35*(1-min(1,spot.d/1.3)),z:spot.z,tx:c.x,ty:girl?1.10:toy2?.2:.52,tz:c.z,fov:56,time:.3,follow:5}
+  }
   const hush=()=>Object.assign(put('hide-hush','Держи! Тс-с!','hush-shh',null,2),{hold:{down(){g.held=true},up(){g.held=false}}});
   const counting=()=>playing()&&g.phase==='hide'&&g.seeker===me()&&R.in(me());
   return {g,round,offers,tick,toy,body,hidden,seeks,inNook,bots,film:pose,perches,
     prompt:()=>counting()&&g.count<10?put('hide-count','Считай!','hide-count',()=>counts(me()),1):null,
     busy:counting,
     // In his nook he has a button of his own as long as it tickles.
-    whisper:()=>playing()&&R.in(me())&&hidden(me())&&g.tickle.on?hush():null,
+    whisper:()=>playing()&&R.in(me())&&hidden(me())&&g.tickle.on?hush():g.spy>0||cosy()&&!(g.pause>0)?peer():null,
     gauge(){const q=g.tickle;return playing()&&q.on&&hidden(me())?{value:q.v,from:0,to:.5,warm:[.5,.78],hot:[.78,1],fill:true,icon:'hush-shh'}:null},
     has(b){if(!playing())return false;const h=heroOf(b);return !!h&&h===g.seeker&&g.phase==='hide'&&R.in(h)},
     nooks:()=>playing()&&R.in(me()),
@@ -384,6 +399,7 @@ export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
     // Whoever seeks is no slower than the others, and whoever has just said «Бу!» runs like the wind.
     speed(){const m=me();if(!playing()||!R.in(m))return 1;return st(m).free>g.time?1.18:m==='dog'?1:1.06},
     view(){
+      if(g.spy>.12&&cosy())return watched();
       // Nose to beak with the chick, wherever it sits.
       if(playing()&&g.perch>=0&&g.shown>g.time){const q=perches[g.perch],a=atan2(q.x-q.s[0],q.z-q.s[1])+(q.side||.95);return {x:q.x-sin(a)*.78,y:q.y+.44,z:q.z-cos(a)*.78,tx:q.x-sin(a-.6)*.12,ty:q.y+.15,tz:q.z-cos(a-.6)*.12,fov:54,time:.35}}
       // First his own face with the mask, then the usual lens again: it is black before it.
@@ -408,7 +424,7 @@ export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
       if(hidden(m)){const n=N.list.findIndex((q,i)=>q.room===w.room()&&N.who(i,m)&&N.free(i,m)>=0&&hit(q));if(n>=0){N.set(n,N.free(n,m),6);return true}}
       return false
     },
-    release(){g.held=false;const s=g.st[me()];if(s)s.act=''},
+    release(){g.held=false;g.spy=0;const s=g.st[me()];if(s)s.act=''},
     gone(h){const s=g.st[h];if(s)s.act='';bots.forget(h)},
     greet(){share()},
     hear(from,n,a,b,c,d){
@@ -422,6 +438,8 @@ export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
       else if(n===GIGGLE){if(hidden(h))burst(h)}
       else if(n===PEEP)emit('peep',at(h));
       else if(n===EMPTY){st(h).act='empty'+d;st(h).t=0;emit('empty',{h,mine:false,x:b/100,z:c/100,joke:d,n:-1})}
-      else if(n===HINT)emit('hint',at(h))
+      else if(n===HINT)emit('hint',at(h));
+      // The nook of somebody who peeps out rustles; one hears from where.
+      else if(n===GLANCE&&seeks(me())){const d=gap(w.lead(),body(h));if(d<narrow)emit('noise',at(h,{k:.8-.4*d/narrow}))}
     }}
 }
