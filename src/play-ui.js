@@ -82,9 +82,11 @@ const css=`
  #play-gauge{bottom:calc(6% + 3.72 * var(--b));width:56%;margin-left:-28%}
  #play-sheet.paid h2{margin:50px 6px 8px}
  #play-awards,#play-medal{top:25%}
- #play-cards button{width:104px;min-height:108px;font-size:14px}#play-cards button>svg{width:60px;height:60px}#play-cards button.shut{width:80px;min-height:78px;font-size:12px}#play-cards button.shut>svg{width:38px;height:38px}#play-cards h3{font-size:16px;margin-top:8px}#play-cards h3 svg{width:27px;height:27px}#play-sheet{padding:14px 8px}#play-sheet h2{font-size:23px}
+ /* Three in a row on every phone. */
+ #play-cards{margin:-4px}#play-cards button{width:calc(33.33% - 8px);max-width:112px;margin:4px;min-height:108px;font-size:14px}#play-cards button>svg{width:60px;height:60px}#play-cards button.shut{width:80px;min-height:78px;font-size:12px}#play-cards button.shut>svg{width:38px;height:38px}#play-cards h3{font-size:16px;margin-top:8px}#play-cards h3 svg{width:27px;height:27px}#play-sheet{padding:14px 8px}#play-sheet h2{font-size:23px}
  #play-medals button{width:86px}#play-awards div{width:104px;font-size:14px}
 }
+@media(max-width:350px) and (orientation:portrait){#play-cards button{font-size:12.500px;padding-left:2px;padding-right:2px}#play-cards button>svg{width:52px;height:52px}#play-sheet h2{font-size:18px}}
 @media(max-height:580px) and (min-aspect-ratio:1/1){
  #play-gauge{bottom:16px;width:34%;margin-left:-17%}
  #play-round{max-width:44vw}#play-awards,#play-medal{top:calc(var(--y) + 1.12*var(--b))}#play-awards div{width:112px;margin:3px;padding:4px 6px;font-size:14px}#play-awards svg{width:44px;height:44px;margin-bottom:1px}

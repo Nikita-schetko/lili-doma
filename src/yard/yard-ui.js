@@ -152,6 +152,7 @@ const css=`
  #hud.yard #yard-swap{top:calc(var(--y) + 1.24*var(--b))}#hud.yard #yard-cat{top:calc(var(--y) + 2.36*var(--b))}#hud.yard #yard-red{top:calc(var(--y) + 3.48*var(--b))}
  #chores{padding:0 .55em 0 .3em;font-size:calc(.36*var(--b))}
 }
+@media(max-height:350px) and (min-aspect-ratio:1/1){#hud.yard #yard-prank{left:calc(4.4% + 1.75*var(--b))}}
 @media(max-width:360px) and (orientation:portrait){#hud.yard #room{font-size:14px;padding:0 .85em}}
 @media(max-height:580px) and (min-aspect-ratio:1/1){
  #hud.yard~#overlay #panel.map{max-width:100vh}
