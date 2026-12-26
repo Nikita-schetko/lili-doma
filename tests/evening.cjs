@@ -23,7 +23,7 @@ const all=[];let over=false,step='start',scene={name:'',from:0};
 function eyes(){
   if(window.eve)return;
   const L=window.liliTest,H=['girl','dog','cat','red'],el=id=>document.getElementById(id),seen=e=>!!e&&!e.hidden&&e.offsetWidth>0&&getComputedStyle(e).visibility!=='hidden',near=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
-  const E=window.eve={held:false,stuck:0,from:null,words:[],tip:'',rounds:[],at:{},ends:{},faults:[],calls:0,frames:0,luma:-1,spread:-1,dark:0,trail:[],waits:[],gather:0,idle:0,left:0,since:0,H};
+  const E=window.eve={held:'',stuck:0,from:null,ways:{},words:[],tip:'',rounds:[],at:{},ends:{},faults:[],calls:0,frames:0,luma:-1,spread:-1,dark:0,trail:[],waits:[],gather:0,idle:0,left:0,since:0,H};
   // Who is where, in the yard and in the flat: the same words for both.
   E.here=()=>{
     const s=L.state;
@@ -37,6 +37,8 @@ function eyes(){
       busy:g.busy()||L.nooks.busy()||!!s.activity||!!s.wash||L.fun.busy()||!!(s.antics&&s.antics.held(b)),has:g.has(b),act:'',only:g.only(),light:L.games.light.k,project:(a,y)=>L.world.project(a.x,a.y+y,a.z),room:s.room,season:L.outing.season()}
   };
   const covered=()=>!el('overlay').hidden||!!el('play-window')&&!el('play-window').hidden||!!document.querySelector('#yard-over:not([hidden]),#yard-album:not([hidden]),#study:not([hidden])');
+  // A sound is an answer as well, only steps are not.
+  E.sounds=0;const noises=L.outing.debug().noises,play=noises.play;noises.play=function(name){if(!/step|crunch|rustle|tick/.test(name))E.sounds++;return play.apply(this,arguments)};
   E.covered=covered;const pose=b=>b&&b.fun&&(b.fun.k===undefined||b.fun.k>.06)?Object.keys(b.fun).filter(k=>typeof b.fun[k]!=='number'||Math.abs(b.fun[k])>.05).slice(0,7).join()||'k':'';
   let last=Date.now();
   setInterval(()=>{
@@ -47,7 +49,7 @@ function eyes(){
     if(E.place!==c.place+c.me){E.place=c.place+c.me;E.since=now}
     // He pushes and pushes, and nothing has him.
     if(!E.held||c.busy||c.has||c.curtain||covered()||c.only==='statue'||c.only==='sums')  {if(c.busy||c.has||c.curtain)E.stuck=0,E.from=null}
-    else{if(!E.from||near(E.from,[b.x,b.y,b.z])>.35){E.from=[b.x,b.y,b.z];E.stuck=0}else if((E.stuck+=dt)>8){E.stuck=0;E.faults.push(['stuck',c.place+' '+c.me+' '+E.from.map(v=>v.toFixed(2))+' '+c.act+' only='+c.only+' '+el('hud').className])}}
+    else{if(!E.from||near(E.from,[b.x,b.y,b.z])>.35){E.from=[b.x,b.y,b.z];E.stuck=0;E.ways={}}else if(E.ways[E.held]=1,(E.stuck+=dt)>8&&Object.keys(E.ways).length>2){E.stuck=0;E.faults.push(['stuck',c.place+' '+c.me+' '+E.from.map(v=>v.toFixed(2))+' '+c.act+' only='+c.only+' '+el('hud').className])}}
     const r=c.rounds.now(),key=r?r.id+r.key:'';
     if(key!==E.key){
       E.key=key;if(r){
@@ -91,14 +93,14 @@ function eyes(){
   // Everything a press could have changed.
   E.sign=()=>{
     const c=E.here();if(!c)return 'gone';const b=c.own,a=el('yard-act'),r=c.rounds.now(),f=b.fun||{};
-    return JSON.stringify([c.place,a.hidden?'':a.textContent+a.className,E.tip,c.busy,c.has,c.act,r?r.id+r.key+r.players().join()+r.extra:'',el('play-gauge').hidden,el('play-window').hidden,el('yard-prank').hidden?'':el('yard-prank').textContent,[b.x,b.y,b.z].map(v=>Math.round(v*12)),Math.round(b.heading*6),!!b.air,Object.keys(f).map(k=>typeof f[k]==='number'?Math.round(f[k]*12):0),covered(),el('woof').innerHTML.length,el('play-medal').hidden,L.outing.busy()])
+    return JSON.stringify([c.place,a.hidden?'':a.textContent+a.className,E.tip,c.busy,c.has,c.act,r?r.id+r.key+r.players().join()+r.extra:'',el('play-gauge').hidden,el('play-window').hidden,el('yard-prank').hidden?'':el('yard-prank').textContent,[b.x,b.y,b.z].map(v=>Math.round(v*12)),Math.round(b.heading*6),!!b.air,Object.keys(f).map(k=>typeof f[k]==='number'?Math.round(f[k]*12):0),covered(),el('woof').innerHTML.length,el('play-medal').hidden,L.outing.busy(),E.sounds])
   }
 }
 
 // ---- The hands
 const leads=/^(home|yard-leave|go-out|yard-crew|duo|spectate|sound|viewer|viewer-share|view-start|camera-mode|walk|race|hide-seek|together|in-yard|hall-back|study-parent|play-quit|lobby.*|play-tickets|yard-season|parent.*)$/;
 const keys=['KeyW','KeyA','KeyD','KeyS'];
-async function hold(q,key,ms){await q.p.evaluate(()=>{if(window.eve)eve.held=true}).catch(()=>{});await q.p.keyboard.down(key);await wait(ms);await q.p.keyboard.up(key);await q.p.evaluate(()=>{if(window.eve)eve.held=false}).catch(()=>{})}
+async function hold(q,key,ms){await q.p.evaluate(k=>{if(window.eve)eve.held=k},key).catch(()=>{});await q.p.keyboard.down(key);await wait(ms);await q.p.keyboard.up(key);await q.p.evaluate(()=>{if(window.eve)eve.held=''}).catch(()=>{})}
 const did=(q,what)=>{q.did.push(what);if(q.did.length>14)q.did.shift()};
 const tap=(q,b,what)=>{did(q,what||(b.id||b.in)+(b.text?'«'+b.text+'»':''));return q.p.touchscreen.tap(b.x,b.y)};
 async function act(q){
@@ -109,7 +111,7 @@ async function act(q){
   if(s.vote){const b=s.list.filter(b=>b.in==='season-card');if(b.length&&r()<.4){await tap(q,(q.wants==='winter'?b[b.length-1]:b[0]),'votes');return}}
   // Something lies over the picture: a card now and then, mostly away with it.
   if(windows.length){
-    const shut=windows.find(b=>/^(play-close|resume|close|study-close)$/.test(b.id))||windows.find(b=>/Дальше|Хорошо|Закрыть|Потом|Гулять|×/.test(b.text)),cards=windows.filter(b=>b.in==='play-cards'&&(!b.all||s.round||r()<.1));
+    const shut=windows.find(b=>/^(play-close|resume|close|study-close)$/.test(b.id))||windows.find(b=>/Дальше|Хорошо|Закрыть|Потом|Гулять|×/.test(b.text)),cards=windows.filter(b=>b.in==='play-cards'&&!/Гулять во дворе/.test(b.text)&&(!b.all||s.round||r()<.1&&!scene.calls));
     if(cards.length&&r()<.6&&!scene.quiet)await tap(q,r.pick(cards));else if(shut&&r()<.85)await tap(q,shut);else{const l=windows.filter(b=>!leads.test(b.id)&&!/Домой|В меню|Кто играет/.test(b.text)&&!/season/.test(b.in));if(l.length)await tap(q,r.pick(l))}
     await wait(r.in(200,700));return
   }
@@ -248,7 +250,7 @@ const hurry=()=>Promise.all(players().map(q=>q.p.evaluate(()=>{const c=eve.here(
 async function round(name,seconds,{middle,first}={}){
   if(only.length&&!only.includes(name))return;
   await settle(seconds);
-  step=name;scene={name,from:sec()};const host=await call('round:'+name,first);if(!host)return;const t=Date.now();
+  step=name;scene={name,from:sec(),calls:true};const host=await call('round:'+name,first);scene.calls=false;if(!host)return;const t=Date.now();
   const r=await until(async()=>{const r=await now(host);return r&&r.at>0?r:null},22);if(!r){fault('the round does not begin: '+name,host,JSON.stringify(await now(host)));return}
   const joined=r.n,at=(Date.now()-t)/1000;say(name+': '+host.hero+' has called, '+joined+' play, it begins after '+at.toFixed(1)+' s');(tried[name]=tried[name]||[]).push(joined);
   if(middle){await wait(Math.min(seconds*300,14000));await middle()}
