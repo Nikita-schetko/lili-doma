@@ -102,6 +102,8 @@ export function makeWorm({walk,season='summer',rounds,bodyOf,heroOf,emit=()=>{},
   }
   function leave(w,quiet){
     if(!w.on)return;w.on=false;bare(w);
+    // Out in the middle of a hop: on his own feet at once, or he would walk about up there.
+    if(w.i===0&&w.up>=0){w.up=-1;if(w.body&&!walk.away(w.body))w.body.y=w.body.floor=floorY}
     // The small ones stay behind as treats, on every screen in the same way.
     if(!quiet&&w.len&&w.body){const e=end(w);scatter(w,w.len,124,e.x,e.z);say('part',w)}
     w.len=0

@@ -92,6 +92,12 @@ for(const [who,season] of [['girl','summer'],['girl','winter'],['dog','summer'],
   assert(!b.walk.cat.fun||!b.walk.cat.fun.worm||W(b,'cat').on);
   y.run(R(b).now().left+BEST+2,greedy);for(const p of [b,d])assert.equal(R(p).now().key,'end');y.run(18);for(const p of [b,c,d])clean(p,p.hero+' after all that')
 }
+// ---- Out by the cross in the middle of a hop: back on the ground at once, not a walk through the air
+{
+  const hero='girl',y=post({season:'summer'}),a=y.join(hero,'A');y.run(1);R(a).start('worm');until(y,'run',20);y.run(1,greedy);const w=W(a);let up=false;
+  for(let i=0;i<40&&!up;i++){a.walk.hop();y.run(.1,greedy);up=w.on&&w.up>=0&&w.body.y>floorY+.1}
+  assert(up,hero+' has not hopped');R(a).quit();y.run(.2);const b=a.walk.lead();assert(b.y<floorY+.02&&b.floor<floorY+.02,hero+' hangs at '+b.y.toFixed(2)+' m after the cross');y.run(2,()=>({x:1,z:0}));assert(b.y<floorY+.5)
+}
 // ---- Broken off at any moment: stop(), quit(), other weather
 {
   let n=0;for(const at of [1,4,6.5,9,14,22,33,60,99,102,104,108]){

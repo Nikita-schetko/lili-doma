@@ -34,6 +34,10 @@
 import {freely} from './tickets.js';
 export const heroes=['girl','dog','cat','red'];
 export const GATHER=14,END=7;
+// The number under which a round goes over the network. A screen has the cards only of those games whose doors are open for
+// it (calendar.js), and the page of a friend may be older than mine: so it is the place in this list and not among my own
+// cards. New ones go to the end. «Паровозик» is the first: version 1.19.0 knows no other one and calls it 0.
+const numbers=['worm','battle','seek','marks','kids','sums','statue','potato','tag','hide'];
 const beat=1.2,silent=9,dumb=5,{floor,min,max,abs}=Math;
 // How many of us have heard each other for the last seconds, me included. It falls at once and rises late:
 // whoever comes back out of a hole in the network is still alone for a while.
@@ -51,7 +55,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
   let words={};
   const crowd=()=>heroes.filter(h=>h===w.me()||w.live(h)&&w.here(h)).length;
   const heir=()=>heroes.find(h=>r.in(h)&&w.live(h))||'';
-  const card=name=>cards.find(c=>c.name===name);
+  const card=name=>cards.find(c=>c.name===name),number=c=>{const n=numbers.indexOf(c.name);return n<0?numbers.length+cards.indexOf(c):n};
   const add=(name,c)=>{cards.push(Object.assign({min:2,max:4,phases:[['play',60]],words:'',late:true},c,{name}))};
   const can=(c,h)=>w.here(h)&&(!c.who||c.who(h));
   // Friends whom the game leads come along by themselves.
@@ -78,7 +82,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
     const r2=r;r.order=[];beats=-1;said=time;return r
   }
   const sorted=()=>{r.order=r.first.slice().sort((a,b)=>hash(r.seed,heroes.indexOf(a)+90)-hash(r.seed,heroes.indexOf(b)+90))};
-  const say=()=>{said=time;tell(1,cards.indexOf(r.card)*16+r.at,r.id,r.t,maskOf(r.first)+16*maskOf(r.late)+256*band,r.seed,heroes.indexOf(r.host),r.extra)};
+  const say=()=>{said=time;tell(1,number(r.card)*16+r.at,r.id,r.t,maskOf(r.first)+16*maskOf(r.late)+256*band,r.seed,heroes.indexOf(r.host),r.extra)};
 
   // ---- Somebody calls
   // For a while after a round that I have played to its end: its card, for the button «Ещё раз!».
@@ -187,7 +191,7 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
   }
   // Where we are, says somebody. `his`: how many have been with him all the time.
   function state(from,...v){
-    const [code,id,t,mask,seed,h,extra=0]=v,c=cards[floor(code/16)],at=code%16,host=heroes[h],his=floor(mask/256);
+    const [code,id,t,mask,seed,h,extra=0]=v,c=cards.find(c=>number(c)===floor(code/16)),at=code%16,host=heroes[h],his=floor(mask/256);
     if(!c||!host||from!==host||at>=steps(c).length)return;
     const gone=over.find(q=>q.id===id),last=at===steps(c).length-1;
     if(gone){

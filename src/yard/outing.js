@@ -35,7 +35,7 @@ import {makePro} from '../pro.js';
 import {makeStudy} from '../study.js';
 import {parentLink} from '../parent-link.js';
 import {medals as yardMedals,rules as yardRules} from './play/rules.js';
-import {shutters,waiting,signOf,sleeps,giftBook,stale} from '../calendar.js';
+import {shutters,cardsOf,waiting,signOf,sleeps,giftBook,stale,renew} from '../calendar.js';
 import {medals as flatMedals,rules as flatRules} from '../home/rules.js';
 import {huntMedals} from './hunt.js';
 
@@ -718,8 +718,8 @@ export function makeOuting({world,sound,s,ui}){
   // What the calendar has just opened says so on its card, see calendar.js. The page is older than the new day: a new one.
   const gifts=giftBook();
   function novelties(place,list){
-    for(const c of list)c.fresh=!c.pro&&gifts.fresh(place,c.game);
-    if(stale())list.push({id:'gift-day',title:'Новый подарок!',icon:'gift',fresh:true,go:()=>location.reload()});return list
+    for(const c of list)c.fresh=gifts.fresh(place,c.game)&&cardsOf(place,c.game,season).some(q=>q.title===c.title);
+    if(stale())list.push({id:'gift-day',title:'Новый подарок!',icon:'gift',fresh:true,go:()=>renew(undefined,()=>say('Подарок ещё в пути! Попробуй чуть позже.',2.6))});return list
   }
   // «Во что поиграем?»: every card starts a game or leads to it.
   const reasons={busy:'Сейчас уже играем!',few:'Нужны друзья! Позови их.',winter:'Это зимняя игра!',summer:'Это летняя игра!',girl:'Это для Девочки!',dog:'Это для Лили!',cat:'Это для кота!'};
