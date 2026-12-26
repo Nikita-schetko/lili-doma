@@ -119,6 +119,13 @@ for(const hero of ['girl','dog','cat']){
   // Whoever has only fumbled about the first time sees the hand once more, whoever has walked a bit does not.
   const pro=makePro({read:()=>null,write:()=>{}});reseed(3);const y=post({given:{pro}}),p=y.join('girl','К'),g=G(p);y.run(2);for(const [n,again] of [[1,0],[7,-1]]){by(p);y.run(.2);g.come();y.each=thumb(p);until(y,()=>g.steps.n>=n,9);y.each=null;p.walk.stop();y.run(4);by(p);y.run(.2);g.come();until(y,()=>up(p),6);assert.equal(g.teach(),again,'the hand after '+n);p.walk.stop();y.run(4)}
 }
+{
+  // The same foot twice: at the very press the other button turns pale, and never the one that is wanted. The number steps
+  // aside while the medal hangs where it was; a small one on a phone that lies on its side has it beside him all the time.
+  reseed(6);const y=post(),p=y.join('dog','К'),g=G(p);y.run(2);by(p);y.run(.2);g.come();until(y,()=>up(p),6);let twice=0;g.view(1.3);assert(!g.aside());
+  while(g.steps.n<strong+6){until(y,()=>g.glows()>=0,3);const f=g.steps.want;y.run(.25);g.press(f);const l=g.pads().list,same=g.steps.want===f;assert.equal(!!l[1-f].dim,same,'pale at step '+g.steps.n);assert(!l[f].dim);if(same){twice++;assert(!l[1-f].lit)}if(g.m.row===strong)assert(g.aside(),'the medal lies on the number')}
+  assert(twice>0);g.m.next=1e3;y.each=thumb(p);y.run(3.2);assert(!g.aside());g.view(2.2);assert(g.aside());y.each=null;p.walk.stop();y.run(4);assert(!g.aside())
+}
 say('a friend who wins the tug, a player who wins it, a new go counts from nothing');
 
 
