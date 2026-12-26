@@ -98,12 +98,20 @@ export function makeHuntHelp({walk,nav,random=Math.random,emit=()=>{},tell=()=>{
     for(let i=way.length-1;i>=0;i--){const q=i?way[i-1]:a,l=gap(p,q);if(l>=left)return {x:p.x+(q.x-p.x)*left/l,z:p.z+(q.z-p.z)*left/l};left-=l;p=q}
     return {x:a.x,z:a.z}
   }
+  // At his own door the wall is right behind him and the lens has no room: first to a place as far from
+  // them, with two free metres at his back.
+  const porch=a=>!!walk.threshold&&gap(a,walk.threshold)<2.6;
+  function roomy(a,f){
+    let best=null,least=1e9;
+    for(let i=0;i<32;i++){const s=Math.sin(i*Math.PI/16),c=Math.cos(i*Math.PI/16),q={x:f.x+s*5.4,z:f.z+c*5.4},b={x:f.x+s*7.6,z:f.z+c*7.6},l=gap(a,q);if(l<least&&nav.valid(q.x,q.z,.3)&&nav.valid(b.x,b.z,.3)&&!porch(q)&&nav.clear(q,f)&&nav.clear(b,q)){least=l;best=q}}
+    return best
+  }
   function menu(){
     const h=hunt(),b=birds(),a=walk.lead(),f=b&&b.nearest?b.nearest(a):null,out=[],cats=walk.who==='cat'&&!!walk.tom&&!walk.tom.on;
     const start=()=>{const o=h.offers(true)[0];if(o)walk.play('guest',o.scene)};
     if(h&&h.offers){
       const card={id:'hunt',title:'Охота на голубей',icon:'antic-hunt',who:'cat'};
-      if(!cats)card.off='cat';else if(!f)card.off='Они улетели! Подожди.';else if(gap(a,f)<8&&h.offers(true).length)card.go=start;else{card.at=close(a,f,5.5);card.then=start}
+      if(!cats)card.off='cat';else if(!f)card.off='Они улетели! Подожди.';else if(gap(a,f)<8&&h.offers(true).length&&!(porch(a)&&roomy(a,f)))card.go=start;else{card.at=porch(a)&&roomy(a,f)||close(a,f,5.5);card.then=start}
       out.push(card);
       if(walk.who==='girl'){const c={id:'hunt-crumbs',title:'Кормить голубей',icon:'hunt-crumbs',who:'girl'},go=()=>{if(flockFor(girl,8)&&!walk.busy())walk.play('guest',toss)};if(!f)c.off='Они улетели! Подожди.';else if(gap(a,f)<5.5)c.go=go;else{c.at=close(a,f,3.6);c.then=go}out.push(c)}
     }
