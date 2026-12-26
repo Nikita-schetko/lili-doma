@@ -9,7 +9,7 @@ import {heroes,tower,box as chest,most,size,unit,middle,tilt,strain,topX,breath,
 export {blocksIcons};
 const {PI,sin,cos,min,max,abs,exp,floor,sqrt,round}=Math,half=PI/2,soft=x=>{x=max(0,min(1,x));return x*x*(3-2*x)},mix=(a,b,u)=>a+(b-a)*u;
 
-export const blocksGaps={'blocks-put':.12,'blocks-neat':.12,'blocks-gold':.8,'blocks-let':.1,'blocks-rotor':.11,'blocks-weak':.3,'blocks-bring':.4,'blocks-sway':.8,'blocks-crash':.6,'blocks-own':.3,'blocks-beside':.2,'blocks-done':1.6,'blocks-tidy':.5,'blocks-sneak':.8,'blocks-click':.06,'blocks-steam':.2,'blocks-aim':.1,'blocks-roll':.4,'blocks-kick':.12,'blocks-march':.18,'blocks-spring':1.0,'blocks-robot-end':1.2,'blocks-robot-flop':.6,'blocks-toy':.15};
+export const blocksGaps={'blocks-put':.12,'blocks-neat':.12,'blocks-gold':.8,'blocks-let':.1,'blocks-rotor':.11,'blocks-weak':.3,'blocks-bring':.4,'blocks-sway':.8,'blocks-crash':.6,'blocks-own':.3,'blocks-beside':.2,'blocks-tidy':.5,'blocks-sneak':.8,'blocks-click':.06,'blocks-steam':.2,'blocks-aim':.1,'blocks-roll':.4,'blocks-kick':.12,'blocks-march':.18,'blocks-spring':1.0,'blocks-robot-end':1.2,'blocks-robot-flop':.6,'blocks-toy':.15};
 const major=[523,587,659,784,880,988,1175,1319,1568];
 export const blocksRecipes=({tone,puff,throat,flutter,chime})=>({
   // Wood on wood, every storey a note higher. Neat: two bells on top of it.
@@ -18,7 +18,7 @@ export const blocksRecipes=({tone,puff,throat,flutter,chime})=>({
   'blocks-gold'(t,g){[0,2,4,7].forEach((k,i)=>chime(t+.10+i*.07,major[k]*2,.7,.06*g))},
   // The hook opens.
   'blocks-let'(t,g){puff(t,2100,.02,.22*g,{q:2.4,attack:.001});tone(t,900,.22,.06*g,{to:360,type:'triangle',attack:.004})},
-  'blocks-rotor'(t,g){puff(t,240,.05,.09*g,{to:170,q:1.1,attack:.012})},
+  'blocks-rotor'(t,g){puff(t,240,.05,.065*g,{to:170,q:1.1,attack:.012})},
   'blocks-weak'(t,g){tone(t,210,.09,.07*g,{to:120,type:'triangle',attack:.01});puff(t+.02,300,.07,.10*g,{to:120,q:.8,attack:.01})},
   'blocks-bring'(t,g){tone(t,440,.30,.05*g,{to:700,type:'triangle',attack:.05,trill:14})},
   // It creaks, slower and slower, and then nothing for a moment.
@@ -27,7 +27,6 @@ export const blocksRecipes=({tone,puff,throat,flutter,chime})=>({
   'blocks-own'(t,g){puff(t,700,.05,.32*g,{to:300,attack:.002});tone(t,300,.10,.2*g,{to:180,type:'triangle',attack:.003})},
   // The edge, and off it goes.
   'blocks-beside'(t,g){puff(t,760,.05,.28*g,{to:320,attack:.002});tone(t,392,.34,.13*g,{to:150,type:'triangle',attack:.01})},
-  'blocks-done'(t,g){[0,2,4,0,2,4,7,8].forEach((k,i)=>{tone(t+i*.10,major[k],.16,.08*g,{type:'triangle',attack:.01});chime(t+i*.10,major[k],.5,.055*g)})},
   'blocks-tidy'(t,g){for(let i=0;i<7;i++)tone(t+i*.11,330+i*50,.09,.09*g,{to:520+i*60,type:'triangle',attack:.01})},
   'blocks-sneak'(t,g){[0,.28,.56,.84].forEach((d,i)=>tone(t+d,[196,185,208,196][i],.13,.12*g,{type:'triangle',attack:.02}))},
   'blocks-click'(t,g,{n=0}={}){puff(t,1900+80*n,.025,.20*g,{q:2.4,attack:.002});tone(t,420+45*n,.035,.06*g,{type:'triangle',attack:.002})},
@@ -77,8 +76,8 @@ function models(){
   list.push(g=>{box(g,0x74bf52,0,.007,0,.30,.014,.24);for(const x of [-1,1])for(const z of [-1,1])cyl(g,0x8fd36c,x*.115,.018,z*.085,.018,.018,.010,8)});
   list.push(g=>{rod(g,wood,[0,0,0],[0,.20,0],.006);ball(g,golden,0,.205,0,.013);box(g,0xe2475c,.052,.162,0,.095,.066,.004);ball(g,milk,.050,.156,.003,.016,.013,.003);for(const k of [-1,0,1])ball(g,milk,.050+k*.015,.176+(k?0:.006),.003,.006,.007,.003)});
   list.push(g=>{torus(g,0xffe98a,0,0,0,.10,.010).rotation.x=half});
-  // A white glove that shows how it is done: one finger, down.
-  list.push(g=>{ball(g,0xffffff,0,.075,0,.040,.036,.026);rod(g,0xffffff,[-.014,.06,.004],[-.014,-.004,.004],.0125);ball(g,0xffffff,-.014,-.006,.004,.013);for(let i=0;i<3;i++)ball(g,0xf1e6ee,.006+i*.013,.048+i*.005,.014,.0105,.014,.012);ball(g,0xffffff,-.040,.060,.006,.012,.022,.012);cyl(g,0x19a5b4,.004,.116,0,.030,.030,.022,8)});
+  // A yellow glove, like the button, that shows how it is done: one finger, down.
+  list.push(g=>{ball(g,golden,0,.075,0,.040,.036,.026);rod(g,golden,[-.014,.06,.004],[-.014,-.004,.004],.0125);ball(g,golden,-.014,-.006,.004,.013);for(let i=0;i<3;i++)ball(g,0xf0b41c,.006+i*.013,.048+i*.005,.014,.0105,.014,.012);ball(g,golden,-.040,.060,.006,.012,.022,.012);cyl(g,0xe2475c,.004,.116,0,.030,.030,.022,8)});
   return list
 }
 
@@ -105,6 +104,13 @@ export function blocksParts({scene,reduced,tools,models:who}){
   function crown(h,b){
     const m=who&&who[h],j=m&&joint(m,'Head');if(j){j.getWorldPosition(W);if(abs(W.x-b.x)<.7&&abs(W.z-b.z)<.7){N.x=W.x;N.y=W.y+above[h];N.z=W.z;return N}}
     const f=h==='girl'?0:h==='dog'?.24:.18;N.x=b.x+sin(b.heading)*f;N.z=b.z+cos(b.heading)*f;N.y=(h==='girl'?1.30:h==='dog'?.80:.44)+(b.y||0);return N
+  }
+  // The castle of the old walk lies just there: it is put away as long as anybody builds.
+  let castle=null,put_=false,since=0;
+  function room(g,dt){
+    const on=g.tw.n>0||g.build.on||Object.keys(g.team).length>0;
+    if(on&&!castle&&(since-=dt)<0){since=1;castle=scene.getObjectByName('Toy castle')||null}
+    if(!castle)return;if(on){if(castle.visible){castle.visible=false;put_=true}}else if(put_){put_=false;if(tools.seen(8.19,-3.53)&&g.inside())castle.visible=true}
   }
   function building(g,w){
     const {tw,crane,build}=g,list=tw.list,s=strain(list),shaky=max(0,abs(s)-.55),lean=tilt(list),breathe=tw.mode===FELL&&!tw.roared,off=tw.mode===FELL?tw.t-breath:tw.t;
@@ -149,7 +155,7 @@ export function blocksParts({scene,reduced,tools,models:who}){
       // Its shadow: on the topmost cube as much of it as lies over it, or on the floor.
       const top=g.top(),d=c.x-top,over=size-abs(d),n=tw.n;
       if(n&&over>.004)place(set.at(P.shade),top+d/2,n*size+.0015,tower.z,0,0,0,over*.96,1,size*.96);else place(set.at(P.shade),c.x,n?.001:abs(d)<.13?.0145:.001,tower.z,0,0,0,size,1,size);
-      if(build.on&&build.hint&&crane.who===w.me()&&!reduced){const near=abs(d)<.06?1:0,k=near?1-.05*abs(sin(time*16)):1;place(set.at(P.hand),top+.40,y+.07-(near?.06*abs(sin(time*9)):0),tower.z+.12,-.25,0,near?.05:.25,1.5*k)}
+      if(build.on&&build.hint&&crane.who===w.me()&&!reduced){const near=abs(d)<.06?1:0,k=near?1-.05*abs(sin(time*16)):1;place(set.at(P.hand),top+.018,n*size+.05+(near?0:.03*abs(sin(time*5))),tower.z+.09,0,0,0,1.15*k)}
       told=0
     }else if(told<.75&&(told+=g.dt)&&tw.mode===STANDS){
       // Empty it flies off to fetch the next one.
@@ -163,7 +169,7 @@ export function blocksParts({scene,reduced,tools,models:who}){
   function copter(x,y,weak,s=1){place(set.at(P.heli),x,y,tower.z,-.10,0,.10*sin(time*4)+face*.10,s*(face>=0?1:-1),s,s);place(set.at(P.rotor),x,y+.190*s,tower.z,spin*2.3,0,0,s);
     if((hum-=1)<=0){hum=8;tools.play(weak>.05?'blocks-weak':'blocks-rotor',{x,z:tower.z},.8)}}
   function update(dt,t,g,w,camera){
-    if(!g||!g.tw)return;time+=dt;land+=dt;g.dt=dt;g.now.aspect=camera.aspect;building(g,w);
+    if(!g||!g.tw)return;time+=dt;land+=dt;g.dt=dt;g.now.aspect=camera.aspect;room(g,dt);building(g,w);
     // ---- What runs by itself
     const a=g.runs[MARBLE],b=g.runs[ROBOT];let p=g.where(a,V);const roll=a.on?a.t*min(6,p.v*14):0,back=g.drawn();
     // The marble goes back with the paw, straight away from the tower, and trembles there.
@@ -192,7 +198,7 @@ export function blocksParts({scene,reduced,tools,models:who}){
       land=0;if(!d.q){ring=0;q.play('blocks-neat',at,1,{n:d.n-1});q.burst('stars',d.x,d.y,d.z+.06,d.gold?1:.45)}else q.play('blocks-put',at,1,{n:d.n-1});
       if(d.gold){q.play('blocks-gold',at,1);q.burst('hearts',d.x,d.y+.1,d.z)}if(abs(d.s)>.6)q.play('creak',at,.5+.5*min(1,abs(d.s)))
     }
-    else if(what==='done'){land=0;q.play('blocks-neat',at,1,{n:7});q.play('blocks-done',at,1);q.play('fanfare',at,1);q.burst('stars',d.x,d.y+.15,d.z);q.burst('hearts',d.x,d.y,d.z)}
+    else if(what==='done'){land=0;q.play('blocks-neat',at,1,{n:7});q.play('fanfare',at,1);q.burst('stars',d.x,d.y+.15,d.z);q.burst('hearts',d.x,d.y,d.z)}
     else if(what==='sway'){q.play('blocks-sway',at,1);q.play('gasp',at,.6)}
     else if(what==='crash'){const k=min(1,.5+d.n/20);q.play('blocks-crash',at,k);q.burst('puffs',d.x,.3,d.z,.9);q.burst('puffs',d.x+.3,.2,d.z+.2,.7);q.burst('stars',d.x,d.y+.2,d.z,.6)}
     else if(what==='beside'){q.play('blocks-beside',at,1);q.burst('puffs',d.x,d.y+.05,d.z,.3)}
@@ -212,5 +218,5 @@ export function blocksParts({scene,reduced,tools,models:who}){
     else if(what==='film'){if(d.kind==='laugh')q.play('giggle',at,.6,{voice:voice(d.h)});else if(d.kind==='bonk')q.play('oof',at,.7);else if(d.kind==='oi')q.play('gasp',at,.5);else if(d.kind==='shake')q.play('flaps',at,.6);else if(d.kind==='buried'){q.play('oof',at,.8);q.burst('stars',d.x,d.h==='girl'?1:.5,d.z,1);laughs.push({t:1.45,h:d.h,at})}}
   }
   const laughs=[];
-  return {update(dt,t,g,w,camera){for(let i=laughs.length;i--;)if((laughs[i].t-=dt)<0){const l=laughs.splice(i,1)[0];tools.play('giggle',l.at,1,{voice:voice(l.h)})}update(dt,t,g,w,camera)},event,clear(){set.clear();cubes.visible=false;laughs.length=0;told=9},things:set,dispose(){set.clear();cubes.visible=false}}
+  return {update(dt,t,g,w,camera){for(let i=laughs.length;i--;)if((laughs[i].t-=dt)<0){const l=laughs.splice(i,1)[0];tools.play('giggle',l.at,1,{voice:voice(l.h)})}update(dt,t,g,w,camera)},event,clear(){set.clear();cubes.visible=false;laughs.length=0;told=9;put_=false;castle=null},things:set,dispose(){set.clear();cubes.visible=false}}
 }

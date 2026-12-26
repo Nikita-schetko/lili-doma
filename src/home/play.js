@@ -196,6 +196,8 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     const v=s.door.busy()||s.wash||s.activity?null:rules.view(),full=v&&v.tx!==undefined;pairing=v&&!full?v:null;
     shot.k=reduced?full?1:0:max(0,min(1,shot.k+(full?dt/(v.time||.6):-dt/.6)));
     if(full){const e=shot.on&&!v.cut?1-exp(-dt*(v.follow||5)):1;for(const n of keys){const to=v[n]===undefined?50:v[n];shot[n]=shot.on?shot[n]+(to-shot[n])*e:to}shot.on=true}
+    // `yaw`: the usual lens waits behind this one with the same view, so that the stick leads where one sees it afterwards.
+    if(full&&v.yaw!==undefined&&shot.k>=1)s.yaw=v.yaw;
     if(shot.k>0){
       const c=world.camera,k=smooth(shot.k),was=c.fov;P.copy(c.position);Q.copy(c.quaternion);
       c.position.set(shot.x,shot.y,shot.z);c.lookAt(shot.tx,shot.ty,shot.tz);

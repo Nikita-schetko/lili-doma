@@ -93,3 +93,11 @@ S['seek-look']={who:'girl',n:18,dt:.2,go:()=>{
 S['hunt-pounce']={who:'cat',n:16,dt:.16,go:()=>{
   const f=W.birds.flocks[0];let done=0;for(let k=0;k<48&&!done;k++){const a=k*Math.PI/24,c={x:f.x+Math.sin(a)*3.4,z:f.z+Math.cos(a)*3.4},q={x:c.x+Math.sin(a)*1.5,z:c.z+Math.cos(a)*1.5};if(!W.nav.valid(c.x,c.z,.4)||!W.nav.clear(c,f)||!W.nav.valid(q.x,q.z,.5))continue;put(W.girl,q.x,q.z,a+Math.PI);put(W.dog,q.x+.7*Math.cos(a),q.z-.7*Math.sin(a),a+Math.PI);put(W.cat,c.x,c.z,a+Math.PI);Y.aim(a+Math.PI);done=1}
   run(.4);const t=auto(()=>W.hunt&&W.hunt.phase&&/leap|pounce|jump|fly/.test(W.hunt.phase),30);return [done,t,W.hunt&&W.hunt.phase,W.hunt&&W.hunt.kind,W.hunt&&W.hunt.how]}};
+// The tower of the nursery: up to `n` storeys with an honest hand, then what a crooked hand does, or two cubes beside it.
+const pile=(who,n,then,more)=>Object.assign({home:1,crew:1,who,n:20,dt:.2,arg:[n,then],go:([n,then])=>{
+  const g=G('blocks'),let_=u=>{if(until(()=>g.mayDrop(),12)<0)return;const x=()=>(g.hanging({}).x-g.top())/.125*18-u;let was=x();until(()=>{const v=x(),hit=v*was<=0&&Math.abs(v-was)<14;was=v;return hit},12);g.press();run(.4)};
+  g.thief.next=1e9;put(8.4,-3.9,Math.PI);run(1);key('KeyX',true);key('KeyX',false);until(()=>g.build.on,6);
+  for(let i=0;i<n;i++)let_([0,3,-3,2,-2,0,1][i%7]);if(then==='fall')for(let i=0;i<9&&!g.tw.mode;i++)let_(7);if(then==='beside'){until(()=>g.mayDrop(),9);let_(14)}if(then==='thief'){g.thief.next=0;until(()=>g.thief.near,20)}
+  return [g.tw.n,g.tw.mode,g.build.i]}},more);
+for(const who of ['girl','cat','dog','red'])S['tower-fall-'+who]=pile(who,5,'fall');
+S['tower-build-girl']=pile('girl',0,'',{n:12,dt:.35});S['tower-beside-girl']=pile('girl',3,'beside',{n:12,dt:.16});S['tower-beside-cat']=pile('cat',3,'beside',{n:12,dt:.16});S['tower-thief']=pile('girl',5,'thief',{n:16,dt:.3});

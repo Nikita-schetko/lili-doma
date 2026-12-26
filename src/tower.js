@@ -204,7 +204,7 @@ function toyBatch(root){
 const floor=x=>x>.35?.016:.001;
 const heights=[.156,.185,.306,.407,.46,.528];
 export function makeTower(scene){
-  const root=group(scene,8.19,.001,-3.53);
+  const root=group(scene,8.19,.001,-3.53);root.name='Toy castle';
   const point=new T.Vector3(8.19,heights[0],-3.53);
   root.visible=false;
   let pose,shade,lastStep=-1,lastAge=-1;
