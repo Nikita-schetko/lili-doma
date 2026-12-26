@@ -160,7 +160,7 @@ export function makeClimb(given){
     if(q.stage==='nose'&&!is('girl','bat')){q.z=rig.z+q.side*1.02;stage(q,'snap');return}
     if(q.stage==='snap'){q.x+=clamp(clamp(g.x,rig.x-1,rig.x+1)-q.x,-dt*1.3,dt*1.3);q.z=rig.z+q.side*1.02}
   }
-  function grabShoe(own){shoe.by='dog';shoe.t=0;if(own)tell(5);emit('shoe',Object.assign(spotOf('girl'),{mine:me()==='girl'}))}
+  function grabShoe(own){shoe.by='dog';shoe.t=0;my.thief=false;my.look=0;if(own)tell(5);emit('shoe',Object.assign(spotOf('girl'),{mine:me()==='girl'}))}
   function giveBack(quiet){if(!shoe.by)return;shoe.by='';shoe.t=0;if(!quiet)tell(6);delete jobs.dog;emit('back',Object.assign(spotOf('girl'),{mine:me()==='girl'}))}
 
   // ---- Down
@@ -267,7 +267,7 @@ export function makeClimb(given){
       q.t+=dt;q.in+=dt;if(q.stage==='go')arrive(q,dt);else if(h==='girl')girlRun(q,dt);else if(h==='dog')dogRun(q,dt);else catRun(q,dt)
     }
     steer(dt,push,ix,iz);friends(dt);soar(dt);
-    if(shoe.by){shoe.t+=dt;if(shoe.t>shoeFor&&mine(body('girl'))||shoe.t>shoeFor+6)giveBack(!mine(body('girl')))}
+    if(shoe.by){shoe.t+=dt;if(push>.35)my.look+=dt;if(shoe.t>shoeFor&&mine(body('girl'))||shoe.t>shoeFor+6)giveBack(!mine(body('girl')))}
     const r=given.rounds&&given.rounds.now();if(r&&r.key!=='end'){for(const h of crowd())if(mine(body(h))&&r.in(h))leave(h,true);if(shoe.by&&mine(body('girl'))&&r.at>0)giveBack()}
     for(const h of heroes){
       const b=body(h);if(!b)continue;const o=there(h)?shape(h,pose):null;
@@ -333,7 +333,10 @@ export function makeClimb(given){
       if(h==='girl'){if(q.stage==='up'){yaw=.02;y=.95+q.way*.4;x=rig.x+.55}else if(q.stage==='bat'){yaw=-.42;y=1.45;far=3.1;high=1.5;x=F.barX(Math.round(q.pos)+1)+.15}else{x-=.15;yaw=.42-.62*clamp((q.pos-3)/3,0,1)}}
       else if(h==='dog'){x=q.stage==='nose'?b.x-.25:b.x;y=1.05;far=3.2;high=1.15;yaw=.35}
       else{x=q.stage==='post'?b.x-q.a*.25:rig.x+(q.x-rig.x)*.8;y=q.stage==='post'?1.4:1.95;far=3.3;high=2.35;yaw=.25}
-    }else if(air[h]){const u=air[h].t/air[h].T;id='climb';x=b.x;z=b.z;y=u<.7?.9:h==='girl'?.62:.38;far=u<.7?3.4:h==='girl'?2.5:2;high=u<.7?1.45:1.05;yaw=eye.yaw}
+    }else if(h==='dog'&&shoe.by==='dog'&&shoe.t<2.1&&!(my.look>.3)&&!walk.over){
+      // The thief with her booty in her mouth, from before. The stick takes the lens away at once.
+      if(eye.id&&!my.thief){my.thief=true;eye.id=''}id='climb';x=b.x+sin(b.heading)*.12;z=b.z+cos(b.heading)*.12;y=.44;far=1.75;high=.72;yaw=-b.heading-.45
+}else if(air[h]){const u=air[h].t/air[h].T;id='climb';x=b.x;z=b.z;y=u<.7?.9:h==='girl'?.62:.38;far=u<.7?3.4:h==='girl'?2.5:2;high=u<.7?1.45:1.05;yaw=eye.yaw}
     if(!id){lens=null;eye.id='';return}
     if(!eye.id){eye.id='climb'+(++film);Object.assign(eye,{x,z,y,far,high,yaw});lens={id:eye.id,x,z,yaw,far,y,high,free:false,own:true,melt:true}}
     const e=1-exp(-dt*(air[h]?6:3));for(const n of ['x','z','y','far','high','yaw'])lens[n]=eye[n]+=({x,z,y,far,high,yaw}[n]-eye[n])*e

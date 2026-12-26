@@ -296,7 +296,7 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
     voice(){if(!playing()||now.key!=='run')return false;boo(own());if(me()==='girl'){say('kuku',own());return true}return false},
     gauge(){if(!playing()||now.key!=='run')return null;const c=own();scale.value=c.water/most;scale.icon=c.i?'marks-bottle':'marks-bow';scale.hot=c.water<=1?[0,.26]:null;return scale},
     view(aspect=1.33){
-      if(playing()&&now.key!=='run'){const tall=aspect<=1;lens.id='marks-'+now.key;const n=kids.filter(c=>c.on).length;lens.far=(tall?3.1+.8*n:now.key==='best'?3.7:4.3)-.1*now.r.t;lens.high=tall?1.6:1.35;return lens}
+      if(playing()&&now.key!=='run'){const tall=aspect<=1;lens.id='marks-'+now.key;const n=kids.filter(c=>c.on).length;const best=now.key==='best';lens.far=(best?tall?.6+1.15*n:1.95+.42*n:tall?3.1+.8*n:4.3)-.1*now.r.t;lens.high=best?1.05+.09*n:tall?1.6:1.35;return lens}
       const c=own();if(now.on||c.act!=='mark'||!c.body||c.t<.2)return null;const l=walk.lens;close.x=c.body.x;close.z=c.body.z;if(c.t-.2<.05&&l)close.yaw=-atan2(l.x-c.body.x,l.z-c.body.z);return close
     },
     jump:()=>!!own().act||playing()&&now.key!=='run',tap:()=>playing()&&now.key!=='run',

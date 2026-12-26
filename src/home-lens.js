@@ -160,7 +160,7 @@ export function makeLens(blocks){
     // Close by in a small room: from higher up, and as wide as the two are.
     const reach=Math.min(arm,free),near=clamp(1-reach/far,0,1),x=mid.x+sx*reach,z=mid.z+sz*reach,y=Math.max(0,me.y-.02);
     shot.x=x;shot.z=z;shot.y=Math.min(ceiling(x,z),y+(tall?1.18:.74)+near*(tall?1:.8));
-    shot.tx=mid.x;shot.tz=mid.z;shot.ty=y+(tall?.62:.33);
+    shot.tx=mid.x;shot.tz=mid.z;shot.ty=y+(tall?aspect>1?.75:.66:.33);   // the banner of a round must not lie over their faces
     const wide=2*Math.atan((tall?.74:.66)/Math.hypot(reach,shot.y-shot.ty)/Math.min(1.5,aspect))*180/Math.PI;
     shot.fov=clamp(wide,aspect<=1?58:46,92);
     return shot

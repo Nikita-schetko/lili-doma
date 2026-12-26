@@ -637,14 +637,14 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
       if(out==='bonk')m.phase='face';
       else{
         // The throw is seen from behind him till the ball is nearly there: an empty ring is no picture.
-        const near=m.ride?.05:p?clamp((p.ring[0]||p.main)-.62,.26,1.1):.26;if(m.t<near)return last.indexOf('aim')?'':'aim+';
+        const near=m.ride?.05:p?clamp(p.main-.62,.26,1.1):.26;if(m.t<near)return last.indexOf('aim')?'':'aim+';
         const until=m.ride?core.rider?99:0:p?max(p.ring[1],p.main)+.45:0;
         if(m.t>until||m.t>6)m.phase=m.quick?'end':m.ten&&m.push<.3?'board':(m.joy||m.push<.3)&&!my.seek?'face':'end';
         else{
           if(!m.at)m.at=p&&core.shot?{x:core.shot.x,z:core.shot.z}:{x:a.x,z:a.z};const q=below(o,m.at.x,m.at.z),uz=m.at.z-o.z;
           // It dances up there: for a second one sees who blows, with cheeks like balloons, then how it ends.
-          const c=p&&(out==='dance'||out==='tease')?core.t-p.ring[0]:0;
-          if(c>.5&&c<1.65&&(p.tip<0||core.t<p.tip-.3)){const side=m.side||(m.side=(a.z-o.z)*o.dir>0?-1:1);stand(m,'blow',a.x,a.z,a.heading+.5*side,(small?1.2:1.7)*(tall?1.2:1));eye.y=small?.34:.92;eye.tx=a.x;eye.tz=a.z;eye.ty=small?.52:1.22;return 'blow'}
+          const c=p&&(out==='dance'||out==='tease')?core.t-p.main:0,left=p?p.tip-core.t:0;
+          if(c>.5&&c<1.6&&left>.35){const side=m.side||(m.side=(a.z-o.z)*o.dir>0?-1:1);stand(m,'blow',a.x,a.z,a.heading+.5*side,(small?1.2:1.7)*(tall?1.2:1));eye.y=small?.34:.92;eye.tx=a.x;eye.tz=a.z;eye.ty=small?.52:1.22;return 'blow'}
           // The cat on his ball: along with him from the side, all the way up.
           if(m.ride&&core.rider&&core.rider.path&&core.rider.t<core.rider.path.main-.12){
             const x=o.x-m.at.x,z=o.z-m.at.z,l=hypot(x,z)||1,e=m.over||(m.over=inside(a.x+z/l*2.2,a.z-x/l*2.2)?1:-1),w=tall?2.7:2.1;

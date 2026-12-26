@@ -14,7 +14,7 @@ S['swing-pair']={who:'girl',go:swing(0,1)[0],arg:{friend:1},n:12,dt:.25};
 for(const k of [0,1,2,3])S['sleigh-'+k]={who:k===2?'dog':'girl',season:'winter',n:16,dt:k===3?.32:.24,arg:k,go:k=>{
   const g=G('sleigh'),T=g.run.team;put(W.girl,T.x+.95,T.z+.1,0);put(W.dog,T.x+.9,T.z+.9,0);run(.6);W.use();until(()=>['girl','dog'].every(h=>g.run.acts[h]&&g.run.acts[h].stage==='on'),12);
   g.my.auto=1.5;until(()=>{g.my.auto=1;const a=W.action();if(a&&/go|hup/.test(a.id||''))a.tap();return Math.hypot(T.ux,T.uz)>3},9);g.tip(1,k,T.x,T.z,T.h,Math.max(2.6,Math.hypot(T.ux,T.uz)));run(1/30);return [T.x,T.z,Math.hypot(T.ux,T.uz)]}};
-const ball=(out,x,z)=>[([out,x,z])=>{const g=G('hoop');put(W.lead(),x,z,-1.5);run(.3);g.fetch();until(()=>g.holder()===(W.who==='cat'?'cat':W.who),8);put(W.lead(),x,z,-1.5);run(1.3);g.force(out);run(.25);const s=g.core.shot;return s&&s.out},[out,x,z]];
+const ball=(out,x,z)=>[([out,x,z])=>{const g=G('hoop');put(W.lead(),x,z,-1.5);run(.3);g.fetch();until(()=>g.holder()===(W.who==='cat'?'cat':W.who),8);put(W.lead(),x,z,-1.5);run(1.3);g.force(out);run(.25);const s=g.core.shot,p=g.core.path;return s&&[s.out,g.core.t,p.ring,p.tip,p.goal,p.free,p.T]},[out,x,z]];
 S['hoop-goal']={who:'girl',go:ball()[0],arg:['swish',2.4,-27.4],n:16,dt:.2};
 S['hoop-dance']={who:'dog',go:ball()[0],arg:['dance',2.4,-27.4],n:16,dt:.24};
 S['hoop-head']={who:'girl',go:ball()[0],arg:['bonk',2.4,-27.4],n:16,dt:.2};
@@ -25,21 +25,20 @@ const bike=what=>({who:'girl',n:16,dt:.2,arg:what,go:what=>{
   if(what==='topple')g.topple();else if(what==='slide')g.slipDown(1,{x:7.6,z:25.7});else{Object.assign(g.b,{x:-8.5,z:24.6,h:-Math.PI/2});g.crash({x:-9.4,z:24.6,r:.52,hay:0})}
   run(1/30);return [r().stage,g.b.x,g.b.z]}});
 S['bike-topple']=bike('topple');S['bike-crash']=bike('crash');S['bike-slide']=bike('slide');
-const spin=what=>what==='bonk'?()=>{const g=G('spin');put(W.lead(),g.on?-0+W.lead().x:0,W.lead().z);return 0}:null;
 S['spin-off']={who:'girl',n:20,dt:.2,go:()=>{const g=G('spin'),t={x:6.2,z:-2.4};put(W.girl,t.x-1.2,t.z+1.9,0);run(.5);g.sit();until(()=>g.on.girl&&g.on.girl.stage==='on',9);until(()=>Object.keys(g.on).filter(h=>g.on[h].stage==='on').length>1,12);until(()=>{g.disc.w=5.4;return Object.keys(g.on).some(h=>g.on[h].grip<.25)},9);return Object.keys(g.on)}};
 S['spin-cat']=Object.assign({},S['spin-off'],{who:'cat',go:()=>{const g=G('spin'),t={x:6.2,z:-2.4};put(W.cat,t.x-1.2,t.z+1.9,0);run(.5);g.sit();until(()=>g.on.cat&&g.on.cat.stage==='on',9);until(()=>{g.disc.w=5.4;return !g.on.cat||g.on.cat.grip<.3},9);return Object.keys(g.on)}});
 S['climb-off']={who:'girl',n:16,dt:.2,go:()=>{const g=G('climb'),t={x:10.6,z:2.6};put(W.girl,t.x,t.z+1.6,Math.PI);run(.5);g.come();auto(()=>g.on.girl&&g.on.girl.stage==='hang',20);g.on.girl.pos=g.on.girl.go=3;run(.5);g.launch('girl',1,2);return g.air.girl&&g.air.girl.end}};
 S['climb-bat']={who:'girl',n:16,dt:.25,go:()=>{const g=G('climb'),t={x:10.6,z:2.6};put(W.girl,t.x,t.z+1.6,Math.PI);put(W.dog,t.x+.6,t.z+2,Math.PI);run(.5);g.come();auto(()=>g.on.girl&&g.on.girl.stage==='hang',20);g.on.girl.pos=g.on.girl.go=3;run(.7);g.flip();run(.3);return g.on.girl.stage}};
-S['climb-shoe']={who:'dog',n:16,dt:.2,go:()=>{const g=G('climb'),t={x:10.6,z:2.6};put(W.dog,t.x,t.z+1.8,Math.PI);run(.4);g.callGirl&&g.callGirl();until(()=>g.on.girl&&g.on.girl.stage==='hang',40);g.come();until(()=>g.on.dog&&g.on.dog.stage==='snap',9);run(.3);g.press();run(.05);return [g.on.dog&&g.on.dog.stage,g.shoe.by]}};
+S['climb-shoe']={who:'dog',n:16,dt:.2,go:()=>{const g=G('climb'),t={x:10.6,z:2.6};put(W.dog,t.x,t.z+1.8,Math.PI);put(W.girl,t.x+1.6,t.z+1.4,Math.PI);run(.4);g.callGirl();const u=until(()=>g.on.girl&&g.on.girl.stage==='hang',40);g.come();const v=auto(()=>g.shoe.by==='dog'||g.on.dog&&g.on.dog.stage==='leap',20);return [u,v,g.on.dog&&g.on.dog.stage,g.shoe.by]}};
 S['gym-won']={who:'girl',n:14,dt:.2,go:()=>{const g=G('gym'),t={x:6.4,z:2.6};put(W.girl,t.x-.2,t.z+1.5,0);run(.4);g.come(0);until(()=>g.on.girl&&g.on.girl.stage==='on',9);auto(()=>Object.keys(g.on).filter(h=>g.on[h].stage==='on').length>1,60);auto(()=>{g.m.pull=Math.min(1,g.m.pull+.012);return Object.keys(g.on).length<2},9);return [g.m.pull,Object.keys(g.on)]}};
 // The games for everybody. `best` jumps to the picture at the end.
 const round=(name,then,wait=40)=>({name,then,wait});
 const play=({name,then,wait})=>{
   R.start(name);const took=until(()=>R.now()&&['run','fight','seek','play'].indexOf(R.now().key)>=0,60),g=G(name),r=R.now();run(.4);const note=[r&&r.key,took,Object.keys(g)];
-  if(then==='best'){r.t=r.len-.3;until(()=>R.now()&&['best','cheer','end'].indexOf(R.now().key)>=0,9);return [R.now().key]}
+  if(then==='best'){r.t=r.len-.3;until(()=>R.now()&&['best','cheer','bow','end'].indexOf(R.now().key)>=0,9);return [R.now().key]}
   if(then==='boom')return [until(()=>g.now.stage===1,60),g.now.holder];
   if(then==='caught'){key('ArrowRight',true);const c=g.kids.find(c=>c.body===W.lead());const t=until(()=>c.what==='back',40);key('ArrowRight',false);return [t]}
-  if(then==='bump'){const w=g.worms.find(w=>w.body===W.lead());run(6);const o=g.worms.find(o=>o.on&&o!==w&&o.len>1);w.safe=0;put(W.lead(),o.px[o.len-1]+.5,o.pz[o.len-1],-Math.PI/2);const t=until(()=>w.stun>0,20);return [t,w.kind,o.hero]}
+  if(then==='bump'){const w=g.worms.find(w=>w.body===W.lead());run(6);const o=g.worms.find(o=>o.on&&o!==w&&o.len>1);w.safe=0;put(W.lead(),o.px[o.len-1]+.5,o.pz[o.len-1],-Math.PI/2);const t=until(()=>w.stun>0&&w.kind==='bump',30);return [t,w.kind,o.hero]}
   if(then==='found'){const t=until(()=>Object.keys(g.now.st).some(h=>g.now.st[h].found),70);return [t,g.now.seeker,Object.keys(g.now.st).filter(h=>g.now.st[h].found)]}
   if(then==='feast'){g.now.men[0].units=99;g.now.men[1].units=99;const t=until(()=>g.now.party>0,60);return [t]}
   return note};
@@ -66,5 +65,17 @@ S['cinema-hit']={home:'kitchen',n:16,dt:.2,go:()=>{const c=card('Кино');cons
 S['hall-dream']={home:'playroom',n:16,dt:.25,go:()=>{const c=card('Сны'),g=G('hall');const t=auto(()=>g.dream?g.dream.n>=2:false,40);return [c,t,Object.keys(g)]}};
 S['hall-umbrella']={home:'playroom',n:16,dt:.2,go:()=>{const c=card('зонтик'),g=G('hall');const t=auto(()=>g.umb&&g.umb.phase===3,30);return [c,t,g.umb&&g.umb.phase]}};
 S['blocks-bang']={home:'playroom',n:18,dt:.17,go:()=>{const c=card('Башня'),g=G('blocks');const t=auto(()=>g.tw.n>=6,60);const u=auto(()=>g.tw.mode!==1&&g.tw.mode!==undefined&&g.tw.mode===2,20);return [c,t,u,g.tw&&g.tw.mode,g.tw&&g.tw.n]}};
-S['tag-caught']={home:1,crew:1,who:'girl',n:16,dt:.2,go:()=>{R().start('tag');const g=G('tag').g;until(()=>g.phase==='run'||R().now()&&R().now().key==='run',12);const it=g.it,t=until(()=>g.it!==it,40);return [it,g.it,t]}};
-S['hide-found']={home:1,crew:1,who:'girl',n:16,dt:.2,go:()=>{R().start('hide');const g=G('hide').g;const t=until(()=>g.st&&Object.keys(g.st).some(h=>g.st[h].found),110);return [g.seeker,t]}};
+S['tag-caught']={home:1,crew:1,who:'girl',n:16,dt:.2,go:()=>{R().start('tag');const g=G('tag').g;until(()=>g.phase==='run'||R().now()&&R().now().key==='run',12);if(g.it==='girl'){run(1);const d=B('dog');put(d.x+.45,d.z+.1,-Math.PI/2)}const it=g.it,t=until(()=>g.it!==it,40);return [it,g.it,t]}};
+S['hide-found']={home:1,crew:1,who:'girl',n:18,dt:.2,go:()=>{
+  // Lili seeks, and the girl stands in the open: she runs into her.
+  const A=L.antics.antics,F=A.film,log=[];A.film=(...a)=>{const r=F(...a);log.push([a[0],r]);return r};
+  R().start('hide');const g=G('hide').g;until(()=>R().now()&&g.phase,12);const r=R().now();r.share(2);if(r.card.extra)r.card.extra(r,0);const u=until(()=>r.key==='seek',70),d=B('dog');put(d.x+Math.sin(d.heading)*1.2,d.z+Math.cos(d.heading)*1.2,d.heading+Math.PI);
+  const t=until(()=>g.st.girl.found,50);run(1/30);return [g.seeker,u,t,log,L.antics.on(),A.acting('girl')]}};
+S['seek-look']={who:'girl',n:18,dt:.2,go:()=>{
+  R.start('seek');const g=G('seek');until(()=>R.now()&&R.now().key==='hide',12);const r=R.now();r.share(1);if(r.card.extra)r.card.extra(r,0);until(()=>r.key==='seek',60);run(1);
+  const who=()=>Object.keys(g.now.st).filter(h=>h!=='girl'&&g.now.st[h].mode==='place'&&!g.now.st[h].found)[0];const w=until(()=>who(),12),h=who();if(!h)return ['nobody hides',g.now.seeker,Object.keys(g.now.st).map(h=>h+g.now.st[h].mode)];
+  const q=g.now.places[g.now.st[h].i];for(let a=0;a<6.3;a+=.3){const x=q.x+Math.sin(a)*(q.reach-.2),z=q.z+Math.cos(a)*(q.reach-.2);if(W.nav.valid(x,z,.27)){put(W.girl,x,z,Math.atan2(q.x-x,q.z-z));break}}
+  Y.aim(W.girl.heading);run(.3);const id=(W.action()||{}).id;key('KeyX',true);run(.1);key('KeyX',false);const t=until(()=>g.now.st[h].found,6);return [h,q.id,id,t]}};
+S['hunt-pounce']={who:'cat',n:16,dt:.16,go:()=>{
+  const f=W.birds.flocks[0];let done=0;for(let k=0;k<48&&!done;k++){const a=k*Math.PI/24,c={x:f.x+Math.sin(a)*3.4,z:f.z+Math.cos(a)*3.4},q={x:c.x+Math.sin(a)*1.5,z:c.z+Math.cos(a)*1.5};if(!W.nav.valid(c.x,c.z,.4)||!W.nav.clear(c,f)||!W.nav.valid(q.x,q.z,.5))continue;put(W.girl,q.x,q.z,a+Math.PI);put(W.dog,q.x+.7*Math.cos(a),q.z-.7*Math.sin(a),a+Math.PI);put(W.cat,c.x,c.z,a+Math.PI);Y.aim(a+Math.PI);done=1}
+  run(.4);const t=auto(()=>W.hunt&&W.hunt.phase&&/leap|pounce|jump|fly/.test(W.hunt.phase),30);return [done,t,W.hunt&&W.hunt.phase,W.hunt&&W.hunt.kind,W.hunt&&W.hunt.how]}};

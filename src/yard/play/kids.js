@@ -120,12 +120,22 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     for(const h of heroes)if(out(h)){const a=body(h),d=gap(a,k),r=cat(h)?.34:.46;if(d<r&&a.y<.6){const x=d>.02?(k.x-a.x)/d:cos(a.heading),z=d>.02?(k.z-a.z)/d:-sin(a.heading);nav.move(k,x*min(r-d,1.8*dt),z*min(r-d,1.8*dt),.18)}}
     if(!(k===lera&&k.code===LIFE&&k.there))unveil(k,dt);
     for(const q of kids)if(q!==k){const d=gap(q,k);if(d<.46){const x=d>.02?(k.x-q.x)/d:1,z=d>.02?(k.z-q.z)/d:0;nav.move(k,x*min(.46-d,.8*dt),z*min(.46-d,.8*dt),.18)}}
+    if(lead().fun&&!tag.on)clear(k,dt)
   }
   // Nor does he stand right before the lens: a step to the side, and one sees the hero again.
   function unveil(k,dt){
     const c=walk.lens,a=lead();if(!c||!isFinite(c.x+c.z))return;const x=a.x-c.x,z=a.z-c.z,l=hypot(x,z);if(l<1||l>7)return;
     const f=((k.x-c.x)*x+(k.z-c.z)*z)/l,o=((k.x-c.x)*z-(k.z-c.z)*x)/l,r=.16+.44*clamp(f/l,0,1)+.12;if(f<-.3||f>l-.35||abs(o)>r)return;
     const s=(o>=0?1:-1)*min(r-abs(o),1.9*dt);nav.move(k,z/l*s,-x/l*s,.18)
+  }
+  // In a film of a game the lens is near and there are two or three in the picture. Nobody stands before any of
+  // them then: he goes to that side to which it is not so far, and looks on from there.
+  function clear(k,dt){
+    const c=walk.lens,a=lead();if(!c||!isFinite(c.x+c.z)||k.speed>1.2)return;const x=a.x-c.x,z=a.z-c.z,l=hypot(x,z);if(l<1||l>6)return;
+    const f=((k.x-c.x)*x+(k.z-c.z)*z)/l,o=((k.x-c.x)*z-(k.z-c.z)*x)/l;if(f<-.3||f>l-.2)return;
+    let lo=0,hi=0;const u=clamp(f/l,.15,1);for(const h of heroes)if(h!==me()&&out(h)&&gap(body(h),a)<1.9){const b=body(h),q=((b.x-c.x)*z-(b.z-c.z)*x)/l*u;lo=min(lo,q);hi=max(hi,q)}
+    lo-=.30+.35*u;hi+=.30+.35*u;if(o<=lo||o>=hi)return;
+    const s=clamp((o-lo<hi-o?lo-.03:hi+.03)-o,-2.8*dt,2.8*dt);nav.move(k,z/l*s,-x/l*s,.18)
   }
   // A small hop of his own, it ends where it began.
   function hops(k,dt,on,gapFor=.12){if(k.hop<0){if(on)k.hop=0}else{k.hop+=dt;if(k.hop>.36+gapFor)k.hop=on?0:-1}k.y=floorY+(k.hop>=0&&k.hop<.36?.13*sin(PI*k.hop/.36):0)}
@@ -323,7 +333,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     // They come running from wherever they are. Those from far away have been round the corner all the time.
     call(){const h=me(),a=lead();for(const k of kids){let x=k.x,z=k.z;if(gap(k,a)>13){const w=nav.path(a,[k]);let l=9,p=a;for(const q of w){const d=gap(p,q);if(d>=l){x=p.x+(q.x-p.x)*l/d;z=p.z+(q.z-p.z)*l/d;l=0;break}l-=d;p=q}if(l>0){x=p.x;z=p.z}k.x=x;k.z=z}k.safe=0;act(k,CALL,h,0,x,z)}},
     begin(r){Object.assign(tag,{on:true,R:r,by:[0,0,0],hits:{},safe:0,beat:0,full:0,flee:0,grab:0,rest:0,spare:0});const a=body(r.host)||lead();tag.c.x=a.x;tag.c.z=a.z;for(const k of kids){k.code=TAG;k.who='';k.t=0;k.wind=1;k.puff=k.shy=k.quick=k.win=0;k.way=none;k.to.x=k.x;k.to.z=k.z;k.safe=core.time+1.2;k.quick=0;k.drift=null}},
-    phase(r,key){tag.key=key;tag.R=r;tag.beat=0;tag.full=0;tag.safe=1;for(const k of kids){k.way=none;k.t=0;k.shy=0;k.puff=0;if(key!==CATCH&&k.code===DOWN)k.code=TAG;if(key==='bow'||key==='swap')k.wind=1}if(r.in(me()))emit('phase',{key,x:lead().x,z:lead().z})},
+    phase(r,key){tag.key=key;tag.R=r;tag.beat=0;tag.full=0;tag.safe=1;for(const k of kids){k.way=none;k.t=0;k.shy=0;k.puff=0;if(key!==CATCH&&k.code===DOWN)k.code=TAG;if(key==='bow'||key==='swap')k.wind=1}if(r.in(me())){if(key==='bow')feast(4.4);emit('phase',{key,x:lead().x,z:lead().z})}},
     tick(r,dt){tag.R=r;chase(dt)},
     extra(r){const n=r.extra,l=[n%5,floor(n/5)%5,floor(n/25)%5];l.forEach((q,i)=>{if(q&&!tag.by[i]){if(tag.key===CATCH)caught(kids[i],heroes[q-1]||'',kids[i].x,kids[i].z);else tag.by[i]=q}})},
     end(r){
@@ -393,6 +403,12 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     function room(y){return nav.cameraSpace?nav.cameraSpace({x,z},-sin(y),cos(y),3,1.2):3}
     if(room(yaw)<1.7){lens=null;return}
     lensFor=seconds;lens={id:'kids'+(++film),film:'kids'+film,x,z,yaw,far:2.5,y:.62,high:1.15,free:false,soft:true}
+  }
+  // The end of the round: they all hop round him, so the lens comes to the front, where there is room.
+  function feast(seconds){
+    const a=lead();let best=0,most=-9;
+    for(const o of [.35,-.35,0,.8,-.8,1.3,-1.3,2,-2]){const y=-a.heading+o,n=(nav.cameraSpace?min(3.2,nav.cameraSpace({x:a.x,z:a.z},-sin(y),cos(y),3.4,1.2)):3)-.35*abs(o);if(n>most){most=n;best=y}}
+    if(most<1.5)return;lensFor=seconds;lens={id:'kids'+(++film),film:'kids'+film,x:a.x,z:a.z,yaw:best,far:3.1,y:.66,high:1.2,free:false,soft:true}
   }
   const things_=kids.map(k=>({x:0,y:.7,z:0,r:46,tap(){
     const a=lead(),meet=()=>{const o=offers(a)[0];if(o&&gap(a,k)<o.range+.3&&o!==oTag)o.tap();else if(quiet(k))greet(k)};

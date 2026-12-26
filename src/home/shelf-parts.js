@@ -132,7 +132,7 @@ function cloud(scene,most){
     update(dt,height){
       let live=false;mat.uniforms.tall.value=height*.5;
       for(let i=0;i<most;i++){const b=bits[i];b.t+=dt;const u=b.t/b.T;if(u<0||u>=1){look[i*2]=look[i*2+1]=0;continue}live=true;const e=1-exp(-b.t*3.2);
-        pos[i*3]=b.x+b.u*e/3.2*1.1;pos[i*3+1]=max(.05,b.y+b.v*e/3.2-.10*b.t*b.t);pos[i*3+2]=b.z+b.w*e/3.2*1.1;look[i*2]=b.s*(.35+1.2*e);look[i*2+1]=.80*(1-u)*(1-u*.4)*min(1,b.t*24)}
+        pos[i*3]=b.x+b.u*e/3.2*1.1;pos[i*3+1]=max(.05,b.y+b.v*e/3.2-.10*b.t*b.t);pos[i*3+2]=b.z+b.w*e/3.2*1.1;look[i*2]=b.s*(.35+1.2*e);look[i*2+1]=.80*Math.pow(1-u,2.4)*min(1,b.t*24)}
       if(live||mesh.visible){g.attributes.position.needsUpdate=g.attributes.look.needsUpdate=true}mesh.visible=live
     },
     clear(){for(const b of bits)b.t=9;mesh.visible=false},dispose(){g.dispose();mat.dispose()}}
