@@ -385,6 +385,8 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     }
     // The door is the door: there the button takes one home.
     if(gap(a,porch)<2.7)return none;
+    // Nor in the middle of basketball or on the swing: there the button belongs to the ball.
+    if(walk.games&&walk.games.still&&walk.games.still())return none;
     const hid=nearest(a,q=>q.code===HIDE&&q.there,2.4),k=hid||nearest(a,quiet,2.6);if(!k)return none;
     pick.i=k.i;let o;
     if(hid)o=oPeace;

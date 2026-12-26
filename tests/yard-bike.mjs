@@ -63,11 +63,11 @@ part('films',()=>{
 
 part('alone',()=>{
   // Round the corner through the bubbles: a tune. Nothing of it is seen before somebody rides.
-  let q=start(),{y,p,g,w}=q;assert.equal(g.now.grow,0);assert.equal(g.lumps().length,1);mount(q);assert.equal(w.action().id,'bike-off');
+  let q=start(),{y,p,g,w}=q;assert.equal(g.now.grow,0);assert.equal(g.lumps().length,1);mount(q);assert.equal(w.action().id,'bike-start');
   let i=0;const l=P.rows[0].at.concat([[4,25.5]]);assert(!g.gauge());assert(until(y,()=>i>=l.length,14,()=>{const c=l[i]||l[l.length-1];if(hypot(c[0]-g.b.x,c[1]-g.b.z)<.75)i++;return towards(p,l[min(i,l.length-1)])})>0,'the row takes too long');
   const pops=did(p,'pop');assert(pops.length>=8);pops.slice(0,8).forEach((d,n)=>assert.equal(d.note,P.rows[0].tune[n]));assert(won(p,'bike-tune'));assert.equal(w.action().id,'bike-fast');assert(w.action().hold);assert(g.run.ride.v<=5.01&&g.run.ride.v>3.5);
   // She lets go: it rolls on for a while, and then one may get off.
-  const z=g.b.x,roll=until(y,()=>g.run.ride.v===0,8);assert(roll>1.2&&roll<5&&g.b.x-z>2,'rolls for '+roll);y.run(.1);assert.equal(w.action().id,'bike-off');w.use();y.run(1);assert(!w.games.busy());grounded(p,'got off');assert(g.now.moved);y.run(9);assert.equal(g.now.grow,0);
+  const z=g.b.x,roll=until(y,()=>g.run.ride.v===0,8);assert(roll>1.2&&roll<5&&g.b.x-z>2,'rolls for '+roll);y.run(.7);assert.equal(w.action().id,'bike-off');w.use();y.run(1);assert(!w.games.busy());grounded(p,'got off');assert(g.now.moved);y.run(9);assert.equal(g.now.grow,0);
   // Far away. The card in the window calls it, and she sits on it.
   Object.assign(w.girl,{x:-6,z:-12});y.run(.2);const card=()=>w.games.menu().find(c=>c.id==='bike');assert.equal(card().off,'');card().go();assert(g.run.call);assert(until(y,()=>g.run.ride&&g.run.ride.stage==='go',8)>0,'it does not come');assert(gap(g.b,{x:-6,z:-12})<2);assert(won(p,'bike-tune'));
 

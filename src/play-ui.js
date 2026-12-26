@@ -67,7 +67,7 @@ const css=`
 #play-awards div.me{background:#fff0b3}#play-awards svg{width:62px;height:62px;display:block;margin:0 auto 4px}#play-awards small{display:block;font-weight:normal;font-size:13px;margin-bottom:2px}
 @media(max-width:540px) and (orientation:portrait){
  #play-round{top:calc(var(--y) + 1.24 * var(--b));left:var(--x);right:calc(var(--x) + 1.16 * var(--b));transform:none;max-width:none;padding-right:8px}#play-round span{white-space:normal;font-size:13px;line-height:1.1}#play-round b{font-size:16px}#play-round>svg{width:38px;height:38px;min-width:38px;min-height:38px;margin-right:5px}#play-round em{margin-left:5px;font-size:24px}#play-round i{margin-left:4px}#play-round i svg{min-width:20px;min-height:20px;width:20px;height:20px;margin-left:-5px}#play-quit{margin:0 -4px 0 4px}
- #play-gauge{bottom:calc(6% + 3.72 * var(--b));width:56%;margin-left:-28%}
+ #play-gauge{bottom:calc(6% + 4.55 * var(--b));width:56%;margin-left:-28%}
  #play-sheet.paid h2{margin:50px 6px 8px}
  #play-awards{top:25%}#play-medal{top:28.5%}
  #play-cards button{width:104px;min-height:112px;font-size:14px}#play-cards button>svg{width:60px;height:60px}#play-sheet{padding:14px 8px}#play-sheet h2{font-size:23px}
