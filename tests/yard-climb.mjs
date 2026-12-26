@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {post,nav,gap,reseed,random} from './yard-post.mjs';
 import {list} from '../src/yard/games.js';
 import * as F from '../src/yard/play/climb-films.js';
-import {climbMedals,shoeFor,barsOf} from '../src/yard/play/climb.js';
+import {climbMedals,shoeFor,barsOf,ROUNDS} from '../src/yard/play/climb.js';
 
 const {rig,last}=F,heroes=['girl','dog','cat','red'],C=p=>p.walk.games.find('climb'),own=p=>p.walk.who==='cat'?p.walk.cat:p.walk[p.walk.who],say=t=>console.log('ok',t);
 const log=(p,what)=>p.log.filter(l=>l[0]==='game'&&l[1].game==='climb'&&l[1].what===what).map(l=>l[1]),medals=p=>log(p,'medal').map(d=>d.id);
@@ -51,6 +51,16 @@ function abs(x){return Math.abs(x)}
   // Body and pose go back and forth through the same turning.
   const w=F.inside(F.pin({h:.7,tilt:-.4,bank:.3},.1,1.2,.2,3,4,5),3,4,5);assert(abs(w[0]-.1)+abs(w[1]-1.2)+abs(w[2]-.2)<1e-9,'inside')
 }
+// ---- The light keeps its word: whoever answers it within four tenths of a second has the bar, it never only blinks, and a
+// press while it shines is never without an answer
+{
+  reseed(11);const [y,p,g]=start('girl');toBars(y,p);let on=-1,t=0,lights=0;
+  while(lights<22){
+    y.run(1/60,()=>null,1/60);t+=1/60;const q=g.on.girl;assert(q&&q.stage==='hang'&&t<90,'she has fallen though every light was answered: '+lights);const lit=!!g.next()&&g.next().on;
+    if(!lit){assert(on<0,'the light went out after '+(t-on).toFixed(2)+' s, bar '+q.n);continue}
+    if(on<0)on=t;if(t-on<.4-.008*lights)continue;const n=q.n;g.press();assert(g.on.girl===q&&q.n>n&&q.stage==='hang','the bar shines and a press does nothing, bar '+n);on=-1;lights++
+  }
+}
 // ---- The girl alone: across and back again, always quicker, a medal when she is down again
 for(const season of ['summer','winter']){
   reseed(4);const [y,p,g]=start('girl',season);toBars(y,p);const b=own(p);assert(b.y>.4,'she stands on the ground');y.each=()=>thumb(p);const slow=g.on.girl.T;
@@ -91,9 +101,9 @@ say('a miss, the hand up again, down on her bottom, the record, once more; who d
 {
   let dice=1;const rnd=()=>((dice=Math.imul(dice,1664525)+1013904223>>>0)/4294967296),bell=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd()),med=a=>a.slice().sort((p,q)=>p-q)[a.length>>1];
   function go(hero,seed,late,bad){
-    reseed(seed);dice=seed*31+7;const y=post({games}),p=y.join(hero,'A');y.run(.5);const g=C(p);place(p.walk.dog,2,12);if(hero==='cat')place(p.walk.girl,1,13);near(p,hero==='cat'?2:0);y.run(.1);g.come();let t=0,plan=-1,side=1,from=-1;const old=[];
+    reseed(seed);dice=seed*31+7;best=0;const y=post({games}),p=y.join(hero,'A');y.run(.5);const g=C(p);place(p.walk.dog,2,12);if(hero==='cat')place(p.walk.girl,1,13);near(p,hero==='cat'?2:0);y.run(.1);g.come();let t=0,plan=-1,side=1,from=-1;const old=[];
     while(t<200){
-      y.run(1/60,()=>null,1/60);t+=1/60;const q=g.on[hero];if(!q){if(!g.my.on||g.my.on==='fly')break;continue}if(from<0&&(q.stage==='hang'||q.stage==='top'))from=t;
+      y.run(1/60,()=>null,1/60);t+=1/60;const q=g.on[hero];if(!q){if(!g.my.on||g.my.on==='fly')break;continue}best=max(best,q.legs);if(from<0&&(q.stage==='hang'||q.stage==='top'))from=t;
       if(hero==='girl'){
         old.push({u:q.u,T:q.T,s:q.stage,free:F.free(q)});const o=old[max(0,old.length-1-Math.round(late*60))];if(o.s==='slip'){if(rnd()<1/30)g.press();plan=-1;continue}if(o.s!=='hang'||!o.free){plan=-1;continue}
         if(plan<0){const w=F.open(q);let d=(((w.from+w.to)/2-(o.u+late/o.T)+2)%1)*o.T;if(d<.1)d+=o.T;plan=t+(rnd()<bad?rnd()*o.T:d+bell()*late*.28)}if(t>=plan){plan=-1;g.press();old.length=0}
@@ -104,9 +114,11 @@ say('a miss, the hand up again, down on her bottom, the record, once more; who d
     }
     return t-max(0,from)
   }
-  const max=Math.max,games=[['rounds',()=>({})],list.find(q=>q[0]==='climb')],out=[];
+  let best=0;const max=Math.max,games=[['rounds',()=>({})],list.find(q=>q[0]==='climb')],out=[];
   for(const [hero,late,bad,least,most] of [['girl',.4,.28,16,50],['girl',.25,.05,40,90],['girl',.05,0,45,150],['cat',.4,.28,20,55],['cat',.25,.05,38,90],['cat',.05,0,30,150]]){const t=med([3,10,17,24,31,38,45,52,59,66,73].map(s=>go(hero,s,late,bad)));out.push(hero+' '+t.toFixed(0)+' s');assert(t>=least&&t<=most,hero+' with '+late+' s: '+t.toFixed(1)+' s up there')}
-  say('robots: '+out.join(', '))
+  // The medal of the cat, four times there and back: about every second go of the weakest child, not each of them.
+  let won=0;for(let k=0;k<24;k++){go('cat',3+7*k,.4,.28);if(best>=ROUNDS*2)won++}assert(won>=8&&won<=17,'the medal of the cat: '+won+' of 24 goes');
+  say('robots: '+out.join(', ')+', medal of the cat '+won+' of 24')
 }
 // ---- Upside down: hello, a somersault
 {
@@ -139,7 +151,7 @@ say('the shoe: slipped off, chased, given back; Lili calls and leaps');
 for(const hero of ['cat','red']){
   reseed(2);const [y,p,g]=start(hero);near(p,2);y.run(.2);upThere(y,p);place(p.walk.girl,2,13);const q=()=>g.on[hero];
   assert(own(p).y>2,'not on top');y.each=()=>{place(p.walk.girl,2,13);thumb(p)};y.run(1.2);assert(abs(own(p).z-rig.z-rig.half)<.02,'he does not run on the rail');const v=q().pace;
-  assert(until(y,()=>q()&&q().legs>=2,16)>0,'he does not run there and back by himself');y.run(8);assert(q()&&q().gusts>4&&q().pace>v,'it does not get harder');assert(!medals(p).length);
+  assert(until(y,()=>q()&&q().legs>=2,16)>0,'he does not run there and back by himself');assert(until(y,()=>q()&&q().legs>=ROUNDS*2,24)>0,'he does not get so far');assert.deepEqual(log(p,'walker').map(d=>d.n),[1,2,3,4]);assert(q()&&q().gusts>4&&q().pace>v,'it does not get harder');assert(!medals(p).length);
   // The wrong side makes it worse, both are lit when he hangs there, and either brings him up again. Only once.
   y.each=null;assert(until(y,()=>q()&&q().push&&abs(q().lean)>.12,6)>=0);const l=abs(q().lean);g.pads().down(q().push>0?1:0);assert(abs(q().lean)>l+.2,'the wrong side helps');assert(until(y,()=>is(p,hero,'dangle'),6)>=0,'he cannot fall over');y.run(.5);assert(g.pads().list.every(k=>k.lit));g.pads().down(1);y.run(.6);assert(is(p,hero,'top'),'he does not get up again');
   assert(until(y,()=>g.my.on==='fly',9)>=0,'he may hang there as often as he likes');y.run(1.6);const s=log(p,'score').pop();assert(s.n>=4&&s.fell);assert.equal(p.walk.action().label,'Ещё раз!');y.run(2);assert.deepEqual(medals(p),['climb-top'],hero);assert(!g.my.on);
@@ -196,7 +208,7 @@ say('two to four players on a bad line, the girl vanishes');
 say('a late comer, another game begins');
 // ---- A tablet that sleeps for 6 and for 15 seconds: afterwards everybody sees her swing again, and the same bar
 for(const hero of ['girl','cat'])for(const long of [6,15]){
-  reseed(31);const y=post({lag:[.05,.3]}),a=y.join(hero,'A'),b=y.join('dog','B');y.run(3);near(a,hero==='cat'?2:0);near(b,3);if(hero==='cat')place(a.walk.girl,2,13);y.run(.5);upThere(y,a);y.each=()=>{if(C(a).my.on)thumb(a)};y.run(4);
+  reseed(31);const y=post({lag:[.05,.3]}),a=y.join(hero,'A'),b=y.join('dog','B');y.run(3);near(a,hero==='cat'?2:0);near(b,3);if(hero==='cat')place(a.walk.girl,2,13);y.run(.5);upThere(y,a);y.each=()=>{if(C(a).my.on)thumb(a)};y.run(5);
   const n=()=>C(a).on[hero]&&C(a).on[hero][hero==='cat'?'run':'n'];assert(n()>=2);a.asleep=true;y.run(long);a.asleep=false;y.run(3.2);
   assert(C(a).on[hero]&&C(a).my.on==='up',hero+' has been thrown out after '+long+' s');const q=C(b).on[hero];assert(q&&['hang','slip','top','dangle'].includes(q.stage),'after '+long+' s nobody sees '+hero+' up there again');
   if(hero==='girl'){y.each=null;y.run(1.2);if(is(a,'girl','hang')&&is(b,'girl','hang'))assert.equal(Math.round(C(b).on.girl.pos),Math.round(C(a).on.girl.pos))}
