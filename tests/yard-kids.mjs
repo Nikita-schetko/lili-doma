@@ -102,7 +102,8 @@ for(const [who,season] of [['girl','summer'],['dog','winter'],['cat','summer']])
   // She greets one: all see it.
   const k=G(girl).kids[1];until(y,()=>k.code===K.LIFE,8);put(own(girl),k.x+sin(k.heading)*1.1,k.z+cos(k.heading)*1.1,k.heading+PI);k.noise=0;y.run(.3);const o=G(girl).offers(own(girl))[0];assert(/hi|tag/.test(o.id),o.id);if(o.id==='kids-hi'){o.tap();y.run(.8);for(const p of l)assert.equal(G(p).kids[1].code,K.FIVE,p.hero+' does not see it')}
   y.run(5);assert(rounds(dog).start('kids'));y.run(1.5);for(const p of [girl,puss])rounds(p).join();assert(until(y,()=>l.every(p=>G(p).core.tag.on),16)>=0,'not everybody plays');
-  y.run(1.6);assert(far()<3.4,'in tag they are '+far().toFixed(1)+' m apart');
+  // With words half a second late the last screen begins a second and a half after the first: then they all run the same way.
+  y.run(3);assert(far()<3.4,'in tag they are '+far().toFixed(1)+' m apart');
   // The girl touches one: he sits down for all.
   const q=G(girl).kids[2];put(own(girl),q.x+.4,q.z);y.run(1.4);assert(l.every(p=>G(p).core.tag.by[2]===1),'who has caught him? '+l.map(p=>G(p).core.tag.by));
   y.leave(dog);y.run(6);const rest_=[girl,puss];assert(rest_.every(p=>G(p).core.tag.on||rounds(p).now()&&rounds(p).now().key!=='gather'),'it is over without him');
