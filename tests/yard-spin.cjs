@@ -17,7 +17,7 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,ki
   // A real finger that draws circles in the middle of the picture, so many turns a second; none: it goes up.
   const draw=async(p,turns)=>{
     if(p.drawing){await p.drawing();p.drawing=null}if(!turns)return;const s=p.cdp||(p.cdp=await p.context().newCDPSession(p)),v=p.viewportSize(),r=Math.min(v.width,v.height)*.16;let on=true,a=0,was=Date.now();
-    const at=()=>[{x:v.width/2+r*Math.cos(a),y:v.height*.42+r*Math.sin(a),id:1}];await s.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:at()});
+    const at=()=>[{x:v.width/2+r*Math.cos(a),y:v.height*.42+r*Math.sin(a),id:1}].concat(p.palm||[]);await s.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:at()});
     const run=(async()=>{while(on){await wait(14);const now=Date.now();a+=(now-was)/1000*turns*2*Math.PI;was=now;await s.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:at()})}await s.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})})();p.drawing=async()=>{on=false;await run}
   };
   const until=async(f,what,ms=30000)=>{for(const t=Date.now();Date.now()-t<ms;){if(await f())return;await wait(120)}throw new Error('waited in vain: '+what)};
@@ -43,7 +43,10 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,ki
     for(const p of P)await until(async()=>{const s=await state(p,'spin');return s.on.length===2&&s.on.every(q=>q.stage==='on')&&s.on.find(q=>q.h==='dog').i>3},p.who+' sees both');
     // Both draw, one of them the other way round: together it goes one way, and both see the same.
     step='circles';await draw(a,.24);await draw(b,-.24);for(const p of P)await until(async()=>(await state(p,'spin')).w>1.4,p.who+': their circles do not turn it',15000);await wait(1500);const [s,q]=[await state(a,'spin'),await state(b,'spin')];assert(s.w>1.3&&Math.abs(s.w-q.w)<1&&s.dir===q.dir,'speeds '+s.w+' '+q.w);await shot(a,'spin');await shot(b,'spin-tall');
-    step='stars, and one of them brakes for both';await draw(b,0);await draw(a,1);for(const p of P)await until(async()=>(await state(p,'spin')).n>=3,p.who+' sees three stars');await shot(a,'stars');await shot(b,'stars-tall');await draw(a,0);
+    // A palm comes to lie on the picture and goes away again: the finger that draws goes on drawing.
+    step='a palm on the picture';await draw(b,0);await draw(a,.6);await wait(1500);const palm={x:90,y:360,id:5};a.palm=[palm];await a.cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[palm]});await wait(700);a.palm=null;await a.cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[palm]});await wait(400);
+    {const now=()=>a.evaluate(()=>{const g=liliTest.outing.debug().walk.games.find('spin');return {finger:g.my.finger,rate:Math.abs(g.on.girl.rate)}}),k=await now();assert(k.finger&&k.rate>1.5,'a palm has taken the picture from the finger '+JSON.stringify(k))}
+    step='stars, and one of them brakes for both';await draw(a,1);for(const p of P)await until(async()=>(await state(p,'spin')).n>=3,p.who+' sees three stars');await shot(a,'stars');await shot(b,'stars-tall');await draw(a,0);
     const o=await b.locator('#yard-act').boundingBox();assert(/Тормози/.test(await b.locator('#yard-act').textContent()));await b.cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:o.x+o.width/2,y:o.y+o.height/2,id:2}]});for(const p of P)await until(async()=>(await state(p,'spin')).saved>=3,p.who+' has the stars',5000);
     await b.cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});{const [s,q]=[await state(a,'spin'),await state(b,'spin')];assert(Math.abs(s.saved-q.saved)<=2,'saved '+s.saved+' '+q.saved)}await shot(a,'saved');await shot(b,'saved-tall');
     step='too long, and both fly off';await draw(a,1);await draw(b,1);await until(async()=>(await state(a,'spin')).my==='fly'||(await state(a,'spin')).my==='','she flies off',40000);await wait(500);await shot(a,'off');await shot(b,'off-tall');await until(async()=>!(await state(b,'spin')).my&&!(await state(a,'spin')).my,'both are down again',40000);await draw(a,0);await draw(b,0);

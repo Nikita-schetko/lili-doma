@@ -586,7 +586,9 @@ function startGame(){
      if(target.closest('#stick')){
        finger=id;route=[];pursuitUntil=0;
      }else if(target===$('world')){
-       drag={id,x,y,travel:0};drag.own=touching(0,x,y);
+       // A palm or a second hand on the picture does not take it from the finger that is drawing for a game just now.
+       if(drag&&drag.own&&drag.travel>24&&performance.now()-drag.at<250)return;
+       drag={id,x,y,travel:0,at:-1e4};drag.own=touching(0,x,y);
      }else return;
    }
    if(id===finger){
@@ -599,7 +601,7 @@ function startGame(){
      if(type===2)finger=null;
    }else if(drag&&id===drag.id){
      if(type===1){
-       toys.unpan();const dx=x-drag.x,dy=y-drag.y;drag.travel+=Math.abs(dx)+Math.abs(dy);
+       toys.unpan();const dx=x-drag.x,dy=y-drag.y;drag.travel+=Math.abs(dx)+Math.abs(dy);if(Math.abs(dx)+Math.abs(dy)>2)drag.at=performance.now();
        if(drag.own){touching(1,x,y,dx,dy)}
        else if(s.mode==='yard')outing.orbit(dx,dy);
        else{follow.orbit(-dx*.006);s.tilt=clamp(s.tilt+dy*.004,-.47,.72)}
