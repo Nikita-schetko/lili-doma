@@ -47,10 +47,12 @@ export function ahead(p,w,d,o={x:0,z:0}){
 }
 // ---- Lili when the game leads her. She likes to run; before a bend she remembers most of the time that
 // somebody sits behind her. And now and then there is a squirrel.
+export const ASIDE=1.5;
 export function makeGuide(random=Math.random){
-  const g={w:0,n:-1,off:0,wild:false,squirrel:0,next:9,side:1,aim:{x:0,z:0},corner:0};
+  // `side`, -1…1: where her passenger leans to, she runs a little on that side of the way (+1 left).
+  const g={w:0,n:-1,off:0,side:0,wild:false,squirrel:0,next:9,flee:1,aim:{x:0,z:0},corner:0};
   const o={x:0,z:0,k:0};
-  g.reset=(p,n)=>{g.n=n;g.w=find(p,n);g.squirrel=0;g.next=7+6*random();g.wild=false};
+  g.reset=(p,n)=>{g.n=n;g.off=0;g.w=find(p,n);g.squirrel=0;g.next=7+6*random();g.wild=false};
   // `eager` 0…1: what her passengers want. Gives where to and how firmly.
   g.steer=(p,h,v,n,dt,eager=.8,got=-1)=>{
     if(g.n!==n){const was=g.n;g.n=n;if(was<0||gap(p,way[g.w])>6)g.w=find(p,n)}
@@ -61,11 +63,14 @@ export function makeGuide(random=Math.random){
 if(got>=0){let least=6;golds.forEach((c,i)=>{const x=c.x-p.x,z=c.z-p.z,d=hypot(x,z);if(!(got>>i&1)&&d<least&&d>.2&&(x*sin(h)+z*cos(h))/d>.45&&gap(c,q)<8){least=d;g.aim.x=c.x;g.aim.z=c.z}})}
     // How sharp is it soon?
     const a=way[g.w],b=way[(g.w+1)%N],into=atan2(a.x-p.x,a.z-p.z),bend=g.w>=top&&g.w<foot?0:abs(turn(into,atan2(b.x-a.x,b.z-a.z))),near=gap(p,a);g.corner=bend;
+    // On the straight whoever leans over steers: past a snowman or right into it. In a bend and on the hill he only leans.
+    const free=g.w>=top-3&&g.w<=foot||bend>.55&&near<2.6+v*.5||got>=0?0:1;g.off+=(g.side*free*ASIDE-g.off)*(1-Math.exp(-dt*2.4));
+    if(abs(g.off)>.05){const x=g.aim.x-p.x,z=g.aim.z-p.z,l=hypot(x,z)||1;g.aim.x+=z/l*g.off;g.aim.z-=x/l*g.off}
     let k=eager;if(bend>.55&&near<.6+v*.75)k=min(k,g.wild?.86:.60);
     let to=atan2(g.aim.x-p.x,g.aim.z-p.z);
     // First her ears go up, then she is off to one side, and back again.
-    if(g.squirrel>0){g.squirrel-=dt;if(g.squirrel<.75&&g.squirrel>0)to+=g.side*1.05;o.cue=false}
-    else if((g.next-=dt)<0&&v>3.4&&bend<.35&&near>5&&!(g.w>=top-3&&g.w<=foot)){g.squirrel=1.6;g.next=13+11*random();g.side=random()<.5?-1:1;o.cue=true}else o.cue=false;
+    if(g.squirrel>0){g.squirrel-=dt;if(g.squirrel<.75&&g.squirrel>0)to+=g.flee*1.05;o.cue=false}
+    else if((g.next-=dt)<0&&v>3.4&&bend<.35&&near>5&&!(g.w>=top-3&&g.w<=foot)){g.squirrel=1.6;g.next=13+11*random();g.flee=random()<.5?-1:1;o.cue=true}else o.cue=false;
     o.x=sin(to);o.z=cos(to);o.k=k;return o
   };
   return g

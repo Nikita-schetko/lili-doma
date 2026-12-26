@@ -1,6 +1,7 @@
 import {floorY} from '../layout.js';
 import {clamp,turn} from '../../navigation.js';
 import {resetJump} from '../../leap.js';
+import {gradeAt} from '../terrain.js';
 import {freely} from '../../tickets.js';
 import {amateur} from '../../pro.js';
 import * as S from './sleigh-run.js';
@@ -86,7 +87,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   // ---- «Запрягай!» Whoever harnesses her pays, whoever only gets on rides for nothing.
   function call(){return !!ready()&&(run.on?board1():(tickets.fee('sleigh',()=>ready()&&board1()),true))}
   // The star: the same lap for whoever can do it already.
-  function callPro(){return !!ready()&&!run.on&&(tickets.fee('sleigh',()=>{if(ready()&&board1()){run.lap=W.fresh(true);sayLap()}}),true)}
+  function callPro(){return !!ready()&&!run.on&&(tickets.fee('pro',()=>{if(ready()&&board1()){run.lap=W.fresh(true);sayLap()}}),true)}
   function board1(){
     if(walk.busy())walk.stop();if(walk.tom&&walk.tom.on&&walk.who==='cat')walk.tom.alight();
     if(!run.on)begin();else if(act(me()))return false;
@@ -197,6 +198,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     if(run.dive)return down(dt);
     // On the top she looks down and waits for the word, but not for ever.
     if(run.crest>0){run.crest-=dt;if(run.crest<=0)dive();return null}
+    guide.side=my.on&&me()!=='dog'?my.lean:0;
     const w=guide.steer(dog,dog.heading,team.v,run.lap.n%W.marks.length,dt,run.eager,run.lap.pro?run.lap.got:-1);if(w.cue)emit('squirrel',{x:dog.x,z:dog.z});return round2way(w,dt)
   }
   // Off the way and a wall before her nose: then she looks for the way round, like on any walk. And if the
@@ -273,7 +275,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     S.heaps.forEach((p,i)=>{if(run.heaps[i]>1.2&&run.grow>.8&&v>1.2&&(gap(p,dog)<.42||gap(p,team)<.5)){run.heaps[i]=-11;run.powder=1;emit('puff',{x:p.x,z:p.z,i:i,k:v})}});
     // Does it go over? The first bends are kind, and whoever has just fallen a few times gets it easier.
     ease=max(0,ease-v*dt/70);leansNow(dt);const side=S.sway(team,run.lean,run.hold,dt,(falls<1&&run.way<60?.86:1)-.09*ease);
-    if(side&&judge()&&aboard().some(on)&&!(time-(run.fell||-99)<2)){const k=(floor(abs(girl.x*37.3+dog.z*91.7+time*7.1))+1+last)%3,kind=k===last?(k+1)%3:k;last=kind;tip(side,kind,team.x,team.z,team.h,v);tell(TIP,team.x,team.z,team.h,side*(kind+1),v)}
+    if(side&&judge()&&aboard().some(on)&&!(time-(run.fell||-99)<2)){const n=F.kinds.length,k=(floor(abs(girl.x*37.3+dog.z*91.7+time*7.1))+1+last)%n,q=k===last?(k+1)%n:k,kind=q===F.ANGEL&&!lawn(side,v)?last?0:1:q;last=kind;tip(side,kind,team.x,team.z,team.h,v);tell(TIP,team.x,team.z,team.h,side*(kind+1),v)}
     if(run.tip)return;
     drifting(dt,v);
     if(balls.run(team,.36,v)+balls.run(dog,.24,team.v))run.powder=max(run.powder,.6);
@@ -346,15 +348,22 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   }
 
   // ---- Over it goes
+  // Room for an angel: the girl sits there, the ground is flat, and nothing stands where she stretches out.
+  function lawn(side,v){
+    const g=gradeAt(team.x,team.z),t={side,x:team.x,z:team.z,h:team.h,v};if(!on('girl')||hypot(g.x,g.z)>.03)return false;F.plan(t,nav);
+    const c=t.girl,a=t.face,free=k=>nav.valid(c.x+sin(a)*k,c.z+cos(a)*k,.42);return gap(c,team)>1.45&&free(.5)&&free(0)&&free(-.55)
+  }
   function tip(side,kind,x,z,h,v){
-    team.x=x;team.z=z;team.h=h;const t=run.tip={t:0,side,kind,x,z,h,v,lean:abs(S.bankOf(team)),from:{},at:0};F.plan(t,nav);t.score=F.score(run);
+    team.x=x;team.z=z;team.h=h;const t=run.tip={t:0,wings:0,side,kind,x,z,h,v,lean:abs(S.bankOf(team)),from:{},at:0};F.plan(t,nav);t.score=F.score(run);
     for(const q of heroes){const b=body(q);if(act(q)&&act(q).stage!=='down'&&b){t.from[q]={x:b.x,z:b.z,y:max(0,b.y-floorY),h:b.heading,slip:q==='dog'?min(1,v/3):0};act(q).stage='on';act(q).t=0}}
     S.rest(team);falls++;ease=min(3,ease+1);run.fell=time;my.clean=0;my.drift=null;my.goal=null;my.auto=0;run.lean=0;run.leans={};run.holds={};run.hold=0;my.lean=0;my.held=my.brake=false;run.later=0;run.lap.clean=false;run.dive=false;run.crest=0;rider.reset();guide.n=-1;balls.balls.length=0
   }
   function tumbled(dt){
     const t=run.tip,a=t.t;
     // Whoever wants to go on pushes the stick: then they hurry.
-    t.t+=dt*(t.t>1.3&&my.on&&(my.stick>.5||my.want)?1.45:1);F.wreck(t,team);
+    const step=dt*((t.t>1.3||t.wings>.6)&&my.on&&(my.stick>.5||my.want)?1.45:1);
+    if(t.kind===F.ANGEL&&t.t>=F.REST&&t.wings<F.WINGS){const was=floor(t.wings*2*F.FLAPS/F.WINGS);t.wings+=step;if(floor(t.wings*2*F.FLAPS/F.WINGS)>was)emit('film',{cue:'soft',who:'girl',kind:'angel',x:girl.x,y:girl.y,z:girl.z,side:t.side})}else t.t+=step;
+    F.wreck(t,team);
     for(const [at,cue,who] of t.score)if(a<=at&&t.t>at){const b=who&&body(who);emit('film',{cue,who:who||'girl',kind:F.kinds[t.kind],x:b?b.x:team.x,y:b?b.y+.4:.3,z:b?b.z:team.z,side:t.side})}
     if(t.t>=F.LAST){run.tip=null;S.rest(team);my.want=false;run.fell=time;if(mine(dog)&&on('dog')){dog.heading=team.h;dog.x=team.x+sin(team.h)*1.92;dog.z=team.z+cos(team.h)*1.92;S.kerb(dog)}}
   }
@@ -497,7 +506,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
         if(is&&!a){run.acts[q]={stage:'on',t:0}}else if(!is&&a&&a.stage!=='down'&&(a.t>2||a.stage==='on'&&a.t>1.6))delete run.acts[q],bare(b)
       })
     }else if(kind===TIP){
-      if(!run.on||run.tip||time-(run.fell||-99)<1)return;last=abs(v[3])-1;heard=time;tip(sign(v[3]),clamp(abs(v[3])-1,0,2),v[0],v[1],v[2],v[4])
+      if(!run.on||run.tip||time-(run.fell||-99)<1)return;last=abs(v[3])-1;heard=time;tip(sign(v[3]),clamp(abs(v[3])-1,0,F.kinds.length-1),v[0],v[1],v[2],v[4])
     }else if(kind===BEND){run.bent=clamp(v[0],-1.9,1.9);run.bentAt=time}
     else if(kind===LEAN){const q=heroes[v[0]];if(q){run.leans[q]=clamp(v[1],-1,1);run.holds[q]=v[2]?time:-9}}
     else if(kind===GO){if(mine(dog)&&run.on&&!run.tip)did(v[0])}
@@ -547,8 +556,8 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     if(!my.on||!run.on||!act(me())){lens=null;return}
     const t=run.tip,v=speed(),s=sin(team.h),c=cos(team.h);
     if(t){
-      const g=act('girl')?t.girl:t[me()]||t.girl,e=t.t,near=F.go(e,.2,1.1),x=F.mix(team.x+s*.4,g.x,near),z=F.mix(team.z+c*.4,g.z,near),a=t.face;
-      view('fall'+run.n,x+sin(a)*.2,z+cos(a)*.2,PI+PI-a-.22*t.side,F.mix(3.5,2.35,near),F.mix(.55,.52,near),F.mix(1.35,.98,near));return
+      const g=act('girl')?t.girl:t[me()]||t.girl,e=t.t,lies=t.kind===F.ANGEL&&!!act('girl'),near=lies?F.go(e,.05,.4):F.go(e,.2,1.1),x=F.mix(team.x+s*.4,g.x,near),z=F.mix(team.z+c*.4,g.z,near),a=t.face,flat=lies?F.go(e,.1,.45)*(1-F.go(e,.55,.95)):0;
+      view('fall'+run.n,x+sin(a)*.2,z+cos(a)*.2,PI+PI-a-.22*t.side,F.mix(F.mix(3.5,2.35,near),1.6,flat),F.mix(F.mix(.55,.52,near),.22,flat),F.mix(F.mix(1.35,.98,near),1.9,flat));return
     }
     const coming=!run.go&&(!on('dog')||heroes.some(h=>act(h)&&(act(h).stage==='go'||act(h).stage==='hop'))||run.t<2.0);
     if(coming&&run.t<7&&my.t<7&&!run.rolls){
@@ -634,7 +643,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   function lumps(){if(run.on)return none;const s=sin(team.h),c=cos(team.h);lies[0].x=team.x-s*.25;lies[0].z=team.z-c*.25;lies[1].x=team.x+s*.42;lies[1].z=team.z+c*.42;return lies}
   function has(b){for(const h of heroes)if(act(h)&&body(h)===b)return true;return false}
   const card=()=>({id:'sleigh',title:'Санки с Лили',icon:'sleigh',ticket:'sleigh',at:door(me()),then:call,off:my.on||!lili()?'busy':''});
-  const star=()=>({id:'sleigh-pro',title:'Санки: на время',icon:'sleigh-pro',pro:true,ticket:'sleigh',at:door(me()),then:callPro,off:!pro.open('sleigh')?'Сначала круг без падений!':my.on||run.on||!lili()?'busy':''});
+  const star=()=>({id:'sleigh-pro',title:'Санки: на время',icon:'sleigh-pro',pro:true,ticket:'pro',at:door(me()),then:callPro,off:!pro.open('sleigh')?'Сначала круг без падений!':my.on||run.on||!lili()?'busy':''});
   return {run,my,time:()=>time,guide,rider,offers,prompt,pink,wish,has,tick,tap,hear,greet,gone:h=>leave(h,true),release,fit,lumps,things,call,callPro,end,gauge,tip,dive:slide1,toss,
     busy:()=>!!my.on,jump,
     view:()=>lens,menu:()=>[card(),star()],loose:()=>run.on&&(!!act('dog')||!!act('girl')),still:()=>!!my.on,
