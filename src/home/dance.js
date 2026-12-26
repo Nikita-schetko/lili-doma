@@ -14,8 +14,9 @@ export function makeDance({random=Math.random,cue=()=>{},wait=s=>s}={}){
   const d={st:'',t:0,row:[],i:0,n:0,slips:0,idle:0,next:0,glow:-1,left:0,nod:false,taught:0,won:false,best:0};
   const to=(st,next=0)=>{d.st=st;d.t=0;d.next=next;d.glow=-1;d.left=0};
   function more(){
-    const r=d.row,k=r.length;let m=floor(random()*MOVES)%MOVES;
-    // Never three alike, and the first two are different: one sees at once that it is another one.
+    const r=d.row,k=r.length,any=()=>floor(random()*MOVES)%MOVES;let m=any();
+    // At first mostly one that has not been yet. Never three alike, and the first two are different: one sees at once that it is another one.
+    if(k&&k<5&&random()<.7)for(let i=0;i<9&&r.indexOf(m)>=0;i++)m=any();
     if(k===1&&m===r[0]||k>1&&m===r[k-1]&&m===r[k-2])m=(m+1+floor(random()*(MOVES-1)))%MOVES;
     r.push(m)
   }
