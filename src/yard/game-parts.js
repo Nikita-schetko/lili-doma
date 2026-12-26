@@ -31,9 +31,19 @@ export const parts=[
 ].concat(shows);
 export function makeParts(options,made=parts){
   const all=made.map(([name,make])=>Object.assign({name},make(options)));
+  // Thirty parts, and of most of them nothing is in the picture. Then every fourth picture will do for them, with the time of all
+  // four: `unseen(root)` of yard-stage.js knows it. Whoever is played, or has just had something to show, is asked every time.
+  const naps=all.map((p,i)=>({n:i,late:0,off:false,till:0}));let now=0;
   return {roots:all.map(p=>p.root).filter(Boolean),
-    update(dt,t,walk,camera){for(const p of all)if(p.update)p.update(dt,t,walk.games?walk.games.find(p.name):null,walk,camera)},
-    event(d,tools){for(const p of all)if(p.name===d.game&&p.event)p.event(d.what,d,tools)},
+    update(dt,t,walk,camera,unseen){
+      now+=dt;const G=walk.games;
+      for(let i=0;i<all.length;i++){
+        const p=all[i],q=naps[i];if(!p.update)continue;
+        if(q.off&&q.till<now&&q.late+dt<.12&&!(G&&G.lively&&G.lively(p.name))&&++q.n%4){q.late+=dt;continue}
+        p.update(dt+q.late,t,G?G.find(p.name):null,walk,camera);q.late=0;q.off=!!unseen&&!!p.root&&unseen(p.root)
+      }
+    },
+    event(d,tools){for(let i=0;i<all.length;i++){const p=all[i];if(p.name===d.game){naps[i].till=now+1.5;if(p.event)p.event(d.what,d,tools)}}},
     clear(){for(const p of all)if(p.clear)p.clear()},
     dispose(){for(const p of all)if(p.dispose)p.dispose()}}
 }

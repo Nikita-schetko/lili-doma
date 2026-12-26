@@ -446,9 +446,9 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   }
   // How h looks at this moment. Nothing: he goes on his own feet.
   function shape(h,o){
-    F.fresh(o);const f=air[h];if(f)return F.flying(f,o,winter);
+    const f=air[h],s=seatOf(h);if(!f&&!knocks[h]&&!(s&&s.stage!=='go')&&!seats.some(q=>q.pusher&&q.pusher.h===h))return null;
+    F.fresh(o);if(f)return F.flying(f,o,winter);
     if(knocks[h])return F.bumped(knocks[h],o);
-    const s=seatOf(h);
     if(s&&s.stage!=='go'){F.seated(s,h,o);if(s.stage==='hop'&&s.from)F.hopOn(s,h,o);o.dizzy=s.giddy>0?min(1,s.giddy):0;if(o.dizzy){o.f.hz+=.3*sin(time*6)*o.dizzy;o.f.wide=max(o.f.wide,.6*o.dizzy)}for(let i=0;i<8;i++)s.rope[i]=o.rope[i];return o}
     for(const q of seats)if(q.pusher&&q.pusher.h===h){F.pushing(q.pusher,q,o);return o}
     return null

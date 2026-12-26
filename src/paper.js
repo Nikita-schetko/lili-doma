@@ -103,7 +103,7 @@ export function makePaper(scene){
   });
   const shade=new T.PlaneGeometry(1,1,1,N);
   const shadow=new T.Mesh(shade,new T.MeshBasicMaterial({
-    map:fade,color:0x602f3c,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide
+    map:fade,color:0x602f3c,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide,forceSinglePass:true
   }));
   shadow.material.forceSinglePass=true;
   shade.boundingSphere=geo.boundingSphere;

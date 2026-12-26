@@ -74,12 +74,13 @@ async function make(debug){
   const own=family(),game={...own};hang();
   // Only the camera of scripts/street-photo.mjs asks for this part.
   if(own.far){const {view,...far}=own.far;game.far=far}
+  // Russian as it is, not as \u0420: 135 KB less. The page and the server both say utf-8.
   await (await import('esbuild')).build({
     absWorkingDir:root,entryPoints:['src/main.js'],outfile:'public/game.js',bundle:true,minify:!debug,target:'safari11',
-    loader:{'.ulaw':'binary'},legalComments:'linked',logLevel:'info',define:{DEBUG:String(debug),FAMILY:JSON.stringify(game)}
+    loader:{'.ulaw':'binary'},legalComments:'linked',charset:'utf8',logLevel:'info',define:{DEBUG:String(debug),FAMILY:JSON.stringify(game)}
   });
   // The page of the grown up is no part of the game: a small script of its own, without names and numbers.
-  await (await import('esbuild')).build({absWorkingDir:root,entryPoints:['src/parent.js'],outfile:'public/parent.js',bundle:true,minify:!debug,target:'safari11',legalComments:'none',logLevel:'info'});
+  await (await import('esbuild')).build({absWorkingDir:root,entryPoints:['src/parent.js'],outfile:'public/parent.js',bundle:true,minify:!debug,target:'safari11',legalComments:'none',charset:'utf8',logLevel:'info'});
   const theirs=own.child||album(own).endsWith('/private/street/');
   console.log(theirs?'The game of the family, with .env.family'+(own.far?' and its own far houses':', BUT WITH MADE-UP FAR HOUSES: there is no private/street/far.json'):'The made-up game, without .env.family')
 }

@@ -1145,7 +1145,7 @@ export function makeOuting({world,sound,s,ui}){
         const a=mode?0:input.a,f=mode?0:input.f,out=doorway().facing(),yaw=out!==null?yard.follow.basis(a,f,out):doorway().busy()?yard.follow.basis(0,0):yard.follow.basis(a,f);
         const x=Math.cos(yaw)*a+Math.sin(yaw)*f,z=Math.sin(yaw)*a-Math.cos(yaw)*f;
         const ox=lead.x,oz=lead.z;
-        walk.lens=yard.camera.position;walk.tick(dt/n,{x,z,a});
+        walk.lens=yard.camera.position;walk.tick(dt/n,{x,z,a,more:i<n-1});
         if(gaze>0){
           gaze=x||z||walk.busy()||walk.ordered()?0:gaze-dt/n;
           lead.heading+=turn(lead.heading,Math.atan2(front.kadjar.x-lead.x,front.kadjar.z-lead.z))*(1-Math.exp(-dt/n*10))
@@ -1195,10 +1195,16 @@ export function makeOuting({world,sound,s,ui}){
       $('room').textContent=place
     }
     face.where(t<placed,side==='front');
-    const doing=mode||walk.car.riding()||walk.antics&&walk.antics.view()?null:walk.button();face.act(doing);face.hop(doing&&doing.hop);
+    // Some thirty games are asked what the two buttons could do. Whoever only strolls about sees no difference between
+    // sixty answers a second and nine. In a scene or a game, and as soon as anything changes, they are asked at once;
+    // a finger never waits, press() asks for itself.
+    const calm=!walk.busy()&&!walk.games.busy()&&!walk.over,sign=walk.who+walk.skin+mode+filming+(calm?1:0)+walk.games.only(),due=!calm||sign!==offered.sign||t>=offered.at||t<offered.at-.2;
+    if(due){offered.at=t+.11;offered.sign=sign}
+    if(mode||walk.car.riding()||walk.antics&&walk.antics.view())offered.doing=null;else if(due)offered.doing=walk.button();
+    const doing=offered.doing;face.act(doing);face.hop(doing&&doing.hop);
     const peep=mode?null:walk.hunt.peep();face.peep(peep,peep&&yard.project(peep.b.x,peep.b.y+.46,peep.b.z));
     const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);{const c=mode||filming||still?null:walk.games.rounds.encore();play.again(c,c&&(()=>{dismount();walk.games.rounds.start(c.name)}))}play.gauge(mode||still?null:walk.games.gauge());face.speech(mode?null:walk.games.speech());
-    if(walk.antics)face.prank(mode||filming?null:walk.antics.button(),walk.antics.waiting());
+    if(walk.antics){if(mode||filming)offered.prank=null;else if(due)offered.prank=walk.antics.button();face.prank(offered.prank,walk.antics.waiting())}
     const w=walk.wish(),own=feline();
     face.calls(!!w&&!!w.voice&&!mode);
     face.chores(own?walk.tom.pranks:walk.tasks,w?w.id:'',own?walk.skin==='red'?'red':'cat':false);
@@ -1207,6 +1213,7 @@ export function makeOuting({world,sound,s,ui}){
     // Not while the lens is still flying in: she is not in the picture yet.
     face.wish(mode||still||filming||yard.arriving()||walk.busy()||w&&w.quiet||walk.antics&&walk.antics.view()||posted(o,at)?null:w,at,o===walk.girl?-1:mate)
   }
+  const offered={at:0,sign:'',doing:null,prank:null};
   // The bubble must not lie on a signpost: that picture is to be seen and touched.
   function posted(o,at){
     return front.waymarks.some(({x,z,to})=>{

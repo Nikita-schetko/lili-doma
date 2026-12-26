@@ -61,7 +61,7 @@ export function patioDoor(scene,kitchen){
     c.transform(1,0,-.51,1,30,0);c.fillStyle='#ffffff29';
     c.fillRect(9,0,10,h);c.fillRect(21,0,3,h);
   });
-  const glass=new T.MeshBasicMaterial({map:shine,transparent:true,depthWrite:false,side:T.DoubleSide});
+  const glass=new T.MeshBasicMaterial({map:shine,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
   plane(hinge,glass,-w/2,1.29,0,w-.166,2.285);
   const mid=kitchen.x+doorX;
   return function update(p,camera,ball){

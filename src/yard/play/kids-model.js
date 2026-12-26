@@ -53,6 +53,8 @@ export function makeKidsModel({season,lightDevice}){
     spots.set([x0-.9,x1+.9,y0-.6,y1+1.3,z0-.9,z1+.9],18)
   }
   root.add(mesh);mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));
+  // Seventy bones are no picture: the yard need not walk through them in every frame. bend() and carry() move them, update() reckons them.
+  const limbs=roots.concat(thing);for(const b of limbs)b.visible=false;
 
   // ---- One child
   function bend(q,k,core,dt,t){
@@ -130,7 +132,7 @@ export function makeKidsModel({season,lightDevice}){
     if(!winter){wheel+=k.speed*dt*(o.on?1:0)/.056;for(const [n,z] of [[THINGS.WHEEL,.275],[THINGS.WHEEL2,-.31]]){const c=thing[n];c.position.set(0,.056,z).applyQuaternion(b.quaternion).add(b.position);c.quaternion.copy(b.quaternion).multiply(R.setFromAxisAngle(D.set(1,0,0),wheel));w0.set(0,-.056,-z).applyQuaternion(c.quaternion);c.position.add(w0)}}
     // What Тишка holds. For fright it flies up, turns over and comes down on his head.
     const {right,own,g}=tiny,cone=thing[THINGS.CONE],scoop=thing[THINGS.SCOOP],c=small.code,T0=small.t;
-    root.updateMatrixWorld(true);right.getWorldPosition(w0);own[HEAD].getWorldPosition(w1);w1.y+=(tiny.J.head-tiny.J.neck)+(winter?.150:.140)*tiny.B.big;
+    right.getWorldPosition(w0);own[HEAD].getWorldPosition(w1);w1.y+=(tiny.J.head-tiny.J.neck)+(winter?.150:.140)*tiny.B.big;
     const fly=c===1||c===2,f=clamp((T0-.10)/.85),over=fly&&T0>.1;
     if(winter){
       if(over&&T0<2.5){const y=mix(w0.y,w1.y,f)+1.0*4*f*(1-f)*.62;at(cone,mix(w0.x,w1.x,f),y+(f>=1?.035+.02*abs(sin(t*16))*(T0<1.4):0),mix(w0.z,w1.z,f),small.heading,PI*3*f+(f>=1?.10*sin(t*5):0),f>=1?.12*sin(t*9):0,1+1.05*f)}
@@ -146,7 +148,7 @@ export function makeKidsModel({season,lightDevice}){
     }
   }
   return {root,mesh,kid,where,update(dt,t,core){
-    const steps=[];core.kids.forEach((k,i)=>{if(bend(kid[i],k,core,dt,t))steps.push(k)});carry(core,dt,t);root.updateMatrixWorld(true);where(core);return steps},
+    const steps=[];core.kids.forEach((k,i)=>{if(bend(kid[i],k,core,dt,t))steps.push(k)});carry(core,dt,t);for(const b of limbs)b.updateMatrixWorld();where(core);return steps},
     // The middle of his head, for whatever flies round it.
     head(i,out){return kid[i].own[HEAD].getWorldPosition(out)},triangles:ids.length/3,
     dispose(){geo.dispose();map.dispose();mesh.material.dispose();mesh.skeleton.dispose()}}

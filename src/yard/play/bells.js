@@ -307,7 +307,7 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
   const suits=new Map(),want={},limbs=/^([aprlguv][xyz]|h[hdw]|lefty|hip[yz]|toe|groom(Side|At))$/;
   function clean(){for(const k in want)delete want[k];return want}
   function wear(b,w,dt,hop){
-    let q=suits.get(b);if(!q)suits.set(b,q={fun:Object.assign({},plain),on:false});const f=q.fun;
+    let q=suits.get(b);if(!q)suits.set(b,q={fun:Object.assign({},plain,{bells:1}),on:false});const f=q.fun;
     if(w&&b.fun&&b.fun!==f)w=null;
     if(!w&&!q.on)return;
     const e=1-Math.exp(-dt*(hop?22:12));

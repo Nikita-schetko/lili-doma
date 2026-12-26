@@ -162,7 +162,7 @@ export function makeItems(scene,season='summer'){
     index=new T.BufferAttribute(new Uint16Array(MAXI),1);
   for(const b of [xyz,tint,index])b.setUsage(T.DynamicDrawUsage);
   geometry.setAttribute('position',xyz);geometry.setAttribute('color',tint);geometry.setIndex(index);
-  const film=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide});
+  const film=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
   film.forceSinglePass=true;
   const veil=new T.Mesh(geometry,film);
   veil.name='YardFX';veil.frustumCulled=false;veil.renderOrder=5;scene.add(veil);geometry.setDrawRange(0,0);

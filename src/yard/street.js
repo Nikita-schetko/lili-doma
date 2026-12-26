@@ -795,7 +795,7 @@ function sheetMesh(list){
   });
   map.wrapS=T.RepeatWrapping;map.colorSpace=T.NoColorSpace;map.anisotropy=8;
   const geo=shell(pos,idx,nor);geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
-  const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,alphaMap:map,transparent:true,depthWrite:false,side:T.DoubleSide}));
+  const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,alphaMap:map,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true}));
   m.material.forceSinglePass=true;m.renderOrder=2;m.name='street-mesh';return m
 }
 

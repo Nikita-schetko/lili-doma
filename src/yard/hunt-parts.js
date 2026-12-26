@@ -15,7 +15,7 @@ export function huntParts({season}){
   const winter=season==='winter',root=new T.Group(),most=4200,P=new Float32Array(most*3),C=new Float32Array(most*4),geo=new T.BufferGeometry();
   const position=new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage),color=new T.BufferAttribute(C,4).setUsage(T.DynamicDrawUsage);
   geo.setAttribute('position',position);geo.setAttribute('color',color);geo.setDrawRange(0,0);
-  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
+  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
   mesh.name='HuntMarks';mesh.frustumCulled=false;mesh.renderOrder=4;mesh.visible=false;root.add(mesh);root.name='Hunt';
   // On white ground white says nothing: there the marks are blue and gold.
   const tone=c=>{const q=new T.Color(c);return [q.r,q.g,q.b]},gold=tone(0xffc22e),green=tone(0x57c94f),rest=tone(winter?0x5b86c9:0xfff3cf),lemon=tone(winter?0xffc83a:0xfff0a0),hot=tone(0xff8f3c),wave=tone(winter?0x6f93cf:0xffffff),bread=tone(0xe3a85a),crust=tone(0xb06f2f);

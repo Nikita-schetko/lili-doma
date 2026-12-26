@@ -93,14 +93,14 @@ function climb(a,t,o,winter){
     // Hanging. The hind legs look for something to stand on, and he looks down over his shoulder.
     const u=t-m.edge,w=t3-t,swing=Math.exp(-u*2.2)*sin(u*9);
     o.x=grip;o.y=hang-.035*Math.exp(-u*7)*cos(u*17);o.z=z;o.heading=-PI/2;o.bank=.16*swing;
-    f.held=f.hands=1;f.hh=hands;f.hd=.13;f.kick=1.25*sin(u*17)*go(u,.12,.3);f.wide=1;f.droop=.35*go(u,.2,.4);
+    f.held=f.hands=1;f.hh=hands;f.hd=.13;f.kick=max(-1,min(1,1.25*sin(u*17)))*go(u,.12,.3);f.wide=1;f.droop=.35*go(u,.2,.4);
     f.hy=-1.05*hold(u,.16,a.hang-.02,.14,.16);f.hx=.2*hold(u,.16,a.hang-.02,.14,.16);f.squash=.25*go(.14-w,0,.14)*-1;return
   }
   if(t<t4){
     // Over the edge: chest first, then one hind leg, then the rest of him.
     const u=line(t,t3,t4),s=smooth(u),x=mix(grip,-8.52,go(u,.25,1));
     o.x=x;o.z=z;o.heading=-PI/2;o.y=mix(hang,roofY(-8.52,winter),go(u,0,.85));o.tilt=-mix(0,slope(-8.5,winter),go(u,.3,1));o.bank=.12*sin(u*PI*2);
-    f.held=1-go(u,.25,.75);f.hands=1-go(u,.55,.95);f.hh=hands*mix(1,.02,go(u,0,.9));f.hd=mix(.13,.26,go(u,.1,.7));f.kick=1.3*sin(t*24)*(1-u);f.shut=.5*bump(u,0,.8);f.squash=.3*bump(u,.1,.7);f.wide=.5*u;
+    f.held=1-go(u,.25,.75);f.hands=1-go(u,.55,.95);f.hh=hands*mix(1,.02,go(u,0,.9));f.hd=mix(.13,.26,go(u,.1,.7));f.kick=max(-1,min(1,1.3*sin(t*24)*(1-u)));f.shut=.5*bump(u,0,.8);f.squash=.3*bump(u,.1,.7);f.wide=.5*u;
     o.pace=1.5*go(u,.5,1);o.floor=o.y;return
   }
   if(t<t5){
