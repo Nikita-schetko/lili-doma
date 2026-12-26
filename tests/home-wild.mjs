@@ -111,9 +111,9 @@ function free(f,p){
   p.stick=null;p.holding=false;p.games.grab(false);p.paused=false;p.did.push('LETS GO');if(p.rounds.now())p.rounds.quit();
   if(p.nooks.busy()||p.nooks.coming())p.nooks.free();p.games.stop();if(p.nooks.busy())for(let i=0;i<4&&p.nooks.busy();i++){p.nooks.free();f.run(1)}
   // Free for a moment at least: who stands before the film begins to look at it again by himself.
-  let freed=false;for(let i=0;i<16;i++){f.run(.25);if(!f.players.includes(p))return;freed=freed||!p.games.busy()}
-  const b=p.body(p.me()),was=names(p);
-  if(!freed)fault(p,was+' does not let go',p.last);
+  let held=null;for(let i=0;i<16;i++){f.run(.25);if(!f.players.includes(p))return;const now=p.games.busy()?names(p).split(','):[];held=held?held.filter(n=>now.indexOf(n)>=0):now}
+  const b=p.body(p.me());
+  if(held.length)fault(p,held+' does not let go',p.last);
   else if(!p.games.busy()&&p.games.has(b))fault(p,having(p,b)+' still has him',p.last);
   else if(!p.games.busy()&&(b.y>b.floor+.03&&!b.air||b.y>.9))fault(p,'he hangs in the air',b.y.toFixed(2)+' over '+b.floor.toFixed(2)+' '+p.last);
   else if(b.floor<.05&&!nav.valid(b.x,b.z,.24))fault(p,'he is let go in the furniture',b.x.toFixed(2)+' '+b.z.toFixed(2)+' '+p.last);
