@@ -444,7 +444,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
   }
   // Nobody anywhere near and nothing between them and anybody: then they live on in every second step, with the time of both.
   let owed=0,odd=0,lonely=false,lookAt=0;
-  const remote=()=>!kids.some(k=>k.code!==LIFE||heroes.some(h=>{const b=out(h)&&body(h);return !!b&&gap(b,k)<10}));
+  const remote=()=>!heroes.some(h=>core.films[h])&&!kids.some(k=>k.code!==LIFE||heroes.some(h=>{const b=out(h)&&body(h);return !!b&&gap(b,k)<10}));
   function tick(dt){
     if((lookAt-=dt)<=0){lookAt=.4;lonely=!tag.on&&!lens&&remote()}
     owed+=dt;if(lonely&&!tag.on&&!kids.some(k=>k.code!==LIFE)&&++odd%2)return;dt=owed;owed=0;
