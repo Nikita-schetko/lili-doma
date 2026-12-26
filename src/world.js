@@ -216,5 +216,8 @@ export function buildWorld(scene,rugs=[],glass=[]){
     // Freeze static nodes, retaining only a few transforms per room.
     root.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});
   }
+  // Two gaps between the furniture, just wide enough to fall into from above, and the pot in the corner with higher
+  // things all round it: no way out for a finger or the stick. Whoever hops off the end of the sofa slides along them. tests/home-wild.mjs finds such places.
+  for(const [id,x,z] of [['lounge',2.26,-5.04],['lounge',1.84,-5.04],['playroom',6.605,-5.055]])blocks.push({x,z,w:.02,d:.02,h:1.6,x0:x-.01,x1:x+.01,z0:z-.01,z1:z+.01,wall:false,id});
   freeCache();return blocks;
 }

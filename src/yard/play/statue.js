@@ -64,7 +64,7 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
   const lane=k=>path.z0+.32+k*.65,sung=()=>now.stage===0&&now.t<s.sing,looks=()=>now.stage===0&&now.t>=s.sing;
 
   function enter(c,k,late){
-    Object.assign(c,{on:true,body:bodyOf(c.hero),what:'',t:0,struck:0,caught:0,race:0,poses:0,touched:0,brain:{stop:0,v:.8,go:0}});
+    Object.assign(c,{on:true,body:bodyOf(c.hero),what:'',t:0,away:0,struck:0,caught:0,race:0,poses:0,touched:0,brain:{stop:0,v:.8,go:0}});
     c.seat.x=lines[0]-.35;c.seat.z=lane(k);c.k=k;if(c.body&&mine(c))put(walk,c.body,c.seat,floorY)
   }
   function begin(r){

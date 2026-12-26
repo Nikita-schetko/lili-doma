@@ -102,14 +102,14 @@ part('bubble',()=>{
     assert(y.keep.has('slide',0)&&y.keep.has('kitten',1));assert(flicker<=3,season+' the bubble flickers '+flicker+' times: '+row)
   }
   // Lili follows hers: the snowman where there is one, an errand or two, then «Где моя девочка?». She does not
-  // sit down on the carousel or the machine either, see above.
+  // sit down on the carousel or the machine either, see above, nor does she call a round: it ends by itself, but takes a minute or more.
   for(const season of ['winter','summer']){
     const y=alone('dog',{season}),{w}=y,row=[];let press=0,last='',at=0;y.why=season+' Lili follows';
     for(;y.t<400&&P(w).now.turn<1;){
       const q=w.wish(),n=key(q);if(n!==last){last=n;if(q&&!q.quiet&&row[row.length-1]!==q.id)row.push(q.id)}
       const done=w.tasks.filter(t=>t.done).length;if(q&&q.id==='seek'&&!at)at=done+1;
       y.run(1/20,...(q&&!w.busy()?steer(w,q.at,q.id==='seek'?1.1:.5):[0,0]),1/20);
-      if((press+=1/20)>1.1){press=0;const o=w.action();if(o&&(w.games.busy()||w.busy()||q&&!/^(leave|pat|roll|car|again|kis|hide|spin|gym)/.test(o.id)&&(o.id!=='shut'||q.id==='seek')&&(o.id!=='ask'||q.id==='water'||q.id==='ball')))w.use()}
+      if((press+=1/20)>1.1){press=0;const o=w.action();if(o&&(w.games.busy()||w.busy()||q&&!/^(leave|pat|roll|car|again|kis|hide|spin|gym|seek-call|worm-go|statue-go|potato-go|marks-start|kids-tag|round-join)/.test(o.id)&&(o.id!=='shut'||q.id==='seek')&&(o.id!=='ask'||q.id==='water'||q.id==='ball')))w.use()}
     }
     report(season,'Lili follows:',row.join(' → '),y.t.toFixed(0)+' s');assert(P(w).now.turn>0,season+' she never plays the search: '+row);assert(at>1,season+' the search comes before the first errand: '+row);
     assert.equal(row[0]==='snowman',season==='winter',season+': '+row);w.stop();y.run(1);calm(y,y.why)

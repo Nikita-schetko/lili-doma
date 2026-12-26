@@ -13,7 +13,9 @@ import {rooms,roomAt} from '../world.js';
 // a spectator. The rules are made anew for every stay, the models once.
 const css=`
 #hud.flat-play #yard-act:not([hidden]){display:flex}
-#hud.flat-first #play-object,#hud.flat-first #go-out,#hud.flat-first #toss{display:none!important}
+#hud.flat-first #play-object,#hud.flat-busy #go-out,#hud.flat-first #toss{display:none!important}
+/* In the hall there is always something to play with: the way out stands above it and is never replaced by it. */
+@media not all and (max-width:540px) and (orientation:portrait){#hud.flat-play.flat-act #go-out{bottom:calc(6% + 3.25*var(--b) + 8px)}}
 #hud.flat-play #play-open{z-index:1}
 #hud.flat-play.rounding #wash-join{display:none!important}
 #hud.flat-play.in-nook #play-open,#hud.flat-play.washing #yard-act,#hud.flat-play.washing #play-round,#hud.flat-play.washing #play-gauge{display:none}
@@ -126,14 +128,13 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     if(all)for(const p of all)if(p.clear)p.clear();
     light.k=light.to=0;for(const n in dims)dims[n]=0;world.dim(0);shot.k=0;shot.on=false;pairing=null;
     if(lent){lent=false;if(!s.house)antics.close()}
-    if(!clean){clean=true;last={};ui.clear();face.act(null);face.hop(0);for(const c of ['flat-play','flat-first','flat-act'])hud.classList.remove(c)}
+    if(!clean){clean=true;last={};ui.clear();face.act(null);face.hop(0);for(const c of ['flat-play','flat-first','flat-busy','flat-act'])hud.classList.remove(c)}
   }
   const flag=(name,on)=>{if(last[name]!==on){last[name]=on;hud.classList.toggle(name,on)}};
   // The thing whose old button stands where the yellow one wants to be, and how far away it is.
   function rival(){
     let d=Infinity;const p=!hud.classList.contains('kid')&&!$('play-object').hidden&&fun.place();
     if(p)d=hypot(p.x-s.p.x,p.z-s.p.z);
-    if(!$('go-out').hidden)d=min(d,hypot(s.p.x,s.p.z-5));
     return d
   }
   function buttons(){
@@ -141,7 +142,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     // One place, one button: that of the nearer thing. In the middle of a game it is the game's.
     let mine=!!o;if(o&&!rules.busy()&&!name&&!o.hop&&!o.soon)mine=hypot(o.at.x-s.p.x,o.at.z-s.p.z)<rival()+(won?.3:-.05);
     won=mine;shown=mine?o:null;face.act(shown);face.hop(shown&&shown.hop);
-    flag('flat-first',mine||rules.busy()||!!name);flag('flat-act',mine);
+    flag('flat-first',mine||rules.busy()||!!name);flag('flat-busy',rules.busy()||!!name);flag('flat-act',mine);
     ui.button(!off&&!rules.busy()&&!name&&!s.carry&&!s.projecting&&!nooks.coming());
     ui.round(rules.rounds.view(),rules.rounds.quit);ui.gauge(off&&!hush?null:rules.gauge())
   }
