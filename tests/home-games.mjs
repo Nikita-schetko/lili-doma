@@ -170,5 +170,20 @@ const press=p=>{const o=p.games.action();assert(o,'no button');return p.games.us
   const all=makeHomeGames({host:{me:()=>'dog',body:h=>h==='dog'?p.solo:null,nav,here:h=>h==='dog',live:h=>h==='dog',mine:h=>h==='dog',other:()=>false,free:()=>true,room:()=>'lounge',roomOf,go(){},halt(){},film:()=>false},random,keep:{get:()=>0,has:()=>false,add:()=>false,watch(){}}});
   for(let i=0;i<60;i++){all.tick(1/30,{x:0,z:0,a:0,f:0});all.button()}all.menu();all.greet('cat');all.close()
 }
+// ---- The real list in the real rooms: one button for games that stand close to each other. What one stands at goes first, of two
+// the one he looks at, and whoever does not want it gets the next one after a while.
+{
+  const b={hero:'dog',x:0,y:.018,z:0,heading:0,speed:0,pace:0,air:false,v:0,windup:0,impact:0,floor:.018};
+  const all=makeHomeGames({host:{me:()=>'dog',body:h=>h==='dog'?b:null,nav,here:h=>h==='dog',live:h=>h==='dog',mine:h=>h==='dog',other:()=>false,free:()=>true,room:()=>roomOf(b),roomOf,go(){},halt(){},film:()=>false},random,keep:{get:()=>0,has:()=>false,add:()=>false,watch(){}}});
+  const go=sec=>{let id='';for(let n=Math.round(sec*30);n--;){all.tick(1/30,{x:0,z:0,a:0,f:0});const o=all.button();id=o?o.id:''}return id},stand=(x,z,a)=>{b.x=x;b.z=z;b.heading=a;return go(2)};
+  const west=-Math.PI/2;
+  assert.equal(stand(4.3,-4.1,west),'cinema-take','the loudspeaker hides the projector');assert.equal(go(9),'speaker-on','no turn for the loudspeaker');const round=[go(8.2),go(8.2),go(8.2),go(8.2)];assert(round.includes('cinema-take'),'and not back again '+round);
+  assert.equal(stand(3.95,-4.6,west),'speaker-on');
+  assert.equal(stand(9.35,-1.8,0),'bunk-beg','the glockenspiel hides the ladder');assert.equal(go(9),'tunes-play');assert.equal(stand(9.0,-2.1,Math.PI/2),'tunes-play');
+  // Half way between the two: his nose decides.
+  const mid=[9.44,-1.90];stand(7,-2,0);assert.equal(stand(...mid,0),'bunk-beg','he looks at the bed');stand(7,-2,0);assert.equal(stand(...mid,2.0),'tunes-play','he looks at the glockenspiel');
+  // On the way to what the window has sent him to nothing calls from the side.
+  stand(7,-2,0);all.send({x:9.0,z:-2.1});b.x=9.35;b.z=-1.8;assert.equal(all.action(),null,'a joke by the road');all.close()
+}
 assert(signs.includes('game')&&signs.includes('keep'));
 console.log('PASS · the socket of the flat: one and four players, button, hold, scenes, a led friend, rounds, a boss who goes, lost words')

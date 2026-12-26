@@ -177,7 +177,7 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
       if(live){
         out.push({id:'speaker-next',label:'Дальше!',icon:'speaker-next',at:by,range:1.0,bias:-.10,hold:{down(){},up(t){if(live&&!acts[me()])reach(t>=long)}}});
         if(dances(b)||acts[me()]&&acts[me()].kind==='dance')out.push(hint())
-      }else out.push({id:'speaker-on',label:'Музыка!',icon:'speaker',at:by,range:1.0,bias:0,soft:true,scene:k=>go(k,false)});
+      }else out.push({id:'speaker-on',label:'Музыка!',icon:'speaker',at:by,look:place,range:1.0,bias:0,soft:true,scene:k=>go(k,false)});
       return out
     },
     gauge(){

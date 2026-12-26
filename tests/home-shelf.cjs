@@ -44,7 +44,8 @@ const [CUP,SPOON,LID,FLOUR,COOKIES,MILK,POT]=[0,1,2,3,4,5,6];
         const b=await p.locator('#yard-act').boundingBox();await p.mouse.move(b.x+b.width/2,b.y+b.height/2);await p.mouse.down();await p.waitForFunction(()=>{const g=S().gauge();return g&&g.value>g.from+.06&&g.value<g.to-.08},null,{polling:15});await p.mouse.up();await wait(1300)}
       await until(p,()=>!!S().ghost.dog,null,'nobody is white');await wait(900);await shot(p,name+'ghost');
       step=width+' a walk through it all';await put(p,3.3,-2.3);await wait(300);await p.keyboard.down('w');await wait(1500);await p.keyboard.up('w');const far=await p.evaluate(()=>liliTest.state.p.x);assert(far>4.8,'she is stuck at '+far);
-      await put(p,4.6,-.5,Math.PI);await p.keyboard.down('w');await wait(1500);await p.keyboard.up('w');const deep=await p.evaluate(()=>liliTest.state.p.z);assert(deep<-2.6,'she is stuck at '+deep);
+      // A moment between two pushes: one that follows at once still goes the old way round the lens.
+      await put(p,4.6,-.5,Math.PI);await wait(300);await p.keyboard.down('w');await wait(1500);await p.keyboard.up('w');const deep=await p.evaluate(()=>liliTest.state.p.z);assert(deep<-2.6,'she is stuck at '+deep);
       step=width+' the broom comes by itself';await put(p,3.4,-1.6);await p.evaluate(()=>{window.seen=0;const f=()=>{if(S()&&S().wand())seen=1;else requestAnimationFrame(f)};f()});await until(p,()=>seen,null,'no broom',42000);await wait(500);await shot(p,name+'broom');await until(p,()=>S().now.every(o=>!o.kind),null,'it does not come back',20000);
       step=width+' the menu';await p.tap('#pause');await p.tap('#home');await wait(300);
       assert(await p.evaluate(()=>{const s=liliTest.world.scene;return !s.getObjectByName('Kitchen things').visible&&!s.getObjectByName('Shelf cloud').visible&&!s.getObjectByName('Shelf peas').visible&&!liliTest.state.fun}),'something is left in the menu');

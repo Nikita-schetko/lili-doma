@@ -264,7 +264,7 @@ export function makeTunes({w,rounds,random=Math.random,emit=()=>{},tell=()=>{},t
     again(){if(!desk)return;const e=desk.echo,t=desk.task;if(e&&e.phase==='play'){e.phase='show';e.t=0;e.k=-1}else if(t)pick(t.id,t.fast)},
     list(){if(desk){desk.task=null;desk.mode='tune'}},board:()=>desk,clock:()=>time,pro:()=>pro.open('tunes'),
     has:b=>!!on[heroOf(b)],busy:()=>!!my(),tick,
-    offers(){return on[me()]||seatFor(PLAY,me())<0?none:[{id:players().length?'tunes-join':'tunes-play',label:players().length?'Вместе!':'Играть!',icon:'tunes',at:{x:9.30,z:-2.15},range:.95,bias:.05,soft:true,scene:walk}]},
+    offers(){return on[me()]||seatFor(PLAY,me())<0?none:[{id:players().length?'tunes-join':'tunes-play',label:players().length?'Вместе!':'Играть!',icon:'tunes',at:{x:9.30,z:-2.15},look:{x:9.84,z:-2.02},range:.95,bias:.05,soft:true,scene:walk}]},
     prompt:()=>null,nameless:b=>!!desk&&!!on[heroOf(b)],
     // The space bar of a computer is the drum. Only the cross leads away.
     jump(){if(!my())return false;touch(DRUM);return true},

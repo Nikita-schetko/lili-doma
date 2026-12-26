@@ -197,8 +197,18 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   // My hero is not led by the stick just now.
   const drives=()=>!!script||hasBody(lead());
 
-  // ---- The yellow button
-  let stock=[];
+  // ---- The yellow button. Many games stand close to each other in a flat, and there is one button. One rule for all of them:
+  // first what one stands at (`at`, `bias`), of two such things the one he looks at (`look`, where the thing itself is, if one
+  // stands beside it); and whoever stands there for WEARY seconds and does not want it gets the next one, round and round.
+  // A few steps, or a press, and it begins anew.
+  const WEARY=8;let stock=[],spot=null,shown1='',since=0,asked1=-9,passed={};
+  const gaze=(b,p)=>{const l=gap(b,p);return l<.12?0:.15*min(1,l/.5)*(1-cos(turn(b.heading,atan2(p.x-b.x,p.z-b.z))))};
+  function weary(b,list){
+    const best=list[0];if(!best||best.bias<=-9||b.speed>.05||!spot||gap(b,spot)>.6||time-asked1>1){spot={x:b.x,z:b.z};passed={};shown1=best?best.id:'';since=asked1=time;return best||null}
+    asked1=time;if(best.id!==shown1){shown1=best.id;since=time}
+    if(time-since<WEARY||hold.on||list.length<2)return best;
+    passed[best.id]=(passed[best.id]||0)+1;for(const o of list)if(o.id===best.id)o.score+=3;list.sort((p,q)=>p.score-q.score);shown1=list[0].id;since=time;return list[0]
+  }
   function action(){
     stock=[];const b=lead();if(!b)return null;
     const soft=first('whisper');if(soft)return soft;
@@ -211,12 +221,12 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
       // On the way to what the window has sent him to, the jokes along the road keep quiet: a child would press them.
       // What he has in his hands or his part in a round has a very low `bias` and stays.
       if(order&&!(o.bias<=-9))continue;
-      const d=gap(b,o.at);if(d<=o.range&&(o.far||d<.9||host.roomOf(o.at)===room))stock.push(Object.assign({},o,{score:d+(o.bias||0)}))
+      const d=gap(b,o.at);if(d<=o.range&&(o.far||d<.9||host.roomOf(o.at)===room))stock.push(Object.assign({},o,{score:d+(o.bias||0)+(o.bias<=-9?0:gaze(b,o.look||o.at)+3*(passed[o.id]||0))}))
     }
-    return stock.sort((p,q)=>p.score-q.score)[0]||null
+    return weary(b,stock.sort((p,q)=>p.score-q.score))
   }
   function act(o){
-    if(!o)return false;
+    if(!o)return false;spot=null;
     if(o.tap){o.tap();return true}
     if(o.hold){if(o.hold.down)o.hold.down();if(o.hold.up)o.hold.up(0);return true}
     return o.scene?play(o.scene,{soft:o.soft,name:o.id}):false
@@ -225,7 +235,7 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   const button=()=>lit.show(action(),me()+(script?'?':'')+(busy()?'!':'')+only());
   const press=()=>act(lit.press(action()));
   function grab(on){
-    if(on){const o=grip?null:button();if(!o||!o.hold)return !!grip;grip=o.hold;hold.on=true;hold.t=0;if(grip.down)grip.down();return true}
+    if(on){const o=grip?null:button();if(!o||!o.hold)return !!grip;grip=o.hold;spot=null;hold.on=true;hold.t=0;if(grip.down)grip.down();return true}
     const g=grip;if(!g)return false;grip=null;hold.on=false;if(g.up)g.up(hold.t);return true
   }
   // Round things of a game on the floor: whoever walks into one is led round it.
