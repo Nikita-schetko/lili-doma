@@ -166,7 +166,10 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
   function cuckoo(h){
     const s=st(h),b=bodyOf(h);s.hop=.62;s.shiver=max(s.shiver,.7);s.kukuAt=time;s.kuku++;emit('cuckoo',Object.assign({h,mine:h===me()},spotOf(h,s,b)))
   }
-  const call=h=>{if(time-st(h).kukuAt<1.6)return false;cuckoo(h);tell(HOP,heroes.indexOf(h));return true};
+  // Too soon after the last one he only hops: a button that does nothing is a broken one for a child.
+  const call=h=>{
+    if(time-st(h).kukuAt<1.6){const s=st(h);if(s.hop<=0){s.hop=.62;emit('hop',Object.assign({h},spotOf(h,s,bodyOf(h))));tell(HOP,heroes.indexOf(h),1)}return false}
+    cuckoo(h);tell(HOP,heroes.indexOf(h));return true};
   // Nose, ear, eyes or a yell: what one sees of it on every screen.
   function sniffing(by,of=''){const b=bodyOf(by),s=st(by);s.act=senses[by];s.actT=0;emit('sniff',{h:by,of,kind:s.act,mine:by===me(),x:b.x,z:b.z});if(by==='red')startle(b.x,b.z,11)}
   // He could not hold it back any longer.
