@@ -29,7 +29,8 @@ export const hoopMedals=[
 const HOLD=1,SHOT=2,PASS=3,LIE=4,ASK=5,SUM=6,LOAD=7,FIVE=8,PUFF=9;
 // The board for the strokes hangs on the mesh at the far side, right before whoever comes in.
 export const slate={x:middle.x,y:1.64,z:court.z0-.24};
-export const home={x:middle.x,z:middle.z+.55};
+// Where it waits: before the ring and a little aside, so that the very first throw is a short one. The star is for later.
+export const home={x:rings[1].x+rings[1].dir*3.1,z:rings[1].z+.9};
 const run=2.42,star=1.5;
 // How high a hero is, where the ball leaves him, how high he reaches and where he likes to catch.
 const crown={girl:1.32,dog:.86,cat:.60,red:.60},leaves={girl:[.20,1.36],dog:[.42,1.02],cat:[.24,.62],red:[.24,.62]},reach={girl:1.55,dog:1.02,cat:.72,red:.72},chest={girl:.98,dog:.70,cat:.52,red:.52};
@@ -42,7 +43,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   const winter=season==='winter',{girl,dog,cat,kit}=walk;
   // games.js makes a copy of what comes out of here: everything that changes lives one step deeper.
   const core={n:0,by:'',where:'lie',kind:'',x:home.x,y:low,z:home.z,t:9,path:null,shot:null,to:'',cue:0,done:false,total:0,party:0,since:999,rider:null,beat:0,calm:0,up:0,hot:false};
-  const my={charge:null,after:0,seek:false,leap:null,row:0,puffs:0,ask:0,push:0,tug:0,told:0,ridden:0,lens:0,played:false,told1:false,more:false};
+  const my={charge:null,after:0,seek:false,leap:null,row:0,puffs:0,ask:0,push:0,tug:0,told:0,ridden:0,lens:0,played:false,told1:false,look:0,more:false};
   const aim=makeAim({random}),who={};let time=0,said=0,sum=0,lens=null,film=0,last='',lone=0;
   for(const h of heroes)who[h]={h,k:0,load:0,on:0,mood:'',moodT:0,ask:0,f:{hoop:1,k:0},still:0,job:'',t:0,wait:0,at:{x:0,z:0},swing:0,spun:0,tricky:0};
 
@@ -81,7 +82,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   function take(h,how=''){
     if(!mine(body(h)))return false;
     const b=body(h);give(h,core.n+1);say();emit('take',{who:h,how,x:b.x,y:chest[h],z:b.z,me:h===me()});
-    if(h===me()){my.seek=false;my.ask=0;my.played=true;if(!my.told1){my.told1=true;emit('teach',{who:h})}}
+    if(h===me()){my.seek=false;my.ask=0;my.played=true;my.look=how===''&&!five.running()?.9:0;if(!my.told1){my.told1=true;emit('teach',{who:h})}}
     return true
   }
   function flying(kind,path,by,n,age,more){
@@ -194,7 +195,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   // The hoop that is near, or the one he runs to. With his back to a near one it goes over his head.
   function pick(a){
     let best=0,cost=99,back=false;
-    rings.forEach((o,i)=>{const d=gap(a,o),off=abs(turn(a.heading,atan2(o.x-a.x,o.z-a.z))),b=off>2.1&&d<4.6&&d>1,c=d+(b?0:3.4*go(off,.9,2.2));if(c<cost){cost=c;best=i;back=b}});
+    rings.forEach((o,i)=>{const d=gap(a,o),off=abs(turn(a.heading,atan2(o.x-a.x,o.z-a.z))),b=off>2.1&&d<4.6&&d>1&&!(my.look>0),c=d+(b?0:3.4*go(off,.9,2.2));if(c<cost){cost=c;best=i;back=b}});
     return {hoop:best,back,d:gap(a,rings[best])}
   }
   const zone=(p,a)=>aim.zone({d:p.d,flat:abs(a.z-rings[p.hoop].z)/(p.d+.01),back:p.back,pro:five.running()});
@@ -477,6 +478,8 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     time+=dt;my.push=push;const a=lead(),h=me();
     if(my.told>0)my.told-=dt;if(my.ask>0){my.ask-=dt;if(holder()===h)my.ask=0}if(core.party>0)core.party-=dt;
     if(my.leap)leap(dt,a);
+    // Picked up from the ground: he looks for the ring, or the first throw would be the one over the head.
+    if(my.look>0){my.look-=dt;if(holder()===h&&push<.3&&!my.charge&&able(h)){const o=rings[pick(a).hoop];a.heading+=turn(a.heading,atan2(o.x-a.x,o.z-a.z))*ease(dt,9)}}
     if(!core.n&&!core.total&&!near(a)&&!busyAny()&&!five.runner())return;
     if(core.rider&&!core.rider.path)core.rider=null;
     ball(dt);swat();rider(dt);five.tick(dt,push);
@@ -556,7 +559,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     if(q){if(!here(a,.6))return none;if(live(q)&&core.t>1.1&&gap(a,body(q))<1.15){snap.at=a;return [snap]}if(who[h].ask>0)return none;ask_.at=a;return [ask_]}
     // Whoever has thrown may run below the ring at once.
     if(my.seek||core.where==='air'&&core.kind==='shot'&&core.by!==h&&core.t<core.path.main)return none;
-    go1.at.x=core.x;go1.at.z=core.z;go1.range=my.played&&awake()?11:6.4;go1.label=my.played&&awake()?'Мяч!':'Играть!';go1.icon=my.played&&awake()?'hoop-ball':'hoop';go1.bias=my.played&&awake()?-9:-2.6;return [go1]
+    go1.at.x=core.x;go1.at.z=core.z;go1.range=my.played&&awake()?11:6.4;go1.label=my.played&&awake()?'Мяч!':'Играть!';go1.icon=my.played&&awake()?'hoop-ball':'hoop';go1.bias=my.played&&awake()?-16:-2.6;return [go1]
   }
   const now_={id:'hoop-now',label:'Отпусти!',icon:'hoop-shoot',at:null,soon:true,tap:()=>{if(my.charge)fly();return true}};
   function prompt(){
@@ -648,7 +651,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
       const bonk=out==='bonk';
       if((bonk?m.t>3.1:m.f>(m.ten?1.9:1.25))||m.push>.28||!(m.joy||bonk))m.phase='end';
       else{
-        const side=m.side||(m.side=(a.z-o.z)*o.dir>0?-1:1);stand(m,'face',a.x,a.z,a.heading+.42*side,(small?1.55:2.1)*(tall?1.2:1));eye.y=small?.72:1.18;eye.tx=a.x;eye.tz=a.z;eye.ty=bonk?small?.62:1.12:small?.42:.92;return 'face'
+        const side=m.side||(m.side=(a.z-o.z)*o.dir>0?-1:1);stand(m,'face',a.x,a.z,a.heading+.42*side,(small?1.55:2.1)*(tall?1.2:1));eye.y=small?.86:1.34;eye.tx=a.x;eye.tz=a.z;eye.ty=bonk?small?.62:1.16:small?.62:1.24;return 'face'
       }
     }
     // Back behind him, so that forward is forward again.

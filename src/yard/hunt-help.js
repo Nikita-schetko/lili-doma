@@ -100,10 +100,10 @@ export function makeHuntHelp({walk,nav,random=Math.random,emit=()=>{},tell=()=>{
   }
   function menu(){
     const h=hunt(),b=birds(),a=walk.lead(),f=b&&b.nearest?b.nearest(a):null,out=[],cats=walk.who==='cat'&&!!walk.tom&&!walk.tom.on;
-    const start=()=>{const o=h.offers()[0];if(o)walk.play('guest',o.scene)};
+    const start=()=>{const o=h.offers(true)[0];if(o)walk.play('guest',o.scene)};
     if(h&&h.offers){
       const card={id:'hunt',title:'Охота на голубей',icon:'antic-hunt',who:'cat'};
-      if(!cats)card.off='cat';else if(!f)card.off='Они улетели! Подожди.';else if(gap(a,f)<8&&h.offers().length)card.go=start;else{card.at=close(a,f,5.5);card.then=start}
+      if(!cats)card.off='cat';else if(!f)card.off='Они улетели! Подожди.';else if(gap(a,f)<8&&h.offers(true).length)card.go=start;else{card.at=close(a,f,5.5);card.then=start}
       out.push(card);
       if(walk.who==='girl'){const c={id:'hunt-crumbs',title:'Кормить голубей',icon:'hunt-crumbs',who:'girl'},go=()=>{if(flockFor(girl,8)&&!walk.busy())walk.play('guest',toss)};if(!f)c.off='Они улетели! Подожди.';else if(gap(a,f)<5.5)c.go=go;else{c.at=close(a,f,3.6);c.then=go}out.push(c)}
     }
