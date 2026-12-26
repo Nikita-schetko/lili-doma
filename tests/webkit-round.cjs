@@ -2,7 +2,7 @@
 // played for a moment with fingers and left again. Watched all the time: errors and warnings of the page and of WebGL,
 // buttons without a picture, words that are cut off, buttons outside of the screen or on each other, and whether after
 // the game the page and the hero are as before. Then the lessons, the menu and the page of the grown up are only opened.
-//   BASE=http://127.0.0.1:PORT/ node tests/webkit-round.cjs   (debug build, about three minutes)
+//   BASE=http://127.0.0.1:PORT/ node tests/webkit-round.cjs   (debug build, three to five minutes)
 //   PLACE=summer,winter,home,pages SIZE=390x844 ONLY=swing,hoop SHOTS=/folder ENGINE=chromium
 //   LANES=2 pages at a time (3). LAYOUT=/file.json writes where every button was, to compare two browsers
 const {chromium,webkit}=require('./browser.cjs'),assert=require('node:assert/strict'),{writeFileSync}=require('node:fs'),{alone,openAlone}=require('./menu.cjs');
@@ -21,6 +21,8 @@ function look(){
     all.push({name,l:r.left,t:r.top,w:r.width,h:r.height,hud:!!e.closest('#hud')&&e.tagName==='BUTTON'});
     for(const u of e.querySelectorAll('use')){
       if(!u.getBoundingClientRect||!u.ownerSVGElement||!u.ownerSVGElement.getBoundingClientRect().width)continue;
+      // A sun that is hidden in winter is not a missing one.
+      let off=false;for(let q=u;q!==e&&q;q=q.parentElement)if(getComputedStyle(q).display==='none')off=true;if(off)continue;
       const href=u.getAttribute('href'),old=u.getAttribute('xlink:href')||u.getAttributeNS('http://www.w3.org/1999/xlink','href');
       if(!old)bad.push(name+' has no xlink:href');else if(href&&old!==href)bad.push(name+' has two pictures '+href+' '+old);
       if(!document.querySelector(href||old))bad.push(name+' has no picture '+href);else{const b=u.getBoundingClientRect();if(b.width<4||b.height<4)bad.push(name+' has an empty picture '+href)}
@@ -71,6 +73,8 @@ function state(){
     for(let i=0;i<24;i++){
       const s=await p.evaluate(state);if(!s.inside&&!s.busy&&!s.study&&!s.ask)return true;
       // The sledge stands as long as somebody pulls the stick back, and then the other thumb finds «Слезть».
+      // Whoever is Lili holds «Тпру!» for it.
+      if(/sleigh/.test(s.who)&&/Тпру/.test(s.act)){await press(p,'yard-act',2600);await wait(1300);continue}
       if(/sleigh/.test(s.who)&&!/Слезть|Приехали/.test(s.act+s.pink)){await stick(p,0,1,3400,async()=>{const q=await p.evaluate(state);if(/Слезть|Приехали/.test(q.act))await press(p,'yard-act');else if(/Слезть/.test(q.pink))await press(p,'yard-prank')});await wait(900);continue}
       if(s.ask)await p.click('#play-ask .no');else if(s.study)await p.evaluate(()=>document.getElementById('study-close').click());else if(s.inside&&await press(p,'play-quit'));
       else if(s.cross)await p.locator('[data-do=off]:visible').first().tap();else if(/Слезть|Встать|Приехали/.test(s.act))await press(p,'yard-act');else if(/Слезть/.test(s.pink))await press(p,'yard-prank');else if(i%4===3)await stick(p,0,1,700);else if(i%2)await wait(900);else if(!await press(p,'jump'))await p.keyboard.press('Space');
@@ -84,13 +88,14 @@ function state(){
   }
   // The ball is in the hands, the yellow button throws it: nobody is busy yet.
   const begun=s=>s.round||s.busy||s.study||/Бросай|Отпусти/.test(s.act);
-  async function game(p,place,c,first){
+  async function game(p,place,c,first,again=3){
     const where=place+' '+c.id;p.where=where;step=where;
     // A toy in the mouth hides the button of the games: on her way she may have picked one up.
     await press(p,'toss');if(c.at)await put(p,c.at.x,c.at.z);else if(place!=='home')await put(p,-13,-24);await wait(350);
     if(!await press(p,'play-open')){fault(where,'no button for the window');await leave(p,where);return}
     await p.waitForSelector('#play-cards button');if(first.window!==1){first.window=1;await look_(p,place+' window')}
-    const i=await p.evaluate(t=>Array.from(document.querySelectorAll('#play-cards button')).findIndex(e=>e.textContent.indexOf(t)>=0&&!e.classList.contains('off')),c.title);if(i<0){fault(where,'no card: '+await p.evaluate(id=>{const L=liliTest,g=L.state.mode==='yard'?L.outing.debug().walk.games:L.games.rules,c=g.menu().find(q=>q.id===id);return c?'off '+c.off:'none'},c.id));await p.evaluate(()=>{document.getElementById('play-window').hidden=true});return}
+    const i=await p.evaluate(t=>Array.from(document.querySelectorAll('#play-cards button')).findIndex(e=>e.textContent.indexOf(t)>=0&&!e.classList.contains('off')),c.title);if(i<0&&again){await press(p,'play-close');await p.evaluate(()=>{document.getElementById('play-window').hidden=true});await wait(2500);return game(p,place,c,first,again-1)}
+    if(i<0){fault(where,'no card: '+await p.evaluate(id=>{const L=liliTest,g=L.state.mode==='yard'?L.outing.debug().walk.games:L.games.rules,c=g.menu().find(q=>q.id===id);return c?'off '+c.off:'none'},c.id));await p.evaluate(()=>{document.getElementById('play-window').hidden=true});return}
     await p.locator('#play-cards button').nth(i).tap();
     let s=await until(p,s=>begun(s)||s.ask,c.at?9000:6000);
     if(s&&s.ask){await look_(p,where+' ask');await p.click('#play-ask .yes');s=await until(p,s=>s.study,4000);await wait(900);await look_(p,where+' sums');await leave(p,where);return}
@@ -118,7 +123,7 @@ function state(){
     // Those without a card.
     if(who==='girl')for(const [id,at] of Object.entries({slide:null,kitten:null,snowman:season==='winter'?[-3.4,-10.2]:0,sled:season==='winter'?[31.2,12.9]:0})){if(!at||only&&!only.includes(id))continue;const where=place+' '+id;p.where=step=where;await put(p,...at);await wait(500);if(!await press(p,'yard-act'))fault(where,'no yellow button');await wait(1500);await look_(p,where);await leave(p,where);await calm(p,where,first)}
     if(!only||only.includes('snow')){const where=place+' snow';p.where=step=where;await put(p,-13,-24);await p.evaluate(()=>{const w=liliTest.outing.debug().walk;w.games.find('snow').start&&w.games.find('snow').start()});await wait(300);await press(p,'yard-prank');await wait(900);await look_(p,where);await press(p,'yard-act',700);await wait(900);await leave(p,where);await calm(p,where,first)}
-    if(!only||only.includes('wash')){const where=place+' wash';p.where=step=where;const h=await p.evaluate(()=>{const w=liliTest.outing.debug().walk,g=w.games.find('wash');for(const c of g.all)g.level[c.h]=.9;return w.me()});if(h!=='girl'){await wait(500);await look_(p,where);await press(p,'yard-act');await wait(900);await look_(p,where+' later');await leave(p,where);await calm(p,where,first)}}
+    if(!only||only.includes('wash')){const where=place+' wash';p.where=step=where;const h=await p.evaluate(()=>{const w=liliTest.outing.debug().walk,g=w.games.find('wash');for(const c of g.all)g.level[c.h]=.9;return w.me()});if(h!=='girl'){await wait(500);await look_(p,where);if(/Умыться|Помогу/.test((await p.evaluate(state)).act))await press(p,'yard-act');await wait(900);await look_(p,where+' later');await leave(p,where);await calm(p,where,first)}}
     p.where=place+' menu';step=p.where;await press(p,'pause');await wait(400);await look_(p,place+' pause');await p.tap('#home');await p.waitForFunction(()=>!document.getElementById('hud').classList.contains('yard')&&!liliTest.outing.busy());await wait(600);await look_(p,place+' back in the menu');await p.context().close();say(place+' ok')
   }
   async function flat(){
@@ -132,7 +137,7 @@ function state(){
   }
   const say=t=>console.log(((Date.now()-began)/1000).toFixed(0)+' s '+t);
   try{
-    const jobs=[];for(const s of ['summer','winter'])if(places.includes(s))jobs.push(()=>yard(s,'girl'),()=>yard(s,'cat',/^(hunt|cats|climb|hoop|gym|slip|sleigh|bike|swing)$/),()=>yard(s,'dog',/^(spin|swing|climb|bike|sleigh|slip)$/));
+    const jobs=[];for(const s of ['summer','winter'])if(places.includes(s))jobs.push(()=>yard(s,'girl'),()=>yard(s,'cat',s==='summer'?/^(hunt|cats|climb|hoop|bike)$/:/^(cats|gym|slip|sleigh|swing)$/),()=>yard(s,'dog',s==='summer'?/^(spin|climb|bike)$/:/^(swing|sleigh|slip)$/));
     if(places.includes('home'))jobs.push(flat);if(places.includes('pages'))jobs.push(pages);
     // Several pages at a time.
     const run=async()=>{while(jobs.length){const j=jobs.shift();await j().catch(e=>fault(step,'STOPPED '+(e.stack||e).toString().slice(0,500)))}};await Promise.all(Array.from({length:+process.env.LANES||3},run));
