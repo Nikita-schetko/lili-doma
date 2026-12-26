@@ -19,7 +19,7 @@ const smooth=x=>{x=max(0,min(1,x));return x*x*(3-2*x)},gap=(a,b)=>hypot(a.x-b.x,
 export const list=own.concat(tracks),styleOf=i=>list[i].st||STYLES[i%STYLES.length];
 export const place={x:2.773,y:2.133,z:-3.457},floor_=.018;
 // Where one stands before the jump, and where on the sofa: the tea table leaves this gap.
-export const spot={x:3.76,z:-4.22},seat={x:3.10,y:.43,z:-3.62},long=.65,moves=['spin','flip','shimmy','paws','bow','moon'],DANCE=.74,KNOCK=1.55;
+export const spot={x:3.76,z:-4.22},seat={x:3.10,y:.43,z:-3.62},long=.65,by={x:3.76,z:-4.62},moves=['spin','flip','shimmy','paws','bow','moon'],DANCE=.74,KNOCK=1.55;
 const kitchen={x0:3.75,x1:5.35,z0:-2.6,z1:-.45};
 export const dancers=[{x:4.55,z:-1.45},{x:5.15,z:-1.95},{x:3.95,z:-.95},{x:4.95,z:-.75}];
 const liked={girl:[0,3,2,4],dog:[3,0,2,4],cat:[2,5,3,0],red:[1,2,1,4]};
@@ -164,7 +164,7 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
   }
   const reach=off=>w.play(k=>go(k,off),{soft:false,name:'speaker'});
   // As if it lay a step away: whatever stands nearer than that has the button first.
-  const hint=()=>({id:'speaker-dance',label:'Танцуй!',icon:'speaker-dance',at:{x:w.lead().x-.8,z:w.lead().z},range:9,bias:-.08,far:true,tap:step});
+  const hint=()=>({id:'speaker-dance',label:'Танцуй!',icon:'speaker-dance',at:{x:w.lead().x-.8,z:w.lead().z},look:w.lead(),range:9,bias:-.08,far:true,tap:step});
   return {acts,film:begin,dance:step,get at(){return live},pulse,list,press,
     // Where one looks from: speaker-parts.js knows the lens.
     see(p){eye=p},now:()=>live,place,combo:()=>combo,
@@ -175,9 +175,9 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
     offers(b){
       const out=[];if(!there(b))return none;
       if(live){
-        out.push({id:'speaker-next',label:'Дальше!',icon:'speaker-next',at:spot,range:1.0,bias:-.25,hold:{down(){},up(t){if(live&&!acts[me()])reach(t>=long)}}});
+        out.push({id:'speaker-next',label:'Дальше!',icon:'speaker-next',at:by,range:1.0,bias:-.10,hold:{down(){},up(t){if(live&&!acts[me()])reach(t>=long)}}});
         if(dances(b)||acts[me()]&&acts[me()].kind==='dance')out.push(hint())
-      }else out.push({id:'speaker-on',label:'Музыка!',icon:'speaker',at:spot,range:1.25,bias:-.1,soft:true,scene:k=>go(k,false)});
+      }else out.push({id:'speaker-on',label:'Музыка!',icon:'speaker',at:by,look:place,range:1.0,bias:0,soft:true,scene:k=>go(k,false)});
       return out
     },
     gauge(){

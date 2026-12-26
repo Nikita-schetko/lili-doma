@@ -55,7 +55,9 @@ function flats({lag=[.05,.3],lose=0}={}){
 const clean=(p,why)=>{assert(!p.games.busy()&&!p.games.view(),why+': busy');for(const h of heroes){const b=p.house?p.house.here(h)&&p.house.body(h):h==='dog'&&p.solo;if(!b)continue;assert(!b.fun||!b.fun.k,why+': '+h+' keeps a pose');if(!p.house||p.house.crew.mine(h)||h===p.hero)assert(nav.valid(b.x,b.z,.2)&&b.y<.1,why+': '+h+' is left in the furniture '+b.x.toFixed(2)+' '+b.y.toFixed(2)+' '+b.z.toFixed(2))}};
 { // ---- Lili alone: the button, up on the chair, the book, a right one, a slip, down again
   const p=alone();p.run(.5);p.games.send(at);p.run(3);assert.equal(p.tap(),'lessons-go');p.run(1.5);assert.equal(p.desk.now.who,'dog');p.run(SIGH);assert.equal(p.count('open'),1);assert(p.solo.y>.45&&gap(p.solo,seat)<.1&&p.solo.fun.k===1);assert(p.games.view().tx);
-  for(const m of ['ask','right','wrong','end']){p.desk.feel(m);p.run(.6)}assert.equal(p.count('mood'),3);p.stick={x:1,z:0};p.run(1);assert(gap(p.solo,seat)<.1,'the stick pulls her off the chair');p.stick=null;p.desk.leave();p.run(.5);assert.equal(p.count('shut'),1);clean(p,'Lili');
+  for(const m of ['ask','right','wrong','end']){p.desk.feel(m);p.run(.6)}assert.equal(p.count('mood'),3);p.stick={x:1,z:0};p.run(1);assert(gap(p.solo,seat)<.1,'the stick pulls her off the chair');p.stick=null;p.desk.leave();p.run(.5);assert.equal(p.count('shut'),1);
+  // The lesson was done: the break, his face in the lens, and the stick calls it off.
+  assert(p.events.some(e=>e.what==='up'&&e.glad)&&p.desk.now.cheer&&p.games.view(),'no break');p.run(6);clean(p,'Lili');
   // From the card in the window, and the arrow gets her down.
   const c=p.games.menu().find(c=>c.id==='lessons');c.go();p.run(6);assert.equal(p.desk.now.who,'dog');assert(p.games.jump());p.run(.3);clean(p,'the arrow');
   for(let i=0;i<14;i++){p.games.send(at);p.run(1.6);p.tap();p.run(.2+i*.35);if(i%2)p.games.stop();else p.games.close();p.run(.4);clean(p,'stopped '+i)}
