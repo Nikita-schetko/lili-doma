@@ -205,7 +205,12 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf,pr
   }});
   function result(at,n,won=false){const was=pro.best('dance'),record=pro.record('dance',n);emit('fall',Object.assign({},at,{n,won,record:record&&was>0}))}
   // How long until the half beat that is nearest to so many seconds from now.
-  function beatIn(s){const p=pulse();if(!p)return s;const half=p.each/2,x=p.x*2,first=(1-(x-floor(x)))*half;return max(.08,first+max(0,round((s-first)/half))*half)}
+  // A move of a row (`step`) is counted in whole half beats, the same number each time: rounding what is left of the beat made one move
+  // twice as long as the next whenever the wanted time lies in the middle between two.
+  function beatIn(s,step=false){
+    const p=pulse();if(!p)return s;const half=p.each/2,x=p.x*2,first=(1-(x-floor(x)))*half;if(!step)return max(.08,first+max(0,round((s-first)/half))*half);
+    let k=max(1,round(s/half));if(k*half<.7*s)k++;const t=(round(x)+k-x)*half;return t<.7*k*half?t+half:t
+  }
   const friend=()=>{const h=game&&game.show,b=h&&w.body(h);return b&&w.here(h)&&!taken2(h)&&there(b)&&gap(b,stage.show)<.5?h:''};
   const playing=()=>!!game,spare=h=>{const b=w.body(h);return !!b&&h!==me()&&w.here(h)&&!taken2(h)&&!taken(b)&&!w.aide.busy(h)};
   // Nobody who is played stands there; `late`: of two who have chosen the same place the later one in the list of heroes gives way.
@@ -219,9 +224,9 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf,pr
   }
   // The one who shows comes to his place and stays there as long as the game goes on.
   function* teach(k,h){const b=w.body(h);yield* k.bring(b,stage.show,2.5,.1,5);while(game&&game.show===h){const dt=yield;if(eye&&!acts[h])k.face(b,eye,dt)}}
-  // Everything as before: he walks about, the music plays on.
+  // Everything as before: he walks about, the music plays on. What he has reached stays, whichever way he goes.
   function leave(){
-    if(!game)return;const h=game.show;game=null;D.stop();pal.m=-1;const q=acts[me()];if(q&&q.kind==='dance')end(me());
+    if(!game)return;const h=game.show;if(D.n)pro.record('dance',D.n);game=null;D.stop();pal.m=-1;const q=acts[me()];if(q&&q.kind==='dance')end(me());
     if(h&&w.aide.name(h)==='speaker')w.aide.stop(h);emit('leave',{h:me()})
   }
   function lead(dt){
@@ -242,7 +247,7 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf,pr
   function sayRow(){let a=0,b=0;D.row.forEach((m,i)=>{if(i<8)a+=m*Math.pow(4,i);else b+=m*Math.pow(4,i-8)});tell(4,idx(me()),D.row.length,a,b)}
   function alive(dt){
     pal.t+=dt;if(pal.m>=0&&pal.t>pal.d||pal.m<-1&&pal.t>pal.d)pal.m=-1;
-    if(guest){guest.left-=dt;if((guest.next-=dt)<=0&&guest.i<guest.row.length){const n=guest.row.length,time=beatIn(pace(n));guest.next=time;if(!game)act(steps[guest.row[guest.i]],min(.80,time*.94));guest.i++}if(guest.left<=0||!out)guest=null}
+    if(guest){guest.left-=dt;if((guest.next-=dt)<=0&&guest.i<guest.row.length){const n=guest.row.length,time=beatIn(pace(n),true);guest.next=time;if(!game)act(steps[guest.row[guest.i]],min(.80,time*.94));guest.i++}if(guest.left<=0||!out)guest=null}
     const on=out&&(game&&(!friend()||D.st==='wild')||guest&&!game);pal.k=max(0,min(1,pal.k+(on?dt*3.2:-dt*2.6)))
   }
   // Everybody in the kitchen does the same, at once.
@@ -323,7 +328,10 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf,pr
     if(fall)return {x:b.x+.30-.15*n,y:floor_+(kid?1.05:.86),z:b.z+1.62+.35*n,tx:b.x-.20+.12*n,ty:floor_+(kid?.52:.40),tz:b.z-.1,fov:52+8*n,time:.35,follow:6};
     // Both have to be in the picture, whatever its shape: it opens as wide as they stand apart.
     const x=(b.x+s.x)/2,z=(b.z+s.z)/2,cx=x+(b.x<s.x+.3?-.05:.38-.1*n),cz=min(-.22,z+2.05+.45*n),seen=[b,s].map((p,i)=>{const d=hypot(p.x-cx,p.z-cz);return [atan2(p.x-cx,cz-p.z),(i&&!pal?.34:(kid?.26:.22)+(i?0:.26*n))/d]}),lo=min(seen[0][0]-seen[0][1],seen[1][0]-seen[1][1]),hi=max(seen[0][0]+seen[0][1],seen[1][0]+seen[1][1]);
-    return {x:cx,y:1.36+.12*n,z:cz,tx:cx+Math.tan((lo+hi)/2)*(cz-z),ty:(tall+(pal==='girl'?1.25:pal&&D.st!=='wild'?.6:1.05))/2-.15-.10*n-.13*max(0,min(1,(aspect-1.4)/.6)),tz:z,fov:min(74,max((kid?52:49)+10*n,Math.atan(Math.tan((hi-lo)/2)/aspect)*360/PI)),time:.6,follow:4};
+    // A small one who stands in front would have his face behind the big buttons: the lens looks down as far as he needs it.
+    const {atan,tan}=Math,y=1.36+.12*n,fov=min(74,max((kid?52:49)+10*n,atan(tan((hi-lo)/2)/aspect)*360/PI)),chin=kid?1:me()==='dog'?.47:.29,
+      down=max(atan((y-(tall+(pal==='girl'?1.25:pal&&D.st!=='wild'?.6:1.05))/2+.15+.10*n+.13*max(0,min(1,(aspect-1.4)/.6)))/(cz-z)),atan((y-chin)/(cz-b.z-.2))-atan((.50-.16*n)*tan(fov*PI/360)));
+    return {x:cx,y,z:cz,tx:cx+tan((lo+hi)/2)*(cz-z),ty:y-tan(down)*(cz-z),tz:z,fov,time:.6,follow:4};
   }
   const reach=(home,then)=>w.play(k=>go(k,home,then),{soft:false,name:'speaker'}),music=()=>{if(out&&!live){press('next');emit('switch',Object.assign({h:me()},table))}};
   // As if it lay a step away: whatever stands nearer than that has the button first.

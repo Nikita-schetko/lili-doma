@@ -140,6 +140,26 @@ const music=(p,go=p.go)=>{p.g.press('next');go(.3)};
   // In every state of it, at any moment.
   music(p);for(let i=0;i<40;i++){go();const until_=random()*14;for(let t=0;t<until_&&p.g.at();t+=.25){if(st(p)==='mine'&&random()<.4)hit(p,random()<.8?p.g.game.want():floor(random()*4));p.go(.25,1/24)}const how=i%4;if(how===0)p.games.stop();else if(how===1)p.games.jump();else if(how===2){p.stick={x:.8,z:0};p.go(.5);p.stick=null}else{p.games.close();p.play();music(p)}free(p,'at any moment '+i)}
 }
+// ---- A row keeps its step with every tune, however long it is: a move never lasts twice as long as the one before, nor half as long.
+{
+  const p=alone(),said=[],emit=p.events.push.bind(p.events);p.events.push=e=>{if(e.what==='show')said.push([e.i,now]);return emit(e)};let now=0;const run=t=>{for(let n=round(t*60);n--;){const dt=(.8+.4*random())/60;now+=dt;p.drive(dt)}};
+  for(let i=0;i<p.g.list.length;i++){
+    p.g.press('off');run(.1);for(let k=0;k<=i;k++)p.g.press('next');run(.3);use(p,'speaker-dance');until(p,()=>st(p)==='show','nobody shows',run);
+    // Far from the end of the tune: there the beat begins anew.
+    for(const n of [4,5,6,7,8,9,10,12]){
+      p.g.game.row=Array.from({length:n},(q,k)=>k%4);p.g.game.n=n-1;said.length=0;until(p,()=>st(p)==='mine','it is never my turn',run);assert.equal(said.length,n);
+      const each=said.slice(1).map((q,k)=>q[1]-said[k][1]),lo=Math.min(...each),hi=Math.max(...each);assert(hi-lo<.14&&lo>.3,'tune '+i+', a row of '+n+': the moves last '+each.map(q=>q.toFixed(2)).join(' '));
+      wrong(p,run);p.g.game.slips=0;p.g.now().t=2;until(p,()=>st(p)==='show','not once more',run)
+    }
+    p.g.leave()
+  }
+}
+// ---- What he has reached stays, however he leaves: by the stick, the arrow, the menu, or because nobody presses any more.
+for(const how of ['arrow','stick','menu','quiet','no music']){
+  const p=alone();music(p);use(p,'speaker-dance');for(let n=1;n<=3;n++)row(p);mine(p);
+  if(how==='arrow')p.games.jump();else if(how==='stick'){p.stick={x:0,z:1};p.go(.6);p.stick=null}else if(how==='menu')p.games.close();else if(how==='quiet')p.go(BORED+3);else{p.g.press('off');p.go(1.2)}
+  assert(!p.g.at(),how);assert.equal(p.best.dance,3,'three rows are forgotten: '+how)
+}
 // ---- From the window: the card fetches the speaker and begins.
 {
   const p=alone(),card=()=>p.games.menu().find(c=>c.id==='speaker-dance');put(p,4.6,-1.4);p.go(.2);assert(card());card().then();until(p,()=>p.g.at(),'the card does not begin it');assert(p.g.out()&&p.g.now());assert.equal(row(p),1);p.g.leave();p.g.press('off');p.go(.3);card().then();assert(p.g.at()&&p.g.now());p.g.leave();free(p,'the card')
