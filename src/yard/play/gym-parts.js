@@ -95,7 +95,7 @@ export function gymParts({season='summer',models={}}){
       case 'wake':k.play('slide-huh',d,.8);k.burst('stars',x,y+.2,z,.5);break;
       case 'rival':if(who==='dog')k.woof();else if(who!=='girl')k.meow(who);else k.play('call',d,.5);k.say('Кто сильнее?',2);break;
       case 'pull':k.play('gym-pull',d,.7,{k:d.k});k.burst('puffs',x,.06,z,.35);break;
-      case 'won':k.play('swing-hooray',d,1);k.hearts(x,y+.4,z);k.burst('stars',x,y+.4,z,.9);if(d.mine)k.say('Перетянули!',2);else if(d.spared&&d.loser===k.own())k.say('Ой! Давай дальше!',2);break;
+      case 'won':k.play('swing-hooray',d,1);k.hearts(x,y+.4,z);k.burst('stars',x,y+.4,z,.9);if(d.mine)k.say('Перетянули!',2);break;
       case 'off':if(d.kind!==2)k.play('whoosh',d,.6);break;
       case 'cheer':k.play('giggle',d,.6,{voice:0});break;
       case 'film':

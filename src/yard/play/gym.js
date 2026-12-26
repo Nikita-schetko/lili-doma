@@ -284,7 +284,9 @@ export function makeGym(given){
     for(const h in jobs)delete jobs[h];my.on='';lens=null;eye.id=''
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||jobs[h])};
-  return {m,on,air,jobs,my,body,who,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,things,come,press,launch,jump,pads,glows,teach,steps:st,own:()=>my.on==='train'&&up(me())?on[me()]:null,aside:()=>time-my.medal<3&&!my.wide,beaten:()=>up(me())&&!on[me()].i&&(pro.best('gym')||1e9)<m.rep,pose:shape,
+  return {m,on,air,jobs,my,body,who,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,things,come,press,launch,jump,pads,glows,teach,steps:st,own:()=>my.on==='train'&&up(me())?on[me()]:null,
+    // Where the number would lie under something of the page: the medal, or, on a phone on its side, the upper edge above a small one.
+    aside:()=>my.on==='train'&&(my.wide?me()!=='girl':time-my.medal<3),beaten:()=>up(me())&&!on[me()].i&&(pro.best('gym')||1e9)<m.rep,pose:shape,
     place:{x:rig.x,z:rig.z,r:15},busy:()=>!!my.on,view(aspect){my.wide=aspect>1.9;return lens},tap:()=>!!my.on,
     loose:()=>['girl','dog'].some(h=>on[h]||air[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(up(h)||air[h])},
     post:b=>{const h=heroOf(b);return h&&up(h)?{x:rig.x-.2,z:rig.z+1.5}:null}}
