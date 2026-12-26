@@ -50,7 +50,7 @@ S['snow-splat']={who:'dog',season:'winter',n:12,dt:.15,go:()=>{put(W.dog,1,9,0);
 S['slip-tumble']={who:'girl',season:'winter',n:20,dt:.3,go:()=>{const g=G('slip');put(W.girl,g.home.x,g.home.z,0);put(W.dog,g.home.x+1,g.home.z,0);run(.5);g.call();until(()=>g.run.acts.girl&&g.run.acts.girl.stage==='slide',14);run(.6);g.run.acts.girl.o.bal=.99;return g.run.acts.girl.stage}};
 S['slip-boom']={who:'girl',season:'winter',n:20,dt:.25,go:()=>{const g=G('slip');put(W.girl,g.home.x,g.home.z,0);put(W.dog,g.home.x+1,g.home.z,0);run(.5);g.call();until(()=>g.run.acts.girl&&g.run.acts.girl.stage==='man',30);run(1.4);return g.run.acts.girl.stage}};
 S['cats-fade']={who:'cat',n:12,dt:.25,go:()=>{put(W.cat,1,9,0);put(W.dog,2.2,10,-2);put(W.girl,0,10.6,2.8);run(1.6);return G('cats').T.ghost.cat}};
-S['cats-flop']={who:'red',n:12,dt:.2,go:()=>{const g=G('cats'),b=W.lead();put(b,-6,8,0);run(.3);b.pace=3.4;const ok=g.flop('red');return [W.who,ok]}};
+S['cats-flop']={who:'red',n:12,dt:.2,go:()=>{const g=G('cats'),b=W.red||W.lead();put(b,-6,8,0);run(.3);b.pace=3.4;const ok=g.flop('red');return [W.who,ok]}};
 S['marks-lift']={who:'dog',n:12,dt:.2,go:()=>{const g=G('marks'),p=g.posts[0];put(W.dog,p.x+.6,p.z+.5,0);put(W.cat,p.x+1.8,p.z+1.4,-2);run(.8);return [g.press(),p.x,p.z]}};
 // At home. Without `crew` it is Lili alone, else `who` and Lili, who is led by the game.
 const push=([i,who,at])=>{
@@ -64,7 +64,9 @@ S['bunk-pillow']={home:1,crew:1,who:'girl',n:16,dt:.17,go:()=>{const g=G('bunk')
 S['cinema-hit']={home:'kitchen',n:16,dt:.2,go:()=>{const c=card('Кино');const g=G('cinema'),t=auto(()=>g.now.inn,70);const u=auto(()=>g.film&&g.film.count>0,30);return [c,t,u,g.film&&g.film.count]}};
 S['hall-dream']={home:'playroom',n:16,dt:.25,go:()=>{const c=card('Сны'),g=G('hall');const t=auto(()=>g.dream?g.dream.n>=2:false,40);return [c,t,Object.keys(g)]}};
 S['hall-umbrella']={home:'playroom',n:16,dt:.2,go:()=>{const c=card('зонтик'),g=G('hall');const t=auto(()=>g.umb&&g.umb.phase===3,30);return [c,t,g.umb&&g.umb.phase]}};
-S['blocks-bang']={home:'playroom',n:18,dt:.17,go:()=>{const c=card('Башня'),g=G('blocks');const t=auto(()=>g.tw.n>=6,60);const u=auto(()=>g.tw.mode!==1&&g.tw.mode!==undefined&&g.tw.mode===2,20);return [c,t,u,g.tw&&g.tw.mode,g.tw&&g.tw.n]}};
+S['blocks-bang']={home:'playroom',n:18,dt:.17,go:()=>{
+  // A tower of six stands there already, and she leaps through it.
+  const g=G('blocks'),t=g.tw;put(8.05,-3.3,Math.PI);run(.3);let c=0;for(let i=0;i<6;i++)c+=(9+(i%3)-1)*Math.pow(19,i);Object.assign(t,{n:6,code:c,mode:0,t:0,at:0});run(.5);const n=t.n;const u=auto(()=>t.mode!==0,14);return [n,u,t.mode,t.n]}};
 S['tag-caught']={home:1,crew:1,who:'girl',n:16,dt:.2,go:()=>{R().start('tag');const g=G('tag').g;until(()=>g.phase==='run'||R().now()&&R().now().key==='run',12);if(g.it==='girl'){run(1);const d=B('dog');put(d.x+.45,d.z+.1,-Math.PI/2)}const it=g.it,t=until(()=>g.it!==it,40);return [it,g.it,t]}};
 S['hide-found']={home:1,crew:1,who:'girl',n:18,dt:.2,go:()=>{
   // Lili seeks, and the girl stands in the open: she runs into her.

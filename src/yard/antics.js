@@ -210,7 +210,7 @@ export function makeAntics(w){
   // How far away the lens stands for it, and how high it looks: into their faces.
   const lens={tumble:[1.85,.44],kneel:[1.9,.6],beg:[1.95,.6],give:[2.15,.6],pat:[1.9,.56],paw:[1.95,.54],spin:[2.3,.6],snug:[2.3,.46,.14],tail:[2.6,.34],heap:[2.35,.5],shake:[2.05,.5],drench:[2.05,.5],boo:[2.1,.52],carry:[2.15,.86]};
   // Here the girl stays on her feet: at home the lens has to take all of her, see home-lens.js.
-  const upright=['carry','boo','rub','shake','drench'];
+  const upright=['carry','boo','rub','shake','drench','lick'];
   function view(){
     const me=w.me(),e=acts[me],to=e&&(e.to===me?heroes.filter(h=>h!==me&&acts[h]&&acts[h].kind==='heap')[0]:e.to),b=to&&closeUp.indexOf(e.kind)>=0&&w.body(to);
     if(!b||e.t>length[e.kind]-.15)return null;
@@ -221,7 +221,8 @@ export function makeAntics(w){
     const g=me==='girl'||e.to==='girl',q=lens[e.kind];seen.tall=(me==='girl'||to==='girl')&&upright.indexOf(e.kind)>=0?1:0;
     seen.far=q?q[0]:g?1.72:1.5;seen.eye=q?q[1]-(g||e.kind==='carry'?0:.14):g?.56:.36;
     // One sits on the other: the middle of the picture is so far from the girl.
-    if(q&&q[2]&&g){const a=w.body('girl'),o=me==='girl'?b:w.body(me),m=w.body(me),d=gap(a,o)||1;seen.x=2*(a.x+(o.x-a.x)/d*q[2])-m.x;seen.z=2*(a.z+(o.z-a.z)/d*q[2])-m.z}
+    // For the lick the film draws Lili up to her, while her body stays where it was.
+    const off=q?q[2]:e.kind==='lick'?.5:0;if(off&&g){const a=w.body('girl'),o=me==='girl'?b:w.body(me),m=w.body(me),d=gap(a,o)||1;seen.x=2*(a.x+(o.x-a.x)/d*off)-m.x;seen.z=2*(a.z+(o.z-a.z)/d*off)-m.z}
     return seen
   }
 

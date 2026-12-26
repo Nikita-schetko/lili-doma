@@ -299,8 +299,12 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
       go(k,a.x+(a.z-k.z)/l*side,a.z-(a.x-k.x)/l*side,(k.quick>0?burst[k.i]:pace[k.i]*.93)*swift,dt,.12)
     }else{
       // Before and after: in a row before us.
-      const c=lead(),w=c.heading+(k.i-1)*.62,x=c.x+sin(w)*2.3,z=c.z+cos(w)*2.3;
-      if(tag.key==='bow'){if(gap(k,c)<1.6||!nav.valid(x,z,.3)||go(k,x,z,3,dt,.3)){halt(k,dt);face(k,c.x,c.z,dt);hops(k,dt,true)}else k.y=floorY}
+      const c=lead();
+      if(tag.key==='bow'){
+        // For the last picture they come to his sides and all look the same way, into the lens: see feast().
+        const w=c.heading+[-1.5,2.7,1.5][k.i],x=c.x+sin(w)*.95,z=c.z+cos(w)*.95;
+        if(!nav.valid(x,z,.2)||k.stuck>.6||go(k,x,z,3,dt,.22)){halt(k,dt);face(k,k.x+sin(c.heading)*3,k.z+cos(c.heading)*3,dt);hops(k,dt,true)}else k.y=floorY
+      }
       else{halt(k,dt);face(k,a.x,a.z,dt);hops(k,dt,true)}
     }
   }

@@ -103,7 +103,7 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
       const s=team(h),k=r.players().filter(o=>team(o)===s).indexOf(h),own=m||now.men[s],out=(k?-1:1)*(m?1:s?-1:1);
       // At the end all of them before the two snowmen, on the side of the lens: on every screen it stands
       // behind the blue walls, there the gap is wider.
-      way[h]={to:m?{x:own.x-forward(s)*.68,z:own.z+out*.95}:{x:own.x+.88,z:own.z+out*(k?.84:.52)},t:0,push:0,party:true};body(h).goal=null;delete brains[h];if(walk.antics&&acting(h)==='aim')walk.antics.quit(h)
+      way[h]={to:m?{x:own.x-forward(s)*.68,z:own.z+out*.95}:{x:own.x+.88,z:own.z+out*(k?.84:.30)},t:0,push:0,party:true};body(h).goal=null;delete brains[h];if(walk.antics&&acting(h)==='aim')walk.antics.quit(h)
     }
   }
   // Back to the walls.
@@ -341,7 +341,7 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
     if(now.phase==='cheer'||now.party>.35){
       const m=now.phase==='cheer'?{x:field.mid,z:(spots[0].z+spots[1].z)/2,side:s}:now.men.find(m=>m.full)||now.men[s];
       // Between the two walls in front, where nothing is in the way.
-      lens.id='battle-man'+now.phase;lens.x=m.x;lens.z=m.z;lens.yaw=atan2(4*f,-26.45-m.z);lens.far=now.phase==='cheer'?tall?4.6:4.25:tall?3.1:3.6;lens.high=tall?2.2:1.8;lens.y=.78;return lens
+      lens.id='battle-man'+now.phase;lens.x=m.x;lens.z=m.z;lens.yaw=atan2(4*f,-26.45-m.z);lens.far=now.phase==='cheer'?tall?4.95:4.25:tall?3.1:3.6;lens.high=tall?2.2:1.8;lens.y=.78;return lens
     }
     lens.id='battle';lens.yaw=PI-f*PI/2;lens.far=tall?3.7:4.4;lens.high=tall?2.75:2.45;lens.y=.42;
     // A little ahead of him, and never beside the field.

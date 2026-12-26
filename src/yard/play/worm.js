@@ -396,7 +396,7 @@ export function makeWorm({walk,season='summer',rounds,bodyOf,heroOf,emit=()=>{},
   // ---- «Самый длинный хвост»: he stands there and the small ones dance round him in one ring or two, the others
   // come running and are glad. Whoever pushes the stick may go.
   // Beside him and a little behind: nearer to the lens they would be cut off by the edge of the picture.
-  const seats2=[1.95,-1.95,2.55,-2.55];
+  const seats2=[2.3,-2.3,2.85,-2.85];
   function dance(dt,push){
     const a=now.after,k=smooth(a.t/.8),top=a.top;a.t+=dt;a.push=push>.35?a.push+dt:0;if(a.push>.45&&a.t>1)a.seen=false;let n=0;
     for(const w of worms){
