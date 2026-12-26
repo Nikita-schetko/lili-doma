@@ -320,6 +320,7 @@ export function makeClimb(given){
     else if(kind===3){K.fresh(spare);const o=shape(h,spare)||Object.assign(spare,{x:b.x,y:max(0,b.y-floorY),z:b.z,h:b.heading,tilt:0});fly(h,v[1]%10,floor(v[1]/10)%10,o,v[2],v[3],floor(v[1]/100))}
     else if(kind===7)leave(h,false)
   }
+  function gone(h){leave(h,false);if(air[h]){delete air[h];const b=body(h);bare(b);if(b&&mine(b))ground(b)}}
   function greet(){state();if(shoe.by&&mine(body('dog')))tell(5)}
 
   // ---- The lens: from the open side, a little ahead of her, so that one sees her face. No post in between:
@@ -379,7 +380,7 @@ export function makeClimb(given){
     for(const h in jobs)delete jobs[h];my.on='';lens=null;eye.id=''
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||jobs[h])};
-  return {on,air,jobs,my,shoe,body,offers,prompt,pink,wish,has,tick,hear:K.listen(heard),greet,release,fit,menu,gauge,things,come,press,launch,jump,callGirl,giveBack,pose:shape,time:()=>time,
+  return {on,air,jobs,my,shoe,body,offers,prompt,pink,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,gauge,things,come,press,launch,jump,callGirl,giveBack,pose:shape,time:()=>time,
     flip:()=>over.tap(),busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on==='up'&&on[me()]&&on[me()].stage!=='go')press();return true},
     loose:()=>!!shoe.by||['girl','dog'].some(h=>on[h]||air[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(air[h]||on[h]&&on[h].stage!=='go')},
     post:b=>{const h=heroOf(b);return h&&on[h]&&on[h].stage!=='go'&&h!=='dog'?{x:rig.x-.5,z:rig.z+1.35}:null}}
