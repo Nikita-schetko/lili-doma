@@ -192,6 +192,12 @@ if(part!=='alone'){
     for(let i=0;i<60&&g.b.tw.n<B.most;i++)turn(f,0);f.run(2);for(const p of [g,d]){assert.equal(p.ends().length,1,p.hero+' hears nothing');assert.equal(p.ends()[0].n,B.most);assert.equal(p.pro.best('blocks-tower'),B.most);assert.equal(p.games.action().id,'blocks-bang')}
     f.run(16);for(const p of [g,d]){free(p,'up there and nobody presses');assert.equal(p.medal('blocks-tower'),1,p.hero+' has no medal')}
   }
+  { // The friend who looks on was on his way to the very place where the second one builds: he goes and sits elsewhere.
+    const f=flats(),r=f.join('red','A',8.1,-3.2),g=f.join('girl','B',8.4,-2.6);f.run(1.5);builds(f,r);let was=false;for(let i=0;i<40&&!was;i++){f.run(.1);was=gap(r.house.body('dog'),B.spots[1])<1.2}
+    g.b.build.i=1;Object.assign(g.s.p,{x:B.spots[1].x,z:B.spots[1].z});g.games.w.play(function*(){},{});g.b.build.on||builds(f,g);f.run(4);const at=r.house.body('dog');for(const p of [r,g])assert(gap(at,bodyOf(p))>.30,'the dog sits in '+p.hero+' '+gap(at,bodyOf(p)));
+    // Between two cubes nobody has a button that does nothing.
+    let idle=0;for(let i=0;i<4;i++){turn(f);for(let k=0;k<20;k++){f.run(1/60);for(const p of [r,g]){const o=p.games.action();if(o&&o.id==='blocks-put'&&p.b.crane.who!==p.hero)idle++}}}assert.equal(idle,0,'a button for nobody')
+  }
   { // Four of them: somebody creeps up no more often than to one alone.
     const f=flats(),ps=heroes.map((h,i)=>f.join(h,'P'+i,7.9+.3*i,-2.9));f.run(1.5);for(const p of ps)builds(f,p);for(const p of ps)p.b.thief.next=11;ps[0].b.setAll([0,1,0,1,0],0,B.STANDS);
     for(let t=0;t<70;t+=.25){f.run(.25);for(const p of ps)if(p.b.thief.near)p.games.finger(0,{});if(ps[0].b.tw.n!==5||ps[0].b.tw.mode)ps[0].b.setAll([0,1,0,1,0],0,B.STANDS);for(const p of ps)if(!p.b.build.on&&!p.games.w.busy()){const o=p.b.offers(bodyOf(p)).find(o=>o.id==='blocks-build');if(o)p.games.w.play(o.scene,{soft:true})}}

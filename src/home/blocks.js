@@ -194,7 +194,8 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
       w.aide.start(function*(k){
         try{
           yield* k.bring(b,s,2.2,.12,9);yield* k.look(b,{x:s.lx,z:s.lz},.2);
-          for(let t=0;t<80&&(builders().length||tw.mode!==STANDS);){const dt=yield;t+=dt;k.face(b,{x:s.lx,z:s.lz},dt);k.rest(b,dt);w.mime(b,{sit:h==='girl'?0:1,hx:-min(.6,.12+.05*tw.n),wide:.3,wag:.6})}
+          // Who builds may have come to this very place meanwhile: then he looks for another one.
+          for(let t=0;t<80&&(builders().length||tw.mode!==STANDS)&&!builders().some(q=>gap(body(q),s)<.40);){const dt=yield;t+=dt;k.face(b,{x:s.lx,z:s.lz},dt);k.rest(b,dt);w.mime(b,{sit:h==='girl'?0:1,hx:-min(.6,.12+.05*tw.n),wide:.3,wag:.6})}
         }finally{w.mime(b,null)}
       },h,{name:'blocks-watch'})
     }
@@ -379,7 +380,7 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
       if(thief.near){const h=me();cry.at=b;cry.label=h==='dog'?'Гав!':h==='girl'?'Кыш!':'Мяу!';cry.icon=thief.robot?'blocks-robot':thief.h==='dog'?'blocks-dog':'blocks-cat';return cry}
       if(tw.mode===STANDS&&tw.n>=most){bang.at=b;return Object.assign({},bang,{scene:undefined,tap(){leave();play(charge,'blocks-bang')}})}
       // It is somebody else's turn.
-      if(tw.mode!==STANDS||crane.who&&crane.who!==me())return null;
+      if(tw.mode!==STANDS||crane.who!==me()&&(crane.who||builders().length>1))return null;
       // The first time the button hops when it is time.
       put.at=b;put.hop=build.hint&&mayDrop()&&abs(hanging().x-top())<.055?3:0;return put
     },

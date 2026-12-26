@@ -282,6 +282,8 @@ function startGame(){
    hide();
    const r=rooms.find(a=>a.id===id);
    if(!r)return;
+   // A game of the flat that has him just now lets go of him first, as for a finger on the floor: «Бегу!» shall be true.
+   if(games.busy()&&!games.only())games.rules.stop();
    if((s.mode==='free'||s.basket)&&toys.inRoom(id))return;
    const spaced=s.stroll&&(id==='wc'||id==='bath');
    const side=s.role==='cat'?1:-1,row=party.girl()||s.house&&s.house.hero==='red'?-1:1;
