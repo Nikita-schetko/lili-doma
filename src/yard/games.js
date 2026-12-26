@@ -204,7 +204,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     if(w.rank===0)road.from=clock;
     if(by>=0&&w.rank>0&&(road.dull>patience||clock-road.from>2*patience&&clock-road.moved>onto)){back[by].key=key;back[by].till=clock+cold;road.key=''}
   }
-  return {all,passing:i=>!!all[i]&&!!all[i].passing,find:name=>named[name]||null,
+  return {all,passing:i=>!!all[i]&&!!all[i].passing,find:name=>named[name]||null,lively:name=>{const i=all.indexOf(named[name]);return i<0||doze[i].live},
     busy:()=>any('busy'),has:a=>any('has',a),keepsOff:a=>any('keepsOff',a),
     offers(lead){
       let out=none;const name=only()||(this.waits()?'rounds':'');

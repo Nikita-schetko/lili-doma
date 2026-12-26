@@ -126,7 +126,10 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
   // sight.js, or it is always drawn. `userData.only(list)` hears which of these places are in the picture,
   // `userData.hid` stays behind: nobody sees it now, its limbs need not be reckoned in every frame.
   const small=[],ball=new T.Sphere(),cube=new Float32Array(6),seenAt=new Uint8Array(16);
+  // Nothing of it was in the last picture: neither hidden by itself nor left out by hideSmall().
+  const missed=new Set(),unseen_=o=>{if(!o.visible)return true;if((o.isMesh||o.isPoints||o.isLine)&&!missed.has(o)&&!(o.isInstancedMesh&&!o.count))return false;for(const c of o.children)if(!unseen_(c))return false;return true};
   function hideSmall(){
+    missed.clear();
     for(const m of small){
       let v=m.visible;for(let o=m.parent;v&&o&&o!==scene;o=o.parent)v=o.visible;if(!v)continue;
       const spots=m.userData.spots;let any=false;
@@ -136,7 +139,7 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
         const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const {center:c,radius:r}=ball.copy(g.boundingSphere).applyMatrix4(m.matrixWorld);
         cube[0]=c.x-r;cube[1]=c.x+r;cube[2]=c.y-r;cube[3]=c.y+r;cube[4]=c.z-r;cube[5]=c.z+r;any=sight.shown(cube,0)
       }
-      if(!any){m.visible=false;unseen.push(m)}
+      if(!any){m.visible=false;unseen.push(m);missed.add(m)}
     }
   }
   function paint(){
@@ -781,7 +784,7 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
       shadeAt(f.m,px+q*f.paw.x+s*f.paw.z,d.floor+.011,pz-s*f.paw.x+q*f.paw.z,0);
       f.m.material.opacity=.7*Math.max(0,1-(f.paw.y-.03)*12);f.m.visible=!d.air&&d.y+od.y-d.floor<.1&&!wheel&&!sd
     }
-    sky.update(dt,t,camera);furniture.update(dt,t,walk.see);greenery.update(dt,t);items.update(dt,t);tricks(walk,dt,t);parts.update(dt,t,walk,camera);street.update(dt,t,riding);verge.update(dt,t,walk.threats);
+    sky.update(dt,t,camera);furniture.update(dt,t,walk.see);greenery.update(dt,t);items.update(dt,t);tricks(walk,dt,t);parts.update(dt,t,walk,camera,unseen_);street.update(dt,t,riding);verge.update(dt,t,walk.threats);
     if(walk.guests)company.update(dt,t,walk.guests,lead,dog.grip);
     // The sponge and the brush are in her hand.
     if(play){play.wash.hand=girl.left.getWorldPosition(palm);extras.update(dt,t,play)}
