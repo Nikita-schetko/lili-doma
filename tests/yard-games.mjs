@@ -1,6 +1,6 @@
 // The socket for new games (games.js, keep.js), and the pranks for one child alone.
 import assert from 'node:assert/strict';
-import {post,nav,random,gap} from './yard-post.mjs';
+import {post,nav,random,reseed,gap} from './yard-post.mjs';
 import {makeWalk} from '../src/yard/walk.js';
 import {makeFriends} from '../src/yard/friends.js';
 import {makeWinterPlay} from '../src/yard/winter-play.js';
@@ -56,6 +56,31 @@ for(const season of ['summer','winter'])for(const who of ['girl','dog','cat']){
     for(;t<4&&p.x*fx+p.z*fz<.7;t+=.017){p.x+=fx*.017;p.z+=fz*.017;const from=p.x*fx+p.z*fz,x=p.x,z=p.z,l=Math.hypot(x,z);g.clear(p,.1);
       const out=l<.6?(x*fx+z*fz)/l*Math.min(.6-l,.09):0;assert(p.x*fx+p.z*fz>=from+out-1e-9,'pulled back at '+h+' '+off)}
     assert(t<4,'stuck at '+h+' '+off)
+  }
+}
+// ---- A round and whoever is in the middle of a game: he is asked with the pink button, his yellow one stays his
+// own, and he gets off cleanly. So does whoever calls. And a thumb that goes on pressing is not up again at once.
+{
+  const rides=[['summer','swing',g=>g.sit()],['summer','spin',g=>g.sit()],['summer','gym',g=>g.come(0)],['summer','climb',g=>g.come()],['summer','bike',g=>g.mount()],['winter','sleigh',g=>g.call()]];
+  const stands=(p,why)=>{const w=p.walk,b=w.girl,left=w.games.all.filter(g=>g.busy&&g.busy()&&!g.round).map(g=>g.name);assert(!left.length,why+': still busy with '+left);assert(b.y<.1&&!b.perch&&!b.tilt&&!b.tumble,why+': she hangs at '+b.y);assert(nav.valid(b.x,b.z,.15),why+': she stands in something '+b.x.toFixed(2)+' '+b.z.toFixed(2))};
+  for(const [season,name,begin] of rides)for(const calls of [false,true]){
+    reseed(3);const y=post({season}),a=y.join('girl','A'),b=y.join('cat','B'),w=a.walk,g=w.games.find(name),R=p=>p.walk.games.rounds,why=season+' '+name+(calls?' calls':' is called');y.run(1);
+    const at=g.menu().find(c=>c.id===name).at||g.b;Object.assign(w.girl,{x:at.x,z:at.z,way:[],goal:null});Object.assign(w.dog,{x:at.x+1.2,z:at.z,way:[],goal:null});y.run(.3);
+    const first=w.action();begin(g);y.run(4);assert(w.games.busy(),why+': she does not get on');assert(!w.games.pink()||w.games.pink().id!=='round-come',why);
+    const round=season==='winter'?'worm':'kids';
+    if(calls)assert(R(a).start(round),why+': '+R(a).why(round));
+    else{
+      assert(R(b).start(round),why+': '+R(b).why(round));y.run(1);
+      const q=w.games.pink(),o=w.action();assert(q&&q.id==='round-come'&&q.label==='Играю!'&&q.icon,why+': nobody asks her');assert(!o||o.id!=='round-join',why+': her own button is gone');
+      assert.equal(w.antics.button().id,'round-come',why);assert(w.antics.press(),why)
+    }
+    assert(R(a).now().in('girl'),why);stands(a,why);y.run(.4);stands(a,why);assert(R(b).now()&&R(b).now().id===R(a).now().id,why);y.run(1.2);assert(R(b).now().in('girl'),why+': the others do not know it');
+    for(let t=0;t<14&&R(a).now().at===0;t+=.5)y.run(.5);assert.equal(R(a).only(),round,why+': it does not begin for her');stands(a,why)
+  }
+  for(const [season,name,begin] of rides){
+    reseed(4);const y=post({season}),a=y.join('girl','A'),w=a.walk,g=w.games.find(name);y.run(1);const at=g.menu().find(c=>c.id===name).at||g.b;
+    Object.assign(w.girl,{x:at.x,z:at.z,way:[],goal:null});Object.assign(w.dog,{x:at.x+1.2,z:at.z,way:[],goal:null});y.run(.3);const mine=()=>w.games.offers(w.girl).filter(o=>o.ride&&new RegExp('^'+name).test(o.id));
+    begin(g);y.run(4);w.stop();y.run(.2);assert.equal(mine().length,0,name+' is offered again at once');y.run(3.4);Object.assign(w.girl,{x:at.x,z:at.z,way:[],goal:null});y.run(.2);assert(mine().length,name+' is never offered again')
   }
 }
 for(const k of kinds)if(k&&!length[k])assert.fail('no length for '+k);

@@ -89,7 +89,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     core.cue=0;if(age>.5)while(core.cue<path.cues.length&&path.cues[core.cue].t<age-.05)core.cue++;
     who[by].load=0;place()
   }
-  function place(){if(core.path){core.path.at(core.t,core);if(core.t>=core.path.T){core.where='lie';core.x=core.path.end.x;core.z=core.path.end.z;core.y=low;core.path=null;core.t=0}}}
+  function place(){if(core.path){core.path.at(core.t,core);if(core.t>=core.path.T){core.where='lie';core.x=core.path.end.x;core.z=core.path.end.z;core.y=low;core.path=null;core.kind='';core.t=0}}}
   // Where it leaves him.
   function from(h,back){const b=body(h),[f,y]=leaves[h],s=back&&h==='girl'?-.02:f;return {x:r2(b.x+sin(b.heading)*s),y:r2(y+max(0,b.y-floorY)),z:r2(b.z+cos(b.heading)*s)}}
   const code=s=>heroes.indexOf(s.by)+4*s.hoop+(s.back?8:0)+(s.ride?16:0)+(s.hot?32:0);
@@ -171,7 +171,16 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     // Older than what I know, or the same word again. Two have touched it in one moment: the first in the row has it.
     if(n<core.n||n===core.n&&(by===core.by||heroes.indexOf(by)>heroes.indexOf(core.by)))return;
     // Who is led on my own screen has no ball that I do not know of.
-    if(mine(body(by))&&kind!==LIE&&live(by)){if(n>core.n)core.n=n;return}
+    // His friends believe he has it, and he does not: a word has got lost. Then it lies at his feet, for all of them,
+    // or each would wait for the other one's throw for ever.
+    if(mine(body(by))&&kind!==LIE&&live(by)){
+      if(n>core.n){
+        core.n=n;const b=body(by);
+        // While my line was down somebody led me, and I have picked it up over there. A throw of mine goes on.
+        if(kind===HOLD&&holder()!==by){core.n=n+1;said=99;if(core.where!=='air'||core.by!==by)Object.assign(core,{by,where:'lie',kind:'',path:null,shot:null,to:'',x:r2(b.x),z:r2(b.z),y:low,t:0,since:0})}
+      }
+      return
+    }
     const was=holder();
     if(kind===HOLD){give(by,n);core.hot=!!v[3];const b=body(by);if(b)emit('take',{who:by,how:'',x:b.x,y:chest[by],z:b.z,me:false})}
     else if(kind===SHOT){const c=v[1]|0,s={by,hoop:c>>2&1,back:!!(c&8),ride:!!(c&16),hot:!!(c&32),x:v[2],y:v[3],z:v[4],out:floor(v[5]/1000),seed:v[5]%1000};if(!ends[s.out])return;launch(s,n,max(0,v[6]))}
@@ -553,7 +562,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   }
   const scale={value:0,from:0,to:1,icon:'hoop-ball'};
   function gauge(){const c=my.charge;if(!c)return null;const k=v=>round(v*250)/250;scale.value=c.v;scale.from=k(c.from);scale.to=k(c.to);scale.warm=warm(c);scale.warm=[k(scale.warm[0]),k(scale.warm[1])];return scale}
-  const dream={id:'hoop',icon:'hoop',at:home,rank:2,say:''},words={girl:'Поиграем в баскетбол?',dog:'Лили хочет мячик в кольцо!',cat:'Винтер хочет в баскетбол!',red:'Рыжик хочет в баскетбол!'};
+  const dream={endless:true,id:'hoop',icon:'hoop',at:home,rank:2,say:''},words={girl:'Поиграем в баскетбол?',dog:'Лили хочет мячик в кольцо!',cat:'Винтер хочет в баскетбол!',red:'Рыжик хочет в баскетбол!'};
   function wish(){
     if(walk.over)return null;const a=lead();
     if(playing()&&here(a,.5)&&my.played){dream.rank=0;dream.quiet=holder()===me()||!!my.charge||!!my.film;dream.icon=holder()===me()?'hoop-shoot':'hoop-ball';dream.at=holder()===me()?rings[pick(a).hoop]:holder()?body(holder()):core;dream.say=holder()===me()?'Держи кнопку и отпусти на зелёном!':'Беги за мячом!';return dream}

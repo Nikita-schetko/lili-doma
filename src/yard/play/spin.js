@@ -228,7 +228,10 @@ export function makeSpin(given){
     if(!my.on&&mine(lead())){const q=on[me()];if(q){Object.assign(my,{on:q.rail||q.i>3?'push':'ride',t:0,tug:0,loose:push2<.2,friend:1,zone:my.zone||skill.zone()});delete jobs[me()]}else if(air[me()])my.on='fly'}
     if(my.on)my.t+=dt;
     whirl(dt);
-    for(const h of crowd()){const q=on[h],b=body(h);if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}if(q.stage==='on')hang(q,dt);else getOn(q,dt)}
+    for(const h of crowd()){const q=on[h],b=body(h);if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}
+      // His own screen says every 1.3 s that he sits here. Long nothing: he has got off, and that word was lost.
+      if(mine(b))q.dumb=0;else if((q.dumb=(q.dumb||0)+dt)>5.5&&q.stage==='on'){leave(h,false);continue}
+      if(q.stage==='on')hang(q,dt);else getOn(q,dt)}
     settle();steer(dt);friends(dt);soar(dt);stagger(dt);space(dt);
     // A round for everybody has begun, and he is in it.
     const round=given.rounds&&given.rounds.now();if(round&&round.key!=='end')for(const h of heroes)if(mine(body(h))&&round.in(h)){if(on[h])leave(h,true);if(dizzy[h]){delete dizzy[h];bare(body(h))}}
@@ -275,12 +278,12 @@ export function makeSpin(given){
     const h=heroes[v[0]],b=h&&body(h);if(!b)return;const theirs=!mine(b);
     if(kind===1){
       if(!theirs)return;const [,i,stage]=v;if(air[h]&&stage)delete air[h];
-      const q=on[h]||begin(h,i>3);q.rail=i>3;q.host=from;if(stage===1&&q.stage==='go')hopOn(q,i,true);else if(stage===2){q.i=i;q.stage='on'}
+      const q=on[h]||begin(h,i>3);q.rail=i>3;q.host=from;q.dumb=0;if(stage===1&&q.stage==='go')hopOn(q,i,true);else if(stage===2){q.i=i;q.stage='on'}
     }else if(kind===2){
       let code=v[1];for(let k=heroes.length;k--;){
         const c=heroes[k],d=code%10;code=floor(code/10);const a=body(c),q=on[c];if(!a||mine(a))continue;
         if(d){if(air[c])continue;const n=q||begin(c,d>4);n.host=from;n.i=d-1;n.rail=d>4;if(n.stage==='go'||!q){n.stage='on';n.t=max(n.t,1)}}
-        else if(q&&q.host===from&&q.stage==='on'&&(q.quiet=(q.quiet||0)+1)>1)leave(c,false);if(d&&on[c])on[c].quiet=0
+        else if(q&&q.host===from&&q.stage==='on'&&(q.quiet=(q.quiet||0)+1)>1)leave(c,false);if(d&&on[c])on[c].quiet=on[c].dumb=0
       }
       if(v[2]){disc.fix=turn(disc.a%(PI*2),v[3]+v[4]*.22);disc.w+=(v[4]-disc.w-disc.boost)*.7;disc.w=clamp(disc.w,0,pace.most)}
     }else if(kind===3){
@@ -290,6 +293,7 @@ export function makeSpin(given){
     else if(kind===6){const o=heroes[v[1]];if(theirs&&o&&body(o)&&!knocks[o]&&!on[o]&&!air[o])bonk(h,o)}
     else if(kind===7){if(!theirs)return;const q=on[h];if(q)q.turns=v[1];leave(h,false)}
   }
+  function gone(h){leave(h,false);const b=body(h);for(const l of [air,dizzy,knocks])if(l[h]){delete l[h];bare(b);if(b&&mine(b))ground(b)}}
   function greet(){if(on[me()])state(crowd().find(played)===me());for(const h of crowd())if(mine(body(h))&&on[h].stage==='on')tell(1,heroes.indexOf(h),on[h].i,2)}
 
   // ---- The lens. Slowly it goes round with me and looks into my face, and the yard turns behind me. When
@@ -314,7 +318,7 @@ export function makeSpin(given){
   }
 
   // ---- What the button says
-  const go={id:'spin',label:'Карусель!',icon:'spin-ride',at:{x:0,z:0},range:1.7,bias:-1.7,hop:1,tap:sit},aid={id:'spin-push',label:'Крути!',icon:'spin-push',at:{x:0,z:0},range:1.8,bias:-2.4,hop:1,tap:push},middle={id:'',label:'',icon:'',at:null,hop:0,tap:press};
+  const go={id:'spin',ride:true,label:'Карусель!',icon:'spin-ride',at:{x:0,z:0},range:1.7,bias:-1.7,hop:1,tap:sit},aid={id:'spin-push',ride:true,label:'Крути!',icon:'spin-push',at:{x:0,z:0},range:1.8,bias:-2.4,hop:1,tap:push},middle={id:'',label:'',icon:'',at:null,hop:0,tap:press};
   const others=()=>crowd().filter(h=>h!==me()&&on[h].i<4&&!on[h].rail&&live(h)).length;
   function offers(a){
     if(!ready()||dizzy[me()]&&dizzy[me()].t<1.2||gap(a,hub)>2.6)return none;const p=door(a),out=[];
@@ -344,7 +348,7 @@ export function makeSpin(given){
     for(const h in jobs)delete jobs[h];my.on='';my.hot=0;lens=null;eye.id=''
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||knocks[h]||jobs[h])};
-  return {disc,on,air,dizzy,knocks,jobs,my,body,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,release,fit,menu,gauge,things,sit,push,press,launch,jump,pose:shape,bonk,skill,
+  return {disc,on,air,dizzy,knocks,jobs,my,body,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,gauge,things,sit,push,press,launch,jump,pose:shape,bonk,skill,
     busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on!=='fly')press();return true},
     loose:()=>['girl','dog'].some(h=>on[h]||air[h]||knocks[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(on[h]&&on[h].stage==='on'||air[h])},
     post:b=>{const h=heroOf(b);return h&&on[h]&&on[h].stage==='on'?door({x:hub.x-1,z:hub.z+1.6},1.9):null}}

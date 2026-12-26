@@ -156,7 +156,10 @@ export function makeGym(given){
     if(!(dt>0))return;K.due();time+=dt;my.stick=push;if(push<.2)my.loose=true;m.near=gap(lead(),rig);
     if(!my.on&&mine(lead())){if(on[me()]){Object.assign(my,{on:'train',t:0,tug:0,loose:push<.2,zone:my.zone||skill.zone()});delete jobs[me()]}else if(air[me()])my.on='fly'}
     if(my.on)my.t+=dt;
-    for(const h of crowd()){const q=on[h],b=body(h);if(!q)continue;if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}if(q.stage==='on')feel(q,dt);else getOn(q,dt)}
+    for(const h of crowd()){const q=on[h],b=body(h);if(!q)continue;if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}
+      // His own screen says every 1.3 s that he is up here. Long nothing: he has got off, and that word was lost.
+      if(mine(b))q.dumb=0;else if((q.dumb=(q.dumb||0)+dt)>5.5&&q.stage==='on'){leave(h,false);continue}
+      if(q.stage==='on')feel(q,dt);else getOn(q,dt)}
     run(dt);settle();steer(dt);friends(dt);soar(dt);
     // A round for everybody has begun, and he is in it.
     const round=given.rounds&&given.rounds.now();if(round&&round.key!=='end')for(const h of crowd())if(mine(body(h))&&round.in(h))leave(h,true);
@@ -189,7 +192,7 @@ export function makeGym(given){
     }else if(kind===2){
       let code=v[1];for(let k=heroes.length;k--;){
         const c=heroes[k],d=code%10;code=floor(code/10);const a=body(c),q=on[c];if(!a||mine(a))continue;
-        if(d){if(air[c])continue;const n=q&&q.i===d-1?q:begin(c,d-1);n.host=from;n.quiet=0;if(n.stage==='go'){n.stage='on';n.t=1}}
+        if(d){if(air[c])continue;const n=q&&q.i===d-1?q:begin(c,d-1);n.host=from;n.quiet=n.dumb=0;if(n.stage==='go'){n.stage='on';n.t=1}}
         else if(q&&q.host===from&&q.stage==='on'&&(q.quiet=(q.quiet||0)+1)>1)leave(c,false)
       }
       if(v[2]){m.rep=v[3];m.row=v[5];m.heat=min(1,m.rep/16);if(abs(v[4]-m.pull)>.05)m.pull=v[4]}
@@ -198,6 +201,7 @@ export function makeGym(given){
     else if(kind===5){const l=heroes[v[1]];if(on[h]&&l&&on[l])won(h,l,false);else if(l&&mine(body(l))&&up(l))launch(l,F.THROWN)}
     else if(kind===7&&theirs)leave(h,false)
   }
+  function gone(h){leave(h,false);if(air[h]){delete air[h];const b=body(h);bare(b);if(b&&mine(b))ground(b)}}
   function greet(){for(const h of crowd())if(mine(body(h))&&up(h))tell(1,heroes.indexOf(h),on[h].i,2);if(up(me()))state()}
 
   // ---- The lens: from the side of the yellow arms, so that both faces are seen when two of them pull
@@ -212,7 +216,7 @@ export function makeGym(given){
   }
 
   // ---- What the button says
-  const go={id:'gym',label:'Тренажёр!',icon:'gym-ride',at:{x:0,z:0},range:1.35,bias:-1.6,hop:1,tap:()=>come(0)},rival={id:'gym-rival',label:'Кто сильнее?',icon:'gym-pull',at:{x:0,z:0},range:1.9,bias:-2.4,hop:1,tap:()=>come(1)},middle={id:'',label:'',icon:'',at:null,hop:0,tap:press};
+  const go={id:'gym',ride:true,label:'Тренажёр!',icon:'gym-ride',at:{x:0,z:0},range:1.35,bias:-1.6,hop:1,tap:()=>come(0)},rival={id:'gym-rival',ride:true,label:'Кто сильнее?',icon:'gym-pull',at:{x:0,z:0},range:1.9,bias:-2.4,hop:1,tap:()=>come(1)},middle={id:'',label:'',icon:'',at:null,hop:0,tap:press};
   function offers(a){
     if(!ready()||gap(a,rig)>3)return none;
     if(free(0)){const p=door(0,a);go.at.x=p.x;go.at.z=p.z;return [go]}
@@ -235,7 +239,7 @@ export function makeGym(given){
     for(const h in jobs)delete jobs[h];my.on='';lens=null;eye.id=''
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||jobs[h])};
-  return {m,on,air,jobs,my,body,who,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,release,fit,menu,gauge,things,come,press,launch,jump,pose:shape,
+  return {m,on,air,jobs,my,body,who,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,gauge,things,come,press,launch,jump,pose:shape,
     busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on==='train')press();return true},
     loose:()=>['girl','dog'].some(h=>on[h]||air[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(up(h)||air[h])},
     post:b=>{const h=heroOf(b);return h&&up(h)?{x:rig.x-.2,z:rig.z+1.5}:null}}

@@ -571,6 +571,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     else if(kind===10){const q=heroes[v[0]],a=q&&body(q);if(a&&!mine(a))knock(q,v[1],null)}
   }
   // Whoever comes in the middle of it sees it as well.
+  function gone(h){for(const s of seats){if(s.h===h)leaveSeat(s,false);if(s.pusher&&s.pusher.h===h)stepBack(s,false)}if(air[h]){delete air[h];const b=body(h);bare(b);if(b&&mine(b))ground(b)}}
   function greet(){
     for(const s of seats){if(on(s))say(s);if(s.pusher&&mine(body(s.pusher.h)))tell(7,s.i,heroes.indexOf(s.pusher.h),1)}
     const f=flags[me()];if(f)tell(9,heroes.indexOf(me()),f.paws,f.z)
@@ -596,7 +597,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   const smoothly=(x,a,b)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k)},mix2=(a,b,k)=>a+(b-a)*k;
 
   // ---- What the button says
-  const go={id:'swing',label:'Качели!',icon:'swing-ride',at:{x:0,z:0},range:1.75,bias:-1.7,hop:1,tap:()=>{my.again=false;return sit(go.seat)},seat:0},aid={id:'swing-push',label:'Толкай!',icon:'swing-push',at:{x:0,z:0},range:1.9,bias:-2.6,hop:1,tap:()=>help(aid.seat),seat:0},mid={id:'',label:'',icon:'',at:lead(),hop:0,tap:press};
+  const go={id:'swing',ride:true,label:'Качели!',icon:'swing-ride',at:{x:0,z:0},range:1.75,bias:-1.7,hop:1,tap:()=>{my.again=false;return sit(go.seat)},seat:0},aid={id:'swing-push',ride:true,label:'Толкай!',icon:'swing-push',at:{x:0,z:0},range:1.9,bias:-2.6,hop:1,tap:()=>help(aid.seat),seat:0},mid={id:'',label:'',icon:'',at:lead(),hop:0,tap:press};
   function offers(a){
     if(!ready())return none;const out=[],back=a.z<rig.z-.4;
     // Behind a swing one pushes: him who sits there, or a friend who would like to.
@@ -649,7 +650,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     return !!(s||air[h]||knocks[h]||jobs[h]||seats.some(q=>q.pusher&&q.pusher.h===h))
   };
   now.given=0;
-  return Object.assign(game,{body,offers,prompt,wish,has,tick,hear,greet,release,fit,menu,gauge,things,sit,help,pump,shove,leap,press,launch,my,pose:shape,
+  return Object.assign(game,{body,offers,prompt,wish,has,tick,hear,greet,gone,release,fit,menu,gauge,things,sit,help,pump,shove,leap,press,launch,my,pose:shape,
     busy:()=>!!my.on,view(aspect){now.aspect=aspect;return lens},
     jump(){if(my.on==='ride')return leap();if(my.on==='push'){const b=lead();if(b===girl)b.cheer=1;return true}return my.on==='fly'},
     tap(){if(my.on==='after'){my.on='';return false}if(!my.on)return false;press();return true},

@@ -128,6 +128,9 @@ export function makeCrew({send=()=>{},emit=()=>{},hear=()=>{},now=()=>performanc
     // A packet from the server that he has just left may come after his first word on the new one. That has said
     // where he is, but what he did here before still counts. (A page loaded anew has another clock.)
     if(m.k<v.k&&off-v.off<2){if(spot===place)note(from,m);return}
+    // His page was thrown away and loaded again, and the server has kept his place: nobody has told us. What he did
+    // before is over, he comes like a new one.
+    if(v.off!==null&&(m.k<v.k||Math.abs(off-v.off)>4)){v.place='';v.claims=false;due=due.filter(q=>q.from!==from)}
     v.k=m.k;v.far=min(m.p||0,1000)/1000;
     // In a packet every message but the last is late, and that says nothing about the clocks.
     v.off=v.off===null||Math.abs(off-v.off)>4?off:min(off,v.off+(v.far&&off-v.off<v.far*2?.0004:max(.002,(off-v.off)*.05)));
@@ -247,7 +250,8 @@ export function makeCrew({send=()=>{},emit=()=>{},hear=()=>{},now=()=>performanc
       if(roof)roof.hear(h,4)
     }
     const {to}=f,u=min(1,(t-f.t)/f.time),x=f.x+(to.x-f.x)*u,z=f.z+(to.z-f.z)*u,y=f.y+(to.y-f.y)*u*u;
-    if(o.late<.2){
+    // Whoever sits still says little: once on his way back he does not come down again between two of his words.
+    if(o.late<(f.back?up:.2)){
       f.back=f.back||t;const k=(t-f.back)/.3;
       if(k>=1||hypot(a.x-x,a.z-z)>3){delete falls[h];return}
       a.x=x+(a.x-x)*k;a.y=y+(a.y-y)*k;a.z=z+(a.z-z)*k;return

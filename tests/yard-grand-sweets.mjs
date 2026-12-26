@@ -208,7 +208,9 @@ part('two',()=>{
 part('leave',()=>{
   let n=0;for(const name of ['candy','glasses'])for(const hero of ['girl','dog','cat'])for(const t of (name==='candy'?[1,5,8,12,17,21,24]:[.6,2,3.4,5,7,9,11]).filter((t,i)=>i%2===heroes.indexOf(hero)%2)){
     const spot=1+n++%5;why=' '+name+' '+hero+' leaves at '+t+' place '+spot;const y=watch(post({})),p=y.join(hero,'А'),q=y.join(hero==='red'?'cat':'red','Б'),P={y,p,w:p.walk,g:of(p)};y.run(.5);gather(q);out(P);lose(y,name==='glasses'?spot:0);
-    start(P,name);y.run(t);y.leave(p);y.run(name==='candy'?34:26);tidy(q);const a=of(q).find('glasses').lost();assert(name==='candy'||a>=0);y.run(1);if(n%4===0)home(y,q)
+    start(P,name);y.run(t);y.leave(p);
+    // Whoever stays plays it to its end, and with the longest search that takes 27.5 s from its beginning.
+    y.run(name==='candy'?34:30);tidy(q);const a=of(q).find('glasses').lost();assert(name==='candy'||a>=0);y.run(1);if(n%4===0)home(y,q)
   }
   why=''
 });

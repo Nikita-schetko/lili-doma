@@ -182,7 +182,11 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   const all=games.map(([name,make],i)=>Object.assign({name},make({w,nav,season,random,keep,rounds,tickets,pro,bodyOf,heroOf,taken:b=>taken(i,b),
     emit:(what,d)=>emit(Object.assign({},d,{game:name,what})),tell:(...v)=>tell(i,...v)})));
   for(const g of all)if(g.round)rounds.add(g.name,g.round);
-  if(seat>=0)all[seat]=Object.assign(all[seat],{hear:rounds.hear,greet:rounds.greet,tick:rounds.tick,offers(b){
+  // As in the yard: a new page of his knows nothing of what he did here, and one that has slept is asked (word 4).
+  let asked='',answered=-9;
+  function greet(h){for(const g of all){if(g.gone)g.gone(h);if(g.greet)g.greet(h)}if(seat>=0&&heroes.indexOf(h)>=0)tell(seat,4,heroes.indexOf(h));answered=time}
+  function hearRounds(h,kind,...v){if(kind!==4)rounds.hear(h,kind,...v);else if(heroes[v[0]]===me()&&time-answered>1)asked=h}
+  if(seat>=0)all[seat]=Object.assign(all[seat],{hear:hearRounds,greet:rounds.greet,tick(dt){if(asked){const h=asked;asked='';answered=time;for(const g of all)if(g.greet)g.greet(h)}rounds.tick(dt)},offers(b){
     const r=rounds.now();if(!r)return none;
     if(rounds.open())return [{id:'round-join',label:'Играю!',icon:r.card.icon,at:b,range:9,bias:-60,hop:2,soon:true,tap:rounds.join}];
     return r.at===0&&r.boss()&&r.t>1.5&&r.players().length>=r.card.min?[{id:'round-go',label:'Начали!',icon:r.card.icon,at:b,range:9,bias:-60,soon:true,tap:()=>r.next()}]:none
@@ -198,7 +202,8 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
   function action(){
     stock=[];const b=lead();if(!b)return null;
     const soft=first('whisper');if(soft)return soft;
-    if(amid())return first('prompt');
+    // In the middle of a game that has no button of its own just now, a call of the others is one.
+    if(amid())return first('prompt')||(rounds.open()?all[seat].offers(b)[0]:null);
     if(!host.free())return null;
     const name=only(),room=host.room();
     for(const g of all)if(g.offers&&sole(g,name))for(const o of g.offers(b)||none){
@@ -280,6 +285,6 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
       const out=rounds.cards.map(c=>({id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.ticket,off:rounds.why(c.name),go:()=>rounds.start(c.name)})).filter(c=>c.off!=='summer'&&c.off!=='winter');
       for(const g of all)if(g.menu)for(const c of g.menu()||none)out.push(c);return out
     },
-    greet(h){for(const g of all)if(g.greet)g.greet(h)},
+    greet,
     hear(h,v){const g=all[v[0]];if(g&&g.hear)g.hear(h,...v.slice(1))}}
 }

@@ -279,6 +279,6 @@ export function makeSlip({walk,nav,season='winter',rounds,emit=()=>{},tell=()=>{
   const has=b=>b===lead()&&my.on==='go'||heroes.some(h=>act(h)&&body(h)===b);
   const card=()=>({id:'slip',title:'С горки на попе',icon:'slip',at:R.home,then:()=>call(),off:my.on||act(me())?'busy':''});
   const star=()=>({id:'slip-pro',title:'С горки: стоя!',icon:'slip-pro',pro:true,ticket:'pro',go(){const f=()=>walk.send(R.home,()=>call(true));if(tickets)tickets.fee('pro',f);else f()},off:!pro||!pro.open('slip')?'Сначала съедь и не упади!':my.on||act(me())?'busy':''});
-  return {run,my,now,body,call,off,offers,prompt,gauge,wish,things,tap,has,tick,hear,greet,release,fit,busy:()=>!!my.on,jump(){if(my.on!=='go')return false;press();return true},
+  return {run,my,now,body,call,off,offers,prompt,gauge,wish,things,tap,has,tick,hear,greet,gone:h=>drop(h,false),release,fit,busy:()=>!!my.on,jump(){if(my.on!=='go')return false;press();return true},
     view:()=>lens,menu:()=>[card(),star()],loose:()=>!!act('girl')||!!act('dog'),still:()=>!!my.on,steady:()=>my.on==='go',nameless:b=>heroes.some(h=>act(h)&&act(h).stage!=='run'&&body(h)===b),home:R.home}
 }

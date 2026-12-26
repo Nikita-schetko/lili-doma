@@ -262,6 +262,8 @@ export function makeClimb(given){
     if(my.on)my.t+=dt;
     for(const h of crowd()){
       const q=on[h],b=body(h);if(!q)continue;if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}
+      // His own screen says every 1.3 s that he is up here. Long nothing: his goodbye has got lost.
+      if(mine(b))q.quiet=0;else if((q.quiet=(q.quiet||0)+dt)>5.5&&q.stage!=='go'||q.quiet>15){leave(h,false);continue}
       q.t+=dt;q.in+=dt;if(q.stage==='go')arrive(q,dt);else if(h==='girl')girlRun(q,dt);else if(h==='dog')dogRun(q,dt);else catRun(q,dt)
     }
     steer(dt,push,ix,iz);friends(dt);soar(dt);
@@ -313,11 +315,12 @@ export function makeClimb(given){
     const h=heroes[v[0]],b=h&&body(h);if(!b)return;
     if(kind===9){const q=on[h];if(!q||mine(b))return;q.stage='top';q.bat=0;q.x=v[1];q.head=v[2];emit('swat',spotOf(h));tickle();return}
     if(mine(b))return;
-    if(kind===1){const s=stages[v[1]];if(!s)return;if(s==='go'){if(!on[h]){delete air[h];const q=begin(h);q.host=from;q.a=v[3]<0?-1:1;q.b=v[3]-q.a*2<0?-1:1}return}const had=on[h];const q=had||theirs(h,from,'go',v[2],v[3],v[4]);if(!q)return;q.host=from;q.a=v[3]<0?-1:1;q.b=v[3]-q.a*2<0?-1:1;q.pos=q.go=v[2];q.mv=9;if(v[4]){q.x=v[4];q.z=v[5]}if(s==='slip')q.hand=q.pos%2?1:-1;stage(q,s,true)}
+    if(kind===1){const s=stages[v[1]];if(!s)return;if(s==='go'){if(!on[h]){delete air[h];const q=begin(h);q.host=from;q.a=v[3]<0?-1:1;q.b=v[3]-q.a*2<0?-1:1}return}const had=on[h];const q=had||theirs(h,from,'go',v[2],v[3],v[4]);if(!q)return;q.host=from;q.quiet=0;q.a=v[3]<0?-1:1;q.b=v[3]-q.a*2<0?-1:1;q.pos=q.go=v[2];q.mv=9;if(v[4]){q.x=v[4];q.z=v[5]}if(s==='slip')q.hand=q.pos%2?1:-1;stage(q,s,true)}
     else if(kind===2){const s=stages[v[1]],q=theirs(h,from,s,v[2],v[3],0);if(!q)return;if(h==='dog'&&q.stage!=='leap')q.side=v[4]<0?-1:1;if(isCat(h))q.wob=v[4];if(q.stage!==s&&q.t>1&&s!=='slip'&&s!=='leap'&&s!=='reach'){q.stage=s;q.t=9}if(h==='girl'&&q.mv>=q.step&&abs(q.pos-v[2])>.5)q.pos=q.go=v[2];if(v[5]&&!shoe.by&&!mine(body('dog'))){shoe.by='dog';shoe.t=4}}
     else if(kind===3){K.fresh(spare);const o=shape(h,spare)||Object.assign(spare,{x:b.x,y:max(0,b.y-floorY),z:b.z,h:b.heading,tilt:0});fly(h,v[1]%10,floor(v[1]/10)%10,o,v[2],v[3],floor(v[1]/100))}
     else if(kind===7)leave(h,false)
   }
+  function gone(h){leave(h,false);if(air[h]){delete air[h];const b=body(h);bare(b);if(b&&mine(b))ground(b)}}
   function greet(){state();if(shoe.by&&mine(body('dog')))tell(5)}
 
   // ---- The lens: from the open side, a little ahead of her, so that one sees her face. No post in between:
@@ -337,7 +340,7 @@ export function makeClimb(given){
   }
 
   // ---- What the buttons say
-  const lone={x:0,z:0},climbUp={id:'climb',label:'Полезли!',icon:'climb-up',at:lone,range:1.25,bias:-1.5,hop:1,tap:()=>come()},paws={id:'climb-paws',label:'Наверх!',icon:'climb-post',at:lone,range:1.3,bias:-1.5,hop:1,tap:()=>come()};
+  const lone={x:0,z:0},climbUp={id:'climb',ride:true,label:'Полезли!',icon:'climb-up',at:lone,range:1.25,bias:-1.5,hop:1,tap:()=>come()},paws={id:'climb-paws',ride:true,label:'Наверх!',icon:'climb-post',at:lone,range:1.3,bias:-1.5,hop:1,tap:()=>come()};
   const bite={id:'climb-shoe',label:'Хвать туфлю!',icon:'climb-shoe',at:lone,range:2.2,bias:-2.6,hop:1,tap:()=>come()},yell={id:'climb-call',label:'Гав! Лезь!',icon:'climb-call',at:lone,range:1.6,bias:-.6,tap(){callGirl();emit('call',spotOf('dog'))}};
   const take={id:'climb-take',label:'Отдай туфлю!',icon:'climb-shoe',at:null,range:catchAt,bias:-5,hop:1,tap:()=>giveBack()},hand={id:'climb-give',label:'Отдать туфлю',icon:'climb-shoe',at:null,range:catchAt,bias:-3,hop:1,tap:()=>giveBack()};
   function offers(a){
@@ -377,7 +380,7 @@ export function makeClimb(given){
     for(const h in jobs)delete jobs[h];my.on='';lens=null;eye.id=''
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||jobs[h])};
-  return {on,air,jobs,my,shoe,body,offers,prompt,pink,wish,has,tick,hear:K.listen(heard),greet,release,fit,menu,gauge,things,come,press,launch,jump,callGirl,giveBack,pose:shape,time:()=>time,
+  return {on,air,jobs,my,shoe,body,offers,prompt,pink,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,gauge,things,come,press,launch,jump,callGirl,giveBack,pose:shape,time:()=>time,
     flip:()=>over.tap(),busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on==='up'&&on[me()]&&on[me()].stage!=='go')press();return true},
     loose:()=>!!shoe.by||['girl','dog'].some(h=>on[h]||air[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(air[h]||on[h]&&on[h].stage!=='go')},
     post:b=>{const h=heroOf(b);return h&&on[h]&&on[h].stage!=='go'&&h!=='dog'?{x:rig.x-.5,z:rig.z+1.35}:null}}
