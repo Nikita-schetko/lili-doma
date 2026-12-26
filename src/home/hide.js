@@ -380,8 +380,9 @@ export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
   const peer=()=>Object.assign(put('hide-peek','Подглядеть!','hush-eye',null,1),{hold:{down(){if(!cosy()||g.pause>0)return;g.spy=.001;spotAt=-9;N.knock();tell(GLANCE,no(me()))},up:unspy}});
   function watched(){
     const c=body(g.seeker),girl=g.seeker==='girl',toy2=g.seeker==='toy';if(!c)return null;
-    if(g.time-spotAt>.35){spotAt=g.time;spot=before(nav,c,girl?1.7:1.35,.45)}
-    return {x:spot.x,y:(girl?1.38:.80)+.35*(1-min(1,spot.d/1.3)),z:spot.z,tx:c.x,ty:girl?1.10:toy2?.2:.52,tz:c.z,fov:56,time:.3,follow:5}
+    // He may run towards the lens: it keeps well before him.
+    if(g.time-spotAt>.12){spotAt=g.time;spot=before(nav,{x:c.x+sin(c.heading)*.35*(c.speed||0),z:c.z+cos(c.heading)*.35*(c.speed||0),heading:c.heading},girl?2.3:1.9,.4)}
+    return {x:spot.x,y:(girl?1.45:1.02)+.6*(1-min(1,spot.d/1.6)),z:spot.z,tx:c.x,ty:girl?1.0:toy2?.18:.42,tz:c.z,fov:60,time:.12,follow:9}
   }
   const hush=()=>Object.assign(put('hide-hush','Держи! Тс-с!','hush-shh',null,2),{hold:{down(){g.held=true},up(){g.held=false}}});
   const counting=()=>playing()&&g.phase==='hide'&&g.seeker===me()&&R.in(me());
