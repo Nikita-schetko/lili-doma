@@ -2,7 +2,7 @@
 // in the middle, another game begins. No page and no network, see yard-post.mjs. Ends by itself, under a minute.
 import assert from 'node:assert/strict';
 import {post,nav,reseed,random} from './yard-post.mjs';
-import {rig,KNOT,SHRUG} from '../src/yard/play/gym-films.js';
+import {rig,KNOT,SHRUG,THROWN} from '../src/yard/play/gym-films.js';
 import {gymMedals,inRow,callAt} from '../src/yard/play/gym.js';
 import {makeSteps,strong,patience,twist,surprises,bored} from '../src/yard/play/gym-steps.js';
 import {makePro} from '../src/pro.js';
@@ -19,6 +19,7 @@ function clean(p,why){
     assert(b.y<.05&&!b.air,why+': '+h+' in the air '+b.y);assert(nav.valid(b.x,b.z,.2),why+': '+h+' stands in something '+b.x.toFixed(2)+' '+b.z.toFixed(2));assert(!(b.fun&&b.fun.gym),why+': '+h+' keeps his pose')
   }
 }
+const crowdOf=p=>heroes.filter(h=>up(p,h)).length,offs=(p,h)=>log(p,'off').filter(d=>d.who===h);
 // A thumb that looks at the glow and presses it, `gap` seconds after it has lit up; with `wrong` it takes the other foot now and then.
 function thumb(p,gap=.35,wrong=0){let seen='',due=0,was=0;return ()=>{const g=G(p),f=g.glows(),now=g.steps.t;if(!g.pads()||f<0){seen='';was=now;return}const sign=g.steps.n+' '+g.steps.slips+' '+g.steps.since.toFixed(1);if(g.steps.since<gap-.001||now-was<gap*.5&&seen===sign)return;seen=sign;was=now;g.pads().down(random()<wrong?1-f:f)}}
 
@@ -96,9 +97,32 @@ assert(gymMedals.length===1&&inRow===20);say('every hero: button, steps, medal, 
   assert(until(y,()=>!g.my.on,5)>0);y.run(.2);assert(p.walk.games.offers(own(p)).some(o=>o.id==='gym-more'),'the button has gone');y.run(6);assert(p.walk.games.offers(own(p)).some(o=>o.id==='gym'),'it says «once more» for ever')
 }
 say('nobody presses, asleep, drumming, left at any moment');
+// ---- A friend whom nobody plays has come for the tug and wins: that ends no go. She stumbles, the count stays, he is proud
+// and gets off by himself, and on she goes. The other screens see the same. And she wins as before.
+for(const hero of ['girl','dog','cat']){
+  reseed(12);const y=post({lag:[.05,.2]}),p=y.join(hero,'К'),far=y.join(hero==='red'?'cat':'red','Р');y.run(2);by(p);place(far,3,8);y.run(.2);const g=G(p);g.come();y.each=thumb(p);
+  assert(until(y,()=>g.who(1)&&up(p,g.who(1)),40)>=0,hero+': nobody comes');const mate=g.who(1),n=g.steps.n,row=g.m.row;assert(row>=inRow);y.run(1.4);y.each=null;assert(until(y,()=>log(p,'won').length,20)>=0,'the tug never ends');
+  assert.equal(log(p,'won')[0].who,mate);y.run(.1);assert(up(p),hero+' is thrown off by a friend of the game');assert.equal(g.steps.n,n,'the count is gone');assert.equal(g.m.rep,n);assert(!g.steps.over&&g.steps.pace===0&&g.m.row===row,'it was no mistake of the feet');
+  // One wrong foot right after it is a stumble and no knot.
+  assert(until(y,()=>g.glows()>=0,2)>=0,'no foot glows');g.press(1-g.steps.want);y.run(.6);assert(up(p),'one wrong foot after the tug and it is over');
+  y.each=thumb(p);assert(until(y,()=>!g.who(1)&&!g.air[mate],6)>0,'the friend stays');y.run(1);assert(up(p)&&g.steps.n>n&&!log(p,'done').length);
+  y.run(1);assert(up(far,hero)&&!G(far).on[mate]&&!log(far,'off').some(d=>d.who===hero),'another screen saw her fall');assert(Math.abs(G(far).m.rep-g.m.rep)<4);
+  y.each=null;p.walk.stop();y.run(5);for(const q of [p,far])clean(q,'after a tug with a friend')
+}
+{
+  // Against a player it ends. And when she gets on again while he still holds on, she counts from nothing: number, friends.
+  reseed(5);const y=post({lag:[.05,.2]}),a=y.join('girl','A'),b=y.join('dog','B'),P=[a,b];y.run(3);by(a);by(b,1);y.run(.4);G(a).come();y.each=thumb(a);until(y,()=>G(a).m.rep>=20,20);G(b).come();assert(until(y,()=>P.every(p=>crowdOf(p)===2),6)>=0);y.each=thumb(b,.2);
+  assert(until(y,()=>offs(a,'girl').length,20)>=0);assert.equal(offs(a,'girl')[0].kind,THROWN);y.each=null;y.run(2.5);G(a).prompt().tap();assert(until(y,()=>P.every(p=>crowdOf(p)===2),6)>=0);y.run(.3);for(const p of P)assert.equal(G(p).m.rep,0,p.hero+' sees the number of the last go');assert.equal(G(a).m.next,callAt);
+  y.each=thumb(a,.2);assert(until(y,()=>log(a,'won').length>1,20)>=0);y.run(1.5);assert(G(a).m.rep<9);y.each=null;for(const p of P)p.walk.stop();y.run(5);for(const p of P)clean(p,'again against him')
+}
+{
+  // Whoever has only fumbled about the first time sees the hand once more, whoever has walked a bit does not.
+  const pro=makePro({read:()=>null,write:()=>{}});reseed(3);const y=post({given:{pro}}),p=y.join('girl','К'),g=G(p);y.run(2);for(const [n,again] of [[1,0],[7,-1]]){by(p);y.run(.2);g.come();y.each=thumb(p);until(y,()=>g.steps.n>=n,9);y.each=null;p.walk.stop();y.run(4);by(p);y.run(.2);g.come();until(y,()=>up(p),6);assert.equal(g.teach(),again,'the hand after '+n);p.walk.stop();y.run(4)}
+}
+say('a friend who wins the tug, a player who wins it, a new go counts from nothing');
+
 
 // ---- Two and three on a bad line: the same steps and the same number everywhere, a tug, one of them vanishes
-const crowdOf=p=>heroes.filter(h=>up(p,h)).length,offs=(p,h)=>log(p,'off').filter(d=>d.who===h);
 {
   reseed(31);const y=post({lag:[.05,.35]}),a=y.join('girl','A'),b=y.join('dog','B'),c=y.join('red','C'),P=[a,b,c];y.run(3);by(a,0);by(b,1);by(c,2);y.run(.5);G(a).come();assert(until(y,()=>P.every(p=>up(p,'girl')),10)>=0,'she is not up on every screen');
   const words=()=>b.heard.filter(([h,n])=>h==='girl'&&n==='game').length,before=words();y.each=thumb(a,.2);const took=until(y,()=>G(a).m.rep>=17,20);for(const p of [b,c])assert(Math.abs(G(p).m.rep-G(a).m.rep)<=3,p.hero+' sees '+G(p).m.rep+' of '+G(a).m.rep);assert(G(b).m.pace>.5,'her legs hardly move on the other screen '+G(b).m.pace);y.each=null;y.run(2);for(const p of [b,c])assert.equal(G(p).m.rep,G(a).m.rep,'the number differs');

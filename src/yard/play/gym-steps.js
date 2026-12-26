@@ -7,7 +7,8 @@
 // machine stands; a second one before four clean steps, and the legs are in a knot.
 const {exp,min,max}=Math;
 export const strong=20,clean=4,both=.06,surprises=12,bored=12;
-const learning=8,warm=8;
+// Below `learning` steps a second mistake is forgiven too, and below `warm` the machine waits as long as one likes.
+const learning=15,warm=12;
 export const find=.42;
 // How long the machine waits for step number n+1, in seconds.
 export const patience=n=>n<warm?1e9:1.9*exp(-(n-warm)/92);
@@ -48,7 +49,9 @@ export function makeSteps({random=Math.random,cue=()=>{}}={}){
     if(s.late>=1&&s.trip>find)slip('late');
     if(s.idle>=bored){s.over=true;cue('bored',{n:s.n})}
   }
+  // A friend has pulled her over: a stumble, and the way on her is gone. But no foot of hers was wrong, so it counts as no mistake.
+  function jolt(){if(!s.on||s.over)return;pull(false);Object.assign(s,{pace:0,last:-1,since:0,late:0,trip:0,clean:9,free:4})}
   // The rope begins, or it is over and the feet go on alone.
   function pull(on){if(s.tug===on)return;s.tug=on;s.clean=9;s.free=4;s.idle=0;s.since=0;s.last=on?s.last:-1}
-  return Object.assign(s,{met:false,begin(n){s.met=false;begin(n)},press,step,pull,end(){s.on=false}})
+  return Object.assign(s,{met:false,begin(n){s.met=false;begin(n)},press,step,pull,jolt,end(){s.on=false}})
 }

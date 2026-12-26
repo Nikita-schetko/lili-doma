@@ -61,13 +61,15 @@ export function gymParts({season='summer',models={}}){
     const r=b.getBoundingClientRect(),o=row.parentNode.getBoundingClientRect(),w=r.width*.74,tap=.5+.5*sin(t*8);if(shown!==i){shown=i;hand.style.width=hand.style.height=Math.round(w)+'px';hand.style.display='block'}
     hand.style.transform='translate('+Math.round(r.left-o.left+r.width*.34)+'px,'+Math.round(r.top-o.top+r.height*(.36+.20*tap))+'px)'
   }
-  let pop=9,was=0,red=0,show=0,drip=0,told=0,tools=null;
+  let pop=9,was=0,away=0,red=0,show=0,drip=0,told=0,tools=null;
   function update(dt,t,game,walk){
     if(!game||!game.m)return;const m=game.m;
     for(const s of [-1,1]){Q.setFromAxisAngle(Z,arm(m,s));arms.setMatrixAt(s<0?0:1,M.compose(P.set(rig.x+rig.ax,rig.ay,rig.z+s*rig.side),Q,S))}arms.instanceMatrix.needsUpdate=true;
-    const a=game.who(0),q=a&&game.on[a],on=!!q&&q.stage==='on'&&m.rep>0&&!game.who(1)&&q.glad<=0;if(m.rep!==was){was=m.rep;pop=0}pop+=dt;show+=((on?1:0)-show)*(1-exp(-dt*7));
+    const a=game.who(0),q=a&&game.on[a],r=game.who(1),tug=!!r&&!game.on[r].done,on=!!q&&q.stage==='on'&&m.rep>0&&!tug&&q.glad<=0;if(m.rep!==was){was=m.rep;pop=0}pop+=dt;show+=((on?1:0)-show)*(1-exp(-dt*7));
     bubble.visible=show>.03&&m.rep>0;
-    if(bubble.visible){write(m.rep,game.beaten&&game.beaten());const b=a&&game.body(a);if(b)bubble.position.set(b.x+.02,b.y+(a==='girl'?1.90:a==='dog'?1.27:1.14),b.z);const s=.36*show*(1+.6*exp(-pop*5)*cos(pop*14));bubble.scale.set(s,s,1)}
+    if(bubble.visible){write(m.rep,game.beaten&&game.beaten());const b=a&&game.body(a);
+      // The medal drops in just where the number is: for so long it hangs beside the head.
+      away+=((game.aside&&game.aside()?1:0)-away)*(1-exp(-dt*9));if(b)bubble.position.set(b.x+.02+.55*away,b.y+(a==='girl'?1.90-.52*away:(a==='dog'?1.27:1.14)-.36*away),b.z);const s=.36*show*(1+.6*exp(-pop*5)*cos(pop*14));bubble.scale.set(s,s,1)}
     feet(dt,t,game);wind(dt,m,on?game.body(a):null,a==='girl');point(t,game.teach?game.teach():-1);
     // Heat goes away slowly, also on the way home.
     const girl=game.on.girl,hot=girl&&girl.stage==='on'?max(m.heat,.55*girl.kick*(girl.duel?1:0),girl.duel?.7:0):0;red+=(hot-red)*(1-exp(-dt*(hot>red?1.4:.35)));blush.opacity=.62*red;for(const c of cheeks)c.visible=red>.03;
@@ -93,7 +95,7 @@ export function gymParts({season='summer',models={}}){
       case 'wake':k.play('slide-huh',d,.8);k.burst('stars',x,y+.2,z,.5);break;
       case 'rival':if(who==='dog')k.woof();else if(who!=='girl')k.meow(who);else k.play('call',d,.5);k.say('Кто сильнее?',2);break;
       case 'pull':k.play('gym-pull',d,.7,{k:d.k});k.burst('puffs',x,.06,z,.35);break;
-      case 'won':k.play('swing-hooray',d,1);k.hearts(x,y+.4,z);k.burst('stars',x,y+.4,z,.9);if(d.mine)k.say('Перетянули!',2);break;
+      case 'won':k.play('swing-hooray',d,1);k.hearts(x,y+.4,z);k.burst('stars',x,y+.4,z,.9);if(d.mine)k.say('Перетянули!',2);else if(d.spared&&d.loser===k.own())k.say('Ой! Давай дальше!',2);break;
       case 'off':if(d.kind!==2)k.play('whoosh',d,.6);break;
       case 'cheer':k.play('giggle',d,.6,{voice:0});break;
       case 'film':
@@ -103,7 +105,7 @@ export function gymParts({season='summer',models={}}){
         else film(d,k,x,y,z,v,winter)
     }
   }
-  return {root,update,event,clear(){bubble.visible=plates.visible=halo.visible=lines.visible=false;gust=0;if(hand){hand.remove();hand=null}shown=-1;show=red=0;blush.opacity=0;for(const c of cheeks)c.visible=false;tools=null},
+  return {root,update,event,clear(){bubble.visible=plates.visible=halo.visible=lines.visible=false;gust=away=0;if(hand){hand.remove();hand=null}shown=-1;show=red=0;blush.opacity=0;for(const c of cheeks)c.visible=false;tools=null},
     dispose(){if(hand)hand.remove();lines.geometry.dispose();lines.material.dispose();plates.geometry.dispose();plates.material.dispose();if(halo.material.map)halo.material.map.dispose();halo.material.dispose();arms.geometry.dispose();mat.dispose();bubble.material.dispose();if(map)map.dispose();for(const c of cheeks){c.geometry.dispose();c.removeFromParent()}blush.dispose()}}
 }
 
