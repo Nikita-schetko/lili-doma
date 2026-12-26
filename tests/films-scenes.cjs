@@ -30,7 +30,15 @@ S['spin-cat']=Object.assign({},S['spin-off'],{who:'cat',go:()=>{const g=G('spin'
 S['climb-off']={who:'girl',n:16,dt:.2,go:()=>{const g=G('climb'),t={x:10.6,z:2.6};put(W.girl,t.x,t.z+1.6,Math.PI);run(.5);g.come();auto(()=>g.on.girl&&g.on.girl.stage==='hang',20);g.on.girl.pos=g.on.girl.go=3;run(.5);g.launch('girl',1,2);return g.air.girl&&g.air.girl.end}};
 S['climb-bat']={who:'girl',n:16,dt:.25,go:()=>{const g=G('climb'),t={x:10.6,z:2.6};put(W.girl,t.x,t.z+1.6,Math.PI);put(W.dog,t.x+.6,t.z+2,Math.PI);run(.5);g.come();auto(()=>g.on.girl&&g.on.girl.stage==='hang',20);g.on.girl.pos=g.on.girl.go=3;run(.7);g.flip();run(.3);return g.on.girl.stage}};
 S['climb-shoe']={who:'dog',n:16,dt:.2,go:()=>{const g=G('climb'),t={x:10.6,z:2.6};put(W.dog,t.x,t.z+1.8,Math.PI);put(W.girl,t.x+1.6,t.z+1.4,Math.PI);run(.4);g.callGirl();const u=until(()=>g.on.girl&&g.on.girl.stage==='hang',40);g.come();const v=until(()=>{const q=g.on.dog;if(q&&q.stage==='snap'&&q.t>.3&&Math.abs(q.eye-q.x)<.12)g.press();return g.shoe.by==='dog'||q&&q.stage==='leap'&&q.got},20);return [u,v,g.on.dog&&g.on.dog.stage,g.shoe.by]}};
-S['gym-won']={who:'girl',n:14,dt:.2,go:()=>{const g=G('gym'),t={x:6.4,z:2.6};put(W.girl,t.x-.2,t.z+1.5,0);run(.4);g.come(0);until(()=>g.on.girl&&g.on.girl.stage==='on',9);auto(()=>Object.keys(g.on).filter(h=>g.on[h].stage==='on').length>1,60);auto(()=>{g.m.pull=Math.min(1,g.m.pull+.012);return Object.keys(g.on).length<2},9);return [g.m.pull,Object.keys(g.on)]}};
+// On the trainer a thumb presses the foot that glows, every `gap` seconds, until it has made `n` steps; then what is to be seen.
+const gym=(who,n,then,more)=>Object.assign({who,arg:[n,then],n:12,dt:.09,go:([n,then])=>{
+  const g=G('gym'),t={x:6.4,z:2.6};put(W.lead(),t.x-.2,t.z+1.5,0);run(.4);g.come(0);const me=()=>g.own();until(()=>me(),9);let cool=1;window.feet=(stop,gap)=>until(()=>{if(stop())return true;if((cool-=1/30)<0&&g.glows()>=0){cool=gap;g.press(g.glows())}return false},60);
+  if(then==='won'){g.m.next=5;feet(()=>Object.keys(g.on).filter(h=>g.on[h].stage==='on').length>1,.45);feet(()=>{g.m.pull=Math.min(1,g.m.pull+.012);return Object.keys(g.on).length<2},.3);return [g.m.pull,Object.keys(g.on)]}
+  feet(()=>g.m.rep>=n,then==='run'?.27:.4);if(then==='run')run(.1);
+  if(then==='slip')g.press(1-g.steps.want);if(then==='knot'){g.press(1-g.steps.want);until(()=>g.glows()>=0,2);g.press(1-g.steps.want);run(1/30)}
+  return [g.m.rep,g.m.pace,g.my.on,Object.keys(g.air)]}},more);
+for(const who of ['girl','dog','cat']){S['gym-run-'+who]=gym(who,14,'run',{n:8,dt:.07});S['gym-slip-'+who]=gym(who,9,'slip',{n:8,dt:.09});S['gym-knot-'+who]=gym(who,9,'knot',{n:16,dt:.18})}
+S['gym-knot-snow']=gym('girl',9,'knot',{n:16,dt:.18,season:'winter'});S['gym-won']=gym('girl',9,'won',{n:14,dt:.2});
 // The games for everybody. `best` jumps to the picture at the end.
 const round=(name,then,wait=40)=>({name,then,wait});
 const play=({name,then,wait})=>{

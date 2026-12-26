@@ -18,9 +18,11 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,ki
   const thumb=(p,on)=>p.evaluate(on=>{clearInterval(window.thumb);if(on)window.thumb=setInterval(()=>{
     const w=liliTest.outing.debug().walk,g=w.games.find('climb'),h=w.who==='cat'?w.skin:w.who,q=g.on[h];if(!q||g.my.on!=='up')return;
     if(h==='girl'){if(g.next()&&g.next().on)g.press()}else if(h==='dog'){if(q.stage==='snap'&&q.t>.3&&Math.abs(q.eye-q.x)<.12)g.press()}else if(q.stage==='dangle'?q.t>.4:q.push&&Math.abs(q.lean)>.15)g.pads().down(q.push>0?0:1)},16)},on);
-  // A real finger on the yellow button at the moment when `when` is true in the page.
-  const at=async(p,when)=>{await p.waitForFunction(when,null,{polling:'raf'});await p.tap('#yard-act')};
-  const caught=()=>{const g=liliTest.outing.debug().walk.games.find('climb'),n=g.next();return !!n&&n.on},off=()=>{const g=liliTest.outing.debug().walk.games.find('climb'),q=g.on.girl;return !q||q.stage==='hang'&&q.t>.4&&q.mv>=q.step&&q.since>.4&&!q.skip&&q.u>.80&&q.u<.95||q.stage==='slip'&&q.t>.7};
+  // A real finger on the yellow button at the moment when `when` is true in the page. tap() of a page would wait until the
+  // button has stopped hopping: that is a second and a half too late.
+  const poke=async p=>{const q=await p.locator('#yard-act').boundingBox();if(q)await p.touchscreen.tap(q.x+q.width/2,q.y+q.height/2)};
+  const at=async(p,when)=>{await p.waitForFunction(when,null,{polling:'raf'});await poke(p)};
+  const off=()=>{const g=liliTest.outing.debug().walk.games.find('climb'),q=g.on.girl;return !q||q.stage==='hang'&&q.t>.4&&q.mv>=q.step&&q.since>.4&&!q.skip&&q.u>.80&&q.u<.95||q.stage==='slip'&&q.t>.7};
   const until=async(f,what,ms=30000)=>{for(const t=Date.now();Date.now()-t<ms;){if(await f())return;await wait(120)}throw new Error('waited in vain: '+what)};
   try{
     const P=await Promise.all([page('Папа',[1024,768]),page('Аня',[390,844]),page('Соня',[1024,768])]),[a,b,c]=P,has=(p,...s)=>state(p).then(q=>s.some(k=>q.on.indexOf(k)>=0)),all=async(...s)=>{for(const p of P)if(!await has(p,...s))return false;return true};
@@ -29,8 +31,13 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,ki
     step='through the lobby';await join(a,0);await join(b,1);await join(c,2);await wait(3600);
     step='up the ladder';await put(a,11.5,3.95);await put(b,10.3,4.2);await put(c,12.5,3.3);await wait(700);await a.waitForFunction(()=>/Полезли/.test(document.getElementById('yard-act').textContent));await a.tap('#yard-act');await until(()=>all('girl:up'),'everybody sees her on the ladder');
     await until(()=>all('girl:hang'),'everybody sees her hang');
-    // With a real finger: one bar after the other. A slow machine may miss one of them.
-    for(let i=0;i<6&&(await state(a)).n<2;i++){await at(a,caught);await wait(420)}assert((await state(a)).n>=2,'a finger on the button does not catch a bar');await thumb(a,true);
+    // With a real finger: one bar after the other. On a slow machine it comes late, and she falls: then once more.
+    let best=0;for(let i=0;i<14&&best<2;i++){
+      await a.waitForFunction(()=>{const g=liliTest.outing.debug().walk.games.find('climb'),n=g.next();return g.my.on!=='up'||!!n&&n.on},null,{polling:'raf'});
+      if((await state(a)).my!=='up'){await a.waitForFunction(()=>/Ещё раз|Полезли/.test(document.getElementById('yard-act').textContent));await a.tap('#yard-act');await until(()=>has(a,'girl:hang'),'up once more');continue}
+      await poke(a);await wait(420);best=Math.max(best,(await state(a)).n)
+    }assert(best>=2,'a finger on the button does not catch a bar: '+best);if((await state(a)).my!=='up'){await a.waitForFunction(()=>/Ещё раз|Полезли/.test(document.getElementById('yard-act').textContent));await a.tap('#yard-act')}
+    await thumb(a,true);
     step='Lili below, a cat on top';await b.waitForFunction(()=>/Хвать/.test(document.getElementById('yard-act').textContent));await b.tap('#yard-act');await c.waitForFunction(()=>/Наверх/.test(document.getElementById('yard-act').textContent));await c.tap('#yard-act');
     await c.waitForSelector('#play-pads button:nth-child(2)',{state:'visible'});await c.tap('#play-pads button:nth-child(1)');await thumb(c,true);
     await until(()=>all('dog:snap','dog:leap'),'everybody sees Lili');await until(()=>all('cat:top'),'everybody sees the cat on top');

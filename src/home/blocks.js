@@ -1,37 +1,80 @@
 // Building blocks and small things of the nursery. Rules only: no three, no page, no sound, Node plays them, see
-// tests/home-mischief.mjs. Models, pictures and sounds are in blocks-parts.js, the short films and the soft toys in prank.js.
+// tests/home-tower.mjs and home-mischief.mjs. Models, pictures and sounds are in blocks-parts.js, the short films and
+// the soft toys in prank.js.
 //
-// The tower: hold, let go in the green, and the block lands on the others. A little too weak and it lies nearer to him, a
-// little too strong and it lies further away: whoever sees that it leans to one side may lean it back. Too much of it
-// and all comes down on his head. A friend without a player
-// creeps up to it, or the robot: shout, or it comes down. A marble that is
-// aimed at the tower, a wind-up robot that walks into it, one great leap: bang. Two soft toys fly at heads.
+// The tower: a toy helicopter carries the next cube to and fro over it, one press and the cube falls. Where it lies it
+// lies. Neat: it rings, and three neat ones in a row are gold and straighten the whole tower a little. Crooked: the tower
+// leans, and once the weight over some cube lies beside that cube it sways, holds its breath and comes down on everybody.
+// Beside it: on his own head; the second one ends the game. Several build in turns. A friend without a player creeps up
+// to it, or the robot: shout, or it comes down. A marble that is drawn back by hand, a robot that is wound up until it
+// steams, one great leap: bang. Two soft toys fly at heads.
 import {clamp,turn} from '../navigation.js';
-import {makeSkill} from '../skill.js';
 import {makeFilms,makeToss,heroes,puss,gap,hands,flat as ground} from './prank.js';
-const {PI,sin,cos,min,max,abs,hypot,atan2,floor,round,pow}=Math,none=[];
+const {PI,sin,cos,min,max,abs,hypot,atan2,floor,round,sqrt,sign}=Math,none=[];
 export {heroes};
+export const good=10;
 export const blocksMedals=[
-  {id:'blocks-tower',name:'Башня до неба',hint:'Построй башню до самой крыши!',icon:'blocks-tower'},
+  {id:'blocks-tower',name:'Башня до неба',hint:'Построй башню в '+good+' этажей!',icon:'blocks-tower'},
   {id:'blocks-strike',name:'Страйк!',hint:'Сбей высокую башню шариком!',icon:'blocks-marble'},
-  {id:'blocks-robot',name:'Главный механик',hint:'Заведи робота точно три раза подряд!',icon:'blocks-robot'}
+  {id:'blocks-robot',name:'Главный механик',hint:'Заводи робота, пока пар не пойдёт! Три раза подряд!',icon:'blocks-robot'}
 ];
-export const tower={x:8.05,z:-4.45,r:.18},most=8,size=.125,step=.052,tip=14;
-export const spots=[{x:8.05,z:-3.66},{x:8.64,z:-3.86},{x:7.74,z:-3.62},{x:8.86,z:-4.30}],box={x:7.15,z:-4.85};
-export const homes=[{x:7.66,z:-5.10,sx:7.72,sz:-4.70},{x:8.56,z:-5.06,sx:8.56,sz:-4.68}],MARBLE=0,ROBOT=1;
+export const tower={x:8.15,z:-4.45,r:.18},most=18,size=.125,unit=size/18;
+// Where one stands, and where he turns his chest: to the tower and half to the lens, so that one sees his face.
+export const spots=[{x:8.78,z:-4.62,lx:8.10,lz:-3.80},{x:7.71,z:-4.80,lx:8.15,lz:-4.10},{x:8.86,z:-4.02,lx:8.15,lz:-4.20},{x:7.76,z:-3.84,lx:8.15,lz:-4.30}],box={x:7.15,z:-4.85};
+export const homes=[{x:7.76,z:-3.50,sx:7.50,sz:-3.30},{x:8.56,z:-5.06,sx:8.56,sz:-4.68}],MARBLE=0,ROBOT=1;
 export const toys=[{x:7.98,y:.02,z:-5.13,sx:8.04,sz:-4.88},{x:8.20,y:.02,z:-5.14,sx:8.18,sz:-4.88}];
 export const STANDS=0,FELL=1,STRUCK=2,TIDY=3;
-const down=4.3,puts=.5,winding=1.6,idx=h=>heroes.indexOf(h);
-// How far each block lies from the one below it, −9…9, all in one number for the post.
-export const offset=(code,i)=>floor(code/pow(19,i))%19-9;
-export const pack=(code,i,q)=>code+(q+9)*pow(19,i);
-export const lean=(code,n)=>{let s=0;for(let i=0;i<n;i++)s+=offset(code,i);return s};
-export const swing=u=>{u=u%2;return u<1?u:2-u};
+// How long it holds its breath, and when everything is back in the box.
+export const breath=.95,over={[FELL]:4.9,[STRUCK]:4.0,[TIDY]:1.35};
+const idx=h=>heroes.indexOf(h);
 
-export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
-  const tw={ord:0,n:0,code:0,mode:STANDS,by:'',dir:0,t:9,at:-99,quiet:0},build={on:false,i:0,t:0,hold:false,v:0,from:.4,to:.6,cool:0,fly:0,q:0,left:-9},flights=[];
-  const runs=homes.map((h,i)=>({i,ord:0,on:0,x:h.x,z:h.z,a:0,p:0,t:99,at:-99,path:none,by:'',last:-1,bumped:0})),wind={i:-1,t:0,from:.5,to:.7},P={x:0,z:0,a:0,v:0};
-  const throws=makeSkill({wide:.27,from:.16,to:.94,random}),keysOf=makeSkill({wide:.20,from:.40,to:.92,random}),aims=makeSkill({wide:.24,from:.20,to:.85,random});
+// ---- The tower is a list: how far each cube lies beside the one below, −9…9, nine is half a cube. The first one: beside
+// the middle of the plate. A number on the way to the others may be a million at most and has two decimals: six cubes each.
+export function pack(list){const out=[0,0,0];list.forEach((q,i)=>{out[floor(i/6)]+=(q+9)*Math.pow(19,i%6)});return out.map(v=>v/100)}
+export const unpack=(three,n)=>Array.from({length:n},(_,i)=>floor(round(three[floor(i/6)]*100)/Math.pow(19,i%6))%19-9);
+// How far the weight of all that lies over a cube is beside the middle of that cube, the worst of them all: ±1 is its edge.
+export function strain(list){
+  const x=[];let a=0,worst=0,sum=0;for(const q of list)x.push(a+=q);
+  for(let k=x.length-1;k>0;k--){sum+=x[k];const c=(sum/(x.length-k)-x[k-1])/9;if(abs(c)>abs(worst))worst=c}
+  return worst
+}
+// Neat; still on it, though it has to be pushed a little; how much more than the edge
+// a tower bears; and after so many good ones the cube that fell beside it is forgotten.
+export const limit=1.1,neat=2.5,rim=11.5,forgive=3;
+// A strained tower leans as a whole, and that is where its top is.
+export const tilt=list=>{const s=clamp(strain(list),-1.3,1.3);return .055*s*abs(s)};
+export const middle=(list,i)=>{let a=0;for(let k=0;k<=i&&k<list.length;k++)a+=list[k];return a*unit+(i+.5)*size*sin(tilt(list))};
+export const topX=list=>tower.x+(list.length?middle(list,list.length-1):0);
+
+// ---- The flight: from the storey, a die and the seconds the same place on every screen. `x` beside the top of the tower.
+export const come=.55,tired=6.6,spent=8.6;
+export const height=n=>min(n*size+.30,2.27);
+export function carry(n,die,t,o={}){
+  const wide=min(.50,.215+.017*n),pace=(.150+.010*n+.0021*n*n)*(die>=100?.8:1),T=2*wide/pace,side=die%2?1:-1,k=die%100;
+  let c=max(0,t-come),u=0;
+  // From the ninth storey on it stops short now and then.
+  for(let j=0;j<40;j++){
+    const stop=n>=8&&(k*7+j*13)%10<4?.28+.44*((k*3+j*5)%2):0,rest=stop?.42:0;
+    if(c>=T+rest){c-=T+rest;u++;continue}
+    if(stop)c=c<stop*T?c:c<stop*T+rest?stop*T:c-rest;
+    const e=c/T,way=.5*(2*e-1)-.5*cos(PI*e);o.x=side*(u%2?-1:1)*way*wide;break
+  }
+  const swing=n>=5?min(.052,.012+.006*(n-5)):0,s=sin(t*3.7+k);o.swing=swing*s/.20;
+  if(t<come){const q=1-t/come;o.x-=side*q*q*.75;o.up=q*q*.30;o.swing=0}else{o.x+=swing*s*min(1,(t-come)*2);o.up=0}
+  // The battery is nearly empty.
+  o.weak=clamp((t-tired)/(spent-tired),0,1);return o
+}
+
+export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}){
+  // `list` how each cube lies, `gold` one bit for each.
+  const tw={ord:0,n:0,list:[],gold:0,mode:STANDS,by:'',dir:0,t:9,at:-99,quiet:0,roared:true},flights=[],A={},C={};
+  // Who has the cube in the air. `last`: who had one before him, `rest`: how long nobody has.
+  const crane={ord:0,who:'',n:0,die:0,t:0,last:'',rest:0,owed:0,at:-99,x:0,y:0};
+  // My own part in it. `over`: so long one still looks at the end of this go.
+  const build={on:false,i:0,t:0,miss:0,calm:0,hand:0,over:0,end:'',left:-99,shut:false,hint:false,told:0,word:null,wait:0,medal:false};
+  // Whoever stands at the tower: when I heard it last, and whether he has the cube.
+  const team={};
+  const runs=homes.map((h,i)=>({i,ord:0,on:0,x:h.x,z:h.z,a:0,p:0,t:99,at:-99,path:none,by:'',last:-1,bumped:0})),wind={i:-1,t:0,max:2.4,full:false},P={x:0,z:0,a:0,v:0};
   let time=0,said=0,pushed=0,thief={h:'',t:0,near:false,scared:false,next:11},row=0,into=-1,kick=0;
   const me=()=>w.me(),body=h=>w.body(h),mine=h=>{const b=body(h);return !!b&&!w.away(b)},live=h=>w.here(h)&&w.live(h),first=()=>heroes.filter(live)[0];
   const inside=b=>b.x>6.25&&b.x<10.05&&b.z<-1.3&&b.z>-5.4;
@@ -40,48 +83,107 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   const rank=o=>(floor(o.ord/4)+1)*4+max(0,idx(me())),keeper=o=>{const h=heroes[o.ord%4];return live(h)?h:first()};
 
   // ---- The tower
-  const sayTower=()=>{tw.at=time;tell(1,tw.ord,tw.n,tw.code,tw.mode,max(0,idx(tw.by)),round(tw.dir*100))};
-  const topOf=n=>({x:tower.x,y:n*size+.06,z:tower.z-lean(tw.code,min(n,tw.n))/9*step});
-  function setTower(n,code,mode,by,dir){
-    const was=tw.n,mood=tw.mode;tw.n=n;tw.code=code;tw.by=by;tw.dir=dir;
+  const sayTower=()=>{const [a,b,c]=pack(tw.list);tw.at=time;tell(1,tw.ord,(tw.n+32*tw.gold)/100,a,b,c,tw.mode*4+max(0,idx(tw.by)),round(tw.dir*100)/100)};
+  const top=()=>topX(tw.list);
+  function setTower(list,gold,mode,by,dir){
+    const n=list.length,was=tw.n,mood=tw.mode;tw.n=n;tw.list=list;tw.gold=gold;tw.by=by;tw.dir=dir;
     if(mode!==mood||mode===STANDS&&n!==was){tw.mode=mode;tw.t=0}
-    if(mode===STANDS){if(n>was){const q=offset(code,n-1),s=lean(code,n),p=topOf(n);emit(n>=most?'done':'block',{n,q,s,h:by,x:p.x,y:p.y,z:p.z});if(n>=most)for(const h of heroes)if(w.here(h)&&inside(body(h)))begin(h,'cheer')}}
-    else if(mode!==mood){
-      emit(mode===TIDY?'tidy':'crash',{n,mode,h:by,x:tower.x,y:n*size*.5,z:tower.z});
-      if(mode!==TIDY)for(const h of heroes){const b=body(h);if(!b||!w.here(h)||!inside(b)||h===by&&mode===STRUCK)continue;begin(h,mode===FELL&&h===by?'bonk':'oi')}
+    if(mode===STANDS){
+      tw.roared=true;
+      if(n>was){
+        const s=strain(list),at={n,q:list[n-1],s,h:by,gold:!!(gold>>(n-1)&1),x:top(),y:n*size+.02,z:tower.z};emit(n>=most?'done':'block',at);
+        if(n>=most)for(const h of heroes)if(w.here(h)&&inside(body(h)))begin(h,'cheer')
+      }
+    }else if(mode!==mood){
+      if(mode===TIDY){tw.roared=true;emit('tidy',{n,mode,h:by,x:tower.x,y:n*size*.5,z:tower.z});return}
+      tw.roared=mode===FELL?false:(roar(),true);
+      // It sways: nobody wants to look.
+      if(mode===FELL){emit('sway',{n,h:by,x:tower.x,y:n*size,z:tower.z});for(const h of heroes){const b=body(h);if(b&&w.here(h)&&inside(b))begin(h,h===by?'wait':'hide')}}
     }
   }
-  function own(n,code,mode,by=me(),dir=0){tw.ord=rank(tw);setTower(n,code,mode,by,dir);sayTower()}
+  function roar(){
+    emit('crash',{n:tw.n,mode:tw.mode,h:tw.by,x:tower.x,y:tw.n*size*.5,z:tower.z});
+    for(const h of heroes){const b=body(h);if(!b||!w.here(h)||!inside(b)||h===tw.by&&tw.mode===STRUCK)continue;begin(h,tw.mode===FELL&&h===tw.by?'buried':tw.mode===FELL?'laugh':'oi')}
+  }
+  function own(list,gold,mode,by=me(),dir=0){tw.ord=rank(tw);setTower(list,gold,mode,by,dir);sayTower()}
   const stands=()=>tw.mode===STANDS&&tw.n>0;
-  function strike(by,dir){if(!stands())return false;own(tw.n,tw.code,STRUCK,by,dir);return true}
+  function strike(by,dir){if(!stands())return false;own(tw.list,tw.gold,STRUCK,by,dir);return true}
+
+  // ---- The helicopter. One of those who build, the first one, gives the cubes out in turn; whoever has it tells where it falls.
+  const builders=()=>heroes.filter(h=>team[h]&&w.here(h)&&live(h));
+  const sayCrane=()=>{crane.at=time;tell(7,crane.ord,max(0,idx(crane.who)),crane.n,crane.die,crane.t)};
+  function setCrane(who,n,die,t){crane.who=who;crane.n=n;crane.die=die;crane.t=t;crane.rest=0;crane.owed=0;emit('bring',{h:who,n})}
+  function give(h){crane.ord=rank(crane);setCrane(h,tw.n,floor(random()*100)+(h===me()&&build.hint&&tw.n<3?100:0),0);sayCrane()}
+  const hanging=(o=A)=>{carry(crane.n,crane.die,crane.t,o);o.x+=top();o.y=height(crane.n);return o};
+  const mayDrop=()=>build.on&&!build.over&&crane.who===me()&&crane.n===tw.n&&tw.mode===STANDS&&crane.t>come*.9;
+  function press(){
+    if(!mayDrop())return false;
+    const d=(hanging().x-top())/unit,q=abs(d)<=neat?0:abs(d)<=rim?clamp(round(d),-9,9):sign(d)*min(99,round(abs(d))),x=(A.x-tower.x)/unit;
+    build.hand=1;tell(3,idx(me()),crane.n,x,q);let_(me(),crane.n,x,q);return true
+  }
+  // It falls straight down. Beside the tower it hits the edge or the floor, and from there it hops on his head.
+  function let_(h,n,x,q){
+    const b=body(h),miss=abs(q)>9,edge=abs(q)<18,y=height(n),to=!miss?n*size:edge&&n?n*size-.03:0;
+    if(crane.who===h){crane.who='';crane.last=h;crane.rest=0;crane.owed=miss?0:n+1}
+    flights.push({h,n,q,miss,edge:edge&&n>0,x:tower.x+x*unit,y,to,t:0,T:sqrt(2*(y-to)/9.8),own:h===me(),down:false,done:false,side:sign(q)||1});
+    emit('let',{h,n,q,x:tower.x+x*unit,y,z:tower.z})
+  }
+  const arc=.55,gone=.55;
+  function falling(dt){
+    for(let i=flights.length;i--;){
+      const f=flights[i];f.t+=dt;
+      if(!f.down&&f.t>=f.T){f.down=true;if(f.miss)emit('beside',{h:f.h,edge:f.edge,x:f.x,y:f.to,z:tower.z});else if(f.own)landed(f)}
+      if(f.miss&&!f.done&&f.t>=f.T+arc){f.done=true;const b=body(f.h);if(b){begin(f.h,'bonk');emit('own',{h:f.h,x:b.x,z:b.z})}if(f.own)missed()}
+      if(f.t>f.T+(f.miss?arc+gone:.9)||!f.miss&&f.down&&(tw.n>f.n||tw.mode!==STANDS))flights.splice(i,1)
+    }
+  }
+  function landed(f){
+    const h=me();if(tw.mode!==STANDS||tw.n!==f.n||tw.n>=most)return;
+    let list=tw.list.concat(f.q),gold=tw.gold;
+    if(abs(strain(list))>limit){own(list,gold,FELL,h,strain(list)>0?PI/2:-PI/2);return}
+    // Three neat ones since the last gold.
+    let k=0;while(k<list.length&&list[list.length-1-k]===0&&!(gold>>(list.length-1-k)&1))k++;
+    if(k>=3){gold+=1<<(list.length-1);list=list.map(q=>q>0?floor(q*.5):-floor(-q*.5)||0)}
+    if(build.hint&&list.length>2)build.hint=false;
+    if(++build.calm>=forgive)build.miss=0;
+    own(list,gold,STANDS,h);if(tw.n>=good&&f.n<good)build.medal=true;if(tw.n>=most)result(tw.n,0)
+  }
+  function missed(){if(!build.on||build.over)return;build.calm=0;build.miss++;if(build.miss>=2)result(tw.n,2.2,'miss')}
+  // This go is over: how high it has been. `look`: so long he still stands there.
+  function result(n,look,why=''){
+    if(build.end)return;build.end=why||'top';build.over=look;build.shut=why==='miss';const best=!!pro&&pro.record('blocks-tower',n);build.word={n,record:best&&n>1,why:build.end};build.wait=why==='fell'?breath+.55:.1
+  }
+  function craning(dt){
+    crane.t+=dt;
+    for(const h in team)if(h!==me()&&time-team[h].t>5||!w.here(h)||!live(h))delete team[h];
+    const all=builders();
+    // My go ends with the tower, whoever has brought it down. A new one may begin while the cubes still lie about.
+    if(build.on&&!build.end&&(tw.mode===FELL||tw.mode===STRUCK)&&build.t>tw.t)result(tw.mode===FELL?tw.n-1:tw.n,tw.mode===FELL?breath+2.5:2.3,tw.mode===FELL?'fell':'struck');
+    if(all[0]!==me()){return}
+    const c=crane.who,lost=!c||all.indexOf(c)<0||crane.n!==tw.n||c!==me()&&!team[c].has&&crane.t>2.6;
+    if(tw.mode!==STANDS||tw.n>=most||!lost){crane.rest=0;return}
+    crane.rest+=dt;const busy=flights.some(f=>f.miss||!f.down);
+    if(busy||crane.rest<(crane.owed>tw.n?1.6:.22))return;
+    const ready=all.filter(h=>!team[h].idle);if(!ready.length)return;
+    let i=ready.indexOf(crane.last);give(ready[(i+1)%ready.length])
+  }
 
   // ---- Building
-  const free=()=>{const taken=heroes.filter(h=>h!==me()&&w.here(h)).map(body);const i=spots.findIndex(s=>nav.valid(s.x,s.z,.25)&&!taken.some(b=>gap(b,s)<.40));return i<0?0:i};
-  function zone(){const z=throws.zone(max(.62,1.12-.06*tw.n));build.from=z.from;build.to=z.to}
-  function enter(i){build.on=true;build.i=i;build.t=0;build.hold=false;build.v=0;build.cool=.2;zone();emit('enter',{})}
-  function leave(){if(!build.on)return;build.on=build.hold=false;build.left=time;const b=body(me());if(b&&!w.away(b)&&!b.air)b.y=b.floor=nav.move(b,0,0)}
-  const ready=()=>build.on&&!build.cool&&!build.fly&&tw.mode===STANDS&&tw.n<most;
-  const throwing={down(){if(ready()){build.hold=true;build.t=build.v=0}},up(){
-    if(!build.hold)return;build.hold=false;if(build.t<.09)return;
-    const c=(build.from+build.to)/2,e=(build.v-c)/((build.to-build.from)/2);let q=0;
-    if(abs(e)<=.35)q=0;else if(abs(e)<=1)q=round(e*3)||(e>0?1:-1);else{const far=(abs(e)-1)*(build.to-build.from)/2/.10;q=far<=1?(e>0?1:-1)*(4+round(far*3)):e>0?99:-99}
-    throws.done(abs(q)<4);build.q=q;build.fly=puts;build.cool=.75;begin(me(),'toss',true);flight(me(),q);tell(3,idx(me()),q)}};
-  // For the eyes only: where the block goes. The tower grows by the word of whoever has thrown it.
-  function flight(h,q){const b=body(h);if(!b)return;const n=tw.n,p=topOf(n);flights.push({h,q,n,t:0,T:q===-99?.42:puts,x:b.x+sin(b.heading)*.26,y:h==='girl'?1.0:h==='dog'?.45:.3,z:b.z+cos(b.heading)*.26,tx:q===-99?b.x:p.x,ty:q===-99?h==='girl'?1.5:h==='dog'?.85:.6:q===99?p.y+.25:p.y,tz:q===-99?b.z:q===99?-5.2:p.z-q/9*step});emit('throw',{h,q,x:b.x,z:b.z})}
-  function landed(){
-    const q=build.q,h=me();
-    if(tw.mode!==STANDS||tw.n>=most)return;
-    if(q===-99){begin(h,'bonk',true);emit('own',{h,x:body(h).x,z:body(h).z});return}
-    if(q===99){emit('over',{x:tower.x,z:-5.25});if(tw.n>2){const n=tw.n-1;own(n,tw.code-(offset(tw.code,n)+9)*pow(19,n),STANDS);emit('topple',{x:tower.x,y:n*size,z:tower.z})}begin(h,'oi',true);return}
-    const n=tw.n+1,code=pack(tw.n?tw.code:0,tw.n,q),s=lean(code,n);
-    if(abs(s)>tip){own(n,code,FELL,h,s>0?PI:0);return}
-    own(n,code,STANDS,h);if(n>=most)emit('medal',{id:'blocks-tower'});zone()
+  const freeSpot=()=>{const others=heroes.filter(h=>h!==me()&&w.here(h)).map(body);const i=spots.findIndex(s=>nav.valid(s.x,s.z,.25)&&!others.some(b=>gap(b,s)<.40));return i<0?0:i};
+  const present=()=>{build.told=1.5;team[me()]={t:time,has:crane.who===me()?1:0,idle:!!build.over};tell(8,idx(me()),build.over?2:1,team[me()].has)};
+  function enter(i){
+    Object.assign(build,{on:true,i,t:0,miss:0,calm:0,hand:0,over:0,end:'',word:null,hint:!!pro&&pro.best('blocks-tower')===null});
+    // The last go has ended with two cubes beside it: a new one begins with a new tower.
+    if(build.shut&&stands()&&!builders().length)own(tw.list,tw.gold,TIDY);
+    build.shut=false;present();emit('enter',{})
   }
+  // The medal waits for the end: it would fly in right before the next cube.
+  function leave(){if(!build.on)return;build.on=false;if(build.medal){build.medal=false;emit('medal',{id:'blocks-tower'})}build.left=time;delete team[me()];if(crane.who===me())crane.who='';tell(8,idx(me()),0,0);const b=body(me());if(b&&!w.away(b)&&!b.air)b.y=b.floor=nav.move(b,0,0)}
   let coming=false;
-  const toBuild=function*(k){const b=w.lead(),i=free(),s=spots[i];coming=true;try{if(!(yield* k.bring(b,s,2.2,.10,9))&&gap(b,s)>.5)return;yield* k.look(b,tower,.16);into=i}finally{coming=false}};
+  const toBuild=function*(k){const b=w.lead(),i=freeSpot(),s=spots[i];coming=true;try{if(!(yield* k.bring(b,s,2.2,.10,9))&&gap(b,s)>.5)return;yield* k.look(b,{x:s.lx,z:s.lz},.16);into=i}finally{coming=false}};
   // One great leap through it.
   const charge=function*(k){
-    const b=w.lead(),h=me();leave();let a=atan2(b.x-tower.x,b.z-tower.z),at={x:tower.x+sin(a)*1.0,z:tower.z+cos(a)*1.0};if(!nav.valid(at.x,at.z,.25)){at=spots[0];a=0}
+    const b=w.lead(),h=me();leave();let a=atan2(b.x-tower.x,b.z-tower.z),at={x:tower.x+sin(a)*1.0,z:tower.z+cos(a)*1.0};if(!nav.valid(at.x,at.z,.25)){at={x:8.15,z:-3.45};a=0}
     yield* k.bring(b,at,2.4,.12,4);yield* k.look(b,tower,.12);if(!stands())return;begin(h,'charge',true);yield* k.wait(.44);
     const x=b.x,z=b.z;let hit=false;
     try{yield* k.wait(.42,u=>{b.x=x+(tower.x-x)*u*.82;b.z=z+(tower.z-z)*u*.82;b.y=ground+.34*4*u*(1-u);b.speed=.8;if(!hit&&u>.55){hit=true;strike(h,atan2(tower.x-x,tower.z-z))}})}
@@ -154,111 +256,160 @@ export function makeBlocks({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       w.aide.start(function*(k){for(let t=0;t<8&&rolling(r);){const dt=yield;t+=dt;const p=where(r,{});if(r.i===ROBOT){p.x-=sin(p.a)*far;p.z-=cos(p.a)*far}k.go(b,p,r.i===MARBLE?2.7:1.5,dt,.08)}begin(h,'laugh',true);yield* k.wait(1.2)},h,{name:'blocks-follow'})
     }
   }
-  const winder=i=>({down(){wind.i=i;wind.t=0;const z=(i===ROBOT?keysOf:aims).zone(1);wind.from=z.from;wind.to=z.to},up(){
-    if(wind.i!==i)return;wind.i=-1;const r=runs[i],h=me(),b=body(h);if(!b||r.on||wind.t<.09)return;
+  // No scale anywhere: the robot trembles, hops and steams the more it is wound up, and one has to let go before the
+  // spring jumps out. The marble one draws back with the paw: how far it lies back is how hard it runs.
+  const steam=()=>wind.max-.75,drawn=()=>wind.i===MARBLE?min(1,wind.t/.95):0;
+  const winder=i=>({down(){if(runs[i].on)return;wind.i=i;wind.t=0;wind.max=i===ROBOT?1.9+random()*.8:2.8},up(){
+    if(wind.i!==i)return;const t=wind.t,full=wind.max;wind.i=-1;const r=runs[i],h=me(),b=body(h);if(!b||r.on||t<.09)return;
     if(i===ROBOT){
-      const v=min(1,wind.t/winding),hit=v>=wind.from&&v<=wind.to;keysOf.done(hit);row=hit?row+1:0;if(row>=3){row=0;emit('medal',{id:'blocks-robot'})}
-      start(r,hit?1:v<wind.from?2:3,homes[i].x,homes[i].z,-.35+random()*.7,hit?11:v<wind.from?1.6:3.4);begin(h,hit?'laugh':v<wind.from?'shrug':'oi',true);if(hit)follow(r)
+      const on=t>=full?3:t<.55?2:1,best=on===1&&t>=full-.75;row=best?row+1:0;if(row>=3){row=0;emit('medal',{id:'blocks-robot'})}
+      start(r,on,homes[i].x,homes[i].z,-.35+random()*.7,on===1?4+7*t/full:on===2?1.6:3.4);begin(h,on===1?'laugh':on===2?'shrug':'oi',true);if(on===1)follow(r)
     }else{
-      const v=swing(wind.t/.9),c=(wind.from+wind.to)/2,e=(v-c)/((wind.to-wind.from)/2);aims.done(abs(e)<=1);
-      const a=stands()?atan2(tower.x-homes[0].x,tower.z-homes[0].z)+clamp(e,-3,3)*.13:.25+1.1*v;start(r,1,homes[0].x,homes[0].z,a,2.9);r.by=h;begin(h,'flick',true,.12);follow(r)
+      // Held too long it slips out of the paw.
+      const u=min(1,t/.95),slips=t>=full,a=stands()?atan2(tower.x-homes[0].x,tower.z-homes[0].z)+(slips?.5:(random()-.5)*.04):2.2+.9*u;
+      start(r,1,homes[0].x,homes[0].z,a,slips?1.0:.4+2.6*u*u);r.by=h;begin(h,slips?'oi':'flick',true,.12);follow(r)
     }}});
   const winders=[winder(0),winder(1)];
 
   function pose(h,f,d,b){
     const girl=h==='girl',dog=h==='dog';
     if(h===me()&&build.on){
-      const v=build.hold?build.v:0,s=sin(time*24)*v;
-      if(girl){hands(f,.09,.92-.12*v,.27);f.squash=-.35*v;f.hx=-.18-.012*tw.n;f.wide=.3}else if(dog){f.bow=.55*v;f.hx=-.15+.35*v;f.wag=1;f.hz=.05*s;f.mouth=.12}else{f.sit=1-v;f.bow=.5*v;f.paw=v;f.px=0;f.py=.10;f.pz=.25;f.wide=.6;f.wag=.6;f.hx=-.15}
-      if(abs(lean(tw.code,tw.n))>9&&stands()&&!build.hold){f.wide=1;f.mouth=.3;f.hz=.12*sin(time*3)}return true
+      // He follows the cube with his eyes, and at the word his paw goes up.
+      const v=build.hand,s=strain(tw.list),scared=stands()&&abs(s)>.6?min(1,(abs(s)-.6)*2.6):0,has=crane.who===h;
+      const eye=b.y+(girl?1.15:dog?.62:.36),y=(has?height(crane.n):tw.n*size)+.06,x=has?hanging(C).x:top(),far=hypot(x-b.x,tower.z-b.z)||.3;
+      f.hx=-min(girl?.62:.75,max(-.3,atan2(y-eye,far)*.8));f.hy=clamp(turn(b.heading,atan2(x-b.x,tower.z-b.z)),-.9,.9)*.75;f.wide=.35+.65*scared;f.wag=1;
+      if(girl){f.right=1;f.rx=-.10-.06*v;f.ry=.92+.42*v;f.rz=.24+.10*v;f.flat=v>.3?1:0;f.left=1;f.lx=.10;f.ly=.90;f.lz=.22;f.squash=.12*v}
+      else if(dog){f.paw=v;f.px=.02;f.py=.30;f.pz=.36;f.mouth=.14+.2*v;f.squash=.14*v}
+      else{f.sit=1-v;f.rear=.5*v;f.paw=v;f.px=0;f.py=.34;f.pz=.22}
+      if(scared&&!d){f.mouth=max(f.mouth,.35*scared);f.hz=.10*sin(time*9)*scared}
+      return true
     }
-    if(h===me()&&wind.i>=0){const s=sin(time*16);if(girl){f.kneel=0;f.lean=.8;hands(f,.07,.38+.03*s,.38);f.hx=.2}else{f.bow=.6;f.paw=1;f.px=.05*s;f.py=.12;f.pz=.30;f.wag=1}return true}
+    if(h===me()&&wind.i>=0){const s=sin(time*(10+8*wind.t)),k=drawn();if(girl){f.lean=.8-.15*k;hands(f,.07,.38+.03*s,.38-.12*k);f.hx=.2;f.wide=.4}else{f.bow=.6;f.paw=1;f.px=.05*s;f.py=.12;f.pz=.32-.10*k;f.wag=1;f.wide=.4}return true}
     const o=toss.held(h);if(o){if(girl){f.right=f.left=1;f.rx=-.09;f.lx=.09;f.ry=f.ly=.86;f.rz=f.lz=.24}else{f.mouth=.28;f.hx=-.14;f.wag=1;f.hz=.12*sin(time*9)*min(1,b.pace)}return true}
     return false
   }
 
   function tick(dt,push=0){
     time+=dt;tw.t+=dt;const h=me(),b=body(h);
-    for(let i=flights.length;i--;)if((flights[i].t+=dt)>flights[i].T+(flights[i].q===99||flights[i].q===-99?.7:0))flights.splice(i,1);
     if(build.on){
       if(!b||w.away(b)||w.other(b)||w.busy()||taken(b))leave();
       else{
-        const s=spots[build.i];b.speed=b.pace=0;if(!b.air){b.x+=(s.x-b.x)*min(1,dt*9);b.z+=(s.z-b.z)*min(1,dt*9);b.y=b.floor=ground}b.heading+=turn(b.heading,atan2(tower.x-b.x,tower.z-b.z))*min(1,dt*9);
-        build.cool=max(0,build.cool-dt);if(build.hold){build.t+=dt;build.v=swing(build.t/1.05)}
-        if(build.fly>0&&(build.fly-=dt)<=0){build.fly=0;landed()}
-        pushed=push>.5?pushed+dt:0;if(pushed>.22&&!build.hold){pushed=0;leave()}
+        const s=spots[build.i];build.t+=dt;b.speed=b.pace=0;if(!b.air){b.x+=(s.x-b.x)*min(1,dt*9);b.z+=(s.z-b.z)*min(1,dt*9);b.y=b.floor=ground}b.heading+=turn(b.heading,atan2(s.lx-b.x,s.lz-b.z))*min(1,dt*9);
+        build.hand=max(0,build.hand-dt*2.2);
+        // Nobody presses: the battery goes flat over there at the side, and the cube with it.
+        if(mayDrop()&&crane.t>spent&&!thief.near&&(abs(hanging().x-top())>.15||crane.t>spent+4))press();
+        // The word about it comes when the noise is over.
+        if(build.word&&(build.wait-=dt)<=0){const q=build.word;build.word=null;emit('result',q)}
+        if(build.over>0&&(build.over-=dt)<=0){build.over=0;leave()}
+        // The flag is up, and he only stands there.
+        else if(build.end==='top'&&tw.t>14)leave();
+        pushed=push>.5?pushed+dt:0;if(pushed>.22){pushed=0;leave()}
+        if(build.on&&(build.told-=dt)<=0)present()
       }
     }
-    if(wind.i>=0){wind.t+=dt;if((wind.t%.16)<dt)emit(wind.i===ROBOT?'click':'aim',{x:homes[wind.i].x,z:homes[wind.i].z,n:floor(wind.t/.16)});if(!w.hold.on||runs[wind.i].on)wind.i=-1;else if(wind.i===ROBOT&&wind.t>winding)winders[1].up()}
+    if(tw.mode===FELL&&!tw.roared&&tw.t>=breath){tw.roared=true;roar()}
+    falling(dt);craning(dt);
+    if(wind.i>=0){
+      wind.t+=dt;const p=homes[wind.i];if((wind.t%.16)<dt)emit(wind.i===ROBOT?'click':'aim',{x:p.x,z:p.z,n:floor(wind.t/.16)});if(wind.i===ROBOT&&wind.t>steam()&&(wind.t%.22)<dt)emit('steam',{x:p.x,z:p.z});
+      if(b&&!w.away(b)&&!b.air){b.speed=b.pace=0;b.heading+=turn(b.heading,atan2(p.x-b.x,p.z-b.z))*min(1,dt*9)}
+      if(!w.hold.on||runs[wind.i].on)wind.i=-1;else if(wind.t>=wind.max)winders[wind.i].up()
+    }
     creeping(dt);running(dt);toss.tick(dt);
     if(tw.ord&&keeper(tw)===h){
-      if(tw.mode!==STANDS&&tw.t>(tw.mode===TIDY?1.1:down))own(0,0,STANDS);
-      const near=heroes.some(g=>live(g)&&body(g)&&hypot(body(g).x-tower.x,body(g).z-tower.z)<4);tw.quiet=near||!tw.n?0:tw.quiet+dt;if(tw.quiet>26&&stands()){tw.quiet=0;own(tw.n,tw.code,TIDY)}
+      if(tw.mode!==STANDS&&tw.t>over[tw.mode])own([],0,STANDS);
+      const near=heroes.some(g=>live(g)&&body(g)&&hypot(body(g).x-tower.x,body(g).z-tower.z)<4);tw.quiet=near||!tw.n?0:tw.quiet+dt;if(tw.quiet>26&&stands()){tw.quiet=0;own(tw.list,tw.gold,TIDY)}
     }
     if((said-=dt)<=0){
-      said=1.4;const list=[tw].concat(runs).filter(o=>o.ord&&keeper(o)===h&&(o===tw?tw.n>0||time-o.at<9:o.on||time-o.at<9)&&!(o!==tw&&rolling(o)&&time-o.at<2)).sort((a,b)=>(a.heard||0)-(b.heard||0))[0];
-      if(list){list.heard=time;const at=list.at;if(list===tw)sayTower();else sayRun(list);list.at=at}
+      said=1.4;const list=[tw,crane].concat(runs).filter(o=>o.ord&&keeper(o)===h&&(o===tw?tw.n>0||time-o.at<9:o===crane?!!crane.who:o.on||time-o.at<9)&&!(o!==tw&&o!==crane&&rolling(o)&&time-o.at<2)).sort((a,b)=>(a.heard||0)-(b.heard||0))[0];
+      if(list){list.heard=time;const at=list.at;if(list===tw)sayTower();else if(list===crane)sayCrane();else sayRun(list);list.at=at}
     }
     films.dress(dt)
   }
 
-  const put={id:'blocks-put',label:'Ставь!',icon:'blocks-tower',at:null,hold:throwing},bang={id:'blocks-bang',label:'Бабах!',icon:'blocks-bang',at:null,hop:1,soft:false,scene:charge},cry={id:'blocks-shoo',label:'Кыш!',icon:'blocks-cat',at:null,hop:3,soon:true,tap(){emit('voice',{h:me()});shoo()}};
+  // Heard the moment the finger comes down.
+  const put={id:'blocks-put',label:'Отпускай!',icon:'blocks-drop',at:null,hop:0,hold:{down:press}},bang={id:'blocks-bang',label:'Бабах!',icon:'blocks-bang',at:null,hop:1,soft:false,scene:charge},cry={id:'blocks-shoo',label:'Кыш!',icon:'blocks-cat',at:null,hop:3,soon:true,tap(){emit('voice',{h:me()});shoo()}};
   const play=(scene,name)=>w.play(scene,{soft:true,name}),wide=()=>g.now.aspect>=1;
+  // May one begin: also while the cubes of the last go still lie about.
+  const open=()=>tw.mode===STANDS?tw.n<most:tw.mode===TIDY||tw.t>(tw.mode===FELL?breath:0)+1.6;
   function offers(b){
     if(!inside(b)&&!toss.held(me())||b.y>.35||w.other(b))return none;const out=toss.offers(b,'Возьми!','blocks-bear');if(toss.held(me()))return out;
-    if(tw.mode===STANDS){
-      if(tw.n<most)out.push({id:'blocks-build',label:'Строить!',icon:'blocks-tower',at:{x:tower.x,z:tower.z+.5},range:.95,bias:0,soft:true,scene:toBuild});
-      if(tw.n>=3&&time-build.left>.6)out.push(Object.assign({},bang,{at:tower,range:1.7,bias:tw.n>=most?-.4:.42}))
-    }
-    if(!runs[0].on)out.push({id:'blocks-marble',label:stands()?'Целься!':'Шарик!',icon:'blocks-marble',at:{x:homes[0].sx,z:homes[0].sz},range:.55,bias:0,hold:winders[0]});
+    const again=time-build.left<9;
+    if(open())out.push({id:'blocks-build',label:again?'Ещё раз!':'Строить!',icon:'blocks-tower',at:{x:tower.x,z:tower.z+.5},range:again?1.5:1.05,bias:again?-3:0,soft:true,scene:toBuild});
+    if(tw.mode===STANDS&&tw.n>=3&&time-build.left>.6)out.push(Object.assign({},bang,{at:tower,range:1.7,bias:tw.n>=most?-.4:.42}));
+    if(!runs[0].on)out.push({id:'blocks-marble',label:stands()?'Тяни!':'Шарик!',icon:'blocks-marble',at:{x:homes[0].sx,z:homes[0].sz},range:.55,bias:0,hold:winders[0]});
     if(!runs[1].on)out.push({id:'blocks-robot',label:'Заведи!',icon:'blocks-robot',at:{x:homes[1].sx,z:homes[1].sz},range:.55,bias:0,hold:winders[1]});
     return out
   }
   const shot={x:0,y:0,z:0,tx:0,ty:0,tz:0,fov:56,time:.7,follow:4};
-  const g={bodyOf:body,tw,build,runs,flights,wind,thief,toss,doing,where,rolling,trace,stands,topOf,setAll:own,now:{aspect:1.33},get time(){return time}};
+  const g={bodyOf:body,tw,build,crane,team,runs,flights,wind,thief,toss,doing,where,rolling,trace,stands,top,hanging,drawn,steam,mayDrop,press,setAll:own,now:{aspect:1.33},get time(){return time}};
   return Object.assign(g,{offers,
     tick(dt,push,input){if(into>=0){const i=into;into=-1;if(!taken(w.lead())&&!w.busy())enter(i)}tick(dt,push,input)},
     has:b=>build.on&&heroOf(b)===me(),busy:()=>build.on,steer:()=>build.on||wind.i>=0,
-    prompt(){if(!build.on)return null;const b=body(me());if(thief.near){const h=me();cry.at=b;cry.label=h==='dog'?'Гав!':h==='girl'?'Кыш!':'Мяу!';cry.icon=thief.robot?'blocks-robot':thief.h==='dog'?'blocks-dog':'blocks-cat';return cry}if(tw.mode===STANDS&&tw.n>=most){bang.at=b;return Object.assign({},bang,{scene:undefined,tap(){leave();play(charge,'blocks-bang')}})}if(tw.mode!==STANDS)return null;put.at=b;return put},
-    gauge(){
-      if(build.on)return tw.mode===STANDS&&tw.n<most&&!build.fly?{value:build.v*(build.hold?1:0),from:build.from,to:build.to,warm:[[max(0,build.from-.10),build.from],[build.to,min(1,build.to+.10)]],icon:'blocks-tower'}:null;
-      if(wind.i===ROBOT)return {value:min(1,wind.t/winding),from:wind.from,to:wind.to,hot:[wind.to,1],icon:'blocks-robot'};
-      return wind.i===MARBLE?{value:swing(wind.t/.9),from:wind.from,to:wind.to,icon:'blocks-marble'}:null
+    prompt(){
+      if(!build.on)return null;const b=body(me());
+      if(build.end&&build.end!=='top')return null;
+      if(thief.near){const h=me();cry.at=b;cry.label=h==='dog'?'Гав!':h==='girl'?'Кыш!':'Мяу!';cry.icon=thief.robot?'blocks-robot':thief.h==='dog'?'blocks-dog':'blocks-cat';return cry}
+      if(tw.mode===STANDS&&tw.n>=most){bang.at=b;return Object.assign({},bang,{scene:undefined,tap(){leave();play(charge,'blocks-bang')}})}
+      // It is somebody else's turn.
+      if(tw.mode!==STANDS||crane.who&&crane.who!==me())return null;
+      // The first time the button hops when it is time.
+      put.at=b;put.hop=build.hint&&mayDrop()&&abs(hanging().x-top())<.055?3:0;return put
     },
+    // The whole picture is that button, too.
+    finger(phase){if(!build.on||build.end)return false;if(phase===0&&!shoo())press();return true},
     view(){
       // Whoever has built or struck it sees it come down, too.
-      const b=body(me()),falls=(tw.mode===FELL||tw.mode===STRUCK)&&tw.t<2.4&&!!b&&inside(b)&&(tw.by===me()||time-build.left<9||gap(b,tower)<1.6),leaps=!!b&&w.busy()&&doing[me()]&&doing[me()].kind==='charge';
-      if(!build.on&&!falls&&!leaps&&!(stands()&&(wind.i===MARBLE||runs[0].on&&runs[0].t<1&&runs[0].by===me())))return null;const h=.22+.06*tw.n;
-      return wide()?Object.assign(shot,{x:9.72,y:1.46,z:-2.26,tx:8.08,ty:.06+h,tz:-4.20,fov:43}):Object.assign(shot,{x:9.42,y:1.40,z:-2.10,tx:8.30,ty:-.02+h,tz:-4.10,fov:66})
+      const b=body(me()),falls=(tw.mode===FELL||tw.mode===STRUCK)&&tw.t<(tw.mode===FELL?breath+2.4:2.4)&&!!b&&inside(b)&&(tw.by===me()||build.on||time-build.left<9||gap(b,tower)<1.6),leaps=!!b&&w.busy()&&doing[me()]&&doing[me()].kind==='charge';
+      const rolls=wind.i===MARBLE||runs[0].on&&runs[0].t<1.6&&runs[0].by===me(),n=tw.n,W=wide(),low=g.now.aspect>1.7;
+      if(!build.on&&!falls&&!leaps&&!(stands()&&rolls))return null;
+      // Along the floor with the marble.
+      if(rolls&&!build.on&&!falls)return Object.assign(shot,W?{x:7.42,y:.95,z:-2.35,tx:8.02,ty:.30+.05*n,tz:-4.3,fov:50+n}:{x:7.36,y:1.05,z:-2.05,tx:7.95,ty:.20+.05*n,tz:-4.2,fov:62+n*.6});
+      const at=build.on?spots[build.i]:b;
+      // At the end near to his face; before that wide enough for all that comes down.
+      if(build.on&&(build.end==='fell'||build.end==='miss')&&(build.end==='miss'?build.over<1.9:tw.t>breath+.75)){const girl=me()==='girl';return Object.assign(shot,{x:at.x+(8.3-at.x)*.35,y:girl?1.0:.72,z:at.z+(W?1.75:2.15),tx:at.x+(8.15-at.x)*(W?.16:.05),ty:(girl?.62:.34)+(low?.22:0),tz:at.z,fov:W?low?52:46:54})}
+      const up=n*size;
+      if(falls||leaps)return Object.assign(shot,W?{x:8.42,y:1.05+.25*up,z:-1.72,tx:8.34,ty:.42+.32*up,tz:-4.4,fov:44+5*up}:{x:8.36,y:1.1+.2*up,z:-1.62,tx:8.36,ty:.30+.25*up,tz:-4.4,fov:62});
+      // The lens climbs with the tower and looks down a little: the shadow of the cube lies on the topmost one.
+      // The lamp hangs in the middle of the room: the higher the tower, the more the lens looks past it from the side.
+      const past=clamp((n-5)/6,0,1);
+      return Object.assign(shot,W?{x:8.40+.60*past,y:min(2.4,1.12+.74*up),z:-1.72-.42*past,tx:8.38-.02*past,ty:.50+.53*up,tz:-4.45,fov:35+10*up}:{x:8.34+.66*past,y:min(2.4,1.2+.70*up),z:-1.62-.42*past,tx:8.34-.04*past,ty:.34+.46*up,tz:-4.45,fov:58+5*up})
     },
     things(){
       const list=[];if(w.room()!=='playroom')return list;
-      if(tw.mode===STANDS)list.push({x:tw.n?tower.x:box.x,y:tw.n?tw.n*size*.6:.15,z:tw.n?tower.z:box.z,r:46,tap(){w.send(spots[free()],()=>{if(!w.busy()&&!build.on){if(tw.n>=most)play(charge,'blocks-bang');else play(toBuild,'blocks-build')}})}});
-      runs.forEach((r,i)=>{if(!r.on)list.push({x:r.x,y:.12,z:r.z,r:36,tap(){w.send({x:homes[i].sx,z:homes[i].sz},()=>{winders[i].down();wind.t=i===ROBOT?winding*(wind.from+wind.to)/2:.45;winders[i].up()})}})});
+      if(tw.mode===STANDS)list.push({x:tw.n?tower.x:box.x,y:tw.n?tw.n*size*.6:.15,z:tw.n?tower.z:box.z,r:46,tap(){w.send({x:8.15,z:-3.5},()=>{if(!w.busy()&&!build.on){if(tw.n>=most)play(charge,'blocks-bang');else play(toBuild,'blocks-build')}})}});
+      runs.forEach((r,i)=>{if(!r.on)list.push({x:r.x,y:.12,z:r.z,r:36,tap(){w.send({x:homes[i].sx,z:homes[i].sz},()=>{winders[i].down();wind.t=i===ROBOT?1.4:.8;winders[i].up()})}})});
       if(!toss.held(me()))for(const o of toss.items)if(o.kind===0||o.kind===3){const s=toys[o.i],at=o.kind?{x:o.x,z:o.z+.34}:{x:s.sx,z:s.sz};list.push({x:o.kind?o.x:s.x,y:.1,z:o.kind?o.z:s.z,r:36,tap(){w.send(nav.valid(at.x,at.z,.252)?at:{x:o.x+.34,z:o.z},()=>{if(gap(w.lead(),o)<.95)toss.take(me(),o)})}})}
       return list
     },
-    tap(){return build.on&&thief.near?(cry.tap(),true):false},
-    menu:()=>[{id:'blocks-tower',title:'Башня',icon:'blocks-tower',at:spots[0],then(){if(!build.on&&!w.busy()&&tw.mode===STANDS)play(tw.n>=most?charge:toBuild,'blocks-build')}},
+    tap(){if(!build.on||build.end)return false;return true},
+    menu:()=>[{id:'blocks-tower',title:'Башня',icon:'blocks-tower',at:{x:8.15,z:-3.5},then(){if(!build.on&&!w.busy()&&open())play(toBuild,'blocks-build');else if(!build.on&&!w.busy()&&stands())play(charge,'blocks-build')}},
       {id:'blocks-robot',title:'Заводной робот',icon:'blocks-robot',at:{x:homes[1].sx,z:homes[1].sz}}],
     jump(){if(!build.on)return false;leave();return true},
     voice(){shoo();return false},
     // On the way to a game nobody picks up the hare that lies on the rug.
     full:()=>!!toss.held(me())||build.on||!!w.ordered()||w.busy()&&coming,
-    speed:()=>doing[me()]&&(doing[me()].kind==='slip'||doing[me()].kind==='bonk')?.25:1,
+    speed:()=>doing[me()]&&(doing[me()].kind==='slip'||doing[me()].kind==='bonk'||doing[me()].kind==='buried')?.25:1,
     lumps:()=>stands()?[{x:tower.x,z:tower.z,r:tower.r}]:none,
     release(){leave();wind.i=-1;into=-1},
-    gone(h){films.drop(h);toss.gone(h)},
-    greet(){if(tw.ord&&keeper(tw)===me())sayTower();for(const r of runs)if(r.ord&&keeper(r)===me())sayRun(r);toss.greet()},
+    gone(h){films.drop(h);toss.gone(h);delete team[h]},
+    greet(){if(tw.ord&&keeper(tw)===me())sayTower();if(crane.who&&crane.ord&&keeper(crane)===me())sayCrane();for(const r of runs)if(r.ord&&keeper(r)===me())sayRun(r);toss.greet();if(build.on)present()},
     hear(from,op,a,b,c,d,e,f,goal){
       if(op===5){films.hear(from,a,b,c);return}
       if(op===6){toss.hear(a,b,c,d,e,f,goal);return}
       if(op===1){
+        const both=round(b*100),n=both%32,mode=floor(f/4);
         if(!(a>tw.ord)){if(a<tw.ord&&keeper(tw)===me()&&time-tw.at>.6)sayTower();return}
-        if(!(b>=0&&b<=most)||!(c>=0)||!(d>=0&&d<=3))return;tw.ord=a;setTower(b,c,d,heroes[e]||from,f/100)
+        if(!(both>=0&&n<=most)||!(c>=0&&d>=0&&e>=0)||!(mode>=0&&mode<=3))return;tw.ord=a;setTower(unpack([c,d,e],n),floor(both/32),mode,heroes[f%4]||from,goal||0)
       }else if(op===2){
         const r=runs[a];if(!r)return;if(!(b>r.ord)){if(b<r.ord&&keeper(r)===me()&&time-r.at>.6)sayRun(r);return}r.ord=b;setRun(r,clamp(c|0,0,5),d,e,f,clamp(goal,0,12))
-      }else if(op===3&&heroes[a]&&body(heroes[a]))flight(heroes[a],b)
+      }else if(op===3){
+        const h=heroes[a];if(h&&h!==me()&&body(h)&&b>=0&&b<most&&abs(c)<200&&!flights.some(q=>q.h===h&&q.t<.3))let_(h,b,c,d)
+      }else if(op===7){
+        if(!(a>crane.ord)){if(a<crane.ord&&keeper(crane)===me()&&crane.who&&time-crane.at>.6)sayCrane();return}
+        if(!heroes[b]||!(c>=0&&c<most)||!(e>=0))return;crane.ord=a;setCrane(heroes[b],c,d,e)
+      }else if(op===8){
+        const h=heroes[a];if(!h||h===me())return;if(b)team[h]={t:time,has:c,idle:b===2};else{delete team[h];if(crane.who===h)crane.who=''}
+      }
     }
   })
 }

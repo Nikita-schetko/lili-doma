@@ -30,12 +30,12 @@ const {exp,pow,asin}=Math,tau=2*PI;
 export const reach=1.25;
 export const rhythm=f=>.62+.98*exp(-f/16),breadth=f=>clamp(.50+.30*(1-exp(-f/6)),.42,.80);
 // So many seconds her free hand is at the next bar: a little less with every bar, without an end.
-export const span=n=>.74*pow(.966,n);
+export const span=n=>.82*pow(.964,n);
 // Over the ladder she cannot swing.
 const room=pos=>asin(clamp((rig.x+1.0-hangX(pos))/reach,.1,1));
 export const lean=q=>{const c=-cos(tau*q.u);return c*((c>0)===(q.a>0)?q.A:min(q.A,room(q.pos)))};
 const W={from:0,to:0};
-export function open(q){const w=span(q.n)/q.T;W.from=.5-.62*w;W.to=.5+.38*w;return W}
+export function open(q){const w=span(q.n)/q.T;W.from=.5-.54*w;W.to=.5+.46*w;return W}
 // Can she catch it now? The rule and the eye ask the same.
 export const free=q=>q.stage==='hang'&&q.mv>=q.step&&!q.skip;
 export const near=q=>{const w=open(q);return free(q)&&q.u>=w.from&&q.u<=w.to};

@@ -10,8 +10,8 @@ const both=(f,half,y,z)=>{f.right=f.left=1;f.rx=-half;f.lx=half;f.ry=f.ly=y;f.rz
 export const hands=both;
 
 // ---- Films of its own, beside those of shelf-films.js. The place in the list goes over the network.
-const own={flick:.75,toss:.8,kick:1.1,chomp:.8,snap:1.2,cheer:1.6,listen:1.7,shrug:1.6,throw:.55,stretch:1.4,pat:1.2,charge:.9};
-export const kinds=['','flick','toss','kick','chomp','snap','cheer','listen','shrug','throw','stretch','pat','charge','bonk','oi','laugh','sly','wobble','proud','slip','shake','whoops','spy','bump'];
+const own={flick:.75,toss:.8,kick:1.1,chomp:.8,snap:1.2,cheer:1.6,listen:1.7,shrug:1.6,throw:.55,stretch:1.4,pat:1.2,charge:.9,hide:1.7,wait:1.0,buried:2.6};
+export const kinds=['','flick','toss','kick','chomp','snap','cheer','listen','shrug','throw','stretch','pat','charge','bonk','oi','laugh','sly','wobble','proud','slip','shake','whoops','spy','bump','hide','wait','buried'];
 export const time=k=>own[k]||last[k]||0;
 // A paw that has to reach higher than it can goes up with all of him: how high the body is at that moment.
 export const hop=(h,t,y)=>{const reach=h==='girl'?1.45:h==='dog'?.82:.70;return max(0,y-reach)*bump(t,.02,.6)};
@@ -36,6 +36,19 @@ function film(k,h,t,f,arg){
   else if(k==='stretch'){const u=hold(t,0,1.3,.25,.3);f.yawn=hold(t,.05,1.0,.2,.3);f.shut=.8*u;if(girl){both(f,.26,1.36,.02);f.right=f.left=u;f.squash=.2*u}else{f.bow=u;f.wag=u}}
   else if(k==='pat'){const s=sin(t*11);if(girl){f.right=1;f.rx=-.08+.05*s;f.ry=.45;f.rz=.36;f.lean=.5;f.flat=1;f.laugh=.4}else{f.paw=1;f.px=.05*s;f.py=.24;f.pz=.32;f.bow=.3;f.wag=1}}
   else if(k==='charge'){const a=1-go(t,.42,.55);f.bow=.75*a;f.hx=.3*a;f.wide=1;f.wag=1;f.squash=-.2*a+.3*(1-a);f.mouth=.6*(1-a);if(girl){f.lean=.5*a;f.fist=1;both(f,.2,.8+.3*(1-a),.12+.2*(1-a))}}
+  // It will come down in a moment: one cannot look, one looks after all. He who has built it holds his breath.
+  else if(k==='hide'){
+    const u=hold(t,0,1.65,.14,.2),peek=hold(t%1.0,.55,.85,.1);f.shut=.95*u*(1-peek);f.squash=-.2*u;f.droop=.8*u;f.hz=.06*sin(t*19)*u;
+    if(girl){f.shield=u;f.hx=.1*u}else{f.bow=dog?.55*u:0;f.sit=dog?0:u;f.paw=u;f.px=.03;f.py=(dog?.30:.27)-.05*peek;f.pz=dog?.40:.20;f.hx=(dog?.35:.25)*u}
+  }else if(k==='wait'){
+    const u=hold(t,0,1,.1,.1);f.wide=u;f.hx=-.5*u;f.mouth=.3*u*go(t,.3,.6);f.neck=.5*u;f.squash=.22*u+.03*sin(t*40)*u;f.puff=.6*u;f.droop=.3*u;
+    if(girl){both(f,.095,.99,.12);f.right=f.left=u;f.flat=1}else if(dog)f.wag=0;else f.sit=0
+  }else if(k==='buried'){
+    // Down on the bottom under all of it. One eye. Stars. And then he has to laugh.
+    const d=go(t,.12,.3)*(1-go(t,2.35,2.6)),dizzy=hold(t,.55,1.5,.15,.3),l=go(t,1.45,1.7)*(1-go(t,2.4,2.6));
+    f.squash=-.75*bump(t,.02,.34)-.35*bump(t,.40,.62);f.shut=hold(t,.05,.75,.04,.12);f.wide=.9*dizzy;f.hz=.34*sin(t*11)*dizzy+.14*sin(t*15)*l;f.hy=.24*cos(t*11)*dizzy;f.mouth=.35*dizzy+.6*l;f.droop=.8*d*(1-l);f.hx=.18*d*(1-l)-.22*l;
+    if(girl){f.seat=d;f.laugh=l;f.right=hold(t,.3,1.45,.15,.2);f.rx=-.07;f.ry=1.24;f.rz=.05;f.flat=1}else{f.sit=d;f.wag=l;if(!dog)f.puff=.5*dizzy;f.shut=max(f.shut,.7*l)}
+  }
 }
 
 // `op`: the number under which these films travel. `pose(h,f,d,b)` of the game writes what he does as long as it lasts.

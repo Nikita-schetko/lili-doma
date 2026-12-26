@@ -91,7 +91,7 @@ export function makeClimb(given){
     if(F.near(q)){const d=F.far(q)?2:1;q.n+=d;q.risk=max(0,q.risk-1);my.learnt.girl++;reachOut(q,d,d+1);return}
     miss(q)
   }
-  function miss(q){my.clean=false;if(q.risk>0){fall(q);return}q.risk=q.n<6?1:2;reachOut(q,1,0)}
+  function miss(q){my.clean=false;if(q.risk>0){fall(q);return}q.risk=q.n<8?1:2;reachOut(q,1,0)}
   function again(q){const idle=q.idle;stage(q,'hang');q.idle=idle>6?4:0}
   function fall(q){my.falls++;launch('girl',my.falls%3?F.DOWN:F.THROWN,my.falls%3?0:1)}
   function hello(q){
@@ -271,7 +271,7 @@ export function makeClimb(given){
     if(q.stage==='up'){if(q.wait>.45){q.wait=0;pressGirl(q)}}
     else if(q.stage==='hang'&&q.mv>=q.step){
       // With Lili's player below she swings lazily and takes her time.
-      const slow=live('dog')&&is('dog','snap','leap','pout');if(slow)q.flow=min(q.flow,-6);else q.flow=min(3,max(0,q.flow));if(shoe.by){if(q.wait>1.7)launch('girl',F.JUMP);return}
+      const slow=live('dog')&&is('dog','snap','leap','pout');if(slow)q.flow=min(q.flow,-6);else q.flow=min(3,max(0,q.flow));if(shoe.by){if(shoe.t>1.6)launch('girl',F.JUMP);return}
       if(q.a<0){if(q.wait>.8)launch('girl',F.JUMP);return}
       if(q.pos===3&&!q.done&&q.wait>.9&&!slow){q.done=1;stage(q,'bat');return}
       if(q.wait<(slow?3:.3)||!F.near(q)||abs(q.u-.5)*q.T>.1)return;q.wait=0;if(random()<.13&&q.slips<2)reachOut(q,1,0);else reachOut(q,1,2)

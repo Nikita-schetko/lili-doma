@@ -11,7 +11,7 @@ import {along,isCat} from './spin-kit.js';
 // It turns about its pole by `a` (as in three: the place at (r,0) goes to (r cos a, −r sin a)). Four
 // little chairs look to the middle where the yellow wheel is, places 0…3. Between them are four handrails,
 // places 4…7: there one runs along and pushes.
-const {PI,sin,cos,atan2,min,max,hypot,abs}=Math;
+const {PI,sin,cos,atan2,min,max,hypot,abs,floor}=Math;
 const base=props.find(p=>p.kind==='carousel');
 export const hub={x:base.x,z:base.z,wheel:.2,top:.62,seat:.425,deck:.175,chair:.46,rail:.73,run:1.02};
 // How fast is fast, in radians a second: from `joy` it is fun, from `wild` everything blurs and one has to
@@ -23,28 +23,30 @@ export const spot=(w,r)=>({x:hub.x+r*cos(w),z:hub.z-r*sin(w)});
 export const inward=w=>atan2(-cos(w),sin(w));
 export const HOP=.5,WOOZY=3.4;
 
-// How much each of them is a flag already: 0 he sits, 1 he only holds on with his hands.
-export const flag=q=>smooth((.80-q.grip)/.42);
-// `q` is the place with all that goes on there, see spin.js: h, i, t, grip, kick, miss, dizzy. `d` is the
-// carousel: a, w (how fast), joy, wild.
+// How much each of them is a flag already: 0 he sits, 1 he only holds on with his hands. Feet that brake come down again.
+export const flag=(q,v=9)=>q.legs*smooth((v-1.3)/1.5)*(1-.8*q.stop);
+// The same for somebody at a rail: there his legs cannot follow any more, long before he slips.
+export const aloft=(q,d)=>max(smooth((d.w-3.1)/.9),flag(q,d.w))*(1-.8*q.stop);
+// `q` is the place with all that goes on there, see hang() in spin.js: h, i, t, grip, kick, and what one sees of the grip:
+// legs, peel (finger after finger), off (one hand is off), stop (he brakes). `d` is the carousel: a, w (how fast), dir.
 export function seated(q,d,o){
-  const h=q.h,f=o.f,girl=h==='girl',dog=h==='dog',cat=isCat(h),rail=q.i>3,w=angle(d.a,q.i),t=q.t,u=flag(q),out=1-u;
+  const h=q.h,f=o.f,girl=h==='girl',dog=h==='dog',cat=isCat(h),rail=q.i>3,w=angle(d.a,q.i),t=q.t,u=flag(q,d.w),out=1-u;
   const v=abs(d.w),joy=smooth((v-.7)/1.4),wild=smooth((v-pace.wild+.9)/1.6),shake=wild*sin(t*31);
   f.k=1;o.h=inward(w);
   let R,Y,tau;
   if(rail){
     // On the ground beside the rail, running along, as long as his legs can follow.
-    const gone=smooth((v-3.1)/.9),fly=max(gone,u);R=mix(hub.run,hub.rail+(girl?1.18:.62),fly);Y=mix(0,girl?.42:.44,fly);tau=mix(0,PI*.46,fly)+.05*shake*fly;
+    const fly=aloft(q,d);R=mix(hub.run,hub.rail+(girl?1.18:.62),fly);Y=mix(0,girl?.42:.44,fly);tau=mix(0,PI*.46,fly)+.05*shake*fly;
     if(fly<.5){
       // He looks where he runs to, not at the pole.
-      const side=d.w>=0?-1:1;o.h=inward(w)+side*PI/2*.62*(1-fly)*smooth((v-.15)/.5);o.pace=min(3.3,v*hub.run);
+      const side=d.dir<0?1:-1;o.h=inward(w)+side*PI/2*.62*(1-fly)*smooth((v-.15)/.5);o.pace=min(3.3,v*hub.run);
       f.lean=girl?.35*q.kick:0;f.bow=girl?0:.2*q.kick
     }
     o.tilt=tau;const [y,z]=handle(R,Y,tau,hub.rail,.66);
     if(girl){const turned=fly<.5?o.h-inward(w):0,x=-z*sin(turned)*.6;f.right=f.left=1;f.rx=x-.08;f.lx=x+.08;f.ry=f.ly=y;f.rz=f.lz=max(.12,z*cos(turned));f.grip=1;f.dangle=smooth(fly*2-1);f.hx=-.55*fly}
     else if(fly>.35){f.hands=1;f.hw=.07;f.hh=clamp(y,.12,.60);f.hd=clamp(z,.06,.34);f.splat=.75*fly;f.hx=-.3*fly;}
     else{const up=.9*(1-smooth((v-1.3)/.7));f.rear=f.hands=up;f.hh=.50;f.hd=.22+.06*q.kick;f.hw=.07;f.mouth=.5*joy}
-    sweet(q,d,o,joy,max(wild,fly),t);return o
+    slips(q,o,fly,t);sweet(q,d,o,joy,max(wild,fly),t);return o
   }
   R=mix(hub.chair,hub.wheel+(girl?1.20:.62),u);Y=mix(girl?0:hub.seat,girl?.44:.52,u);tau=mix(0,PI*.47,u)+.06*shake*u;
   const p=spot(w,R);o.x=p.x;o.z=p.z;o.y=Y+.03*u*sin(t*23);o.tilt=tau-(.10*joy+.24*wild)*out;
@@ -57,7 +59,21 @@ export function seated(q,d,o){
   }else{
     f.sit=out;f.hands=1;f.hw=mix(.075,.055,u);f.hh=clamp(y,.10,.60);f.hd=clamp(z,.06,.34);f.neck=.3*out-.2*u;f.splat=.8*u;f.hx=-.10-.25*u
   }
-  sweet(q,d,o,joy,max(wild,u),t);return o
+  // Both feet on the ground behind the chair: that is how it is stopped.
+  if(q.stop>.01){
+    const k=q.stop*out,j=.025*sin(t*47)*min(1,v)*k;o.tilt-=.20*k;
+    if(girl){f.feet=max(f.feet,k);f.ux=mix(f.ux,-.27,k);f.vx=mix(f.vx,.27,k);f.uy=f.vy=mix(f.uy,.05+j,k);f.uz=f.vz=mix(f.uz,-.16,k);f.toe=mix(f.toe,-.5,k)}else{f.squash+=.25*k;f.hz+=j*4}
+  }
+  slips(q,o,u,t);sweet(q,d,o,joy,max(wild,u),t);return o
+}
+// Finger after finger, and at last one hand is off and waves in the wind. `u`: how much of a flag he is.
+function slips(q,o,u,t){
+  const f=o.f,a=smooth(q.off),p=q.peel*(1-a),jerk=p*(.5+.5*sin(floor(q.peel*4.2)*2.1+t*3));
+  o.bank+=.20*a*sin(t*8.5)+.05*p*sin(t*19);
+  if(q.h==='girl'){
+    f.ry+=.03*jerk;f.ly-=.02*p;f.flat=max(f.flat,.5*p);
+    f.lx=mix(f.lx,.40+.08*sin(t*17),a);f.ly=mix(f.ly,.80+.17*sin(t*13+1),a);f.lz=mix(f.lz,.08+.12*sin(t*15),a);f.grip=mix(f.grip,.35,p);if(a>.5)f.grip=0;
+  }else if(a>.02){f.paw=a;f.lefty=1;f.px=.24+.05*sin(t*15);f.py=.44+.13*sin(t*13);f.pz=.16+.08*sin(t*17)}
 }
 // Where a thing at radius r and height y is for a body whose root is at radius R, height Y and which is
 // bent forward by tau: up and ahead of its root.
@@ -65,10 +81,10 @@ function handle(R,Y,tau,r,y){const d=R-r,e=y-Y;return [d*sin(tau)+e*cos(tau),d*c
 // Faces: a smile, then the wind pulls everything outwards.
 function sweet(q,d,o,joy,wild,t){
   const f=o.f,h=q.h,girl=h==='girl',cat=isCat(h),miss=bump(q.miss,0,.8),laugh=joy*(1-wild);
-  f.whee=wild*(cat?.75:.95);f.wind=max(f.wind,.85*wild);f.wide=max(.8*wild*(q.grip<.5?1:.3),miss);f.puff=max(f.puff,(cat?.8:.45)*wild,.5*miss);f.hz+=.16*sin(t*2.1)*joy*(1-wild)+.10*sin(t*27)*wild;
-  f.squash=.35*bump(q.t,0,.3)-.2*q.kick;f.mouth=max(f.mouth,.55*miss,.75*wild);
+  f.whee=wild*(cat?.75:.95);f.wind=max(f.wind,.85*wild);f.wide=max(.8*wild*(q.peel>.2?1:.3),miss,q.off,.5*q.stop);f.puff=max(f.puff,(cat?.8:.45)*wild,.5*miss);f.hz+=.16*sin(t*2.1)*joy*(1-wild)+.10*sin(t*27)*wild;
+  f.squash=.35*bump(q.t,0,.3)-.2*q.kick;f.mouth=max(f.mouth,.55*miss,.75*wild,.95*q.off);
   if(girl)f.laugh=max(f.laugh,laugh*(.55+.35*sin(t*3)));
-  else{f.tongue=h==='dog'?max(.6*laugh,wild):0;f.lap=h==='dog'?sin(t*19)*max(.3*joy,wild):0;f.wag=1-wild;f.shut=max(f.shut,cat?.85*laugh*hold(t%5,1,3.6,.3):0,.8*wild*(q.grip>.5?1:0));f.droop=.5*wild}
+  else{f.tongue=h==='dog'?max(.6*laugh,wild):0;f.lap=h==='dog'?sin(t*19)*max(.3*joy,wild):0;f.wag=1-wild;f.shut=max(f.shut,cat?.85*laugh*hold(t%5,1,3.6,.3):0,.8*wild*(q.peel<.2?1:0));f.droop=.5*wild}
 }
 // On the way: at the edge he takes a little run, jumps and turns to the pole.
 export function hop(q,o){S.hopOn({t:q.t,from:q.from},q.h,o);o.f.k=1;return o}
