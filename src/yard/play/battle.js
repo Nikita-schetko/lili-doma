@@ -1,6 +1,6 @@
 import {clamp,turn} from '../../navigation.js';
 import {prepareJump} from '../../leap.js';
-import {floorY} from '../layout.js';
+import {floorY,trees} from '../layout.js';
 
 // «Снежный бой», in summer «Водяной бой»: a round for everybody, see ../../rounds.js. On the meadow
 // walls of snow grow out of the ground (in summer blocks full of air), two teams with a colour, each
@@ -335,6 +335,18 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
   // ---- The lens stands behind the team and looks over to the other one: up on the stick is always
   // forward. For a snowman that is ready, and at the end, it looks at him.
   const lens={x:0,z:0,yaw:0,far:0,high:0,y:.5,id:'',own:true,free:false};
+  // The crown of a tree at the edge of the field hangs just where the lens stands behind the reds: there one saw
+  // nothing but leaves. So it steps aside, no further than it has to, and slowly.
+  const crowns=trees.filter(t=>t.x>field.x0-6&&t.x<field.x1+6&&t.z>field.z0-4&&t.z<field.z1+4),dodge={a:0,t:0};
+  function beside(x,z,yaw,far){
+    let best=0,cost=1e9;
+    for(let i=0;i<11;i++){
+      const o=(i%2?1:-1)*floor((i+1)/2)*.14,sx=-sin(yaw+o),sz=cos(yaw+o);let c=abs(o)+.25*abs(o-dodge.a);
+      for(const t of crowns){const k=clamp((t.x-x)*sx+(t.z-z)*sz,far*.45,far+.6),d=hypot(x+sx*k-t.x,z+sz*k-t.z);c+=2.2*max(0,2.15-d)}
+      if(c<cost-1e-6){cost=c;best=o}
+    }
+    const dt=time-dodge.t;dodge.t=time;dodge.a=dt>1||dt<0?best:dodge.a+(best-dodge.a)*(1-Math.exp(-dt*2.2));return yaw+dodge.a
+  }
   function view(aspect=1.33){
     if(!r||!now.on||!r.in(me())||now.team<0||!now.phase)return null;
     const b=body(me()),s=now.team,f=now.phase==='cheer'?-1:forward(s),tall=aspect<=1;
@@ -345,7 +357,7 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
     }
     lens.id='battle';lens.yaw=PI-f*PI/2;lens.far=tall?3.7:4.4;lens.high=tall?2.75:2.45;lens.y=.42;
     // A little ahead of him, and never beside the field.
-    lens.x=b.x+f*(tall?.9:1.25);lens.z=b.z+((field.z0+field.z1)/2-b.z)*(tall?.10:.22);return lens
+    lens.x=b.x+f*(tall?.9:1.25);lens.z=b.z+((field.z0+field.z1)/2-b.z)*(tall?.10:.22);lens.yaw=beside(lens.x,lens.z,lens.yaw,lens.far*(tall?1.38:1));return lens
   }
   return {now,round:round_,view,
     tick(dt,push){pushed=push||0;time+=dt;now.grow=clamp(now.grow+(now.on&&r?dt/1.6:-dt/1.1),0,1);if(!r&&now.on&&now.grow<=0){now.on=false;now.teams={};now.team=-1}},

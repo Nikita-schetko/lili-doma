@@ -290,7 +290,7 @@ export function makeSnowmanParts({season,lightDevice,models}){
     if(!game.made('up')&&!show.up)return;
     // The head sits in a dent and turns on his neck.
     const neck=man.top-man.head*.8;
-    within(head,body,.015*sin(t*1.3)*.3,neck,0,m.yaw,m.pitch,m.roll);
+    within(head,body,.015*sin(t*1.3)*.3,neck+m.leap,0,m.yaw+m.spin,m.pitch,m.roll);
     stamp(m.one?shapes.head:shapes.ball,within(M,head,0,man.head*.8,0,0,0,0,man.head,man.head*.96,man.head));
     // Snow pressed into the joint.
     stamp(shapes.weld,within(M,body,0,neck+.012,0,.6,0,0,1));
@@ -524,6 +524,7 @@ export function makeSnowmanParts({season,lightDevice,models}){
       case 'sneeze':play('sneeze');snow(.6,d.h==='dog'&&!d.id?.38:d.id==='lift'?1:.5);break;
       case 'plop':play('snow-plop');snow(1.3,y);o.burst('puffs',x,.06,z,1.2);if(d.id!=='park')o.burst('stars',x,y+.3,z,.9);break;
       case 'thud':play('plop',.8);snow(.5);break;
+      case 'jolt':play('snow-plop');play('boing',.6);snow(1.3,y);o.burst('snow',x,y,z,1.1);o.burst('stars',x,y+.3,z,.8);if(d.own)o.say('Бум! Чуть не свалил!',2);break;
       case 'joy':play('giggle',.9,voice);o.hearts(x,y+.2,z);break;
       case 'woof':play('snow-woof',.8);break;
       case 'heave':play('snow-heave');break;

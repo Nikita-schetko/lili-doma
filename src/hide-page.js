@@ -58,7 +58,7 @@ const css=`#hush-dark{position:absolute;left:0;top:0;width:100%;height:100%;back
 #hush-plus{position:absolute;left:50%;top:21%;margin-left:-3em;width:6em;text-align:center;font-weight:900;font-size:40px;font-size:calc(var(--b,60px)*.8);line-height:1.2;color:#3b8a35;-webkit-text-stroke:6px #fff8dc;paint-order:stroke fill;pointer-events:none;-webkit-animation:hushUp 1.7s ease-out both;animation:hushUp 1.7s ease-out both}
 @-webkit-keyframes hushUp{0%{opacity:0;-webkit-transform:translateY(40px) scale(.5)}20%{opacity:1;-webkit-transform:none}75%{opacity:1}100%{opacity:0;-webkit-transform:translateY(-34px)}}@keyframes hushUp{0%{opacity:0;transform:translateY(40px) scale(.5)}20%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
 #hud.hush-dark>*{opacity:0!important;pointer-events:none}
-#hud.hush-dark>#yard-act,#hud.hush-dark>#play-round,#hud.hush-dark>#play-count{opacity:1!important;pointer-events:auto}#hud.hush-dark>#stick{pointer-events:auto}
+#hud.hush-dark>#yard-act,#hud.hush-dark>#play-round{opacity:1!important;pointer-events:auto}#hud.hush-dark>#stick{pointer-events:auto}
 @media(max-aspect-ratio:1/1){#hush-plus{top:34%}}@media(max-width:600px){#hush-air>i{width:112px;height:112px;margin:-56px 0 0 -56px}#hush-air>i>svg:last-child{width:44px;height:44px;margin:-22px 0 0 -22px}}`;
 const NS='http://www.w3.org/2000/svg',XL='http://www.w3.org/1999/xlink';
 let made=null;
