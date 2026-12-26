@@ -194,8 +194,9 @@ export function makeSlip({walk,nav,season='winter',rounds,emit=()=>{},tell=()=>{
     if(a.stage==='sit'||a.stage==='run'){my.tug=my.stick>.35?my.tug+dt:0;if(my.tug>(my.free?.5:1.8)){drop(me());emit('off',{});return}}
     if(a.stage!=='sit'||a.hurry)return;
     const first=l.filter(live)[0]===me(),coming=l.some(h=>act(h).stage==='run'&&act(h).t<4),pals=heroes.some(h=>h!==me()&&live(h)&&!act(h)&&there(h)&&gap(body(h),R.home)<12);
-    if(blocked()&&t<9)return;
-    if(first&&!coming&&a.t>.5&&t>(pals?3.4:1.2)||t>(first?6:7.5))off()
+    if(blocked()&&t<11)return;
+    // A child needs its time to see the button of a friend; whoever does not want to wait presses «Поехали!».
+    if(first&&!coming&&a.t>.5&&t>(pals?6:1.2)||t>(first?8.5:10))off()
   }
   // The ring goes first if it is just setting off beside us.
   const blocked=()=>{const g=sled(),r=g&&g.run&&g.run.ride;return !!r&&r.phase!=='end'&&g.rings[0].s<-15};
