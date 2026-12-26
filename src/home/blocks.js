@@ -21,7 +21,7 @@ export const blocksMedals=[
 export const tower={x:8.15,z:-4.45,r:.18},most=18,size=.125,unit=size/18;
 // Where one stands, and where he turns his chest: to the tower and half to the lens, so that one sees his face.
 export const spots=[{x:8.78,z:-4.62,lx:8.10,lz:-3.80},{x:7.71,z:-4.80,lx:8.15,lz:-4.10},{x:8.86,z:-4.02,lx:8.15,lz:-4.20},{x:7.76,z:-3.84,lx:8.15,lz:-4.30}],box={x:7.15,z:-4.85};
-export const homes=[{x:7.76,z:-3.50,sx:7.50,sz:-3.30},{x:8.56,z:-5.06,sx:8.56,sz:-4.68}],MARBLE=0,ROBOT=1;
+export const homes=[{x:7.66,z:-5.10,sx:7.72,sz:-4.70},{x:8.56,z:-5.06,sx:8.56,sz:-4.68}],MARBLE=0,ROBOT=1;
 export const toys=[{x:7.98,y:.02,z:-5.13,sx:8.04,sz:-4.88},{x:8.20,y:.02,z:-5.14,sx:8.18,sz:-4.88}];
 export const STANDS=0,FELL=1,STRUCK=2,TIDY=3;
 // How long it holds its breath, and when everything is back in the box.
@@ -179,6 +179,21 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
   }
   // The medal waits for the end: it would fly in right before the next cube.
   function leave(){if(!build.on)return;build.on=false;if(build.medal){build.medal=false;emit('medal',{id:'blocks-tower'})}build.left=time;delete team[me()];if(crane.who===me())crane.who='';tell(8,idx(me()),0,0);const b=body(me());if(b&&!w.away(b)&&!b.air)b.y=b.floor=nav.move(b,0,0)}
+  // A friend without a player does not stand before the lens: he sits on the other side of the tower and looks on.
+  let looks=0;
+  function company(dt){
+    if((looks-=dt)>0||tw.mode!==STANDS)return;looks=.4;if(!builders().length)return;
+    for(const h of heroes){
+      const b=body(h);if(h===me()||!b||!w.here(h)||!w.alone(b)||w.other(b)||w.aide.busy(h)||thief.h===h||taken(b)||gap(b,tower)>6.5)continue;
+      const others=heroes.filter(q=>q!==h&&w.here(q)).map(body),s=spots[[1,0,3,2].find(i=>!others.some(q=>gap(q,spots[i])<.45))||0];
+      w.aide.start(function*(k){
+        try{
+          yield* k.bring(b,s,2.2,.12,9);yield* k.look(b,{x:s.lx,z:s.lz},.2);
+          for(let t=0;t<80&&(builders().length||tw.mode!==STANDS);){const dt=yield;t+=dt;k.face(b,{x:s.lx,z:s.lz},dt);k.rest(b,dt);w.mime(b,{sit:h==='girl'?0:1,hx:-min(.6,.12+.05*tw.n),wide:.3,wag:.6})}
+        }finally{w.mime(b,null)}
+      },h,{name:'blocks-watch'})
+    }
+  }
   let coming=false;
   const toBuild=function*(k){const b=w.lead(),i=freeSpot(),s=spots[i];coming=true;try{if(!(yield* k.bring(b,s,2.2,.10,9))&&gap(b,s)>.5)return;yield* k.look(b,{x:s.lx,z:s.lz},.16);into=i}finally{coming=false}};
   // One great leap through it.
@@ -195,10 +210,10 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
   function creeping(dt){
     const t=thief;if(t.robot){const r=runs[ROBOT];if(r.on!==4||!rolling(r)||!stands())t.robot=t.near=false;return}if(t.h){t.t+=dt;if(!w.aide.busy(t.h)&&t.t>.3){t.h='';t.near=false;t.next=13+random()*9}return}
     if(!build.on||tw.n<4||tw.n>=most||!stands())return;if((t.next-=dt)>0)return;
-    const can=h=>h!==me()&&w.here(h)&&w.alone(body(h))&&!w.other(body(h))&&!w.aide.busy(h)&&!taken(body(h)),h=heroes.find(h=>puss(h)&&can(h))||heroes.find(can);
+    const can=h=>h!==me()&&w.here(h)&&w.alone(body(h))&&!w.other(body(h))&&(!w.aide.busy(h)||w.aide.name(h)==='blocks-watch')&&(w.aide.busy(h)||!taken(body(h))),h=heroes.find(h=>puss(h)&&can(h))||heroes.find(can);
     // Nobody else at home: the robot does it.
     if(!h){const r=runs[ROBOT];if(r.on){t.next=5;return}const p=homes[ROBOT];start(r,4,p.x,p.z,atan2(tower.x-p.x,tower.z-p.z),6);t.robot=t.near=true;t.next=16+random()*9;emit('sneak',{h:'robot',x:p.x,z:p.z});return}
-    t.scared=false;t.near=false;
+    t.scared=false;t.near=false;if(w.aide.name(h)==='blocks-watch')w.aide.stop(h);
     if(w.aide.start(function*(k){
       const b=body(h),from={x:9.0,z:-3.3};yield* k.bring(b,from,2.4,.2,9);if(!stands())return;t.near=true;emit('sneak',{h,x:b.x,z:b.z});
       for(let s=0;s<4.2&&gap(b,tower)>.48&&!t.scared&&stands();){const dt=yield;s+=dt;w.mime(b,{bow:.55,hx:-.1,wide:.6,wag:.4});k.go(b,tower,s%1.1<.7?.52:.0001,dt,.42)}
@@ -240,7 +255,7 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
       if(go&&stands()&&!r.crashed&&r.on!==5&&hypot(p.x-tower.x,p.z-tower.z)<(r.i===MARBLE?.17:.21)&&(r.i===MARBLE?p.v>.35:true)){r.crashed=true;if(keeper(r)===me()){const n=tw.n;strike(me(),p.a);if(r.i===MARBLE&&n>=5)emit('medal',{id:'blocks-strike'})}}
       if(!go&&!r.fell){r.fell=true;emit(r.i===MARBLE?'rest':'stop',{on:r.on,x:p.x,z:p.z});if(r.i===ROBOT&&r.on===1)for(const h of heroes)if(w.here(h)&&inside(body(h))&&!doing[h]&&!build.on)begin(h,'cheer')}
       if(r.bumped<=0)for(const h of heroes){
-        const b=body(h);if(!b||!mine(h)||!w.here(h)||w.other(b)||b.y>.12)continue;const d=hypot(p.x-b.x,p.z-b.z);
+        const b=body(h);if(!b||!mine(h)||!w.here(h)||w.other(b)||b.y>.12||r.by===h&&r.t<1.4)continue;const d=hypot(p.x-b.x,p.z-b.z);
         // Whoever runs into the marble kicks it on.
         if(r.i===MARBLE&&d<.23&&(b.pace>.3||p.v>.3)&&kick<=0){kick=.35;start(r,1,p.x,p.z,atan2(p.x-b.x,p.z-b.z)+(random()-.5)*.3,min(3.4,1.3+.55*(b.pace||0)));begin(h,'bump',true);break}
         if(r.i===ROBOT&&go&&d<.30&&!doing[h]&&!(h===me()&&build.on)){r.bumped=2.2;begin(h,'whoops',true);break}
@@ -308,7 +323,7 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
       }
     }
     if(tw.mode===FELL&&!tw.roared&&tw.t>=breath){tw.roared=true;roar()}
-    falling(dt);craning(dt);
+    falling(dt);craning(dt);company(dt);
     if(wind.i>=0){
       wind.t+=dt;const p=homes[wind.i];if((wind.t%.16)<dt)emit(wind.i===ROBOT?'click':'aim',{x:p.x,z:p.z,n:floor(wind.t/.16)});if(wind.i===ROBOT&&wind.t>steam()&&(wind.t%.22)<dt)emit('steam',{x:p.x,z:p.z});
       if(b&&!w.away(b)&&!b.air){b.speed=b.pace=0;b.heading+=turn(b.heading,atan2(p.x-b.x,p.z-b.z))*min(1,dt*9)}
@@ -333,15 +348,16 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
   const open=()=>tw.mode===STANDS?tw.n<most:tw.mode===TIDY||tw.t>(tw.mode===FELL?breath:0)+1.6;
   function offers(b){
     if(!inside(b)&&!toss.held(me())||b.y>.35||w.other(b))return none;const out=toss.offers(b,'Возьми!','blocks-bear');if(toss.held(me()))return out;
-    const again=time-build.left<9;
+    // Where he has just built: once more, before the robot beside him.
+    const again=time-build.left<9&&gap(b,spots[build.i])<.45;
     if(open())out.push({id:'blocks-build',label:again?'Ещё раз!':'Строить!',icon:'blocks-tower',at:{x:tower.x,z:tower.z+.5},range:again?1.5:1.05,bias:again?-3:0,soft:true,scene:toBuild});
     if(tw.mode===STANDS&&tw.n>=3&&time-build.left>.6)out.push(Object.assign({},bang,{at:tower,range:1.7,bias:tw.n>=most?-.4:.42}));
     if(!runs[0].on)out.push({id:'blocks-marble',label:stands()?'Тяни!':'Шарик!',icon:'blocks-marble',at:{x:homes[0].sx,z:homes[0].sz},range:.55,bias:0,hold:winders[0]});
     if(!runs[1].on)out.push({id:'blocks-robot',label:'Заведи!',icon:'blocks-robot',at:{x:homes[1].sx,z:homes[1].sz},range:.55,bias:0,hold:winders[1]});
     return out
   }
-  const shot={x:0,y:0,z:0,tx:0,ty:0,tz:0,fov:56,time:.7,follow:4};
-  const g={bodyOf:body,tw,build,crane,team,runs,flights,wind,thief,toss,doing,where,rolling,trace,stands,top,hanging,drawn,steam,mayDrop,press,setAll:own,now:{aspect:1.33},get time(){return time}};
+  const shot={x:0,y:0,z:0,tx:0,ty:0,tz:0,fov:56,time:.7,follow:4,yaw:0};
+  const g={inside(){const b=body(me());return !!b&&inside(b)},bodyOf:body,tw,build,crane,team,runs,flights,wind,thief,toss,doing,where,rolling,trace,stands,top,hanging,drawn,steam,mayDrop,press,setAll:own,now:{aspect:1.33},get time(){return time}};
   return Object.assign(g,{offers,
     tick(dt,push,input){if(into>=0){const i=into;into=-1;if(!taken(w.lead())&&!w.busy())enter(i)}tick(dt,push,input)},
     has:b=>build.on&&heroOf(b)===me(),busy:()=>build.on,steer:()=>build.on||wind.i>=0,
@@ -362,8 +378,8 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
       const b=body(me()),falls=(tw.mode===FELL||tw.mode===STRUCK)&&tw.t<(tw.mode===FELL?breath+2.4:2.4)&&!!b&&inside(b)&&(tw.by===me()||build.on||time-build.left<9||gap(b,tower)<1.6),leaps=!!b&&w.busy()&&doing[me()]&&doing[me()].kind==='charge';
       const rolls=wind.i===MARBLE||runs[0].on&&runs[0].t<1.6&&runs[0].by===me(),n=tw.n,W=wide(),low=g.now.aspect>1.7;
       if(!build.on&&!falls&&!leaps&&!(stands()&&rolls))return null;
-      // Along the floor with the marble.
-      if(rolls&&!build.on&&!falls)return Object.assign(shot,W?{x:7.42,y:.95,z:-2.35,tx:8.02,ty:.30+.05*n,tz:-4.3,fov:50+n}:{x:7.36,y:1.05,z:-2.05,tx:7.95,ty:.20+.05*n,tz:-4.2,fov:62+n*.6});
+      // Beside the marble: one sees how far it is drawn back, the paw and the tower.
+      if(rolls&&!build.on&&!falls)return Object.assign(shot,W?{x:8.85,y:1.0,z:-2.75,tx:7.95,ty:.34+.05*n,tz:-4.72,fov:46+n}:{x:8.75,y:1.1,z:-2.35,tx:7.92,ty:.22+.05*n,tz:-4.7,fov:56+n*.6});
       const at=build.on?spots[build.i]:b;
       // At the end near to his face; before that wide enough for all that comes down.
       if(build.on&&(build.end==='fell'||build.end==='miss')&&(build.end==='miss'?build.over<1.9:tw.t>breath+.75)){const girl=me()==='girl';return Object.assign(shot,{x:at.x+(8.3-at.x)*.35,y:girl?1.0:.72,z:at.z+(W?1.75:2.15),tx:at.x+(8.15-at.x)*(W?.16:.05),ty:(girl?.62:.34)+(low?.22:0),tz:at.z,fov:W?low?52:46:54})}

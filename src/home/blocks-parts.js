@@ -77,8 +77,8 @@ function models(){
   list.push(g=>{box(g,0x74bf52,0,.007,0,.30,.014,.24);for(const x of [-1,1])for(const z of [-1,1])cyl(g,0x8fd36c,x*.115,.018,z*.085,.018,.018,.010,8)});
   list.push(g=>{rod(g,wood,[0,0,0],[0,.20,0],.006);ball(g,golden,0,.205,0,.013);box(g,0xe2475c,.052,.162,0,.095,.066,.004);ball(g,milk,.050,.156,.003,.016,.013,.003);for(const k of [-1,0,1])ball(g,milk,.050+k*.015,.176+(k?0:.006),.003,.006,.007,.003)});
   list.push(g=>{torus(g,0xffe98a,0,0,0,.10,.010).rotation.x=half});
-  // A white glove that shows how it is done: one finger, down.
-  list.push(g=>{ball(g,0xffffff,0,.075,0,.040,.036,.026);rod(g,0xffffff,[-.014,.06,.004],[-.014,-.004,.004],.0125);ball(g,0xffffff,-.014,-.006,.004,.013);for(let i=0;i<3;i++)ball(g,0xf1e6ee,.006+i*.013,.048+i*.005,.014,.0105,.014,.012);ball(g,0xffffff,-.040,.060,.006,.012,.022,.012);cyl(g,0x19a5b4,.004,.116,0,.030,.030,.022,8)});
+  // A yellow glove, like the button, that shows how it is done: one finger, down.
+  list.push(g=>{ball(g,golden,0,.075,0,.040,.036,.026);rod(g,golden,[-.014,.06,.004],[-.014,-.004,.004],.0125);ball(g,golden,-.014,-.006,.004,.013);for(let i=0;i<3;i++)ball(g,0xf0b41c,.006+i*.013,.048+i*.005,.014,.0105,.014,.012);ball(g,golden,-.040,.060,.006,.012,.022,.012);cyl(g,0xe2475c,.004,.116,0,.030,.030,.022,8)});
   return list
 }
 
@@ -105,6 +105,13 @@ export function blocksParts({scene,reduced,tools,models:who}){
   function crown(h,b){
     const m=who&&who[h],j=m&&joint(m,'Head');if(j){j.getWorldPosition(W);if(abs(W.x-b.x)<.7&&abs(W.z-b.z)<.7){N.x=W.x;N.y=W.y+above[h];N.z=W.z;return N}}
     const f=h==='girl'?0:h==='dog'?.24:.18;N.x=b.x+sin(b.heading)*f;N.z=b.z+cos(b.heading)*f;N.y=(h==='girl'?1.30:h==='dog'?.80:.44)+(b.y||0);return N
+  }
+  // The castle of the old walk lies just there: it is put away as long as anybody builds.
+  let castle=null,put_=false,since=0;
+  function room(g,dt){
+    const on=g.tw.n>0||g.build.on||Object.keys(g.team).length>0;
+    if(on&&!castle&&(since-=dt)<0){since=1;castle=scene.getObjectByName('Toy castle')||null}
+    if(!castle)return;if(on){if(castle.visible){castle.visible=false;put_=true}}else if(put_){put_=false;if(tools.seen(8.19,-3.53)&&g.inside())castle.visible=true}
   }
   function building(g,w){
     const {tw,crane,build}=g,list=tw.list,s=strain(list),shaky=max(0,abs(s)-.55),lean=tilt(list),breathe=tw.mode===FELL&&!tw.roared,off=tw.mode===FELL?tw.t-breath:tw.t;
@@ -149,7 +156,7 @@ export function blocksParts({scene,reduced,tools,models:who}){
       // Its shadow: on the topmost cube as much of it as lies over it, or on the floor.
       const top=g.top(),d=c.x-top,over=size-abs(d),n=tw.n;
       if(n&&over>.004)place(set.at(P.shade),top+d/2,n*size+.0015,tower.z,0,0,0,over*.96,1,size*.96);else place(set.at(P.shade),c.x,n?.001:abs(d)<.13?.0145:.001,tower.z,0,0,0,size,1,size);
-      if(build.on&&build.hint&&crane.who===w.me()&&!reduced){const near=abs(d)<.06?1:0,k=near?1-.05*abs(sin(time*16)):1;place(set.at(P.hand),top+.40,y+.07-(near?.06*abs(sin(time*9)):0),tower.z+.12,-.25,0,near?.05:.25,1.5*k)}
+      if(build.on&&build.hint&&crane.who===w.me()&&!reduced){const near=abs(d)<.06?1:0,k=near?1-.05*abs(sin(time*16)):1;place(set.at(P.hand),top+.018,n*size+.05+(near?0:.03*abs(sin(time*5))),tower.z+.09,0,0,0,1.15*k)}
       told=0
     }else if(told<.75&&(told+=g.dt)&&tw.mode===STANDS){
       // Empty it flies off to fetch the next one.
@@ -163,7 +170,7 @@ export function blocksParts({scene,reduced,tools,models:who}){
   function copter(x,y,weak,s=1){place(set.at(P.heli),x,y,tower.z,-.10,0,.10*sin(time*4)+face*.10,s*(face>=0?1:-1),s,s);place(set.at(P.rotor),x,y+.190*s,tower.z,spin*2.3,0,0,s);
     if((hum-=1)<=0){hum=8;tools.play(weak>.05?'blocks-weak':'blocks-rotor',{x,z:tower.z},.8)}}
   function update(dt,t,g,w,camera){
-    if(!g||!g.tw)return;time+=dt;land+=dt;g.dt=dt;g.now.aspect=camera.aspect;building(g,w);
+    if(!g||!g.tw)return;time+=dt;land+=dt;g.dt=dt;g.now.aspect=camera.aspect;room(g,dt);building(g,w);
     // ---- What runs by itself
     const a=g.runs[MARBLE],b=g.runs[ROBOT];let p=g.where(a,V);const roll=a.on?a.t*min(6,p.v*14):0,back=g.drawn();
     // The marble goes back with the paw, straight away from the tower, and trembles there.
@@ -212,5 +219,5 @@ export function blocksParts({scene,reduced,tools,models:who}){
     else if(what==='film'){if(d.kind==='laugh')q.play('giggle',at,.6,{voice:voice(d.h)});else if(d.kind==='bonk')q.play('oof',at,.7);else if(d.kind==='oi')q.play('gasp',at,.5);else if(d.kind==='shake')q.play('flaps',at,.6);else if(d.kind==='buried'){q.play('oof',at,.8);q.burst('stars',d.x,d.h==='girl'?1:.5,d.z,1);laughs.push({t:1.45,h:d.h,at})}}
   }
   const laughs=[];
-  return {update(dt,t,g,w,camera){for(let i=laughs.length;i--;)if((laughs[i].t-=dt)<0){const l=laughs.splice(i,1)[0];tools.play('giggle',l.at,1,{voice:voice(l.h)})}update(dt,t,g,w,camera)},event,clear(){set.clear();cubes.visible=false;laughs.length=0;told=9},things:set,dispose(){set.clear();cubes.visible=false}}
+  return {update(dt,t,g,w,camera){for(let i=laughs.length;i--;)if((laughs[i].t-=dt)<0){const l=laughs.splice(i,1)[0];tools.play('giggle',l.at,1,{voice:voice(l.h)})}update(dt,t,g,w,camera)},event,clear(){set.clear();cubes.visible=false;laughs.length=0;told=9;put_=false;castle=null},things:set,dispose(){set.clear();cubes.visible=false}}
 }

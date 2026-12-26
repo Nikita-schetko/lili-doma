@@ -154,7 +154,7 @@ const turn=(f,units=0,who=f.players)=>{for(let i=0;i<60*14;i++){const p=who.find
 if(part!=='alone'){
   // Each of the four alone with the friends whom the game leads.
   for(const h of heroes){
-    const f=flats(),p=f.join(h,'A');p.b.thief.next=1e9;f.run(1.5);builds(f,p);for(let i=0;i<4;i++)turn(f,i%2?2:-3);assert.equal(p.b.tw.n,4);p.b.thief.next=0;for(let i=0;i<900&&!p.b.thief.near;i++)f.run(1/30);assert(p.b.thief.near,'no thief comes to '+h);assert.equal(p.games.action().id,'blocks-shoo');p.games.use();f.run(2);assert.equal(p.b.tw.mode,0);assert(p.b.build.on,h+' does not go on');
+    const f=flats(),p=f.join(h,'A');p.b.thief.next=1e9;f.run(1.5);builds(f,p);for(let i=0;i<4;i++)turn(f,i%2?2:-3);assert.equal(p.b.tw.n,4);for(const q of heroes){const b=p.house.body(q);if(q!==h&&b&&p.house.here(q))assert(b.z<B.tower.z+.05&&gap(b,B.tower)<.9,q+' stands before the lens '+b.x+' '+b.z)}p.b.thief.next=0;for(let i=0;i<900&&!p.b.thief.near;i++)f.run(1/30);assert(p.b.thief.near,'no thief comes to '+h);assert.equal(p.games.action().id,'blocks-shoo');p.games.use();f.run(2);assert.equal(p.b.tw.mode,0);assert(p.b.build.on,h+' does not go on');
     p.b.thief.next=1e9;for(let i=0;i<8&&p.b.tw.mode===0;i++)turn(f,7);assert.equal(p.b.tw.mode,B.FELL);f.run(6);free(p,'the fall of '+h);for(const q of heroes){const b=p.house.body(q);if(b&&p.house.here(q))assert(b.y<.6&&nav.valid(b.x,b.z,.2),q+' is stuck')}
   }
   // Two in turns, a third one comes and joins in, one shuts his page with the cube in the air.
