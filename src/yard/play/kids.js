@@ -118,14 +118,23 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
   // Nobody walks through a child: he makes room.
   function aside(k,dt){
     for(const h of heroes)if(out(h)){const a=body(h),d=gap(a,k),r=cat(h)?.34:.46;if(d<r&&a.y<.6){const x=d>.02?(k.x-a.x)/d:cos(a.heading),z=d>.02?(k.z-a.z)/d:-sin(a.heading);nav.move(k,x*min(r-d,1.8*dt),z*min(r-d,1.8*dt),.18)}}
-    if(!(k===lera&&k.code===LIFE&&k.there)||rounds&&rounds.only())unveil(k,dt);
+    if(!(k===lera&&k.code===LIFE&&k.there)||rounds&&rounds.only()&&!tag.on)unveil(k,dt);
     for(const q of kids)if(q!==k){const d=gap(q,k);if(d<.46){const x=d>.02?(k.x-q.x)/d:1,z=d>.02?(k.z-q.z)/d:0;nav.move(k,x*min(.46-d,.8*dt),z*min(.46-d,.8*dt),.18)}}
   }
-  // Nor does he stand right before the lens: a step to the side, and one sees the hero again.
+  // Nor does he stand right before the lens: a step to the side, and one sees the hero again. In a round he makes
+  // room for all who stand together there, and quickly: nobody wants to see a back when somebody is crowned.
   function unveil(k,dt){
-    const c=walk.lens,a=lead();if(!c||!isFinite(c.x+c.z))return;const x=a.x-c.x,z=a.z-c.z,l=hypot(x,z);if(l<1||l>7)return;
-    const f=((k.x-c.x)*x+(k.z-c.z)*z)/l,o=((k.x-c.x)*z-(k.z-c.z)*x)/l,r=rounds&&rounds.only()?.55+.1*clamp(f/l,0,1):.16+.44*clamp(f/l,0,1)+.12;if(f<-.3||f>l-.35||abs(o)>r)return;
-    const s=(o>=0?1:-1)*min(r-abs(o),(rounds&&rounds.only()?5:1.9)*dt);nav.move(k,z/l*s,-x/l*s,.18)
+    const c=walk.lens,a=lead(),R=rounds&&rounds.now(),all=R&&R.at>0&&R.in(me())&&R.name!=='kids';if(!c||!isFinite(c.x+c.z))return;
+    const x=a.x-c.x,z=a.z-c.z,l=hypot(x,z);if(l<1||l>(all?8.5:7))return;
+    const f=((k.x-c.x)*x+(k.z-c.z)*z)/l,o=((k.x-c.x)*z-(k.z-c.z)*x)/l;if(f<-.3||f>l-.35)return;
+    let r=.16+.44*clamp(f/l,0,1)+.12,lo=-r,hi=r;
+    if(all){
+      // As the lens sees them: near to it the gap may be narrower.
+      const u=clamp(f/l,0,1);lo=hi=0;for(const h of R.players())if(out(h)&&gap(body(h),a)<3.2){const b=body(h),q=((b.x-c.x)*z-(b.z-c.z)*x)/l*u;lo=min(lo,q);hi=max(hi,q)}
+      lo-=.62;hi+=.62
+    }
+    if(o<lo||o>hi)return;
+    const to=o-lo<hi-o?lo-.03:hi+.03,s=clamp(to-o,-(all?5:1.9)*dt,(all?5:1.9)*dt);nav.move(k,z/l*s,-x/l*s,.18)
   }
   // A small hop of his own, it ends where it began.
   function hops(k,dt,on,gapFor=.12){if(k.hop<0){if(on)k.hop=0}else{k.hop+=dt;if(k.hop>.36+gapFor)k.hop=on?0:-1}k.y=floorY+(k.hop>=0&&k.hop<.36?.13*sin(PI*k.hop/.36):0)}

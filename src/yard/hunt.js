@@ -108,7 +108,7 @@ export function makeHunt({walk,nav,season='summer',random=Math.random,emit:out=(
     // The first time it is a real adventure, above all when he is looking at them. After
     // that the spruce, a bench and a stranger right next to him are more important.
     const d=gap(cat,f),again=t.pranks.some(q=>q.id==='birds'&&q.done),sees=abs(turn(cat.heading,atan2(f.x-cat.x,f.z-cat.z)))<1.15;
-    return [{id:'hunt',label:'Охота!',icon:'hunt',face:'antic-hunt',at:f,range:sight,bias:(again?1.7:sees?-1.6:.6)+.1*d-d,scene:stalk}]
+    return [{id:'hunt',label:'Охота!',icon:'hunt',face:'antic-hunt',at:f,range:sight,bias:(again?1.7:sees?-1.6+.25*max(0,d-6):.6)+.1*d-d,scene:stalk}]
   }
 
   // ---- Those who wait: out of the picture, down low and very quiet.

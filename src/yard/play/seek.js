@@ -306,6 +306,7 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
         const v=now.phase==='hide'?1.7:1.15,ox=b.x,oz=b.z,order=walk.ordered&&walk.ordered();
         if(push>.12)kit.step(b,input.x/push*2,input.z/push*2,v*min(1,push),dt);
         else if(order){if(kit.go(b,order,v,dt,.15))walk.send({x:b.x,z:b.z})}else{b.pace=0;b.speed=0}
+        s.rest=push>.12||order?0:(s.rest||0)+dt;
         dared(s,hypot(b.x-ox,b.z-oz),D,dt)
       }else brains.hide(h,dt);
       return
@@ -477,6 +478,8 @@ export function makeSeek({walk,nav,season,random=Math.random,rounds=null,bodyOf=
     const p=s.mode==='place'?places[s.i]:null,q=seekerBody(),girl=m==='girl';
     // In the little house nothing but the round window shows him: from there, all the time, and no wall pushes the lens.
     if(p&&p.kind==='castle'){shot.id='seek-castle';shot.x=b.x;shot.z=b.z;shot.far=girl?3.1:2.7;shot.y=.95;shot.high=1.5;thrill.on=false;return before(p.a-.25)}
+    // A snowman who has stood still for a while looks out for her as well. A push on the stick, and one walks on.
+    if(s.mode==='mask'&&now.phase==='seek'&&s.rest>1.5&&s.t>3&&q)return watch(b,q,true);
     // First a look at his face among the leaves.
     const face=(more=0)=>{
       const a=p&&p.kind==='trunk'?b.heading+PI*.62:b.heading+(p&&p.kind==='wall'?.85:.4);
