@@ -282,20 +282,26 @@ export function makeSpin(given){
     // The button changes with the speed, but not under a finger.
     if(!my.brake)my.knob=disc.w>(my.knob==='brake'?1.25:2.2)?'brake':'foot';
     // Nobody does anything, or his head has gone round for a long time without a star: he gets down by himself.
-    my.idle+=dt;my.calm+=dt;const others=riders().some(h=>h!==me()&&played(h)&&abs(on[h].rate)>.3);if(others||disc.w>pace.wild)my.idle=0;
+    // Whoever waits for a friend may sit there twice as long.
+    my.idle+=dt*(heroes.some(h=>h!==me()&&played(h)&&there(h)&&gap(body(h),hub)<5)?.5:1);my.calm+=dt;const others=riders().some(h=>h!==me()&&played(h)&&abs(on[h].rate)>.3);if(others||disc.w>pace.wild)my.idle=0;
     if(my.idle>R.bored||my.calm>R.calm(q.saves)&&disc.w<pace.wild&&!others){if(disc.w<1.1||q.i>3&&disc.w<2)launch(me(),F.STEP);else drag(.25)}
   }
+  let heardN=0,heardAt=-9,savedAt=-9,waited=0;
   // The stars over the pole. Whoever is still on it when it is slow has them; when nobody is, they are scattered.
   function sky(dt){
     const list=riders().filter(played),q=on[me()],mineOn=!!q&&q.stage==='on';
     if(!list.length){if(disc.n)emit('lost',at({n:disc.n}));disc.n=disc.part=0;return}
     const k=R.count(disc,dt);if(k){my.calm=0;emit('star',at({n:disc.n,k}))}
-    if(disc.n&&disc.w<R.slow){
-      const n=disc.n;disc.n=0;for(const h of riders())on[h].saves++;
+    // Slow, and they are mine. The first one in the row says how many, so that nobody reads another number than his friend;
+    // whoever has not heard it after half a second trusts his own eyes.
+    const word=time-heardAt<2?heardN:0;
+    if((disc.n||word)&&disc.w<R.slow){
+      const first=crowd().find(played)===me();if(!first&&mineOn&&!word&&(waited+=dt)<.6)return;
+      const n=first?disc.n:word||disc.n;disc.n=waited=0;heardAt=-9;savedAt=time;if(!n)return;if(first)tell(8,heroes.indexOf(me()),n);for(const h of riders())on[h].saves++;
       if(mineOn){my.pocket+=n;my.saved++;my.calm=0;if(pro.record('spin',my.pocket))my.record=true}
       emit('save',Object.assign(mid(mineOn?me():list[0]),{n,all:mineOn?my.pocket:n,own:mineOn,record:mineOn&&my.record}));
       if(mineOn&&my.pocket>=enough&&!my.medal){my.medal=true;emit('space',mid(me()));emit('medal',{id:'spin-space'})}
-    }
+    }else waited=0
   }
 
   // ---- The heroes of the others: on the disc as it stands on this very screen
@@ -316,13 +322,14 @@ export function makeSpin(given){
       if(v[2]){
         const w=abs(v[4]);if(w>.3||disc.w<.3)disc.dir=v[4]<0?-1:1;disc.fix=turn(disc.a%(PI*2),v[3]+v[4]*.22);disc.w=clamp(disc.w+(w-disc.w-disc.boost)*.7,0,pace.most);
         // One star more or less is only the way the word has come.
-        if(v[5]>disc.n||v[5]<disc.n-2)disc.n=disc.w>R.slow?v[5]:disc.n
+        if(v[5]>disc.n||v[5]<disc.n-1)disc.n=disc.w>R.slow?v[5]:disc.n
       }
     }else if(kind===3){
       if(!theirs)return;const p={x:v[4],z:v[5]};if(!on[h])begin(h,false,'on');fly(h,v[1]%10,floor(v[1]/10),p,v[2],v[3],v[6]||0)
     }else if(kind===4){if(!theirs)return;if(!on[h]||on[h].stage!=='on')return;if(v[2])shove(h,1);else on[h].rate=clamp(on[h].rate+v[1]/.45,-14,14)}
     else if(kind===5){if(disc.brake<=0&&on[h])emit('brake',Object.assign(mid(h),{w:disc.w}));disc.brake=max(disc.brake,.9)}
     else if(kind===6){const o=heroes[v[1]];if(theirs&&o&&body(o)&&!knocks[o]&&!on[o]&&!air[o])bonk(h,o)}
+    else if(kind===8){if(theirs&&time-savedAt>2.5){heardN=v[1];heardAt=time}}
     else if(kind===7){if(!theirs)return;const q=on[h];if(q)q.turns=v[1];leave(h,false)}
   }
   function gone(h){leave(h,false);const b=body(h);for(const l of [air,dizzy,knocks])if(l[h]){delete l[h];bare(b);if(b&&mine(b))ground(b)}}
@@ -331,6 +338,10 @@ export function makeSpin(given){
   // ---- The lens. It looks into my face when I sit down and then stands still, for a finger draws circles on this picture:
   // we go round in it. When nobody touches it and it rests, it comes round to my face again. Who flies off is met from the front.
   const eye={x:0,z:0,y:1,far:4,high:1.3,yaw:0,id:''};
+  // Something tall between him and the lens, the swing or the bars: 1.
+  function shut(x,z,yaw){
+    for(let d=.5;d<4.7;d+=.2){const X=x-sin(yaw)*d,Z=z+cos(yaw)*d;for(const b of nav.blocks)if(b.h>1.2&&X>b.x0-.3&&X<b.x1+.3&&Z>b.z0-.3&&Z<b.z1+.3)return 1}return 0
+  }
   function shoot(dt){
     const h=me(),q=on[h],b=lead();let x=hub.x,z=hub.z,y=.86,far=3.1,high=1.75,yaw=eye.yaw,id='';
     if((my.on==='ride'||my.on==='push')&&q&&q.stage!=='go'){
@@ -342,7 +353,10 @@ export function makeSpin(given){
     }else if(air[h]&&air[h].kind!==F.STEP){
       const f=air[h],u=f.t/f.T,to=atan2(-sin(f.dir),cos(f.dir));id='spin';
       // From the front and a little from the side, wherever no post and no bench stands between us.
-      if(f.look===undefined){let least=99;for(const k of [.75,-.75,1.15,-1.15,.35,-.35,1.7,-1.7]){const w=to+k,cost=(nav.clear({x:f.gx-sin(w)*4,z:f.gz+cos(w)*4},{x:f.gx,z:f.gz})?0:4)+abs(turn(eye.id?eye.yaw:w,w))*.5+abs(abs(k)-.75);if(cost<least){least=cost;f.look=w}}}
+      if(f.look===undefined){let least=99;for(const k of [.75,-.75,1.15,-1.15,.35,-.35,1.7,-1.7,2.3,-2.3]){
+        const w=to+k;let cost=abs(turn(eye.id?eye.yaw:w,w))*.5+abs(abs(k)-.75);for(const e of [.1,.5,1])cost+=2*shut(f.ox+(f.gx-f.ox)*e,f.oz+(f.gz-f.oz)*e,w);
+        if(cost<least){least=cost;f.look=w}
+      }}
       yaw=eye.id?eye.yaw+clamp(turn(eye.yaw,f.look)*min(1,dt*2.6),-3*dt,3*dt):f.look;
       x=b.x;z=b.z;y=u<1?.55:h==='girl'?.6:.38;far=u<.8?3.3:2.4;high=u<.8?1.4:1
     }
