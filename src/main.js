@@ -638,6 +638,8 @@ function startGame(){
    sound.setEnabled(!muted&&!document.hidden);
    if(document.hidden){cancelAnimationFrame(frame);reset()}else{cancelAnimationFrame(frame);frame=requestAnimationFrame(animate)}
  });
+ // Another app or a call has stopped the sound of an iPad: the next touch anywhere brings it back, the stick as well as a button.
+ window.addEventListener('touchend',()=>sound.unlock(),{capture:true,passive:true});
  // The device has taken the graphics away. It says so when they are back, but Safari often never does: then the
  // page is loaded anew without that word, only not while it lies in the background. Twice within half a minute
  // is too much for this device: a button instead of a page that turns in a circle.
