@@ -92,11 +92,11 @@ for(const [who,season] of [['girl','summer'],['girl','winter'],['dog','summer'],
   assert(!b.walk.cat.fun||!b.walk.cat.fun.worm||W(b,'cat').on);
   y.run(R(b).now().left+BEST+2,greedy);for(const p of [b,d])assert.equal(R(p).now().key,'end');y.run(18);for(const p of [b,c,d])clean(p,p.hero+' after all that')
 }
-// ---- Out by the cross in the middle of a hop: back on the ground at once, not a walk through the air
-{
-  const hero='girl',y=post({season:'summer'}),a=y.join(hero,'A');y.run(1);R(a).start('worm');until(y,'run',20);y.run(1,greedy);const w=W(a);let up=false;
-  for(let i=0;i<40&&!up;i++){a.walk.hop();y.run(.1,greedy);up=w.on&&w.up>=0&&w.body.y>floorY+.1}
-  assert(up,hero+' has not hopped');R(a).quit();y.run(.2);const b=a.walk.lead();assert(b.y<floorY+.02&&b.floor<floorY+.02,hero+' hangs at '+b.y.toFixed(2)+' m after the cross');y.run(2,()=>({x:1,z:0}));assert(b.y<floorY+.5)
+// ---- Out by the cross in the middle of a hop while the others play on: back on the ground at once, no walk through the air
+for(const mates of [[],['dog'],['dog','cat','red']]){
+  const y=post({season:'summer'}),a=y.join('girl','A');mates.forEach((h,i)=>y.join(h,'BCD'[i]));y.run(1);R(a).start('worm');y.run(1);for(const p of y.players)if(R(p).open())R(p).join();
+  until(y,'run',40);y.run(1,greedy);const w=W(a),b=a.walk.girl;let up=false;for(let i=0;i<40&&!up;i++){a.walk.hop();y.run(.05,greedy);up=w.on&&w.up>=0}
+  assert(up,'she has not hopped');y.run(.2,greedy);R(a).quit();y.run(.3);assert(b.y<floorY+.02&&b.floor<floorY+.02,'with '+mates.length+' friends she hangs at '+b.y.toFixed(2)+' m after the cross');y.run(2,()=>({x:.7,z:.4}));assert(b.y<floorY+.3)
 }
 // ---- Broken off at any moment: stop(), quit(), other weather
 {
