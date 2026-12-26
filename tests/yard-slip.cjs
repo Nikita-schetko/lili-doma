@@ -24,8 +24,10 @@ const home=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random(
     }
     await wait(1500);assert.deepEqual(await Promise.all(P.map(p=>p.evaluate(()=>liliTest.outing.debug().walk.who))),['dog','girl']);
     step='at the top';for(const [p,who,x,z] of [[P[0],'dog',.1,-.4],[P[1],'girl',-.4,-1.3]])await p.evaluate(([who,x,z])=>{const w=liliTest.outing.debug().walk,q=w.games.find('slip').home;Object.assign(w[who],{x:q.x+x,z:q.z+z,goal:null,way:[]})},[who,x,z]);await wait(1300);
-    await P[0].tap('#yard-act');await P[1].waitForFunction(()=>{const a=liliTest.outing.debug().walk.action();return a&&a.id==='slip-go'&&a.hop>2},null,{timeout:6000});// The button hops, and a tap of Playwright would wait until it stands still.
-    await P[1].tap('#yard-act',{force:true});
+    await P[0].tap('#yard-act');await P[1].waitForFunction(()=>{const a=liliTest.outing.debug().walk.action();return a&&a.id==='slip-go'&&a.hop>2},null,{timeout:6000});
+    // The button hops, and a tap of Playwright would wait until it stands still. Not at once either: a button that has
+    // changed under the finger does what it said before, see `lit` in walk.js.
+    await wait(500);await P[1].tap('#yard-act',{force:true});
     for(const p of P)await p.waitForFunction(()=>{const a=liliTest.outing.debug().walk.games.find('slip').run.acts;return ['girl','dog'].every(h=>a[h]&&a[h].stage!=='run')},null,{timeout:8000});await wait(350);await Promise.all(P.map((p,i)=>shot(p,'sit'+i)));
     step='they slide';
     // The first one keeps the balance, the second one does nothing at all.
