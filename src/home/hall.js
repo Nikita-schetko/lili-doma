@@ -225,7 +225,8 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       said=1.5;for(const g of heroes)if(sleepers[g]&&mine(g))sayBed(g);
       if(lights.ord&&keeper(lights)===h&&(lights.bits||time-lights.at<9)){const at=lights.at;sayLights();if(!lights.bits)lights.at=at;if(lights.bits&&lights.t>50){lights.ord=rank(lights);lit(0);sayLights()}}
     }
-    if((hatSaid-=dt)<=0){hatSaid=6;for(const g of heroes)if(hat[g]&&g===h)tell(4,idx(g),hat[g],0)}
+    // A bare head is told again too: a lost word would leave him the hat on the other screens for ever.
+    if((hatSaid-=dt)<=0){hatSaid=6;for(const g of heroes)if(hat[g]!==undefined&&g===h)tell(4,idx(g),hat[g],0)}
     films.dress(dt)
   }
   let hatSaid=3;
