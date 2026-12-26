@@ -23,6 +23,8 @@ export const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/429496729
 export function post({lag=[.03,.12],season='summer',games=list,given={}}={}){
   let t=100;const seats=[null,null,null,null],players=[],mail=[];
   const post={season,players,seats,get t(){return t},
+    // One message on its way. A line that hangs, blinks or mixes them up: yard-storm.mjs has its own.
+    mail,carry(p,q,h,m){const at=Math.max(q.last||0,t+lag[0]+random()*(lag[1]-lag[0]));q.last=at;mail.push({at,to:q,h,m})},
     join(hero,name,skew=0){
       const i=heroes.indexOf(hero);assert.equal(seats[i],null,hero+' is taken');
       const p={hero,name,log:[],heard:[],sizes:[]};
@@ -35,7 +37,7 @@ export function post({lag=[.03,.12],season='summer',games=list,given={}}={}){
           assert(m.b.length<=4&&m.b.every(r=>r.length<=18&&r.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e6)),text);
           assert(!m.e||m.e.length<=8&&m.e.every(r=>r.length<=10&&r.every(Number.isFinite)),text);
           for(const k of ['w','n','c'])assert(!m[k]||m[k].length<=12&&m[k].every(Number.isFinite),text);
-          for(const q of players)if(q!==p){const at=Math.max(q.last||0,t+lag[0]+random()*(lag[1]-lag[0]));q.last=at;mail.push({at,to:q,h:heroes.indexOf(p.hero),m:JSON.parse(text)})}
+          for(const q of players)if(q!==p)post.carry(p,q,heroes.indexOf(p.hero),JSON.parse(text))
         }});
       p.share=(n,d)=>share(p,n,d);
       p.keep=makeKeep({tell:(...v)=>{if(!p.quiet)p.crew.tell('keep',...v)}});

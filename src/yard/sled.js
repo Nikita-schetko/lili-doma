@@ -302,6 +302,8 @@ export function makeSled({walk,nav,season='winter',keep,emit=()=>{},tell=()=>{},
     const own=mine(b);
     // Said again for whoever has come in since, or has lost the word.
     if((w.said=(w.said||0)+dt)>2&&t.s>rest[BIG][0]+3){w.said=0;if(own)tell(6,heroes.indexOf(w.by),w.auto?1:0);for(const h of Object.keys(w.cats))if(mine(body(h)))tell(7,heroes.indexOf(h),1)}
+    // He has let go of it long ago, and that word was lost.
+    w.dumb=own||t.s<=rest[BIG][0]+3?0:(w.dumb||0)+dt;if(w.dumb>7){unhitch();return}
     if(w.auto&&own&&(my.on==='up'||w.by!==me())){
       // The way up beside the run, not through the heap.
       const d=place(rest[BIG][0]-1.1,.25,nose),s=sOf(b.x,b.z),low=s>-1.6&&abs(uOf(b.x,b.z))<2.3,way=low?at(-2.2,-2.45):d;
@@ -483,7 +485,9 @@ export function makeSled({walk,nav,season='winter',keep,emit=()=>{},tell=()=>{},
       if(run.ride)run.ride.u=v[4];last=card
     }else if(kind===4){for(const q of crewOf(v[0]))if(r&&r.acts[q]&&!mine(body(q)))drop(q,false)}
     else if(kind===5)jump(h,r&&r.phase==='ride'?max(v[0],r.t-r.wait+r.skip):undefined);
-    else if(kind===6){const who=heroes[v[0]];if(v[1]===2){if(run.tow&&!mine(body(run.tow.by)))unhitch();return}if(!who||r)return;if(run.tow&&run.tow.by===who)return;if(run.tow)unhitch();const a=body(who);if(!a)return;const t=things[BIG];if(gap(a,placeOf(t))>8){t.s=sOf(a.x,a.z)+1.2;t.u=uOf(a.x,a.z)}hitch(who,!!v[1])}
+    else if(kind===6){const who=heroes[v[0]];if(v[1]===2){if(run.tow&&!mine(body(run.tow.by)))unhitch();return}if(!who||r)return;if(run.tow&&run.tow.by===who){run.tow.dumb=0;return}
+      // Two have taken the rope at the same moment: the first in the row keeps it, the other one hears so.
+      if(run.tow&&mine(body(run.tow.by))&&heroes.indexOf(run.tow.by)<v[0])return;if(run.tow){if(mine(body(run.tow.by))&&my.on==='up'&&run.tow.by===me())my.on='';unhitch()}const a=body(who);if(!a)return;const t=things[BIG];if(gap(a,placeOf(t))>8){t.s=sOf(a.x,a.z)+1.2;t.u=uOf(a.x,a.z)}hitch(who,!!v[1])}
     else if(kind===7){const who=heroes[v[0]],w=run.tow,a=who&&body(who);if(!w||!a||mine(a))return;if(v[1]){if(!w.cats[who])w.cats[who]={t:0,s:sOf(a.x,a.z),u:uOf(a.x,a.z),h:turn(down,a.heading)}}else if(w.cats[who]){delete w.cats[who];bare(a)}}
   }
   function hearOn(h,hopping){

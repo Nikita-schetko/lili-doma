@@ -262,6 +262,8 @@ export function makeClimb(given){
     if(my.on)my.t+=dt;
     for(const h of crowd()){
       const q=on[h],b=body(h);if(!q)continue;if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}
+      // His own screen says every 1.3 s that he is up here. Long nothing: his goodbye has got lost.
+      if(mine(b))q.quiet=0;else if((q.quiet=(q.quiet||0)+dt)>5.5&&q.stage!=='go'||q.quiet>15){leave(h,false);continue}
       q.t+=dt;q.in+=dt;if(q.stage==='go')arrive(q,dt);else if(h==='girl')girlRun(q,dt);else if(h==='dog')dogRun(q,dt);else catRun(q,dt)
     }
     steer(dt,push,ix,iz);friends(dt);soar(dt);
@@ -313,7 +315,7 @@ export function makeClimb(given){
     const h=heroes[v[0]],b=h&&body(h);if(!b)return;
     if(kind===9){const q=on[h];if(!q||mine(b))return;q.stage='top';q.bat=0;q.x=v[1];q.head=v[2];emit('swat',spotOf(h));tickle();return}
     if(mine(b))return;
-    if(kind===1){const s=stages[v[1]];if(!s)return;if(s==='go'){if(!on[h]){delete air[h];const q=begin(h);q.host=from;q.a=v[3]<0?-1:1;q.b=v[3]-q.a*2<0?-1:1}return}const had=on[h];const q=had||theirs(h,from,'go',v[2],v[3],v[4]);if(!q)return;q.host=from;q.a=v[3]<0?-1:1;q.b=v[3]-q.a*2<0?-1:1;q.pos=q.go=v[2];q.mv=9;if(v[4]){q.x=v[4];q.z=v[5]}if(s==='slip')q.hand=q.pos%2?1:-1;stage(q,s,true)}
+    if(kind===1){const s=stages[v[1]];if(!s)return;if(s==='go'){if(!on[h]){delete air[h];const q=begin(h);q.host=from;q.a=v[3]<0?-1:1;q.b=v[3]-q.a*2<0?-1:1}return}const had=on[h];const q=had||theirs(h,from,'go',v[2],v[3],v[4]);if(!q)return;q.host=from;q.quiet=0;q.a=v[3]<0?-1:1;q.b=v[3]-q.a*2<0?-1:1;q.pos=q.go=v[2];q.mv=9;if(v[4]){q.x=v[4];q.z=v[5]}if(s==='slip')q.hand=q.pos%2?1:-1;stage(q,s,true)}
     else if(kind===2){const s=stages[v[1]],q=theirs(h,from,s,v[2],v[3],0);if(!q)return;if(h==='dog'&&q.stage!=='leap')q.side=v[4]<0?-1:1;if(isCat(h))q.wob=v[4];if(q.stage!==s&&q.t>1&&s!=='slip'&&s!=='leap'&&s!=='reach'){q.stage=s;q.t=9}if(h==='girl'&&q.mv>=q.step&&abs(q.pos-v[2])>.5)q.pos=q.go=v[2];if(v[5]&&!shoe.by&&!mine(body('dog'))){shoe.by='dog';shoe.t=4}}
     else if(kind===3){K.fresh(spare);const o=shape(h,spare)||Object.assign(spare,{x:b.x,y:max(0,b.y-floorY),z:b.z,h:b.heading,tilt:0});fly(h,v[1]%10,floor(v[1]/10)%10,o,v[2],v[3],floor(v[1]/100))}
     else if(kind===7)leave(h,false)
