@@ -96,3 +96,47 @@ assert(gymMedals.length===1&&inRow===20);say('every hero: button, steps, medal, 
   assert(until(y,()=>!g.my.on,5)>0);y.run(.2);assert(p.walk.games.offers(own(p)).some(o=>o.id==='gym-more'),'the button has gone');y.run(6);assert(p.walk.games.offers(own(p)).some(o=>o.id==='gym'),'it says «once more» for ever')
 }
 say('nobody presses, asleep, drumming, left at any moment');
+
+// ---- Two and three on a bad line: the same steps and the same number everywhere, a tug, one of them vanishes
+const crowdOf=p=>heroes.filter(h=>up(p,h)).length,offs=(p,h)=>log(p,'off').filter(d=>d.who===h);
+{
+  reseed(31);const y=post({lag:[.05,.35]}),a=y.join('girl','A'),b=y.join('dog','B'),c=y.join('red','C'),P=[a,b,c];y.run(3);by(a,0);by(b,1);by(c,2);y.run(.5);G(a).come();assert(until(y,()=>P.every(p=>up(p,'girl')),10)>=0,'she is not up on every screen');
+  const words=()=>b.heard.filter(([h,n])=>h==='girl'&&n==='game').length,before=words();y.each=thumb(a,.2);const took=until(y,()=>G(a).m.rep>=17,20);for(const p of [b,c])assert(Math.abs(G(p).m.rep-G(a).m.rep)<=3,p.hero+' sees '+G(p).m.rep+' of '+G(a).m.rep);assert(G(b).m.pace>.5,'her legs hardly move on the other screen '+G(b).m.pace);y.each=null;y.run(2);for(const p of [b,c])assert.equal(G(p).m.rep,G(a).m.rep,'the number differs');
+  // Never a word in every frame, however quick she is.
+  assert((words()-before)/(took+2)<7,'words a second '+(words()-before)/(took+2));
+  // She trips twice: every screen sees her sit there, and up she gets.
+  const go=()=>{for(let k=0;k<3&&G(a).my.on==='train';k++){until(y,()=>G(a).glows()>=0||G(a).my.on!=='train',4);G(a).press(1-G(a).steps.want);y.run(.6)}};
+  y.run(1);go();y.run(1);for(const p of P){assert.equal(offs(p,'girl').length,1,p.hero+' does not see her fall');assert.equal(offs(p,'girl')[0].kind,KNOT)}y.run(4);for(const p of P)clean(p,'after the knot');
+  // Now the tug.
+  by(a,0);G(a).come();y.run(.5);G(b).come();G(c).come();assert(until(y,()=>P.every(p=>up(p,'girl')&&(up(p,'dog')||up(p,'red'))),10)>=0,'not both on every screen '+P.map(p=>Object.keys(G(p).on)));y.run(2);for(const p of P)assert(crowdOf(p)<=2,'three on two places');
+  const rival=up(a,'dog')?b:c;assert(G(rival).pads(),'he has no feet to press');assert.equal(G(rival===b?c:b).pads(),null);{const f=thumb(a,.25),g=thumb(rival,.55,.2);y.each=()=>{f();g()}}
+  assert(until(y,()=>P.every(p=>log(p,'won').length),40)>0,'who has won? '+P.map(p=>log(p,'won').length+'/'+G(p).m.pull.toFixed(2)));for(const p of P)assert.equal(log(p,'won')[0].who,'girl');y.run(1.5);assert(up(a),'the winner stays');y.each=null;y.run(5);
+  // The other one again, then he vanishes in the middle of it.
+  by(rival,1);y.run(.1);G(rival).come();until(y,()=>up(a,rival.hero),8);y.each=thumb(rival,.3);y.run(2);y.leave(rival);y.each=null;y.run(6);const left=P.filter(p=>p!==rival);
+  // Either he is gone, or now the game leads him on the screen of one of them.
+  {const owner=left.find(p=>!p.walk.away(G(p).body(rival.hero)));for(const p of left)assert(!G(p).on[rival.hero]||G(owner).on[rival.hero],'he pulls and nobody moves him')}
+  for(const p of left)p.walk.stop();y.run(5);for(const p of left)clean(p,'three on a bad line')
+}
+{
+  // Two players hold on and neither pulls: nobody stays there for ever. And whoever becomes somebody else keeps his record.
+  reseed(8);const y=post(),a=y.join('girl','A'),b=y.join('dog','B'),P=[a,b];y.run(3);by(a,0);by(b,1);y.run(.3);G(a).come();G(b).come();assert(until(y,()=>P.every(p=>crowdOf(p)===2),9)>=0);const t=until(y,()=>P.every(p=>!crowdOf(p)),20);assert(t>8&&t<16,'they hold on for ever '+t);y.run(5);for(const p of P)clean(p,'neither pulls');
+  const kept={},z=post({given:{pro:makePro({read:()=>null,write:v=>{kept.v=v}})}}),p=z.join('girl','A');z.run(2);by(p);z.run(.1);G(p).come();z.each=thumb(p);until(z,()=>G(p).m.rep>=9,15);z.each=null;p.walk.swap('dog');z.run(4);assert(kept.v&&kept.v.best.gym>=9,'the record of the girl is lost');p.walk.stop();z.run(4);clean(p,'another hero')
+}
+say('three players on a bad line: number, knot, tug, one vanishes');
+// ---- A tablet sleeps for six and for fifteen seconds, she who trains and he who pulls. Then everything goes on.
+for(const nap of [6,15])for(const who of [0,1]){
+  reseed(50+nap+who);const y=post({lag:[.04,.2]}),a=y.join('girl','A'),b=y.join('dog','B'),P=[a,b];y.run(3);by(a,0);by(b,1);y.run(.4);G(a).come();y.each=thumb(a);until(y,()=>G(a).m.rep>=5,12);if(who){G(b).come();assert(until(y,()=>P.every(p=>up(p,'dog')&&up(p,'girl')),8)>=0,'no tug')}
+  y.each=null;const s=P[who],o=P[1-who];s.asleep=true;y.run(nap);s.asleep=false;y.run(3);
+  // Nobody has pressed meanwhile: he may have got off, but both screens say the same of everybody.
+  for(const h of ['girl','dog'])assert.equal(up(a,h),up(b,h),nap+' s: '+h+' trains on one screen only');
+  // And it can be played on: whoever is not up gets up, both see it.
+  if(!up(s)){until(y,()=>!G(s).my.on,5);by(s,who);y.run(.2);assert(G(s).come(who),'he may not get on again')}y.each=thumb(a);assert(until(y,()=>P.every(p=>up(p,s.hero)),8)>=0,nap+' s: '+s.hero+' is not up again on both screens');
+  y.each=null;for(const p of P)p.walk.stop();y.run(6);for(const p of P)clean(p,nap+' s asleep')
+}
+say('a tablet sleeps for six and fifteen seconds');
+// ---- Somebody begins a round, she says yes; and one who comes in the middle sees her train, with the number
+{
+  reseed(3);const y=post({lag:[.05,.2]}),a=y.join('girl','A'),b=y.join('dog','B');y.run(3);by(a);place(b,3,8);y.run(.3);G(a).come();y.each=thumb(a);until(y,()=>G(a).m.rep>=8,15);const c=y.join('cat','C');y.run(2.5);assert(up(c,'girl'),'who comes later does not see her train');assert(G(c).m.rep>7&&Math.abs(G(c).m.rep-G(a).m.rep)<=3,'nor her number '+G(c).m.rep);
+  const card=b.walk.games.rounds.cards.find(k=>!b.walk.games.rounds.why(k.name));b.walk.games.rounds.start(card.name);y.run(1.5);assert(up(a),'the call throws her off');assert(a.walk.games.rounds.join());y.each=null;y.run(3);for(const p of [a,b,c])assert(!G(p).on.girl,p.hero+' plays '+card.name+' and she still trains');assert(!G(a).my.on&&!G(a).pads())
+}
+say('another game begins, a late comer sees the steps');

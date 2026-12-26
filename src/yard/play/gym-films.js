@@ -64,6 +64,8 @@ export function trained(q,m,o){
     if(glad){if(girl){f.right=f.left=1;f.rx=-.3;f.lx=.3;f.ry=f.ly=1.3+.05*sin(t*13);f.rz=f.lz=.05;f.grip=0;f.fist=1}else{f.rear=.9;f.neck=.4;f.mouth=.6}}
     if(slip){f.wide=slip}
   }
+  // A look to the side now and then, to whoever is looking on: that is where the lens is.
+  f.hy+=(q.i?-1:1)*(duel?.42+.16*sin(T*1.3):.16+.10*sin(T*.9))*(1-glad);
   // Faces: brave, then hot, then very red.
   const work=q.kick*(1-joy),hot=smooth((heat-.35)/.6)*(1-glad);
   f.puff=max(f.puff,.75*work*(1-slip),.35*hot);f.shut=max(f.shut,.75*work*(duel?1:.5)*(1-slip));f.wide=max(f.wide,slip);f.mouth=max(f.mouth,.7*slip,.35*hot*(1-work));f.squash=max(f.squash,.12*work,.5*bump(q.t,0,.3));
@@ -82,7 +84,13 @@ export function flight(h,kind,n,p,x1,z1,y0){
   if(kind===SHRUG)return Object.assign(f,{T:.36,end:1.75,score:[[.36,'step'],[.55,'sigh']]});
   return Object.assign(f,{T:.92,end:2.95,score:[[.03,'knot'],[.92,'plop'],[1.05,'dizzy'],[1.78,'laugh']]})
 }
-export function flying(F,o,winter){return F.kind===KNOT?knot(F,o,winter):F.kind===SHRUG?shrug(F,o):S.flying(F,o,winter)}
+export function flying(F,o,winter){
+  if(F.kind>=KNOT)return F.kind===KNOT?knot(F,o,winter):shrug(F,o);
+  S.flying(F,o,winter);
+  // Whoever has lost the tug has rolled away from the lens: still sitting, he turns round to it.
+  if(F.kind===THROWN)o.h+=turn(o.h,out)*smooth(line(F.t-F.T,.72,1.15));
+  return o
+}
 const WHIRL=.46;
 // The legs are in a knot: twice round on one toe with rowing arms, off it goes, plump, and there he sits. Stars. Then he laughs.
 function knot(F,o,winter){

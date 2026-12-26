@@ -33,12 +33,13 @@ S['climb-shoe']={who:'dog',n:16,dt:.2,go:()=>{const g=G('climb'),t={x:10.6,z:2.6
 // On the trainer a thumb presses the foot that glows, every `gap` seconds, until it has made `n` steps; then what is to be seen.
 const gym=(who,n,then,more)=>Object.assign({who,arg:[n,then],n:12,dt:.09,go:([n,then])=>{
   const g=G('gym'),t={x:6.4,z:2.6};put(W.lead(),t.x-.2,t.z+1.5,0);run(.4);g.come(0);const me=()=>g.own();until(()=>me(),9);let cool=1;window.feet=(stop,gap)=>until(()=>{if(stop())return true;if((cool-=1/30)<0&&g.glows()>=0){cool=gap;g.press(g.glows())}return false},60);
-  if(then==='won'){g.m.next=5;feet(()=>Object.keys(g.on).filter(h=>g.on[h].stage==='on').length>1,.45);feet(()=>{g.m.pull=Math.min(1,g.m.pull+.012);return Object.keys(g.on).length<2},.3);return [g.m.pull,Object.keys(g.on)]}
-  feet(()=>g.m.rep>=n,then==='run'?.27:.4);if(then==='run')run(.1);
+  if(then==='pull'||then==='won'||then==='lost'){feet(()=>g.m.rep>5,.45);g.m.next=5;feet(()=>Object.keys(g.on).filter(h=>g.on[h].stage==='on').length>1,.45);if(then==='pull'){feet(()=>g.m.fight>2,.3);return [g.m.pull,Object.keys(g.on)]}const way=then==='lost'?-1:1;feet(()=>{g.m.pull=way*Math.min(1,way*g.m.pull+.012);return Object.keys(g.on).length<2},.3);return [g.m.pull,Object.keys(g.on)]}
+  if(n>30)g.m.next=1e3;feet(()=>g.m.rep>=n,then==='run'?.27:.4);if(then==='run')run(.1);
   if(then==='slip')g.press(1-g.steps.want);if(then==='knot'){g.press(1-g.steps.want);until(()=>g.glows()>=0,2);g.press(1-g.steps.want);run(1/30)}
+  if(then==='bored')until(()=>g.my.on==='fly',15);
   return [g.m.rep,g.m.pace,g.my.on,Object.keys(g.air)]}},more);
 for(const who of ['girl','dog','cat']){S['gym-run-'+who]=gym(who,14,'run',{n:8,dt:.07});S['gym-slip-'+who]=gym(who,9,'slip',{n:8,dt:.09});S['gym-knot-'+who]=gym(who,9,'knot',{n:16,dt:.18})}
-S['gym-knot-snow']=gym('girl',9,'knot',{n:16,dt:.18,season:'winter'});S['gym-won']=gym('girl',9,'won',{n:14,dt:.2});
+S['gym-knot-snow']=gym('girl',9,'knot',{n:16,dt:.18,season:'winter'});S['gym-run-snow']=gym('girl',45,'run',{n:8,dt:.07,season:'winter'});S['gym-medal']=gym('girl',20,'run',{n:12,dt:.25});S['gym-won']=gym('girl',9,'won',{n:14,dt:.2});S['gym-lost']=gym('girl',9,'lost',{n:16,dt:.2});for(const who of ['girl','dog','cat'])S['gym-pull-'+who]=gym(who,9,'pull',{n:4,dt:.3});S['gym-bored']=gym('girl',4,'bored',{n:12,dt:.18});
 // The games for everybody. `best` jumps to the picture at the end.
 const round=(name,then,wait=40)=>({name,then,wait});
 const play=({name,then,wait})=>{

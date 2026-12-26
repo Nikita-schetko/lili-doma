@@ -27,7 +27,7 @@ export function makeGym(given){
   // `swing` −1 the left foot is ahead, 1 the right one; `aim` which of them has just been pressed, `at` how long ago, and
   // `same`: this very foot comes once more, so the arms are on their way back already. `pace` 0…1.
   const m={time:0,pace:0,aim:0,same:false,at:9,swing:0,v:0,tug:0,pull:0,rep:0,row:0,heat:0,wob:0,big:1,near:9,shown:0,duels:0,next:callAt,fight:0},on={},air={},jobs={};
-  const my={on:'',t:0,tug:0,loose:true,stick:0,wins:0,told:-9,fell:-9,wrong:-1,first:false,done:null};
+  const my={on:'',t:0,tug:0,loose:true,stick:0,wins:0,told:-9,fell:-9,medal:-9,wrong:-1,first:false,done:null};
   const st=makeSteps({random,cue:mark}),pose=freshPose(),spare=freshPose();let time=0,said=0,film=0,lens=null;
   const crowd=()=>heroes.filter(h=>on[h]),who=i=>heroes.find(h=>on[h]&&on[h].i===i)||'',up=h=>!!on[h]&&on[h].stage==='on';
   const spotOf=h=>{const b=body(h);return {x:b.x,y:b.y+(h==='girl'?1.1:.55),z:b.z,who:h}};
@@ -83,7 +83,7 @@ export function makeGym(given){
     if(p.i!==0)return;
     m.pace+=((m.aim?min(1,.34/max(.05,m.at)):0)-m.pace)*.36;m.aim=f?1:-1;m.at=0;if(!p.skip)m.v-=m.aim*5;m.rep=n;m.row++;m.shown=time;
     const was=pro.best('gym');emit('rep',Object.assign(spotOf(h),{n,row:m.row,heat:m.heat,pace:m.pace,foot:f,twice:m.same,best:h===me()&&was>9&&n===was+1}));
-    if(m.row===inRow){emit('strong',spotOf(h));if(h===me())emit('medal',{id:'gym-strong'})}
+    if(m.row===inRow){emit('strong',spotOf(h));if(h===me()){my.medal=time;emit('medal',{id:'gym-strong'})}}
   }
   function run(dt){
     m.time=time;m.at+=dt;const a=who(0),on0=!!a&&up(a),fight=duel(),mean=me(),q=on[mean];
@@ -96,7 +96,7 @@ export function makeGym(given){
     const to=!m.aim||!on0||fight?0:m.aim*far*(m.same?1-1.25*F.smooth((u-.07)/.22):u<.3?1:exp(-(u-.3)*.75)*cos((u-.3)*2.4));
     for(let left=dt;left>1e-6;left-=.02){const e=min(.02,left);m.v+=((to+drift*calmer-m.swing)*190-m.v*21)*e;m.swing+=m.v*e}m.swing=clamp(m.swing,-1.15,1.15);
     m.heat+=(min(1,.55*m.pace+.5*min(1,m.rep/50))*(on0&&!fight?1:0)-m.heat)*(1-exp(-dt*1.6));
-    m.wob*=exp(-dt*2.5);if(fight){m.fight+=dt;m.pull+=m.pull*dt*.10}else m.pull*=exp(-dt*3);
+    m.wob*=exp(-dt*2.5);if(fight){m.fight+=dt;m.pull+=m.pull*dt*(.10+.035*max(0,m.fight-7))}else m.pull*=exp(-dt*3);
     m.tug+=(m.pull+(fight?.05*sin(time*23)*(1-abs(m.pull)):0)-m.tug)*(1-exp(-dt*7));if(abs(m.tug)<.002)m.tug=0;
     // Who has pulled it over has won. The owner of him who trains says so.
     if(duel()&&m.fight>1.2&&abs(m.pull)>=1&&mine(body(a)))won(m.pull>0?a:who(1),m.pull>0?who(1):a,true)
@@ -151,9 +151,9 @@ export function makeGym(given){
         continue
       }
       if(q.stage!=='on')continue;
-      // He pulls like a child of eight: each time as quick as he feels just now, out of step now and then, and he gets tired.
+      // He does not pull like a clock: each time as quick as he feels just now, out of step now and then, and he gets tired.
       if(duel()){
-        if(m.fight<dt*2){j.at=.55+.3*random();j.beat=.33+.13*random();j.tired=0}
+        if(m.fight<dt*2){j.at=.55+.3*random();j.beat=.29+.18*random();j.tired=0}
         if((j.at-=dt)<0){j.tired++;const slips=random()<.08;j.foot=1-(j.foot||0);j.at=slips?.85:j.beat*(.8+.45*random())*(1+.012*j.tired);stroke(h,slips?-1:j.foot);tell(4,heroes.indexOf(h),slips?-1:j.foot,0)}
       }
       // I have gone: he does too, as soon as he has been proud enough.
@@ -194,7 +194,7 @@ export function makeGym(given){
     for(const h of crowd()){const q=on[h];if(!q||!mine(body(h)))continue;const o=crowd().find(k=>k!==h&&on[k].i===q.i&&rank(k)<rank(h));if(o){const other=1-q.i;if(h===me()&&!who(other)){leave(h,true);begin(h,other);my.on='train';st.begin(0);tell(1,heroes.indexOf(h),other,0)}else leave(h,true)}}
   }
   function steer(dt){
-    if(my.on!=='train')return;const q=on[me()];if(!q){my.on='';return}
+    if(my.on!=='train')return;const q=on[me()];if(!q){my.on='';bank();return}
     my.tug=my.stick>.4?my.tug+dt:0;if(q.stage==='go'){if(my.tug>(my.loose?.32:1.7)){leave(me(),true);emit('cancel',{})}return}
     if(q.stage==='on'&&my.tug>(my.loose?.34:1.5))launch(me(),F.STEP)
   }
@@ -226,7 +226,11 @@ export function makeGym(given){
   const eye={x:0,z:0,y:1,far:3,high:1.3,yaw:0,id:''};
   function shoot(dt){
     const h=me(),q=on[h],b=lead();let x=0,z=0,y=.8,far=2.6,high=1.2,yaw=.86,id='';
-    if(q&&q.stage!=='go'){const small=h!=='girl'&&who(0)!=='girl';id='gym';x=rig.x-.42;z=rig.z+.05;if(who(1)){x=rig.x-.62;yaw=.32;far=2.75;high=1.15}y=small?.66:1.0;if(small)far-=.35}
+    if(q&&q.stage!=='go'){const small=h!=='girl'&&who(0)!=='girl';id='gym';x=rig.x-.42;z=rig.z+.05;if(who(1)){x=rig.x-.62;yaw=.58;far=2.6;high=1.15}y=small?.66:who(1)?.84:1.0;if(small)far-=.35;
+      // A phone that lies on its side: the buttons are nearer to the feet there.
+      if(my.wide)y-=who(1)?.10:.08;
+      // The medal drops in at the top: a step back, so that it does not lie on his face.
+      if(time-my.medal<3){far+=.75;y+=small?.38:.42}}
     else if(air[h]&&air[h].kind!==F.STEP){id='gym';x=b.x;z=b.z;y=h==='girl'?.56:.36;far=air[h].kind===F.KNOT?2.35:2.8;high=1.10;yaw=eye.yaw||.3}
     if(!id){lens=null;eye.id='';return}
     if(!eye.id){eye.id='gym'+(++film);Object.assign(eye,{x,z,y,far,high,yaw});lens={id:eye.id,x,z,yaw,far,y,high,free:false,own:true,melt:true}}
@@ -272,7 +276,7 @@ export function makeGym(given){
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||jobs[h])};
   return {m,on,air,jobs,my,body,who,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,things,come,press,launch,jump,pads,glows,teach,steps:st,own:()=>my.on==='train'&&up(me())?on[me()]:null,beaten:()=>up(me())&&!on[me()].i&&(pro.best('gym')||1e9)<m.rep,pose:shape,
-    place:{x:rig.x,z:rig.z,r:15},busy:()=>!!my.on,view:()=>lens,tap:()=>!!my.on,
+    place:{x:rig.x,z:rig.z,r:15},busy:()=>!!my.on,view(aspect){my.wide=aspect>1.9;return lens},tap:()=>!!my.on,
     loose:()=>['girl','dog'].some(h=>on[h]||air[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(up(h)||air[h])},
     post:b=>{const h=heroOf(b);return h&&up(h)?{x:rig.x-.2,z:rig.z+1.5}:null}}
 }
