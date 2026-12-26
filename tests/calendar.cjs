@@ -19,7 +19,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms)),code=()=>Array.from({length:32},
     for(const [w,h] of [[1024,768],[390,844]]){
       const p=await page(w,h);await p.begin('calendar=27'+link);assert(!await p.lobby(),'«Кто играет?» lies over the gift');
       const r=await p.locator('#gifts .ready').boundingBox();assert(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('#gifts'),[r.x+r.width/2,r.y+r.height/2]),'something lies on the gift');await p.shot('start');
-      await p.locator('#gifts button').first().tap({force:true});await p.locator('.stage').focus();for(let i=0;i<3;i++){await p.keyboard.press('Enter');await wait(80)}await p.waitForSelector('#gift-cards.pop');await p.locator('#gift-sheet .cta').last().tap();await wait(300);assert(await p.lobby(),'«Играть!» leads nowhere');
+      await p.locator('#gifts button').first().tap({force:true});await p.locator('.stage').focus();for(let i=0;i<3;i++){await p.keyboard.press('Enter');await wait(80)}await p.waitForSelector('#gift-cards.pop');/* The button wakes up when the last card has landed. */await wait(1250);await p.locator('#gift-sheet .cta').last().tap();await wait(300);assert(await p.lobby(),'«Играть!» leads nowhere');
       // Unwrapped: from now on it is as it was before the calendar.
       await p.reload();await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);await wait(300);assert(await p.lobby(),'the link does not open «Кто играет?» any more');await p.done()
     }
