@@ -82,7 +82,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
   const firm=h=>loose(h)&&!body(h).air&&!(body(h).y>.3);
   const played=h=>h===me()||!!walk.crew&&!!walk.crew.here&&walk.crew.here(h),free=(x,z,r=.24)=>nav.valid(x,z,r);
   const quietly=()=>!walk.busy()&&!walk.over&&!(rounds&&(rounds.only()||rounds.now()));
-  const T={left:most,run:null,guard:null,hit:null,snack:null,flop:null,kick:null,mood:0,time:0,
+  const T={left:most,run:null,guard:null,hit:null,snack:null,flop:null,kick:null,mood:0,time:0,offered:0,
     // For the page: how much of him is left, by hero. One is a cat, zero is only his shadow.
     ghost:{cat:0,red:0},mrr:null};
   let refill=0,cooled=0,flopped=0,kicks=0,hush=0,straight=0,lastH=0,idea=22,skill=0,shot=null,shotLeft=0,shots=0,spotted=0,walled=0,jumpy=0,sneaks=0,booed=0,roams=false;
@@ -375,7 +375,8 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
       if(!T.left||T.run)return;if(h==='cat')yield* steal(k);else{show(h,'tug');yield* k.wait(.28,(u,dt)=>k.rest(a,dt));start(h,T.left)}
     })});
     // Right next to her he rather climbs on her back, see winter-play.js.
-    if(T.time>cooled&&!r&&!T.guard&&firm('dog')&&!dog.carry&&!walk.treasure&&gap(a,dog)<4.4)out.push({id:'cats-boo',label:'Бу!',icon:'cats-boo',at:dog,range:4.4,bias:gap(a,dog)<1.4?3.6:(booed?0:-1.2)+(h==='cat'?-.3:1.1),scene:scene(function*(k){k.lock(false,h==='cat'&&mine('dog'),6,false,true);booed++;yield* boo(k,h,'dog')})});
+    // The first time it stands before the other jokes, but not for ever: whoever has seen it and does not want it has the rest back.
+    if(T.time>cooled&&!r&&!T.guard&&firm('dog')&&!dog.carry&&!walk.treasure&&gap(a,dog)<4.4){if(!T.offered)T.offered=T.time;out.push({id:'cats-boo',label:'Бу!',icon:'cats-boo',at:dog,range:4.4,bias:gap(a,dog)<1.4?3.6:(booed?0:T.time-T.offered>10?1.9:-1.2)+(h==='cat'?-.3:1.1),scene:scene(function*(k){k.lock(false,h==='cat'&&mine('dog'),6,false,true);booed++;yield* boo(k,h,'dog')})});}
     if(h==='cat'&&walled<4&&brick(a,1))out.push({id:'cats-wall',label:'Прыг!',icon:'cats-wall',at:a,range:9,bias:3.4,soon:true,tap(){walled++;prepareJump(a,true)}});
     if(h==='cat'&&standing()&&gap(a,wall)<1.7)out.push({id:'cats-top',label:'Прыг!',icon:'cats-wall',at:wall,range:1.8,bias:-3,soon:true,tap:perch});
     if(h==='red'&&standing()&&T.time>flopped&&a.pace>1.5){const d=gap(a,wall),to=abs(turn(a.heading,atan2(wall.x-a.x,wall.z-a.z)));if(d<4.5&&d>.7&&to<.8)out.push({id:'cats-flop',label:'Прыг!',icon:'cats-flop',at:wall,range:4.6,bias:-9,hop:2,soon:true,tap:()=>flop(h)})}
