@@ -143,12 +143,15 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     }
   }
   function paint(){
+    // Everybody is reckoned now, before anybody is left out: a thing that is out of the picture moves on and has to be found again.
+    scene.updateMatrixWorld();
     if(!renderer.shadowMap.needsUpdate){
       camera.updateMatrixWorld();sight.look(pane.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements,camera.position);
       for(const q of heavy)if(q.root.visible&&q.mesh.visible&&!sight.sees(q)){q.mesh.visible=false;unseen.push(q.mesh)}
       hideSmall()
     }
-    try{renderer.render(scene,camera)}finally{for(const m of unseen)m.visible=true;unseen.length=0}
+    scene.matrixWorldAutoUpdate=false;
+    try{renderer.render(scene,camera)}finally{scene.matrixWorldAutoUpdate=true;for(const m of unseen)m.visible=true;unseen.length=0}
   }
   const girl=makeWalker(season);plain(girl.root);scene.add(girl.root);yield;
   const rope=overSill(makeRope()),leash=makeLeashMesh(),collar=makeCollar();scene.add(leash.root);
