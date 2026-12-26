@@ -333,10 +333,10 @@ export function makeClimb(given){
       if(h==='girl'){if(q.stage==='up'){yaw=.02;y=.95+q.way*.4;x=rig.x+.55}else if(q.stage==='bat'){yaw=-.42;y=1.45;far=3.1;high=1.5;x=F.barX(Math.round(q.pos)+1)+.15}else{x-=.15;yaw=.42-.62*clamp((q.pos-3)/3,0,1)}}
       else if(h==='dog'){x=q.stage==='nose'?b.x-.25:b.x;y=1.05;far=3.2;high=1.15;yaw=.35}
       else{x=q.stage==='post'?b.x-q.a*.25:rig.x+(q.x-rig.x)*.8;y=q.stage==='post'?1.4:1.95;far=3.3;high=2.35;yaw=.25}
-    }else if(air[h]){id='climb';x=b.x;z=min(b.z,rig.z+1.0);y=.9;far=3.5;high=1.45;yaw=eye.yaw}
+    }else if(air[h]){const u=air[h].t/air[h].T;id='climb';x=b.x;z=b.z;y=u<.7?.9:h==='girl'?.62:.38;far=u<.7?3.4:h==='girl'?2.5:2;high=u<.7?1.45:1.05;yaw=eye.yaw}
     if(!id){lens=null;eye.id='';return}
     if(!eye.id){eye.id='climb'+(++film);Object.assign(eye,{x,z,y,far,high,yaw});lens={id:eye.id,x,z,yaw,far,y,high,free:false,own:true,melt:true}}
-    const e=1-exp(-dt*3);for(const n of ['x','z','y','far','high','yaw'])lens[n]=eye[n]+=({x,z,y,far,high,yaw}[n]-eye[n])*e
+    const e=1-exp(-dt*(air[h]?6:3));for(const n of ['x','z','y','far','high','yaw'])lens[n]=eye[n]+=({x,z,y,far,high,yaw}[n]-eye[n])*e
   }
 
   // ---- What the buttons say

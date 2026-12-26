@@ -124,7 +124,7 @@ export function bikeParts({season,lightDevice=false,reduced=false,models}){
       if(p.pop>=0){if(p.pop<.10)ball(p,t,g*(1+p.pop*4),1-p.pop*8);continue}
       ball(p,t,spring(clamp(g*1.7-p.i*.09,0,1.2)),1)
     }
-    if(show)drawStars(t,g,game,b,r);
+    if(show)drawStars(t,g,game,b,r,camera,dt);
     // It pulls to one side: two arrows beside her show the other one.
     if(r&&r.stage==='go'&&game.my.on==='ride'&&r.sp>.12&&abs(r.sway)>.30){const s=r.sway>0?1:-1;for(let i=0;i<2;i++){const u=(t*2.1+i*.5)%1,d=(.50+.45*u)*s;card('arrow',b.x+right.x*d,.86+(b.y||0),b.z+right.z*d,.20,s>0?0:PI,1,1,1,1-u*u)}}
     for(let i=loose.length-1;i>=0;i--){const p=loose[i];p.age+=dt;if(p.age>=p.life){loose.splice(i,1);continue}const u=p.age/p.life;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;if(p.g)p.vy-=p.g*dt;else p.vy*=exp(-dt*.9);card(p.kind,p.x+(p.g?0:.05*sin(p.age*6)*right.x),p.y,p.z,p.size*spring(u*3+.12),p.turn+(p.g?0:.22*sin(p.age*5)),p.hue[0],p.hue[1],p.hue[2],u>.65?(1-u)/.35:1)}
@@ -151,14 +151,18 @@ export function bikeParts({season,lightDevice=false,reduced=false,models}){
   // The stars of the lap. In «Профи» only the next one is big, the one after it can be seen, and three paws
   // over her head say how much time there is: they go out one after the other.
   const lit=[1,.38,.05],dark=[.62,.60,.66];
-  function drawStars(t,g,game,b,r){
+  // Right before the glass a star would hide everything, and in a fall whatever stands between the lens and her.
+  let hush=0;const e0=new T.Vector3();
+  function glass(q,b,fell){const d=hypot(q.x-e0.x,q.z-e0.z),n=hypot(b.x-e0.x,b.z-e0.z);return clamp((d-1.15)/.9)*(fell&&d<n+.7?1-hush:1)}
+  function drawStars(t,g,game,b,r,camera,dt){
+    const fell=!!r&&(r.stage==='crash'||r.stage==='topple'||r.stage==='slide');hush=clamp(hush+(fell?dt*7:-dt*3));e0.setFromMatrixPosition(camera.matrixWorld);
     const l=game.ring,aim=game.next(),here=!!r&&(r.stage==='go'||r.stage==='mount'),size=.20;
     if(!l.goal)P.stars.forEach((q,i)=>{
-      if(l.got[i])return;const y=floorY+(q.up?P.star.above:P.star.y)+.06*sin(t*2.2+i),turn=.14*sin(t*1.9+i*1.3);
+      if(l.got[i])return;const o=glass(q,b,hush>0);if(!(o>.02))return;const y=floorY+(q.up?P.star.above:P.star.y)+.06*sin(t*2.2+i),turn=.14*sin(t*1.9+i*1.3);
       if(l.pro){
-        const n=(i-l.i+P.stars.length)%P.stars.length;if(n>4)return;const k=n?.62-.10*n:1.45+.10*sin(t*7);if(!n)card('halo',q.x,y,q.z,size*2.7*g,0,1,1,1,.85);card('star',q.x,y,q.z,size*k*g,turn,1,1,1,n?.8-.14*n:1);return
+        const n=(i-l.i+P.stars.length)%P.stars.length;if(n>4)return;const k=n?.62-.10*n:1.45+.10*sin(t*7);if(!n)card('halo',q.x,y,q.z,size*2.7*g,0,1,1,1,.85*o);card('star',q.x,y,q.z,size*k*g,turn,1,1,1,(n?.8-.14*n:1)*o);return
       }
-      const k=spring(clamp(g*1.8-(i%9)*.07,0,1.2));if(i===aim&&l.n>0)card('halo',q.x,y,q.z,size*2.1*k,0,1,1,1,.6);card('star',q.x,y,q.z,size*k,turn,1,1,1,1)
+      const k=spring(clamp(g*1.8-(i%9)*.07,0,1.2));if(i===aim&&l.n>0)card('halo',q.x,y,q.z,size*2.1*k,0,1,1,1,.6*o);card('star',q.x,y,q.z,size*k,turn,1,1,1,o)
     });
     // Crumbs of light that lead to the next one: always in «Профи», else when she has not found any for a while.
     if(here&&aim>=0&&!l.goal&&(l.pro||l.n>0&&(l.quiet>5||P.stars.length-l.n<6))){
