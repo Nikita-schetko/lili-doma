@@ -303,7 +303,9 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
   };
   // It goes off the plate all by itself.
   function lift(h,k=1,say=true){T.left=max(0,T.left-k);refill=0;if(say)tell(2,ids.indexOf(h),T.left)}
-  const scene=f=>Object.assign(function*(k){staged=true;try{yield* f(k)}finally{staged=false}},{tom:true});
+  // Cut off in the middle, his face goes with it: these three films live only as long as their scene.
+  const wipe=()=>{for(const h of ['cat','red'])if(shows[h]&&/^(boo|wash|thief)$/.test(shows[h].name)&&mine(h))hush_(h)};
+  const scene=f=>Object.assign(function*(k){staged=true;try{yield* f(k)}finally{staged=false;wipe()}},{tom:true});
   function put(a,q,y=floorY,heading){Object.assign(a,{x:q.x,z:q.z,y,floor:y,v:0,air:false,windup:0,impact:0,pace:0,speed:0,goal:null,way:[]});if(heading!==undefined)a.heading=heading}
   function* steal(k,h='cat'){
     const a=body(h);vanish(h,1.1);lift(h);emit('float',{x:table.x,z:table.z,left:T.left});
@@ -371,12 +373,14 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     if(gap(a,porch)<2.7)return none;
     if(T.left&&!r&&gap(a,table)<1.75)out.push({id:'cats-grab',label:'Хвать!',icon:'cats-sausage',at:table,range:1.9,bias:-7,hop:2,soon:true,scene:scene(function*(k){
       k.lock(false,false,0,false,true);
-      const d=gap(a,table);if(d>.8){const q={x:table.x+(a.x-table.x)/d*.62,z:table.z+(a.z-table.z)/d*.62};yield* k.bring(a,q,2.8,.12,3)}yield* k.look(a,table,.08);
+      const d=gap(a,table);
+      // To the nearest side of the table where nobody stands, or he treads on the spot behind Lili's back.
+      if(d>.8){const w=atan2(a.x-table.x,a.z-table.z),at=u=>({x:table.x+sin(w+u)*.62,z:table.z+cos(w+u)*.62}),q=[0,.6,-.6,1.2,-1.2,1.9,-1.9].map(at).find(q=>ids.every(i=>i===h||!there(i)||gap(q,body(i))>.55))||at(0);yield* k.bring(a,q,2.8,.12,1.4)}yield* k.look(a,table,.08);
       if(!T.left||T.run)return;if(h==='cat')yield* steal(k);else{show(h,'tug');yield* k.wait(.28,(u,dt)=>k.rest(a,dt));start(h,T.left)}
     })});
     // Right next to her he rather climbs on her back, see winter-play.js.
     // The first time it stands before the other jokes, but not for ever: whoever has seen it and does not want it has the rest back.
-    if(T.time>cooled&&!r&&!T.guard&&firm('dog')&&!dog.carry&&!walk.treasure&&gap(a,dog)<4.4){if(!T.offered)T.offered=T.time;out.push({id:'cats-boo',label:'Бу!',icon:'cats-boo',at:dog,range:4.4,bias:gap(a,dog)<1.4?3.6:(booed?0:T.time-T.offered>10?1.9:-1.2)+(h==='cat'?-.3:1.1),scene:scene(function*(k){k.lock(false,h==='cat'&&mine('dog'),6,false,true);booed++;yield* boo(k,h,'dog')})});}
+    if(T.time>cooled&&!r&&!T.guard&&firm('dog')&&!dog.carry&&!walk.treasure&&gap(a,dog)<4.4){if(!T.offered)T.offered=T.time;out.push({id:'cats-boo',label:'Бу!',icon:'cats-boo',at:dog,range:4.4,bias:gap(a,dog)<1.4?3.6:(booed?0:T.time-T.offered>10?1.9:.2)+(h==='cat'?-.3:1.1),scene:scene(function*(k){k.lock(false,h==='cat'&&mine('dog'),6,false,true);booed++;yield* boo(k,h,'dog')})});}
     if(h==='cat'&&walled<4&&brick(a,1))out.push({id:'cats-wall',label:'Прыг!',icon:'cats-wall',at:a,range:9,bias:3.4,soon:true,tap(){walled++;prepareJump(a,true)}});
     if(h==='cat'&&standing()&&gap(a,wall)<1.7)out.push({id:'cats-top',label:'Прыг!',icon:'cats-wall',at:wall,range:1.8,bias:-3,soon:true,tap:perch});
     if(h==='red'&&standing()&&T.time>flopped&&a.pace>1.5){const d=gap(a,wall),to=abs(turn(a.heading,atan2(wall.x-a.x,wall.z-a.z)));if(d<4.5&&d>.7&&to<.8)out.push({id:'cats-flop',label:'Прыг!',icon:'cats-flop',at:wall,range:4.6,bias:-9,hop:2,soon:true,tap:()=>flop(h)})}
@@ -419,7 +423,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     const l=walk.lead(),a=body(h);if(gap(l,a)>7)return;const who=walk.who==='girl'?random()<.55?'girl':'dog':'dog';
     if(!firm(who)||walk.treasure||walk.bag||walk.mess||dog.carry)return;
     const plate=T.left&&gap(l,table)<8.5;if(T.time<cooled&&!plate)return;
-    const go=function*(k){
+    const go=function*(k){try{yield* idly(k)}finally{wipe()}},idly=function*(k){
       if(plate){for(let t=0;t<7&&gap(a,table)>.75;){const dt=yield;t+=dt;const d=gap(a,table)||1;k.go(a,{x:table.x+(a.x-table.x)/d*.66,z:table.z+(a.z-table.z)/d*.66},h==='cat'?1.5:2.5,dt,.12)}a.goal=null;if(gap(a,table)>1||!T.left||T.run)return;yield* k.look(a,table,.1);if(h==='cat'){yield* steal(k,h);return}start(h,T.left,true)}
       else yield* boo(k,h,who);
       const o={};while(T.run&&T.run.h===h){const dt=yield;if(held.has(a)||T.flop)k.rest(a,dt);else flee(k,a,dt,o)}

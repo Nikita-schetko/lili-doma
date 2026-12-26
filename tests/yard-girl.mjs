@@ -200,7 +200,8 @@ function clean(p,why){
         s.busy=w.busy()?s.busy+1/30:0;longest=max(longest,w.car.act()||w.car.riding()?0:s.busy);assert(s.busy<40||w.car.riding(),'busy for ever with '+w.act+' '+why)
       }
     }
-    for(const p of all)p.walk.stop();y.run(80,()=>null,1/12);for(const p of all){sane(p,team+' '+name);clean(p,team+' '+name+' '+season)}
+    // A round goes on after stop(): one leaves it with the cross.
+    for(const p of all){p.walk.games.rounds.quit();p.walk.stop()}y.run(80,()=>null,1/12);for(const p of all){sane(p,team+' '+name);clean(p,team+' '+name+' '+season)}
   }
   console.log('Thumbs:',steps,'steps,',answers,'answers, the longest scene',longest.toFixed(0),'s')
 }

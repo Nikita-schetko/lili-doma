@@ -169,7 +169,7 @@ for(const season of ['summer','winter']){
         s.busy=w.busy()?s.busy+1/30:0;longest=max(longest,w.car.act()||w.car.riding()?0:s.busy);assert(s.busy<40||w.car.riding(),'busy for ever with '+w.act+' '+why)
       }
     }
-    for(const p of all)p.walk.stop();
+    for(const p of all){p.walk.games.rounds.quit();p.walk.stop()}
     // The children look at the ceiling. What only a live Lili or a live girl can do is left to them.
     y.run(75,()=>null,1/12);for(const p of all){sane(p,team+' '+name);if(team.length===1&&p.walk.who===team[0]){const w=p.walk;if(w.who==='dog'&&w.fetched)continue;if(w.who==='girl')w.mess=null,w.bag=false;quiet(p,team+' '+name+' '+season)}}
   }

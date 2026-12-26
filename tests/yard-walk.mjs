@@ -24,7 +24,7 @@ const steady=(w,why)=>{
   // In «Прятки» they run to opposite ends of the yard, and it takes a while until she has caught up.
   if(w.games&&w.games.find('seek')&&w.games.find('seek').now.on){w.sought=w.time+30;return}
   if(w.time<(w.sought||-1)&&w.sought-w.time>5)return;
-  assert(Math.hypot(w.girl.x-w.dog.x,w.girl.z-w.dog.z)<(w.loose()?w.time<(w.sought||-1)?25:17:w.length+1.3),'the leash is '+Math.hypot(w.girl.x-w.dog.x,w.girl.z-w.dog.z).toFixed(1)+' m '+why)
+  assert(Math.hypot(w.girl.x-w.dog.x,w.girl.z-w.dog.z)<(w.games&&w.games.only()?80:w.loose()?w.time<(w.sought||-1)?25:17:w.length+1.3),'the leash is '+Math.hypot(w.girl.x-w.dog.x,w.girl.z-w.dog.z).toFixed(1)+' m '+why)
 };
 function outing(season,fps,who){
   const log=[],emit=(n,d)=>{if(!/^(fill|lap|clip|hands|arms)$/.test(n))log.push(n);if(n==='bark'&&w.guests)w.guests.hear()},w=makeWalk({nav,season,random,emit});

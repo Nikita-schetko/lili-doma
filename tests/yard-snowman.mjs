@@ -168,9 +168,9 @@ function party(who,lag,marks){const y=post({season:'winter',...(lag?{lag}:{})}),
 const G=p=>p.walk.games.find('snowman').core;
 function brain(p,o){
   // A child: presses now and then, goes where the bubble points, sometimes somewhere else.
-  // It has come for the snowman: hide-and-seek and the sledge are always on offer too, and those two would play nothing else.
+  // It has come for the snowman: the sledge and the rounds for everybody are always on offer too, and those two would play nothing else.
   p.next=p.next||0;p.dir=p.dir||null;const w=p.walk;
-  if(o.t>p.next){p.next=o.t+(o.every||1)*(.6+random()*.8);const a=w.action();if(a&&!/^(shut|hide|sleigh-go)$/.test(a.id))w.use();const q=w.wish(),l=w.lead();p.dir=random()<(o.wild||.15)?{x:random()*2-1,z:random()*2-1}:q&&(/^snow/.test(q.id)||w.bag||w.treasure)&&gap(q.at,l)>.6&&!G(p).film?'wish':w.who==='cat'&&gap(l,man)>3?'man':null}
+  if(o.t>p.next){p.next=o.t+(o.every||1)*(.6+random()*.8);const a=w.action();if(a&&!/^(shut|hide|sleigh-go|seek-call|worm-go|statue-go|potato-go|marks-start|kids-tag|round-join)$/.test(a.id))w.use();const q=w.wish(),l=w.lead();p.dir=random()<(o.wild||.15)?{x:random()*2-1,z:random()*2-1}:q&&(/^snow/.test(q.id)||w.bag||w.treasure)&&gap(q.at,l)>.6&&!G(p).film?'wish':w.who==='cat'&&gap(l,man)>3?'man':null}
   if(p.dir==='wish'){const q=w.wish(),l=w.lead();if(!q||gap(q.at,l)<.6)return null;const d=gap(q.at,l);return {x:(q.at.x-l.x)/d,z:(q.at.z-l.z)/d}}
   if(p.dir==='man'){const l=w.lead(),d=gap(l,man);return d<1.6?null:{x:(man.x-l.x)/d,z:(man.z-l.z)/d}}
   return p.dir
