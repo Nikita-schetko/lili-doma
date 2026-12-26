@@ -93,6 +93,7 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
     if(mode===STANDS){
       tw.roared=true;
       if(n>was){
+        if(build.on&&n>=good&&was<good)build.medal=true;
         const s=strain(list),at={n,q:list[n-1],s,h:by,gold:!!(gold>>(n-1)&1),x:top(),y:n*size+.02,z:tower.z};emit(n>=most?'done':'block',at);
         if(n>=most)for(const h of heroes)if(w.here(h)&&inside(body(h)))begin(h,'cheer')
       }
@@ -148,7 +149,7 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
     if(k>=3){gold+=1<<(list.length-1);list=list.map(q=>q>0?floor(q*.5):-floor(-q*.5)||0)}
     if(build.hint&&list.length>2)build.hint=false;
     if(++build.calm>=forgive)build.miss=0;
-    own(list,gold,STANDS,h);if(tw.n>=good&&f.n<good)build.medal=true;if(tw.n>=most)result(tw.n,0)
+    own(list,gold,STANDS,h)
   }
   function missed(){if(!build.on||build.over)return;build.calm=0;build.miss++;if(build.miss>=2)result(tw.n,2.2,'miss')}
   // This go is over: how high it has been. `look`: so long he still stands there.
@@ -161,6 +162,8 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
     const all=builders();
     // My go ends with the tower, whoever has brought it down. A new one may begin while the cubes still lie about.
     if(build.on&&!build.end&&(tw.mode===FELL||tw.mode===STRUCK)&&build.t>tw.t)result(tw.mode===FELL?tw.n-1:tw.n,tw.mode===FELL?breath+2.5:2.3,tw.mode===FELL?'fell':'struck');
+    // Up to the ceiling: that was all of them who built it, not only he who laid the last one.
+    if(build.on&&!build.end&&tw.mode===STANDS&&tw.n>=most){if(build.t>tw.t)result(tw.n,0);else leave()}
     if(all[0]!==me()){return}
     const c=crane.who,lost=!c||all.indexOf(c)<0||crane.n!==tw.n||c!==me()&&!team[c].has&&crane.t>2.6;
     if(tw.mode!==STANDS||tw.n>=most||!lost){crane.rest=0;return}
@@ -196,6 +199,11 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
       },h,{name:'blocks-watch'})
     }
   }
+  // Two have run to the same place at the same time: the later one in the list of heroes takes the next free one.
+  function apart(){
+    const s=spots[build.i],h=me();if(!heroes.some(q=>idx(q)<idx(h)&&team[q]&&w.here(q)&&gap(body(q),s)<.30))return;
+    let best=-1,d=9;spots.forEach((p,i)=>{if(i===build.i||!nav.valid(p.x,p.z,.25)||heroes.some(q=>q!==h&&w.here(q)&&gap(body(q),p)<.40))return;const g=gap(p,s);if(g<d){d=g;best=i}});if(best>=0)build.i=best
+  }
   let coming=false;
   const toBuild=function*(k){const b=w.lead(),i=freeSpot(),s=spots[i];coming=true;try{if(!(yield* k.bring(b,s,2.2,.10,9))&&gap(b,s)>.5)return;yield* k.look(b,{x:s.lx,z:s.lz},.16);into=i}finally{coming=false}};
   // One great leap through it.
@@ -211,7 +219,7 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
   // ---- The thief: a friend without a player who cannot bear that something stands
   function creeping(dt){
     const t=thief;if(t.robot){const r=runs[ROBOT];if(r.on!==4||!rolling(r)||!stands())t.robot=t.near=false;return}if(t.h){t.t+=dt;if(!w.aide.busy(t.h)&&t.t>.3){t.h='';t.near=false;t.next=13+random()*9}return}
-    if(!build.on||tw.n<4||tw.n>=most||!stands())return;if((t.next-=dt)>0)return;
+    if(!build.on||tw.n<4||tw.n>=most||!stands())return;if((t.next-=dt/max(1,builders().length))>0)return;
     const can=h=>h!==me()&&w.here(h)&&w.alone(body(h))&&!w.other(body(h))&&(!w.aide.busy(h)||w.aide.name(h)==='blocks-watch')&&(w.aide.busy(h)||!taken(body(h))),h=heroes.find(h=>puss(h)&&can(h))||heroes.find(can);
     // Nobody else at home: the robot does it.
     if(!h){const r=runs[ROBOT];if(r.on){t.next=5;return}const p=homes[ROBOT];start(r,4,p.x,p.z,atan2(tower.x-p.x,tower.z-p.z),6);t.robot=t.near=true;t.next=16+random()*9;emit('sneak',{h:'robot',x:p.x,z:p.z});return}
@@ -311,7 +319,7 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
     if(build.on){
       if(!b||w.away(b)||w.other(b)||w.busy()||taken(b))leave();
       else{
-        const s=spots[build.i];build.t+=dt;b.speed=b.pace=0;if(!b.air){b.x+=(s.x-b.x)*min(1,dt*9);b.z+=(s.z-b.z)*min(1,dt*9);b.y=b.floor=ground}b.heading+=turn(b.heading,atan2(s.lx-b.x,s.lz-b.z))*min(1,dt*9);
+        apart();const s=spots[build.i];build.t+=dt;b.speed=b.pace=0;if(!b.air){b.x+=(s.x-b.x)*min(1,dt*9);b.z+=(s.z-b.z)*min(1,dt*9);b.y=b.floor=ground}b.heading+=turn(b.heading,atan2(s.lx-b.x,s.lz-b.z))*min(1,dt*9);
         build.hand=max(0,build.hand-dt*2.2);
         // Nobody presses: the battery goes flat over there at the side, and the cube with it.
         if(mayDrop()&&crane.t>spent&&!thief.near&&(abs(hanging().x-top())>.15||crane.t>spent+4))press();
@@ -376,7 +384,9 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
       put.at=b;put.hop=build.hint&&mayDrop()&&abs(hanging().x-top())<.055?3:0;return put
     },
     // The whole picture is that button, too.
-    finger(phase){if(!build.on||build.end)return false;if(phase===0&&!shoo())press();return true},
+    // It has it until the noise is over as well: a finger that is still there or drums on would send him away under the
+    // cubes, without a word how high it has been.
+    finger(phase){if(!build.on||build.end==='top'&&tw.t>1.5)return false;if(phase===0&&!build.end&&!shoo())press();return true},
     view(){
       // Whoever has built or struck it sees it come down, too.
       const b=body(me()),falls=(tw.mode===FELL||tw.mode===STRUCK)&&tw.t<(tw.mode===FELL?breath+2.4:2.4)&&!!b&&inside(b)&&(tw.by===me()||build.on||time-build.left<9||gap(b,tower)<1.6),leaps=!!b&&w.busy()&&doing[me()]&&doing[me()].kind==='charge';
@@ -392,8 +402,9 @@ export function makeBlocks({w,nav,random=Math.random,pro,emit,tell,taken,heroOf}
       if(falls||leaps)return Object.assign(shot,W?{x:8.42,y:1.05+.25*up,z:-1.72,tx:8.34,ty:.42+.32*up,tz:-4.4,fov:44+5*up}:{x:8.36,y:1.1+.2*up,z:-1.62,tx:8.36,ty:.30+.25*up,tz:-4.4,fov:62});
       // The lens climbs with the tower and looks down a little: the shadow of the cube lies on the topmost one.
       // The lamp hangs in the middle of the room: the higher the tower, the more the lens looks past it from the side.
-      const past=clamp((n-5)/6,0,1),left=build.i%2?.15:0;
-      return Object.assign(shot,W?{x:8.40+.60*past,y:min(2.4,1.12+.74*up),z:-1.72-.42*past,tx:8.38-.02*past,ty:.50+.53*up,tz:-4.45,fov:35+10*up}:{x:8.34+.66*past-left,y:min(2.4,1.2+.70*up),z:-1.62-.42*past,tx:8.34-.04*past-left,ty:.34+.46*up,tz:-4.45,fov:58+5*up})
+      // The last storeys are as high as the lamp: from above it would hide a third of the flight, so the lens looks up under it.
+      const past=clamp((n-5)/6,0,1),left=build.i%2?.15:0,under=clamp((n-12)/2,0,1);
+      return Object.assign(shot,W?{x:8.40+.60*past-.35*under,y:min(2.4,1.12+.74*up)-1.1*under,z:-1.72-.42*past+.35*under,tx:8.38-.02*past,ty:.50+.53*up-.06*under,tz:-4.45,fov:35+10*up}:{x:8.34+.66*past-left-.35*under,y:min(2.4,1.2+.70*up)-1.1*under,z:-1.62-.42*past+.35*under,tx:8.34-.04*past-left,ty:.34+.46*up,tz:-4.45,fov:58+5*up})
     },
     things(){
       const list=[];if(w.room()!=='playroom')return list;

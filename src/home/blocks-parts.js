@@ -82,7 +82,7 @@ function models(){
 }
 
 export function blocksParts({scene,reduced,tools,models:who}){
-  const set=pieces(scene,models(),'Nursery blocks',tools.seen),V={x:0,y:0,z:0},H={};let time=0,land=9,march=0,wag=0,spin=0,hum=0,ring=9,rx=0,ry=0,face=1,told=9;
+  const set=pieces(scene,models(),'Nursery blocks',tools.seen),V={x:0,y:0,z:0},H={};let time=0,land=9,march=0,wag=0,spin=0,hum=0,moved=0,ring=9,rx=0,ry=0,face=1,told=9;
   const mat=new T.MeshLambertMaterial({vertexColors:true}),cubes=new T.InstancedMesh(cube(),mat,most+3),M=new T.Matrix4(),K=new T.Color(),tint=[];
   mat.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <color_vertex>','vColor=dot(color,vec3(1.))>2.98?instanceColor:color;')};mat.customProgramCacheKey=()=>'tower-cubes';
   for(let i=0;i<most+3;i++)cubes.setColorAt(i,K.setHex(colors[0]));
@@ -148,7 +148,7 @@ export function blocksParts({scene,reduced,tools,models:who}){
     if(crane.who&&tw.mode===STANDS&&crane.n===tw.n){
       const c=g.hanging(H),y=c.y+c.up,weak=c.weak,way=c.x-rx;rx=c.x;ry=y;if(abs(way)>1e-4)face+=((way>0?-1:1)-face)*.12;
       const hx=c.x-c.swing*.16,buzz=.006*sin(time*31)*(1+3*weak),dip=.035*weak*abs(sin(time*13));
-      spin+=(1-.45*weak*(.5+.5*sin(time*17)))*.62;
+      spin+=(1-.45*weak*(.5+.5*sin(time*17)))*37*g.dt;
       put(colors[crane.n%colors.length],c.x,y-dip,tower.z,0,0,c.swing);
       set.show=1;place(set.at(P.rope),c.x,y+size+.045-dip,tower.z,0,0,c.swing);
       copter(hx,y+size+.012+buzz-dip,weak);
@@ -159,7 +159,7 @@ export function blocksParts({scene,reduced,tools,models:who}){
       told=0
     }else if(told<.75&&(told+=g.dt)&&tw.mode===STANDS){
       // Empty it flies off to fetch the next one.
-      const u=min(1,told/.75);spin+=.62;copter(rx+face*-.9*u*u,ry+size+.012+.10*u,0,1-.6*soft((u-.6)/.4))
+      const u=min(1,told/.75);spin+=37*g.dt;copter(rx+face*-.9*u*u,ry+size+.012+.10*u,0,1-.6*soft((u-.6)/.4))
     }
     if(tw.n>0&&tw.mode!==TIDY||room||build.on)place(set.at(P.plate),tower.x,0,tower.z,0);else set.hide(P.plate);
     if(tw.n>=most&&tw.mode===STANDS)place(set.at(P.flag),g.top()+sway*-.5*size*most,most*size-.004,tower.z,.25*sin(time*3),0,-lean,1);else set.hide(P.flag);
@@ -167,9 +167,10 @@ export function blocksParts({scene,reduced,tools,models:who}){
     cubes.count=count;cubes.visible=count>0&&(!tools.seen||tools.seen(tower.x,tower.z));if(count)cubes.instanceMatrix.needsUpdate=true
   }
   function copter(x,y,weak,s=1){place(set.at(P.heli),x,y,tower.z,-.10,0,.10*sin(time*4)+face*.10,s*(face>=0?1:-1),s,s);place(set.at(P.rotor),x,y+.190*s,tower.z,spin*2.3,0,0,s);
-    if((hum-=1)<=0){hum=8;tools.play(weak>.05?'blocks-weak':'blocks-rotor',{x,z:tower.z},.8)}}
+    // In a pause, or with the map open, it hangs there without a sound.
+    if(moved>0&&(hum-=moved)<=0){hum=.13;tools.play(weak>.05?'blocks-weak':'blocks-rotor',{x,z:tower.z},.8)}}
   function update(dt,t,g,w,camera){
-    if(!g||!g.tw)return;time+=dt;land+=dt;g.dt=dt;g.now.aspect=camera.aspect;room(g,dt);building(g,w);
+    if(!g||!g.tw)return;time+=dt;land+=dt;g.dt=moved=dt;g.now.aspect=camera.aspect;room(g,dt);building(g,w);
     // ---- What runs by itself
     const a=g.runs[MARBLE],b=g.runs[ROBOT];let p=g.where(a,V);const roll=a.on?a.t*min(6,p.v*14):0,back=g.drawn();
     // The marble goes back with the paw, straight away from the tower, and trembles there.

@@ -140,6 +140,12 @@ if(part!=='crew'){
   // Another game begins in the middle of it.
   g.thief.next=1e9;put(p,8.1,-3.4);run(1);start(p,run);p.games.stop();p.games.find('sofa').start();run(.3);assert(!g.build.on);p.games.stop();run(.3);free(p,'another game')
 }
+// ---- The lamp hangs between the lens and the last storeys. Nothing of the flight is behind it, on no screen.
+if(part!=='crew'){
+  const p=alone(),g=p.b,run=t=>p.go(t),lamp={x:8.15,z:-3.38,low:2.22,high:2.67,r:.255};g.thief.next=1e9;run(.3);start(p,run);
+  const hidden=(v,x,y)=>{for(let u=0;u<1;u+=.005){const Y=v.y+(y-v.y)*u;if(Y>lamp.low&&Y<lamp.high&&hypot(v.x+(x-v.x)*u-lamp.x,v.z+(B.tower.z-v.z)*u-lamp.z)<lamp.r)return true}return false};
+  for(let n=0;n<B.most;n++){g.setAll(Array.from({length:n},(_,i)=>i%2?1:-1),0,B.STANDS);for(const aspect of [1.33,.46,2.16]){g.now.aspect=aspect;const v=Object.assign({},g.view());let gone=0,all=0;for(let die=0;die<100;die+=9)for(let t=B.come;t<6;t+=.05){const x=g.top()+B.carry(n,die,t).x;all++;if(hidden(v,x,B.height(n)+.06)||hidden(v,x,B.height(n)+.24))gone++}assert.equal(gone,0,'behind the lamp at storey '+(n+1)+', '+aspect+': '+Math.round(100*gone/all)+' %')}}
+}
 // ---- The marble that is drawn back, the robot that is wound up: one sees it on them.
 if(part!=='crew'){
   const p=alone(),g=p.b,run=t=>p.go(t),hold=(id,sec)=>{const h=B.homes[id==='blocks-robot'?1:0];put(p,h.sx,h.sz);run(1);assert.equal(p.games.action().id,id);p.games.button();assert(p.games.grab(true));for(let t=0;t<sec;t+=1/60){run(1/60);if(g.wind.i>=0)assert.equal(p.games.action().id,id,'the button changes under the finger')}p.games.grab(false)};run(.3);
@@ -179,6 +185,17 @@ if(part!=='alone'){
   for(const h of heroes){
     const f=flats(),p=f.join(h,'A');p.b.thief.next=1e9;f.run(1.5);builds(f,p);for(let i=0;i<4;i++)turn(f,i%2?2:-3);assert.equal(p.b.tw.n,4);for(const q of heroes){const b=p.house.body(q);if(q!==h&&b&&p.house.here(q))assert(b.z<B.tower.z+.05&&gap(b,B.tower)<.9,q+' stands before the lens '+b.x+' '+b.z)}p.b.thief.next=0;for(let i=0;i<900&&!p.b.thief.near;i++)f.run(1/30);assert(p.b.thief.near,'no thief comes to '+h);assert.equal(p.games.action().id,'blocks-shoo');p.games.use();f.run(2);assert.equal(p.b.tw.mode,0);assert(p.b.build.on,h+' does not go on');
     p.b.thief.next=1e9;for(let i=0;i<8&&p.b.tw.mode===0;i++)turn(f,7);assert.equal(p.b.tw.mode,B.FELL);f.run(6);free(p,'the fall of '+h);for(const q of heroes){const b=p.house.body(q);if(b&&p.house.here(q))assert(b.y<.6&&nav.valid(b.x,b.z,.2),q+' is stuck')}
+  }
+  { // Two press the button at the same moment: each has a place of his own. Up to the ceiling: the word, the record and the medal are for both of them.
+    const f=flats({lag:[.2,.4]}),g=f.join('girl','A',8.1,-3.2),d=f.join('dog','B',8.1,-3.2);f.run(1.5);for(const p of [g,d])p.games.w.play(p.b.offers(bodyOf(p)).find(o=>o.id==='blocks-build').scene,{soft:true});f.run(3);
+    for(const p of [g,d]){assert(p.b.build.on);assert(gap(p.house.body('girl'),p.house.body('dog'))>.45,'they stand in each other')}
+    for(let i=0;i<60&&g.b.tw.n<B.most;i++)turn(f,0);f.run(2);for(const p of [g,d]){assert.equal(p.ends().length,1,p.hero+' hears nothing');assert.equal(p.ends()[0].n,B.most);assert.equal(p.pro.best('blocks-tower'),B.most);assert.equal(p.games.action().id,'blocks-bang')}
+    f.run(16);for(const p of [g,d]){free(p,'up there and nobody presses');assert.equal(p.medal('blocks-tower'),1,p.hero+' has no medal')}
+  }
+  { // Four of them: somebody creeps up no more often than to one alone.
+    const f=flats(),ps=heroes.map((h,i)=>f.join(h,'P'+i,7.9+.3*i,-2.9));f.run(1.5);for(const p of ps)builds(f,p);for(const p of ps)p.b.thief.next=11;ps[0].b.setAll([0,1,0,1,0],0,B.STANDS);
+    for(let t=0;t<70;t+=.25){f.run(.25);for(const p of ps)if(p.b.thief.near)p.games.finger(0,{});if(ps[0].b.tw.n!==5||ps[0].b.tw.mode)ps[0].b.setAll([0,1,0,1,0],0,B.STANDS);for(const p of ps)if(!p.b.build.on&&!p.games.w.busy()){const o=p.b.offers(bodyOf(p)).find(o=>o.id==='blocks-build');if(o)p.games.w.play(o.scene,{soft:true})}}
+    const n=ps.reduce((k,p)=>k+p.count('sneak'),0);assert(n>=1&&n<=5,'they creep up all the time: '+n)
   }
   // Two in turns, a third one comes and joins in, one shuts his page with the cube in the air.
   const f=flats(),g=f.join('girl','A',8.1,-3.2),d=f.join('dog','B',8.5,-3.0);f.run(1.5);builds(f,g);turn(f);builds(f,d);assert(gap(bodyOf(g),bodyOf(d))>.45);
