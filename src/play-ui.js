@@ -77,7 +77,7 @@ const css=`
 #play-cards button u{position:absolute;right:-6px;top:-10px;display:flex;text-decoration:none}#play-cards button u svg{width:40px;height:40px;margin-left:-13px;padding:3px;border-radius:50%;background:#eafff8;border:2.5px solid #2f8f80;box-sizing:border-box}
 /* Behind a door of the calendar: grey, with a lock and its day. */
 #play-cards button.later{width:112px;min-height:112px;font-size:14px;background:#ece8e2;border-color:#a9a29a;box-shadow:0 4px 0 #a9a29a;color:#6d6660}#play-cards button.later>svg{width:58px;height:58px;filter:grayscale(1);opacity:.55}
-#play-cards button.later small{display:block;margin:5px auto 0;padding:2px 4px 3px;border-radius:9px;background:#857d75;color:#fff;font-size:12px;line-height:15px}#play-cards button.later.next small{background:#c4600f}
+#play-cards button.later small{display:block;margin:5px auto 0;padding:2px 4px 3px;border-radius:9px;background:#6d6660;color:#fff;font-size:12px;line-height:15px}#play-cards button.later.next small{background:#b0540a}
 #play-cards button.later s{position:absolute;right:-6px;top:-8px;width:34px;height:34px}#play-cards button.later s svg{width:100%;height:100%}#play-cards button.later.no s{animation:playShake .12s linear 4}
 #play-cards h3.new{color:#b8363e}#play-cards button.fresh{border-color:#e0607a;box-shadow:0 4px 0 #c0455f;background:#fff0f2}#play-cards button.fresh:after{content:"Новое!";position:absolute;left:-7px;top:-9px;padding:0 8px;border-radius:10px;background:#d63c46;color:#fff;font-size:13px;line-height:21px;transform:rotate(-7deg)}
 #play-word{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);max-width:84vw;padding:12px 22px;border-radius:26px;background:#432c32ee;color:#fff9db;font-size:19px;line-height:1.2;text-align:center;pointer-events:none;box-shadow:0 4px 12px #541f2150}#play-word[hidden]{display:none}
@@ -169,12 +169,13 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
   button.onclick=()=>{tap();open()};
   $('play-quit').onclick=()=>{tap();if(quit)quit()};
   let come=null;$('play-join').onclick=()=>{tap();if(come)come()};$('play-join').style.display='none';
-  window_.addEventListener('click',e=>{if(e.target===window_)hide()});
+  // Not the second one of two quick taps on «Игры»: it falls beside the window that the first one has opened.
+  let since=0;window_.addEventListener('click',e=>{if(e.target===window_&&Date.now()-since>600)hide()});
   function hide(){window_.hidden=true;hush()}
-  // A word over the window, for what lies in it and cannot be begun.
+  // A word over the window, for what lies in it and cannot be begun: below, or above if it would lie on that very card.
   const talk=make('div','play-word','',window_);talk.setAttribute('role','status');let silent=0;
   function hush(){clearTimeout(silent);talk.hidden=true}
-  function word(text){hush();talk.textContent=text;talk.hidden=false;silent=setTimeout(hush,3200)}
+  function word(text,by){hush();const low=by.getBoundingClientRect().bottom>window.innerHeight*.72;talk.style.top=low?'7%':'';talk.style.bottom=low?'auto':'';talk.textContent=text;talk.hidden=false;silent=setTimeout(hush,3200)}
   // One word at a time, a medal may have to wait for another one.
   function next(){
     clearTimeout(timer);const q=shown=queue.shift()||null;if(!q){medal.hidden=true;return}
@@ -279,7 +280,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
             for(const g of cards){
               const q=document.createElement('button');q.className='later'+(g.when==='завтра'?' next':'');q.innerHTML=use(known(g.icon))+'<s>'+use(known('lock'))+'</s><span></span><small></small>';
               q.children[2].textContent=g.title;q.lastChild.textContent=g.when;q.setAttribute('aria-label',g.title+'. Откроется: '+g.when);
-              q.onclick=()=>{tap();q.classList.remove('no');void q.offsetWidth;q.classList.add('no');word(sleeps(g.day))};box.appendChild(q)
+              q.onclick=()=>{tap();q.classList.remove('no');void q.offsetWidth;q.classList.add('no');word(sleeps(g.day),q)};box.appendChild(q)
             }
             continue
           }
@@ -292,7 +293,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
         }
       };
       // Shown first: what is not on the page cannot be scrolled back to its top.
-      window_.hidden=false;page(0);last.window=1;const c=$('play-close');if(c)c.focus({preventScroll:true})
+      window_.hidden=false;since=Date.now();page(0);last.window=1;const c=$('play-close');if(c)c.focus({preventScroll:true})
     },
     // A question with one picture: yes or no. No tickets left: «Решим пять примеров?»
     ask({title,text,icon,yes='Давай!',no='Потом',then=()=>{}}){

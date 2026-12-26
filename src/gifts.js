@@ -2,7 +2,7 @@
 // lock and its number. A gift whose day has come hops until it is unwrapped, and each is unwrapped in a way of its own:
 // knock at the box, rub the frost off the window, pull the cracker, find Winter, light the tree. Inside lie the new games.
 // The games open with the day itself, also for whoever never touches his gift: friends must find the same yard.
-import {calendar,days,reached,nights,sleeps,when,inside,giftBook,stale} from './calendar.js';
+import {calendar,days,today,reached,nights,sleeps,when,inside,giftBook,stale} from './calendar.js';
 const colors=['#ff6b62','#46b3ea','#9b7be0','#46bd74','#ffab2b'];
 export const giftIcons=`<symbol id="gift-icon" viewBox="0 0 64 64"><g stroke="#74402e" stroke-width="3" stroke-linejoin="round"><path fill="currentColor" d="M10 31h44v24q0 4-4 4H14q-4 0-4-4Z"/><path fill="#fff" fill-opacity=".22" stroke="none" d="M12 33h12v24H14q-2 0-2-2Z"/><path fill="#fff1b8" d="M27 31h10v28H27z"/><path fill="currentColor" d="M6 21h52v11H6z"/><path fill="#fff1b8" d="M27 21h10v11H27z"/><path fill="#fff1b8" d="M32 20C12 24 8 4 20 5c7 0 11 8 12 15C33 13 37 5 44 5c12-1 8 19-12 15Z"/></g></symbol>
 <symbol id="gift-open-icon" viewBox="0 0 64 64"><path fill="#ffe27a" d="M14 32 4 6l18 12L32 2l10 16L60 6 50 32Z" opacity=".85"/><g stroke="#74402e" stroke-width="3" stroke-linejoin="round"><path fill="#8a5138" d="M12 30h40v8H12z"/><path fill="#ffd23f" d="m32 9 5 10 11 1.500-8 7.500 2 11-10-5-10 5 2-11-8-7.500L27 19Z"/><path fill="currentColor" d="M9 35h46v20q0 4-4 4H13q-4 0-4-4Z"/><path fill="#fff1b8" d="M27 35h10v24H27z"/></g></symbol>`;
@@ -24,6 +24,7 @@ const css=`
 #gift-sheet h2{margin:2px 48px 6px;font-size:28px;line-height:1.12;color:#b8363e}#gift-sheet>p{margin:0 0 10px;font-size:19px;line-height:1.2}
 #gift-close{position:absolute;right:11px;top:11px;width:44px;height:44px;font-size:26px;line-height:1;border-radius:50%;background:#fffdf2;border:3px solid #a4603d;color:#7a3a28;padding:0;z-index:1}
 #gift-sheet .stage{position:relative;width:100%;height:300px;max-height:58vh;margin:0 auto;border-radius:22px;overflow:hidden;cursor:pointer;background:linear-gradient(#ffe9c4,#ffd9a0)}
+#gift-sheet .stage{outline:none}#gift-sheet .stage:focus-visible{outline:4px solid #21bcd0;outline-offset:2px}
 #gift-sheet .stage>svg{width:100%;height:100%}#gift-sheet .stage canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 #gift-sheet .stage.night{background:linear-gradient(#38406f,#6a5a93)}#gift-sheet .stage.ice{background:#ffe9c4}
 #gift-sheet .nights{display:flex;justify-content:center;margin:0 0 8px}#gift-sheet .nights svg{width:40px;height:40px;margin:0 3px}
@@ -34,12 +35,12 @@ const css=`
 #gift-cards.grey div{background:#ece8e2;border-color:#a9a29a;box-shadow:0 4px 0 #a9a29a;color:#6d6660}#gift-cards.grey div>svg{filter:grayscale(1);opacity:.55}#gift-cards.grey small{color:#6d6660}
 #gift-cards s{position:absolute;right:-6px;top:-8px;width:34px;height:34px}#gift-cards s svg{width:100%;height:100%}
 @keyframes giftPop{0%{transform:translateY(60px) scale(.2) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
-#gift-sheet .cta{display:inline-flex;margin:10px 8px 6px;font-size:23px;min-height:54px;padding:.36em 1.3em .44em}#gift-sheet .cta.next{background:linear-gradient(#ffb1ba,#ec6a78);border-color:#8d2c35;color:#fff}
+#gift-sheet .cta{display:inline-flex;margin:10px 8px 6px;font-size:23px;min-height:54px;padding:.36em 1.3em .44em}#gift-sheet .cta.next{background:linear-gradient(#e9596d,#c93a50);border-color:#8d2c35;color:#fff}
 .gift-bits{position:fixed;left:50%;top:44%;width:0;height:0;z-index:5;pointer-events:none}.gift-bits i{position:absolute;width:12px;height:18px;border-radius:4px;transform:scale(.3);transition:transform 1.6s cubic-bezier(.12,.7,.5,1),opacity .7s .9s}
 .gift-shake{animation:giftShake .34s ease-in-out}@keyframes giftShake{0%,100%{transform:none}25%{transform:rotate(-5deg) translateY(-6px)}70%{transform:rotate(5deg) translateY(-3px)}}
 .gift-part{transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .4s}
 @media(max-width:560px){#gift-sheet{padding:16px 10px 16px}#gift-sheet h2{font-size:24px}#gift-sheet>p{font-size:17px}#gift-cards div{width:calc(33.33% - 8px);margin:4px;font-size:14px;padding:8px 3px 7px}#gift-cards div>svg{width:58px;height:58px}#gift-sheet .stage{height:260px}#gift-sheet .cta{font-size:21px;margin:8px 5px 4px}}
-@media(max-width:350px){#gift-cards div{font-size:12.500px;padding-left:1px;padding-right:1px}#gift-cards small{font-size:12px}}
+@media(max-width:350px){#gift-sheet h2{margin-bottom:14px}#gift-cards div{font-size:12.500px;padding-left:1px;padding-right:1px}#gift-cards small{font-size:12px}}
 @media(max-height:480px){#gift-sheet{padding:9px 14px 10px;width:700px}#gift-sheet h2{font-size:21px;margin-bottom:2px}#gift-sheet>p{font-size:15px;margin-bottom:5px}#gift-sheet .stage{height:236px;max-height:62vh}#gift-cards div{width:104px;margin:4px;padding:5px 3px;font-size:13px;border-radius:17px}#gift-cards div>svg{width:46px;height:46px;margin-bottom:2px}#gift-cards small{font-size:12px;margin-top:2px}#gift-sheet .cta{font-size:19px;min-height:46px;margin:4px 6px}#gift-sheet .nights svg{width:28px;height:28px}}
 @media(prefers-reduced-motion:reduce){#gifts .ready,#gift-cards.pop div,.gift-shake{animation:none!important}.gift-bits{display:none}}`;
 const moon='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M43 6C20 5 7 20 9 36 11 52 26 61 41 58 50 56 56 51 58 45 40 49 28 37 31 22 32 15 36 9 43 6Z" fill="#ffe08a" stroke="#5b4a75" stroke-width="3.500" stroke-linejoin="round"/><path d="M15 34q3 3 6 1M21 45q5 4 10 2" fill="none" stroke="#5b4a75" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -126,10 +127,13 @@ export function makeGifts({sound,play,free=()=>true,book=giftBook()}){
   const row=document.createElement('div');row.id='gifts';row.setAttribute('role','group');row.setAttribute('aria-label','Подарки');$('hero').appendChild(row);
   const win=document.createElement('div');win.id='gift-window';win.hidden=true;win.innerHTML='<section id="gift-sheet" role="dialog" aria-modal="true" aria-label="Подарок"></section>';document.body.appendChild(win);
   const sheet=$('gift-sheet'),noise=(name,n)=>{sound.unlock();sound.play(name,n)};let act=null,timer=0,from=null;
+  // A child taps twice, and goes on drumming when the lid is off already: until `calm` nothing beside the window counts, until
+  // `landed` none of the buttons under the new games.
+  let calm=0,landed=0,dragged=false;
   const state=d=>!reached(d.day)?'shut':book.opened(d.day)?'done':'ready';
   function draw(){
     // All of them unwrapped, and the last day over: the first screen is as it was.
-    row.hidden=calendar.all||days.every(d=>state(d)==='done')&&!book.fresh('yard',days[days.length-1].yard[0]);if(row.hidden)return;
+    row.hidden=calendar.all||days.every(d=>state(d)==='done')&&today()>days[days.length-1].day;if(row.hidden)return;
     row.innerHTML='';days.forEach((d,i)=>{
       const is=state(d),b=document.createElement('button');b.type='button';b.className=is;b.style.color=is==='shut'?'':colors[i%colors.length];
       b.innerHTML=pic(is==='done'?'gift-open-icon':'gift-icon')+(is==='shut'?'<s>'+picture('lock')+'</s>':'')+'<b>'+ +d.day.slice(8)+'</b>';
@@ -138,10 +142,10 @@ export function makeGifts({sound,play,free=()=>true,book=giftBook()}){
   }
   function hide(){if(win.hidden)return;clearTimeout(timer);act=null;win.hidden=true;sheet.innerHTML='';draw();const b=from&&row.children[days.indexOf(from)];if(b)b.focus({preventScroll:true});from=null}
   function page(title,text){
-    act=null;clearTimeout(timer);win.hidden=false;sheet.innerHTML='<button id="gift-close" aria-label="Закрыть">×</button><h2></h2><p></p>';sheet.scrollTop=0;
+    act=null;clearTimeout(timer);calm=Date.now()+600;landed=0;win.hidden=false;sheet.innerHTML='<button id="gift-close" aria-label="Закрыть">×</button><h2></h2><p></p>';sheet.scrollTop=0;
     sheet.querySelector('h2').textContent=title;sheet.querySelector('p').textContent=text;$('gift-close').onclick=()=>{noise('tap');hide()}
   }
-  const button=(text,f,cls='')=>{const b=document.createElement('button');b.type='button';b.className='cta '+cls;b.textContent=text;b.onclick=()=>{noise('tap');f()};sheet.appendChild(b);return b};
+  const button=(text,f,cls='')=>{const b=document.createElement('button');b.type='button';b.className='cta '+cls;b.textContent=text;b.onclick=()=>{if(Date.now()<landed)return;noise('tap');f()};sheet.appendChild(b);return b};
   function cards(d,cls){
     const box=document.createElement('div');box.id='gift-cards';box.className=cls;
     inside(d).forEach((c,i)=>{const q=document.createElement('div');q.innerHTML=picture(c.icon)+(cls==='grey'?'<s>'+picture('lock')+'</s>':'')+'<span></span><small></small>';q.children[q.children.length-2].textContent=c.title;q.lastChild.textContent=c.place==='yard'?'Во дворе':'Дома';q.style.animationDelay=.12*i+'s';box.appendChild(q)});sheet.appendChild(box)
@@ -153,7 +157,7 @@ export function makeGifts({sound,play,free=()=>true,book=giftBook()}){
     setTimeout(()=>box.remove(),1900)
   }
   function show(d,pop){
-    page(pop?'Новые игры!':'Игры из подарка',pop?'Ищи их под кнопкой «Игры».':'Они уже ждут тебя!');cards(d,pop?'pop':'');if(pop){confetti();noise('win')}
+    page(pop?'Новые игры!':'Игры из подарка',pop?'Ищи их под кнопкой «Игры».':'Они уже ждут тебя!');cards(d,pop?'pop':'');if(pop){calm=landed=Date.now()+1100;confetti();noise('win')}
     const more=book.ready()[0];if(more)button('Ещё подарок!',()=>open(more),'next');
     button('Играть!',()=>{hide();play()}).focus({preventScroll:true})
   }
@@ -165,19 +169,22 @@ export function makeGifts({sound,play,free=()=>true,book=giftBook()}){
     let over=false;act=ways[i%ways.length]({stage,color:colors[i%colors.length],cards:inside(d),play:noise,say:t=>{sheet.querySelector('p').textContent=t},
       done(ms){if(over)return;over=true;book.unwrap(d.day);timer=setTimeout(()=>show(d,true),ms)}});
     sheet.querySelector('p').textContent=act.word;stage.setAttribute('role','button');stage.tabIndex=0;stage.setAttribute('aria-label',act.word);
-    listen(stage)
+    listen(stage);stage.focus({preventScroll:true})
   }
   // A finger or the mouse, in the measure of the picture. Safari 11 has no pointer events. Enter does what a tap does.
+  // The newest finger counts: a thumb may lie on the picture because it holds the phone.
   function listen(stage){
     let id=null,touched=-1e4;const at=t=>{const r=stage.getBoundingClientRect(),k=min(r.width/400,r.height/300);return {x:(t.clientX-r.left-r.width/2)/k+200,y:(t.clientY-r.top-r.height/2)/k+150}},mine=e=>Array.from(e.changedTouches).find(t=>t.identifier===id);
     const go=(f,p)=>{if(act&&act[f])act[f](p)};
-    stage.addEventListener('touchstart',e=>{touched=Date.now();if(e.cancelable)e.preventDefault();if(id!==null)return;const t=e.changedTouches[0];id=t.identifier;go('down',at(t))},{passive:false});
+    stage.addEventListener('touchstart',e=>{touched=Date.now();if(e.cancelable)e.preventDefault();const t=e.changedTouches[0];if(id!==null)go('up',at(t));id=t.identifier;go('down',at(t))},{passive:false});
     stage.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault();const t=mine(e);if(t)go('move',at(t))},{passive:false});
     for(const n of ['touchend','touchcancel'])stage.addEventListener(n,e=>{const t=mine(e);if(t){id=null;go('up',at(t))}});
     let mouse=false;stage.addEventListener('mousedown',e=>{if(Date.now()-touched<900)return;mouse=true;go('down',at(e))});stage.addEventListener('mousemove',e=>{if(mouse)go('move',at(e))});for(const n of ['mouseup','mouseleave'])stage.addEventListener(n,e=>{if(mouse){mouse=false;go('up',at(e))}});
     stage.addEventListener('keydown',e=>{if(e.code!=='Enter'&&e.code!=='Space')return;e.preventDefault();const r=()=>({x:40+random()*320,y:40+random()*220}),p=r();go('down',p);go('up',p)})
   }
-  win.addEventListener('click',e=>{if(e.target===win)hide()});
+  // The mouse may pull the string far out of the window and let go there: for the browser that is a click beside it.
+  win.addEventListener('mousedown',e=>{dragged=e.target!==win});
+  win.addEventListener('click',e=>{const was=dragged;dragged=false;if(e.target===win&&!was&&Date.now()>calm)hide()});
   // While it is open no key goes to the page behind it.
   window.addEventListener('keydown',e=>{if(win.hidden)return;if(e.code==='Escape')hide();else if(win.contains(e.target)||e.code==='Tab')return;e.stopPropagation();e.preventDefault()},true);
   win.addEventListener('keydown',e=>e.stopPropagation());
