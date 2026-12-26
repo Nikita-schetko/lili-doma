@@ -101,6 +101,8 @@ body.in-game #help{display:none}
 #fetch{padding:0 .63em 0 .36em}
 #fetch.ready{background:#ffdb67;border-color:#934724;box-shadow:0 0 0 3px #fff3c6,0 6px 0 #a95835,0 9px 12px #52252538}
 #toss{position:absolute;bottom:calc(9% + 1.84 * var(--b));right:4.4%;font-size:calc(.366 * var(--b));background:#ffdc74}
+/* A tablet held upright: the sign of the room lay on the counter of the ball. */
+@media(max-width:900px) and (orientation:portrait){#hud.roaming #room{top:calc(1.4 * var(--b))}}
 @media(max-width:760px){#hud.roaming #room{top:calc(1.4 * var(--b));font-size:16px;height:33px}}
 @media(max-width:410px){#fetch,#throw{font-size:17px;padding:0 .45em 0 .27em}}
 @media(max-width:360px){#fetch,#throw{font-size:15px;padding:0 .36em 0 .2em}#hud{--b:43px}}
