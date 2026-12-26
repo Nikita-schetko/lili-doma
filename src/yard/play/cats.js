@@ -1,6 +1,7 @@
 import {clamp,turn} from '../../navigation.js';
 import {prepareJump} from '../../leap.js';
 import {plain} from '../antics.js';
+import {man} from '../snowman.js';
 import {floorY,home} from '../layout.js';
 
 // Two cats, two tempers. Winter is a ninja: nobody hears him, whoever does not move a whisker is hardly
@@ -165,6 +166,8 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     const a=body('cat'),w=brick(a,.8);if(!w||kicks>=2||rider())return false;
     kicks++;a.v=5-.3*kicks;a.air=true;a.windup=0;T.kick={t:0,x:w.x,z:w.z};a.heading=atan2(w.x,w.z);show('cat','spin');emit('kick',{x:a.x,y:a.y,z:a.z,n:kicks});tell(9,2,kicks);return true
   }
+  // The big snowman of snowman.js, once his head is on: he does not fall, but his head goes for a flight.
+  const bigOne=()=>{const s=walk.games&&walk.games.find&&walk.games.find('snowman');return !!s&&!!s.made&&s.made('up')};
   // ---- On his belly. The faster he was, the further he slides.
   function flop(h='red'){
     const a=body(h);if(T.flop||T.time<flopped||!firm(h)||a.pace<1.5)return false;
@@ -176,6 +179,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     const p=T.flop;if(!p)return;const a=body(p.h);
     if(!there(p.h)||!mine(p.h)||taken(a)){flat(a);return}
     p.t+=dt;if(!a.air)p.v*=1-ease(dt,2.5);
+    if(!p.big&&p.h===me()&&gap(a,man)<1.15&&bigOne()){p.big=true;look_(a,man,2.9)}
     const x=a.x,z=a.z,y=nav.move(a,sin(p.head)*p.v*dt,cos(p.head)*p.v*dt,a.radius);a.floor=y;a.heading=p.head;
     const went=hypot(a.x-x,a.z-z);a.pace=a.speed=0;
     a.sprawl=1;a.flop=max(a.flop||0,smooth(p.t/.2));if(!a.air&&(p.puff=(p.puff||0)-dt)<0&&p.v>.9){p.puff=.1;emit('slide',{x:a.x,z:a.z,v:p.v})}
@@ -384,6 +388,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     if(h==='cat'&&walled<4&&brick(a,1))out.push({id:'cats-wall',label:'Прыг!',icon:'cats-wall',at:a,range:9,bias:3.4,soon:true,tap(){walled++;prepareJump(a,true)}});
     if(h==='cat'&&standing()&&gap(a,wall)<1.7)out.push({id:'cats-top',label:'Прыг!',icon:'cats-wall',at:wall,range:1.8,bias:-3,soon:true,tap:perch});
     if(h==='red'&&standing()&&T.time>flopped&&a.pace>1.5){const d=gap(a,wall),to=abs(turn(a.heading,atan2(wall.x-a.x,wall.z-a.z)));if(d<4.5&&d>.7&&to<.8)out.push({id:'cats-flop',label:'Прыг!',icon:'cats-flop',at:wall,range:4.6,bias:-9,hop:2,soon:true,tap:()=>flop(h)})}
+    if(h==='red'&&T.time>flopped&&a.pace>1.5&&bigOne()){const d=gap(a,man),to=abs(turn(a.heading,atan2(man.x-a.x,man.z-a.z)));if(d<3.3&&d>.9&&to<.7)out.push({id:'cats-flop',label:'Прыг!',icon:'cats-flop',at:man,range:3.5,bias:-9,hop:2,soon:true,tap(){if(flop(h)){T.flop.head=atan2(man.x-a.x,man.z-a.z);T.flop.v=max(T.flop.v,1.9*d)}}})}
     return out
   }
   // On the run there is only one thing to press.

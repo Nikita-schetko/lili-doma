@@ -97,7 +97,7 @@ export function marksParts({season='summer',models={}}={}){
     if(any&&camera){
       paper();const e=camera.matrixWorld.elements;right.set(e[0],0,e[2]).normalize();back.set(-right.z,0,right.x);const px=e[12],pz=e[14];
       for(let p=0;p<posts.length;p++){
-        const f=now.flags[p],mine=now.on&&p<count;if(f.i<0&&!mine)continue;const q=posts[p],d=hypot(q.x-px,q.z-pz);if(d>far||(q.x-px)*-back.x+(q.z-pz)*-back.z<-1)continue;
+        const f=now.flags[p],mine=now.on&&p<count;if(f.i<0&&!mine)continue;const q=posts[p],d=hypot(q.x-px,q.z-pz);if(d>far||d<1.6||(q.x-px)*-back.x+(q.z-pz)*-back.z<-1)continue;
         const a=time-f.at,k=f.i<0?1:a<.5&&a>=0?1+.45*sin(a*15)*exp(-a*7)-(a<.12?1-a/.12:0):1;flag(p,f,max(.05,k),mine?1.12+min(.75,max(0,d-7)*.045):.80,t,p===now.gold)
       }
     }

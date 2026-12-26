@@ -118,7 +118,7 @@ function startGame(){
    // The balloon, the guitar, the tub: the other half of the pair is waited for there.
    called:b=>b===s.other&&(!party.girl()||fun.wash.waiting())&&!!fun.companionMusic(b),busy:()=>!!modal||!!s.activity||fun.busy()||!!(s.wash&&s.wash.focus)||toys.busy()||!!s.carry||s.projecting||s.door.busy()||games.busy()||!!games.only()&&!games.nooks()});
  // The friends in the flat of the common yard, up to four.
- const party=makeHomeVisit({s,nav,world,sound,fun,face:outing.face,noise:outing.pranks.play,antics:()=>antics,say:announce,sit:social.sit,occupied:toys.occupied,
+ const party=makeHomeVisit({s,nav,world,sound,fun,face:outing.face,noise:outing.pranks.play,antics:()=>antics,say:announce,sit:social.sit,out:()=>games.out(),occupied:toys.occupied,
    run(a,text){pursue(a,text)},map:{roomOf:a=>roomAt(a.x,a.z),project:world.project,sees:world.sees}});
  // The front door from indoors, the other half of yard/door.js.
  s.door=makeHomeDoor({s,world,nav,season:outing.season,play:outing.pranks.play,busy:()=>!!modal||outing.busy()||games.busy()||!!games.only(),hush:()=>announce('')});
@@ -361,10 +361,10 @@ function startGame(){
    if(s.mode==='play'&&!outing.busy()&&!games.only())checkItems();
    if((s.mode==='free'||s.basket)&&!games.only()&&!games.full()){
      toys.tick(dt);
-     if(!kitchenHint&&s.room==='kitchen'&&s.speed===0&&!route.length&&time>tipUntil&&!ball.position()&&!toys.light.active()){
+     if(!kitchenHint&&s.room==='kitchen'&&s.speed===0&&!route.length&&time>tipUntil&&!games.busy()&&!ball.position()&&!toys.light.active()){
        kitchenHint=true;announce('Нажми на проектор над диваном!',3.2);
      }
-     if(!firstHint&&time>hintAt&&!modal&&!ball.position()&&!s.carry&&!route.length&&s.room==='lounge'&&time>tipUntil){
+     if(!firstHint&&time>hintAt&&!modal&&!ball.position()&&!s.carry&&!route.length&&s.room==='lounge'&&time>tipUntil&&!games.busy()){
        firstHint=true;announce('Нажми на гитару на диване!',3.4);
      }
    }

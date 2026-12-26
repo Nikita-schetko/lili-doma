@@ -450,7 +450,9 @@ export function makeBells({walk,nav,random=Math.random,emit=()=>{},tell=()=>{},t
     if(L&&asks(L)){const o=talkers[i],[label,icon]=speaks[kindOf(me())];o.label=label;o.icon=icon;o.at=b;return [o]}
     // While he talks the button waits for the next one: a second touch in between is kept, see ring().
     if(L&&speaking(e)&&(L.by!==me()||L.look||answers[L.a].fx==='ask'&&!L.reply||L.t<L.at.talk+.5)||!able())return none;
-    const o=rings[i];o.at=stand(e,me());o.label=core.again?'Сейчас…':L||my.last[e.id]?'Ещё раз!':'Позвонить!';return [o]
+    const o=rings[i];o.at=stand(e,me());
+    // Pigeons far away call a cat as well: what is right before his nose comes first.
+    if(!e.home)o.bias=walk.who==='cat'?-1.9:-.7;o.label=core.again?'Сейчас…':L||my.last[e.id]?'Ещё раз!':'Позвонить!';return [o]
   }
   const hide={id:'bells-run',label:'Прячься!',icon:'bells-hide',at:null,range:9,bias:-30,soon:true,hop:2,tap(){if(core.aim)walk.send(core.aim)}};
   const hint={id:'bells-hide',icon:'bells-hide',at:null,rank:0,say:'Прячься скорей!'};

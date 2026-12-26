@@ -49,6 +49,8 @@ export function makePupil({book=box('lili.3d.lessons'),sheet=box('lili.3d.lesson
   const level=id=>{const k=skill(id);return k<.52?1:k<.86?2:3},recent=id=>have.misses.some(m=>m.id===id&&!m.done);
   const roll=(list,weight,random)=>{let all=0;const w=list.map(x=>{const n=max(.001,weight(x));all+=n;return n});let k=random()*all;for(let i=0;i<list.length;i++)if((k-=w[i])<0)return list[i];return list[list.length-1]};
   const p={
+    // How many lessons: each has its sticker.
+    get sets(){return have.sets},
     get rules(){return rules},day,skill,level,open,opened,learned,
     apply(v){rules=clean(v);sheet.write(rules);return rules},
     // One lesson: one easy, three that nearly work, one hard. The hard one is not the last.
