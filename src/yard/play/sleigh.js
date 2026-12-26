@@ -76,6 +76,14 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   // Every ride has a number. A word about a ride that is over comes too late and must not begin it again.
   const who=(h,stage)=>tell(WHO,heroes.indexOf(h),stage,run.id),where=(mask,code)=>tell(STATE,team.x,team.z,team.h,mask?team.v:0,mask,code,run.id);
   const past=id=>id===run.gone&&time-run.goneAt<4;
+  // While one hears a word nothing goes out, see `echo` in outing.js. An answer waits for the next step.
+  let answers=[];
+  const reply=(h,stage)=>{if(!answers.some(q=>q[0]===h))answers.push([h,stage])};
+  // Where the sledge has been. On a slow line somebody else's word about himself is seconds old: he sits where it was then.
+  // So he has got off only when he is neither near it nor on its trail.
+  const trail=[],SPAN=.2,LONG=50;let traced=0;
+  function trace(){if(!run.on){trail.length=0;return}if(time-traced<SPAN)return;traced=time;trail.push({x:team.x,z:team.z});if(trail.length>LONG)trail.shift()}
+  const strays=(q,most)=>gap(q,team)>=most&&!trail.some(p=>gap(p,q)<2.6);
 
   // ---- Is my hero free to do it, and is there a Lili for it?
   function ready(){
@@ -400,7 +408,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   // The heroes of the others: on my own sledge, as it lies on this very screen.
   function fit(b,h){
     const a=act(h);if(!a||a.stage==='go'||h==='dog'&&!run.tip)return;
-    if(!run.tip&&gap(b,team)>8+team.v*2.4){a.lost=(a.lost||0)+run.dt;if(a.lost>1){delete run.acts[h];bare(b)}return}a.lost=0;
+    if(!run.tip&&strays(b,8+team.v*2.4)){a.lost=(a.lost||0)+run.dt;if(a.lost>1){delete run.acts[h];bare(b)}return}a.lost=0;
     const o=shape(h,spare);if(o)put(b,o)
   }
 
@@ -411,6 +419,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     // Left and right for whoever only leans: the thumb itself, or, if nobody tells it, seen along the sledge.
     my.side=!input||push<.05?0:input.a!==undefined?input.a:-(input.x*cos(team.h)-input.z*sin(team.h));
     if(snap)resume();
+    trace();if(answers.length){const l=answers;answers=[];for(const [h,stage] of l){const a=act(h);if(mine(body(h))&&(stage===2?run.on&&!!a&&a.stage!=='down'&&a.stage!=='go':!a||a.stage==='down'))who(h,stage)}}
     balls.tick(dt);team.kerb=max(0,(team.kerb||0)-dt);
     run.grow+=clamp((run.on&&on('dog')?1:0)-run.grow,-dt*1.4,dt*1.4);run.powder=max(0,run.powder-dt/1.7);team.jolt=(team.jolt||0)*exp(-dt*7);
     for(let i=0;i<run.heaps.length;i++)run.heaps[i]=min(9,run.heaps[i]+dt);
@@ -425,7 +434,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
         // Another one plays Lili now, or something has carried her off: the sledge waits for the next one.
         if(h==='dog'&&a.stage==='on'&&!run.tip){a.lost=gap(b,team)>(mine(b)?4:8+team.v*2.4)?(a.lost||0)+dt:0;if(mine(b)?a.lost:a.lost>.7){if(mine(b))who('dog',0);delete run.acts.dog;bare(b);unhitched();if(me()==='dog'&&my.on)quit()}}
         // His own screen says again and again that he walks about somewhere else: his goodbye has got lost.
-        if(a.stage==='on'&&!run.tip&&!mine(b)&&walk.crew&&walk.crew.seen){const q=walk.crew.seen(h);if(!q||gap(q,team)<4+team.v*2.4)a.astray=0;else if(q.at!==a.at){a.at=q.at;a.astray=(a.astray||0)+1}if(a.astray>9){delete run.acts[h];bare(b);if(h==='dog')unhitched();continue}}
+        if(a.stage==='on'&&!run.tip&&!mine(b)&&walk.crew&&walk.crew.seen){const q=walk.crew.seen(h);if(!q||!strays(q,4+team.v*2.4))a.astray=0;else if(q.at!==a.at){a.at=q.at;a.astray=(a.astray||0)+1}if(a.astray>9){delete run.acts[h];bare(b);if(h==='dog')unhitched();continue}}
         // I play somebody now who sits there already.
         if(h===me()&&!my.on&&a.stage!=='down'&&mine(b))aboard1()
       }
@@ -502,7 +511,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
       heroes.forEach((q,i)=>{
         const b=body(q),a=act(q),is=!!(mask>>i&1);if(!b)return;
         // Mine: he does not know yet what I have said, so I say it again.
-        if(mine(b)){if(q===me()||a){if(!!a&&a.stage!=='down'&&a.stage!=='go'&&!is&&a.t>1.6)who(q,2);else if(!a&&is)who(q,0)}else if(is)who(q,0);return}
+        if(mine(b)){if(q===me()||a){if(!!a&&a.stage!=='down'&&a.stage!=='go'&&!is&&a.t>1.6)reply(q,2);else if(!a&&is)reply(q,0)}else if(is)reply(q,0);return}
         if(is&&!a){run.acts[q]={stage:'on',t:0}}else if(!is&&a&&a.stage!=='down'&&(a.t>2||a.stage==='on'&&a.t>1.6))delete run.acts[q],bare(b)
       })
     }else if(kind===TIP){

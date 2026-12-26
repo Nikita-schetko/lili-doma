@@ -120,7 +120,7 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
   const help={id:'sums-help',label:'Подскажи!',icon:'lili',at:null,range:9,bias:-40,soon:true,tap(){
     // Lili blows wrong circles away until two are left. Only on this screen: whoever needs it.
     const away=now.task.options.map((o,i)=>i).filter(i=>i!==now.right),keep=away.splice(floor(random()*away.length),1);now.hint=away;emit('hint',{away,keep:keep[0]})}};
-  return {now,pads,count,
+  return {now,count,
     round:{title:'Бегом к ответу!',icon:'sums',words:'Реши и беги в нужный круг!',phases:names,min:1,max:4,bots:true,late:true,pranks:false,
       call(){if(walk.tom&&!walk.tom.out&&walk.tom.come&&walk.alone&&!walk.away(walk.cat)&&walk.who!=='cat')walk.tom.come()},
       begin(q){r=q;Object.assign(now,{on:true,key:'',n:0,t:0,code:0,task:null,right:-1,at:{},got:{},film:{},hint:null});brains={};pay=said=0;

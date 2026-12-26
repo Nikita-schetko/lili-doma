@@ -238,6 +238,20 @@ for(const lag of [[.03,.12],[.2,.9]])for(const crew of [['girl','dog'],['dog','c
   assert(rate<4,`${why}: ${rate.toFixed(1)} words a second`);say(`${why}: ${seen.join('/')} falls, at most ${rate.toFixed(1)} words a second`)
 }
 
+// ---- A line on which every word takes more than a second. Whoever sits behind Lili is seen there on her screen as well, all the way:
+// while she runs, when she brakes hard, and after his screen and hers have been of two minds. And a goodbye that got lost.
+for(const who of ['cat','girl']){
+  const why='a slow line, '+who;reseed(5);const y=post({season:'winter',lag:[1.2,2]}),a=y.join('dog','A'),b=y.join(who,'B',3.7);y.run(1.5);gather(y);y.run(2);call(a);
+  assert(until(y,()=>{const o=b.walk.action();return G(b).my.on||o&&/^sleigh/.test(o.id)&&o.tap()},9)>=0,why+': no place for him');assert(until(y,()=>[a,b].every(p=>{const c=G(p).run.acts[who];return c&&c.stage==='on'}),12)>=0,why+': he does not get on');
+  let sits=0,off=0,t=0;const ride=n=>{y.each=()=>{const q=G(b).run,c=q.acts[who];if(!q.on||q.tip||!c||c.stage!=='on'||!G(a).run.on||G(a).run.tip)return;sits++;if(gap(body(a,who),G(a).run.team)>1.6)off++};y.run(n,p=>{if(p!==a)return stay;t+=1/30;const k=t%9;return k>7?stay:{x:sin(t*.35),z:cos(t*.35)}});y.each=null};
+  ride(36);assert(sits>600,why+': no ride');assert.equal(off,0,`${why}: Lili sees him beside the sledge for ${(off/30).toFixed(1)} s`);
+  // Her screen has lost him for some reason: he says so again.
+  if(until(y,()=>!G(a).run.tip&&!G(b).run.tip&&G(b).run.acts[who]&&G(b).run.acts[who].t>2,9)>=0){delete G(a).run.acts[who];assert(until(y,()=>!!G(a).run.acts[who],9,p=>p===a?{x:0,z:.6}:stay)>=0,why+': he does not come back on her screen')}
+  // He gets off, and that word is lost: soon she drives on without him.
+  if(until(y,()=>G(b).run.on&&!G(b).run.tip&&G(b).run.acts[who]&&G(b).run.acts[who].stage==='on',9)>=0){delete G(b).run.acts[who];y.run(.1);y.run(14,p=>p===a?{x:sin(t*.35),z:cos(t*.35)}:stay);assert(!G(a).run.on||!G(a).run.acts[who],why+': he has long got off and still sits on her screen')}
+}
+say('on a slow line everybody sits where he sits');
+
 // ---- Two players, a job for each: Lili runs at full speed, the girl's player does nothing, leans, or
 // leans and clings. Both see how far it leans over.
 {

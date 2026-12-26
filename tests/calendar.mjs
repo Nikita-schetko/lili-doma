@@ -14,6 +14,9 @@ const left=medals.filter(yard.medal).map(m=>m.id).concat(flatMedals.filter(home.
 calendar.all=true;assert(!yard.shut('spin')&&!home.shut('cinema')&&medals.every(yard.medal));calendar.all=false;
 
 const may=/^(round:worm|bike|sleigh)/;
+// The socket calls what stands under these names: a thing of the same name in a game would stop every frame.
+const asked='offers busy prompt wish has tick jump voice speech tap things view loose still steady nameless secret fit keepsOff post lumps release hear greet gone menu pink gauge pads finger'.split(' ');
+for(const season of ['summer','winter'])for(const g of post({season}).join('girl','A').walk.games.all)for(const f of asked)assert(!g[f]||typeof g[f]==='function',g.name+' has something else under the name '+f);
 for(const season of ['summer','winter']){
   const y=post({season,given:{shut:yard.shut}}),all=['girl','dog','cat','red'].map((h,i)=>y.join(h,'ABCD'[i]));y.run(2);
   const seen=new Set;for(const p of all){const G=p.walk.games;assert.equal(G.all.length,list.length,'a place in the list is lost');for(const c of G.menu())seen.add(c.id);assert.equal(G.find('spin'),null);assert(G.show('spin')&&G.show('spin').disc)}
