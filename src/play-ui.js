@@ -149,8 +149,8 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
   // ---- The big round buttons
   const arrows={ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→'},rows={2:['ArrowLeft','ArrowRight'],3:['ArrowLeft','ArrowUp','ArrowRight'],4:['ArrowLeft','ArrowUp','ArrowDown','ArrowRight']},keysOf=n=>(rows[n]||[]).map(c=>[arrows[c],c]);
   let board=null,touched=-1e4;const under={},now=()=>performance.now();
-  function strike(i,by){if(!board||!board.list[i]||under[i])return;under[i]={by,at:now()};pads.children[i].classList.add('down');last['pad'+i]='';board.down(+i)}
-  function lift(i){const q=under[i];if(!q)return;delete under[i];if(pads.children[i])pads.children[i].classList.remove('down');last['pad'+i]='';if(board&&board.up)board.up(+i,(now()-q.at)/1000)}
+  function strike(i,by){if(!board||!board.list[i]||under[i])return;under[i]={by,at:now()};pads.children[i].classList.add('down');last['pad'+i]=null;board.down(+i)}
+  function lift(i){const q=under[i];if(!q)return;delete under[i];if(pads.children[i])pads.children[i].classList.remove('down');last['pad'+i]=null;if(board&&board.up)board.up(+i,(now()-q.at)/1000)}
   function letGo(){for(const i in under)lift(i)}
   const padAt=t=>t&&t.closest?Array.from(pads.children).indexOf(t.closest('#play-pads button')):-1;
   pads.addEventListener('touchstart',e=>{touched=now();for(const t of Array.from(e.changedTouches)){const i=padAt(t.target);if(i>=0)strike(i,'t'+t.identifier)}if(e.cancelable)e.preventDefault()},{passive:false});

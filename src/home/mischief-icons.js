@@ -23,6 +23,7 @@ export const hallIcons=
   icon('hall-tickle',shape('M52 6Q26 10 18 36L14 48 24 42Q50 36 52 6Z',teal)+line('M46 13Q30 24 12 56')+line('M34 50Q42 48 46 53M42 42Q50 40 55 45',3,red));
 export const blocksIcons=
   icon('blocks-tower',block(31,54,teal)+block(34,38,sun)+block(29,22,red)+shape('M20 14 30 2 40 14Z',green)+line('M50 14V26M44 20H56',4,red))+
+  icon('blocks-drop',shape('M13 5H51M32 5V11','none')+line('M12 5H52',5,red)+line('M32 6V12',4)+block(32,22,sun)+line('M32 35V42M26 38 32 44 38 38',4,red)+block(32,56,teal))+
   icon('blocks-bang',shape('M32 4 38 18 54 10 48 26 62 32 48 39 54 55 38 47 32 60 26 47 10 55 16 39 2 32 16 26 10 10 26 18Z',sun)+block(24,28,teal,-24)+block(41,36,red,18))+
   icon('blocks-marble',ring(36,34,20,teal)+line('M22 28Q34 40 50 24',5,sun)+line('M22 42Q36 52 52 36',5,pink)+ring(36,34,20,'none')+line('M4 26H12M2 36H12M6 46H13'))+
   icon('blocks-robot',shape('M16 26H44V50H16Z',teal)+shape('M19 8H41V24H19Z',grey)+ring(26,16,3.4,sun)+ring(35,16,3.4,sun)+line('M30 8V3M22 50V58H17M38 50V58H43')+line('M44 38H50')+shape('M50 38Q50 28 56 30 62 33 57 38 62 43 56 46 50 48 50 38Z',sun))+

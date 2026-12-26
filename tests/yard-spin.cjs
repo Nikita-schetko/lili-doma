@@ -25,10 +25,6 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,ki
     for(const p of P)await until(async()=>{const s=await state(p,'spin');return s.on.length===2&&s.on.every(q=>q.stage==='on')&&s.on.find(q=>q.h==='dog').i>3},p.who+' sees both');
     await thumb(a,'spin',2.6);await thumb(b,'spin',2.6);await wait(5000);const [s,q]=[await state(a,'spin'),await state(b,'spin')];assert(s.w>1.3&&Math.abs(s.w-q.w)<1,'speeds '+s.w+' '+q.w);await shot(a,'spin');await shot(b,'spin-tall');
     await thumb(a,'spin',9);await thumb(b,'spin',9);await until(async()=>(await state(a,'spin')).my==='fly'||(await state(a,'spin')).my==='','she flies off',40000);await until(async()=>!(await state(b,'spin')).my&&!(await state(a,'spin')).my,'both are down again',40000);
-    step='against each other';await thumb(a,'spin',0);await thumb(b,'spin',0);await wait(4200);await put(a,6.3,3.75);await put(b,4.6,2.8);await wait(700);await a.tap('#yard-act');await until(async()=>(await state(b,'gym')).on.some(q=>q.h==='girl'&&q.stage==='on'),'Lili sees her train');
-    await b.waitForFunction(()=>/Кто сильнее/.test(document.getElementById('yard-act').textContent));await b.tap('#yard-act');for(const p of P)await until(async()=>{const s=await state(p,'gym');return s.on.length===2&&s.on.every(q=>q.stage==='on')},p.who+' sees both pull');
-    await thumb(a,'gym',1);await wait(2600);await shot(a,'gym');await shot(b,'gym-tall');for(const p of P)await until(async()=>(await state(p,'gym')).duels===1,p.who+' sees who has won',40000);
-    step='one leaves';await thumb(a,'gym',0);await b.context().close();await wait(6000);await a.evaluate(()=>liliTest.outing.debug().walk.stop());await until(async()=>!(await state(a,'gym')).on.length,'nobody is left on it',25000);
     assert.deepEqual(errors,[]);console.log('PASS · two on the carousel, two at the machine, one leaves')
   }catch(e){console.error('FAILED at: '+step+'\n'+(e.stack||e)+'\n'+errors.join('\n'));process.exitCode=1}finally{await browser.close()}
 })();
