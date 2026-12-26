@@ -1,6 +1,6 @@
 // The songs of the toy speaker: tiny scores, a few hundred bytes each, that the browser plays itself.
 // Nothing here knows the page or WebAudio, so Node can check a song and the tools can read one.
-// The notation is written down in docs-parts/music-engine.md. In short, close to ABC:
+// The notation is written down in docs/music-engine.md. In short, close to ABC:
 //   C D E F G A B  from middle C up, c d e an octave higher, C, lower, c' higher still, ^F sharp, _B flat, z a rest
 //   C4 = four steps long, C = one step, C/ = half a step, C4-|C2 = one note over the bar line, (C2E2)3 = three times
 //   [E2F2] at the very start of a melody = the upbeat, it sounds before the bar line

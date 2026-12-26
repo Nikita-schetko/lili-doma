@@ -5,7 +5,7 @@ import {DECK,HALF,TOP,bankOf,inside} from './sleigh-run.js';
 
 // How each of them looks on the sledge, before it and in the snow beside it. No page and no three, a
 // test plays it in Node. Rules are in sleigh.js. `o` is where he is in the yard, `o.f` what his face
-// and his limbs do, see `plain` in antics.js and docs-parts/poses.md.
+// and his limbs do, see `plain` in antics.js and docs/poses.md.
 const {PI,sin,cos,abs,min,max,hypot,atan2,exp,floor,sign}=Math,tau=2*PI;
 export const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 export const go=(t,a,b)=>smooth((t-a)/(b-a));

@@ -1,4 +1,4 @@
-// A contact sheet of the poses for games with things, see src/yard/poses.js and docs-parts/poses.md.
+// A contact sheet of the poses for games with things, see src/yard/poses.js and docs/poses.md.
 // No game and no server: a small page with the models and a few sticks where a saddle or a rung is.
 //   node tests/poses.cjs FOLDER [girl|girl-winter|dog|cat|red] [name of one pose, large]
 const path=require('node:path'),fs=require('node:fs'),os=require('node:os');

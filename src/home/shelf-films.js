@@ -1,5 +1,5 @@
 // How the four of them act round the kitchen shelves, see shelf.js. Only numbers, no three and no page: what
-// every field means stands at `plain` in yard/antics.js and in docs-parts/poses.md. A film writes into `f`
+// every field means stands at `plain` in yard/antics.js and in docs/poses.md. A film writes into `f`
 // what it wants at the moment `t`; soften() leads the body there, so no film has to end where it began.
 import {plain} from '../yard/antics.js';
 import {go,bump,hold,mix,achoo,sin,cos,max,min,abs,PI} from '../nook-acts.js';

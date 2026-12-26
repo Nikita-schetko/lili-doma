@@ -12,5 +12,5 @@ export const tell=text=>child?child+', '+text.charAt(0).toLowerCase()+text.slice
 export const address=own.address||['улица','ВЕСЁЛЫХ','ЛАПОК'];
 export const stopName=own.stop||'Улица Весёлых Лапок';
 export const badge=own.badge||null;
-// Tunes of the toy speaker that a family has of its own, see docs-parts/tunes.md. They come before the ten of the game.
+// Tunes of the toy speaker that a family has of its own, see docs/tunes.md. They come before the ten of the game.
 export const songs=own.songs||[];
