@@ -14,7 +14,7 @@ const {PI,sin,cos,abs,min,max,hypot,atan2,exp,floor}=Math,heroes=['girl','dog','
 export const mid={x:(court.x0+court.x1)/2,z:(court.z0+court.z1)/2},SUMS=5,THINK=17,SHOW=4.4,reach=1.32;
 // From left to right; held upright the phone looks along the court, then it is from below upwards.
 export const pads=[[-4.35,.45],[-1.45,-1.45],[1.45,.45],[4.35,-1.45]].map(([x,z])=>({x:mid.x+x,z:mid.z+z}));
-const starts=[[-.75,2.25],[.75,2.25],[-2.2,2.4],[2.2,2.4]].map(([x,z])=>({x:mid.x+x,z:mid.z+z}));
+const NUDGE=.7,starts=[[-.75,2.25],[.75,2.25],[-2.2,2.4],[2.2,2.4]].map(([x,z])=>({x:mid.x+x,z:mid.z+z}));
 export const field={x0:court.x0+1,x1:court.x1-1,z0:court.z0+.7,z1:court.z1-.6};
 const names=[];for(let i=1;i<=SUMS;i++)names.push(['ask'+i,THINK],['show'+i,SHOW,true]);
 const turn=(a,b)=>atan2(sin(b-a),cos(b-a)),clamp=(x,a,b)=>x<a?a:x>b?b:x,soft=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
@@ -117,7 +117,7 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
     else if(showing())judge(late)
   }
   const lens={id:'sums',x:0,z:0,yaw:0,far:5,y:.3,high:7,free:false,own:true,sky:true};let pushed=0;
-  const help={id:'sums-help',label:'Подскажи!',icon:'study-cookie',at:null,range:9,bias:-40,soon:true,tap(){
+  const help={id:'sums-help',label:'Подскажи!',icon:'lili',at:null,range:9,bias:-40,soon:true,tap(){
     // Lili blows wrong circles away until two are left. Only on this screen: whoever needs it.
     const away=now.task.options.map((o,i)=>i).filter(i=>i!==now.right),keep=away.splice(floor(random()*away.length),1);now.hint=away;emit('hint',{away,keep:keep[0]})}};
   return {now,pads,count,
@@ -145,7 +145,14 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
     // One lens for all of it: high, never turning, all four circles in the picture.
     view(aspect=1.33){
       if(!inside()||!now.key)return null;const b=body(me());now.aspect=aspect;
-      if(aspect<=1){lens.yaw=PI/2;lens.far=5.6;lens.high=10.6;lens.x=mid.x-.9;lens.z=mid.z}
+      lens.y=.3;
+      // Time is up: near to him who flies up from his trampoline or dances. From high above one saw only a dot of it.
+      // Whoever has not come to any circle sees all of them, and the lens stays on this side of the fence.
+      if(b&&showing()&&now.film[me()]&&now.at[me()]>=0&&now.t>.15&&now.t<SHOW-.75){
+        // The nearest circle on a phone held upright lies right below the basket: him one sees from the side.
+        const tall=me()==='girl',along=aspect<=1&&now.at[me()]!==0;lens.yaw=along?PI/2:0;lens.x=b.x;lens.z=b.z;lens.far=along?3.5:min(aspect>1.8?3.6:2.9,(court.z1-.4-b.z)/(aspect<=1?1.5:1));const up=max(0,b.y-floorY);lens.high=(tall?2.5:2.1)+.3*up;lens.y=(tall?.95:.75)+.6*up;now.yaw=lens.yaw;return lens
+      }
+      if(aspect<=1){lens.yaw=PI/2;lens.far=5.6;lens.high=10.6;lens.x=mid.x-.9;lens.z=mid.z+NUDGE}
       else{const low=clamp((aspect-1.45)/.6,0,1);lens.yaw=0;lens.far=5.0-.7*low;lens.high=7.4-1.3*low;lens.x=mid.x+clamp((b.x-mid.x)*.12,-.4,.4);lens.z=mid.z+.15}
       now.yaw=lens.yaw;return lens
     },

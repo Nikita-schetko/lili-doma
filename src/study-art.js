@@ -87,4 +87,4 @@ const jokes=[
 ];
 export const stickers=jokes.length;
 // `n`: the how manyth lesson, from 1.
-export const sticker=(n,cls='',style='')=>{const gold=floor((n-1)/jokes.length)%2===1;return `<svg viewBox="-3 -5 70 72"${cls?` class="${cls}"`:''}${style?` style="${style}"`:''} aria-hidden="true"><circle cx="32" cy="32" r="33" fill="${gold?'#ffc62e':'#fff'}" stroke="#d9c4ae" stroke-width="1"/>${jokes[(n-1)%jokes.length]}</svg>`};
+export const sticker=(n,cls='',style='')=>{const gold=floor((n-1)/jokes.length)%2===1;return `<svg viewBox="-3 -5 70 72"${cls?` class="${cls}"`:''}${style?` style="${style}"`:''} aria-hidden="true"><circle cx="32" cy="32" r="33" fill="${gold?'#ffc62e':'#fff3cf'}" stroke="#c98a55" stroke-width="1.600"/>${jokes[(n-1)%jokes.length]}</svg>`};
