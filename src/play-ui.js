@@ -92,15 +92,15 @@ const faces={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'
 // The cards in the order of the window: [[head,cards],…]. What a friend plays this very moment comes first: one tap
 // and one is with him. With friends the games for everybody follow, alone those one plays by oneself. In each part the
 // quick and easy ones stand before the others. What cannot be begun just now goes down, a «Профи» that is still
-// shut to the very end.
-const easy=['sleigh','bike','swing','slip','hoop','spin','hunt','cats','climb','bells','hunt-crumbs','gym',
-  'bunk','shelf','cinema','hall-umbrella','blocks-tower','blocks-robot','hall-bed','strings','tunes','speaker','flat:toys','flat:out','lessons',
+// shut to the end. The way out (`out`) is the last one, always.
+const easy=['sleigh','bike','swing','spin','bells','hoop','hunt','cats','climb','gym','hunt-crumbs','slip',
+  'bunk','shelf','cinema','hall-umbrella','blocks-tower','blocks-robot','hall-bed','strings','tunes','speaker','flat:toys','lessons',
   'round:hide','round:tag','round:seek','round:battle','round:kids','round:worm','round:potato','round:statue','round:marks','round:sums'];
 export function arrange(cards,company=false){
   const at=c=>{const i=easy.indexOf(c.id);return i<0?easy.length:i},put=list=>list.map((c,i)=>({c,i,n:(c.off?1e3:0)+at(c)})).sort((a,b)=>a.n-b.n||a.i-b.i).map(q=>q.c);
-  const mates=cards.filter(c=>c.mates&&c.mates.length),rest=cards.filter(c=>mates.indexOf(c)<0),shut=rest.filter(c=>c.pro&&c.off),open=rest.filter(c=>shut.indexOf(c)<0);
+  const mates=cards.filter(c=>c.mates&&c.mates.length),rest=cards.filter(c=>mates.indexOf(c)<0&&!c.out),shut=rest.filter(c=>c.pro&&c.off),open=rest.filter(c=>shut.indexOf(c)<0);
   const all=['all',put(open.filter(c=>c.all))],own=['own',put(open.filter(c=>!c.all))];
-  return [['mates',mates]].concat(company?[all,own]:[own,all],[['shut',shut]]).filter(q=>q[1].length)
+  return [['mates',mates]].concat(company?[all,own]:[own,all],[['shut',shut],['out',cards.filter(c=>c.out&&mates.indexOf(c)<0)]]).filter(q=>q[1].length)
 }
 // `hud` is where the buttons live, `tap()` the sound of a finger.
 export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
@@ -194,7 +194,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
         }else for(const [part,cards] of arrange(list,company)){
           const mate=part==='mates',shut=part==='shut',pals=mate?cards.reduce((l,c)=>l.concat(c.mates.filter(m=>!l.some(q=>q.hero===m.hero))),[]):[],head=document.createElement('h3');
           head.innerHTML=(mate?pals.map(m=>faces[m.hero]):part==='all'?['girl','dog','cat','red'].map(h=>faces[h]):shut?['pro-icon']:['paw']).map(id=>use(id)).join('')+'<span></span>';
-          head.lastChild.textContent=mate?pals.map(m=>m.name).join(' и ')+(pals.length>1?' играют!':' играет!'):part==='all'?'Все вместе':shut?'Профи: пока закрыто':place;box.appendChild(head);
+          head.lastChild.textContent=mate?pals.map(m=>m.name).join(' и ')+(pals.length>1?' играют!':' играет!'):part==='all'?'Все вместе':shut?'Профи: пока закрыто':place;if(part!=='out')box.appendChild(head);
           for(const g of cards){
             const q=document.createElement('button');q.className=(g.all?'all':'')+(g.pro?' pro':'')+(g.off?' off':'')+(mate?' mate':'')+(shut?' shut':'');
             q.innerHTML=use(known(g.icon))+(mate?'<u>'+g.mates.map(m=>use(faces[m.hero])).join('')+'</u>':g.who&&g.who!==me&&!(g.who==='cat'&&me==='red')?'<i>'+use(faces[g.who])+'</i>':'')+(g.pro?'<em>'+use('pro-icon')+'</em>':'')+(shut?'<s>'+use(known('lock'))+'</s>':'')+(paid&&g.ticket&&tickets.asks(g.ticket)&&!tickets.trials(g.ticket)&&!tickets.left(g.ticket)?'<em class="ticket">'+use('ticket-icon')+'</em>':'')+'<span></span>';

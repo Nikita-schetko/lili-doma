@@ -107,7 +107,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     if(!rules||paused()||quiet()||s.door.busy()||rules.busy()||rules.only()||ui.showing())return;
     halt(true);const list=rules.menu(),toybox=!$('tricks').hidden&&!hud.classList.contains('kid');
     if(toybox)list.push({id:'flat:toys',title:'Шалости',icon:'tricks',go:shelf});
-    list.push({id:'flat:out',title:'Гулять во дворе',icon:'outdoors',at:{x:0,z:4.3},then:()=>s.door.out()});
+    list.push({id:'flat:out',title:'Гулять во дворе',icon:'outdoors',out:true,at:{x:0,z:4.3},then:()=>s.door.out()});
     const r=rules.rounds.now(),pals=r&&r.key!=='end'?r.players().filter(h=>h!==me()&&r.live(h)):[],card=pals.length&&list.find(c=>c.id==='round:'+r.name);if(card)card.mates=pals.map(h=>({hero:h,name:called(h)}));
     ui.window(list,{tickets,place:'Дома',company:!!s.house&&['girl','dog','cat','red'].some(h=>h!==me()&&s.house.crew.here(h)),medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick(id){
       const g=list.find(q=>q.id===id);if(!g||!rules)return;

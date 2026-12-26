@@ -12,7 +12,8 @@ import {arrange} from '../src/play-ui.js';
   assert.deepEqual(ids(arrange(list)),['own:sleigh,spin,gym,sleigh-pro,new,hunt','all:round:seek,round:marks','shut:swing-pro'],'alone');
   assert.deepEqual(ids(arrange(list,true)).map(q=>q.split(':')[0]),['all','own','shut'],'with friends');
   list[8].mates=[{hero:'cat',name:'Аня'}];const now=arrange(list,true);assert.equal(now[0][0],'mates');assert.equal(now[0][1][0].id,'spin');
-  assert.equal(now.reduce((n,q)=>n+q[1].length,0),list.length,'every card once');assert.deepEqual(arrange([]),[])
+  assert.equal(now.reduce((n,q)=>n+q[1].length,0),list.length,'every card once');assert.deepEqual(arrange([]),[]);
+  assert.equal(ids(arrange([c('flat:out',{out:true})].concat(list))).pop(),'out:flat:out')
 }
 // ---- A friend on the carousel, and the way to him
 {

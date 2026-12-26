@@ -149,7 +149,7 @@ const css=`
 }
 @media(max-width:540px) and (orientation:portrait){
  #hud.yard #play-open{top:calc(var(--y) + 1.24*var(--b))}#hud.yard #friends{top:calc(1.4*var(--b) + 1.08*var(--b))}
- #yard-swap{top:calc(var(--y) + 1.24*var(--b))}#yard-cat{top:calc(var(--y) + 2.36*var(--b))}#yard-red{top:calc(var(--y) + 3.48*var(--b))}
+ #hud.yard #yard-swap{top:calc(var(--y) + 1.24*var(--b))}#hud.yard #yard-cat{top:calc(var(--y) + 2.36*var(--b))}#hud.yard #yard-red{top:calc(var(--y) + 3.48*var(--b))}
  #chores{padding:0 .55em 0 .3em;font-size:calc(.36*var(--b))}
 }
 @media(max-width:360px) and (orientation:portrait){#hud.yard #room{font-size:14px;padding:0 .85em}}
@@ -163,7 +163,9 @@ const css=`
  #hud.yard~#overlay #break #yard-crew[hidden]~#home{grid-column:auto}
  #yard-card{font-size:16px;padding:.7em 1em;width:640px}
  /* A low screen has no room for a column: the portraits stand in a row with the camera. */
- #yard-swap,#yard-cat,#yard-red{top:calc(var(--y) + 1.235 * var(--b));right:var(--x)}#yard-cat{right:calc(var(--x) + 1.14 * var(--b))}#yard-red{right:calc(var(--x) + 2.28 * var(--b))}
+ #yard-swap,#yard-cat,#yard-red{top:calc(var(--y) + 1.235 * var(--b));right:calc(var(--x) + 1.14 * var(--b))}#yard-cat{right:calc(var(--x) + 2.28 * var(--b))}#yard-red{right:calc(var(--x) + 3.42 * var(--b))}
+ /* Out here there is no button for the camera. */
+ #hud.yard #yard-swap{right:var(--x)}#hud.yard #yard-cat{right:calc(var(--x) + 1.14 * var(--b))}#hud.yard #yard-red{right:calc(var(--x) + 2.28 * var(--b))}
  #hud.yard #play-open{top:calc(var(--y) + 1.24*var(--b))}#hud.yard #friends{top:calc(2.44*var(--b))}
  #yard-card .stars svg{width:30px;height:30px}#yard-card .cta{margin-top:.35em}
  #yard-card .deeds{max-width:42em;margin:.2em auto;grid-row-gap:.2em}#yard-card .deeds svg{width:26px;height:26px}
