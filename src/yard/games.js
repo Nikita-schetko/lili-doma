@@ -127,7 +127,9 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   // Whoever is in the middle of a game keeps his yellow button, he may be holding on with it. For him «Играю!»
   // is the pink one; join() takes him off whatever he sits on.
   const come={id:'round-come',to:'',label:'Играю!',icon:'',hop:2,tap:()=>rounds.join()};
-  function calls(){const r=rounds.now();if(!r||!any('busy')||!rounds.open())return null;come.icon=r.card.icon;return come}
+  // So it is for a cat who creeps up on the pigeons, for a scene and on the seesaw.
+  const engrossed=()=>any('busy')||!!walk.busy&&walk.busy()||!!walk.see&&walk.see.riding();
+  function calls(){const r=rounds.now();if(!r||!rounds.open()||!engrossed())return null;come.icon=r.card.icon;return come}
   const only=()=>rounds.only(),sole=(g,name)=>!name||g.name===name||g.name==='rounds';
   // Asked many times in every step, of thirty games that mostly have nothing to say: each question goes only to those who
   // know it, and makes no lists on the way. All of a game is there once it has been made.

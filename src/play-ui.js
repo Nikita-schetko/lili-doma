@@ -18,6 +18,8 @@ const css=`
 #play-round>div{flex:1 1 auto;min-width:0;overflow:hidden}#play-round i{display:flex;flex:none;margin-left:10px}#play-round i svg{width:calc(var(--b)*.5);height:calc(var(--b)*.5);min-width:24px;min-height:24px;margin-left:-3px}
 #play-again{position:absolute;left:50%;top:var(--y);margin-left:calc(var(--b)*-2);width:calc(var(--b)*4);height:calc(var(--b)*1.06);display:flex;align-items:center;justify-content:center;pointer-events:auto;border-radius:99px;border:3px solid #3b7a35;background:linear-gradient(#c9f29b,#8fd763);box-shadow:0 4px 0 #35702f,0 8px 14px #4a1e1a33;color:#24491f;font-size:calc(var(--b)*.42);font-weight:bold;white-space:nowrap;padding:0;animation:playHop 1.1s ease-in-out infinite}
 #play-again[hidden]{display:none}#play-again svg{width:calc(var(--b)*.86);height:calc(var(--b)*.86);margin-right:.35em}#hud.encore #room{display:none!important}
+/* «Играю!» for whoever has something else on the yellow button just now, see round(). */
+#play-join{pointer-events:auto;margin:0 -6px 0 10px;padding:0 14px;min-height:44px;border-radius:22px;border:3px solid #a4603d;background:linear-gradient(#ffeb89,#ffc34e);color:#6b2f22;font-size:18px;font-weight:bold;animation:playHop 1.1s ease-in-out infinite}#play-round.ask i{display:none}
 #play-quit{pointer-events:auto;width:34px;height:34px;min-width:34px;min-height:34px;margin:0 -8px 0 8px;font-size:22px;line-height:1;border-radius:50%;background:#fffdf2;border:2px solid #a4603d;color:#7a3a28;padding:0}
 @keyframes playBeat{0%,100%{transform:none}50%{transform:scale(1.24)}}
 #hud.rounding #room,#hud.rounding #chores,#hud.rounding #friends,#hud.rounding #counter,#hud.rounding #fetch,#hud.rounding #tricks{display:none!important}
@@ -120,7 +122,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
   const use=(id,cls)=>`<svg viewBox="0 0 64 64" aria-hidden="true"${cls?' class="'+cls+'"':''}><use href="#${id}" xlink:href="#${id}"/></svg>`;
   const make=(tag,id,html='',at=hud)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;e.hidden=true;at.appendChild(e);return e};
   const button=make('button','play-open',use('play-icon'));button.insertAdjacentHTML('beforeend','<small>Игры</small>');button.className='round';button.setAttribute('aria-label','Во что поиграем?');button.title='Во что поиграем? (G)';
-  const banner=make('div','play-round',use('play-icon')+'<div><b></b><span></span></div><i></i><em></em><button id="play-quit" aria-label="Больше не играть">×</button>');
+  const banner=make('div','play-round',use('play-icon')+'<div><b></b><span></span></div><i></i><em></em><button id="play-quit" aria-label="Больше не играть">×</button><button id="play-join">Играю!</button>');
   const gauge=make('div','play-gauge','<p><s></s></p><i>'+use('paw')+'</i>'),medal=make('div','play-medal'),awards=make('div','play-awards');
   const more=make('button','play-again',use('play-icon')+'<span>Ещё раз!</span>');
   const window_=make('div','play-window','<section id="play-sheet" role="dialog" aria-modal="true" aria-label="Во что поиграем?"></section>',document.body);
@@ -129,6 +131,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
   let encore=null;more.onclick=()=>{const f=encore;if(f){tap();f()}};
   button.onclick=()=>{tap();open()};
   $('play-quit').onclick=()=>{tap();if(quit)quit()};
+  let come=null;$('play-join').onclick=()=>{tap();if(come)come()};$('play-join').style.display='none';
   window_.addEventListener('click',e=>{if(e.target===window_)hide()});
   function hide(){window_.hidden=true}
   // One word at a time, a medal may have to wait for another one.
@@ -163,8 +166,9 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
       set('good',good,on=>gauge.classList.toggle('good',on))
     },
     // view() of rounds.js, or null.
-    round(v,onQuit){
-      quit=onQuit;
+    // `onJoin`: there is no other «Играю!» on the page just now, so the banner has one.
+    round(v,onQuit,onJoin=null){
+      quit=onQuit;come=v&&v.call?onJoin:null;
       set('rounding',!!v&&(v.in||v.call),on=>hud.classList.toggle('rounding',on));
       set('round',v&&(v.in||v.call)?v.id+v.key:'',k=>{banner.hidden=!k;if(k)pointIcon(banner.querySelector('use'),known(v.icon))});
       if(!v||!v.in&&!v.call)return;
@@ -174,6 +178,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
       set('crew',v.players.join()+'|'+v.live.join(),()=>{banner.querySelector('i').innerHTML=v.players.map(h=>use(faces[h])).join('')});
       const n=Math.ceil(v.left),e=banner.querySelector('em');
       set('left',end||v.len>900?'':String(n),t=>{e.textContent=t;e.className=n<6&&t?'soon':''});
+      set('ask',!!come,on=>{$('play-join').style.display=on?'':'none';banner.classList.toggle('ask',on)});
       set('cross',v.in&&!end,on=>{$('play-quit').style.display=on?'':'none'})
     },
     // Played to its end: once more with one finger, where the banner has been. `card`: that of the round, or null.

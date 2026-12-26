@@ -92,6 +92,11 @@ for(const to of ['dog','cat'])for(const at of [.05,.2,.35,.5]){
 {
   reseed(7);const y=post({season:'summer'}),p=y.join('dog','A'),w=p.walk;y.run(1);assert(w.games.rounds.start('statue'));for(let i=0;i<30*22;i++){y.run(1/30);w.use();w.hop()}assert(w.games.rounds.only()==='statue')
 }
+// ---- A cat in the middle of a scene of his own, as when he creeps up on the pigeons: somebody calls, and he can say yes
+{
+  reseed(9);const y=post({season:'summer'}),a=y.join('girl','A'),b=y.join('cat','B');y.run(1.5);assert(b.walk.play('guest',function*(k){yield* k.wait(9)}));y.run(.3);assert(b.walk.busy());
+  assert(a.walk.games.rounds.start('marks'));y.run(1);const q=b.walk.games.pink();assert(q&&q.id==='round-come','nobody asks him');assert(b.walk.antics.press());y.run(.3);assert(!b.walk.busy()&&b.walk.games.rounds.now().in('cat'));
+}
 for(const k of kinds)if(k&&!length[k])assert.fail('no length for '+k);
 assert.equal(new Set(kinds).size,kinds.length);assert.equal(new Set(list.map(g=>g[0])).size,list.length);
 console.log('PASS · the socket for new games, what stays in the yard, pranks for one')
