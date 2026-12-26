@@ -59,11 +59,17 @@ function sense(h,what,t,u){
   else{const k=sin(PI*min(1,u/1.1));a.mouth=k;a.hx=-.35*k;a.puff=k;a.wide=.6;if(kid){a.right=a.left=1;a.rx=-.17;a.lx=.17;a.ry=a.ly=1.1;a.rz=a.lz=.1}}
   return a
 }
+// Lili creeps like a dog in a cartoon: her belly over the grass, and one forepaw after the other hangs in the air
+// for a moment, before it is put down very, very carefully. Also for «Тише едешь». `t` goes with her steps.
+export function tiptoe(a,t,v=1){
+  const u=(t*1.15)%1,up=min(1,max(0,1.25*sin(u*PI)))*v;
+  a.low=.62*v;a.hx=.16+.10*up;a.neck=-.25*v;a.droop=.5;a.lefty=((t*1.15)|0)%2;a.paw=up;a.px=a.lefty?.055:-.055;a.py=.17+.05*up;a.pz=.36;a.wide=.7;return a
+}
 // On tiptoe past the one who seeks: like a thief in a cartoon.
 function sneak(h,t){
   const a=aims;for(const k in a)delete a[k];a.sink=a.tilt=a.white=0;a.wide=.7;a.hy=.55*sin(t*2.3);
   if(h==='girl'){a.lean=.30;a.right=a.left=1;a.rx=-.16;a.lx=.16;a.ry=.98+.05*sin(t*7);a.ly=.98-.05*sin(t*7);a.rz=a.lz=.24;a.neck=.2}
-  else if(h==='dog'){a.hx=.22;a.droop=.6}else a.creep=.8;
+  else if(h==='dog')tiptoe(a,t);else a.creep=.8;
   return a
 }
 export function dress(b,h,s,{seeker,phase,time,place,since,acting,act:doing='',actT=0,creep=false,held=false},dt){

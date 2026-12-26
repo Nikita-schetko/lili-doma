@@ -21,6 +21,8 @@ export function put(walk,b,q,y){
 // The walk lets a body rest that nobody drives with the stick: how fast he really is lies in `glide`.
 export function pace(b,v,dt,k){const old=b.glide||0;b.pace=old+(v-old)*(1-exp(-dt*k));if(b.pace<.03&&v===0)b.pace=0;b.glide=b.pace;b.speed=clamp(b.pace/2.42,0,1);b.goal=null;b.stuck=0}
 export function face(b,h,dt,rate=8){b.heading+=clamp(turn(b.heading,h),-rate*dt,rate*dt)}
+// Whom nobody plays comes along, the cat as well: with one friend only it is dull. `call` of a round, see rounds.js.
+export const fetchCat=walk=>{if(walk.tom&&!walk.tom.out&&walk.tom.come&&walk.alone&&!walk.away(walk.cat)&&walk.who!=='cat')walk.tom.come()};
 // One step where he looks, inside of `f`.
 export function step(b,f,dt){b.x=clamp(b.x+sin(b.heading)*b.pace*dt,f.x0,f.x1);b.z=clamp(b.z+cos(b.heading)*b.pace*dt,f.z0,f.z1)}
 // Straight to a place, true when there.

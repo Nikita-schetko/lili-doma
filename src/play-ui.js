@@ -75,7 +75,9 @@ const css=`
 }
 @media(max-height:580px) and (min-aspect-ratio:1/1){
  #play-gauge{bottom:16px;width:34%;margin-left:-17%}
- #play-round{max-width:44vw}#play-awards,#play-medal{top:25%}
+ #play-round{max-width:44vw}#play-awards{top:25%}
+ /* Low and wide: in the middle it would lie right over his face, just when one wants to see it. */
+ #play-medal{top:23%;left:calc(var(--x) + .2 * var(--b));right:auto;margin:0;padding:5px 14px 5px 7px}#play-medal .coin{width:50px;height:50px;min-width:50px;min-height:50px;margin-right:9px}
  #play-cards button{width:112px;min-height:104px;font-size:14px}#play-cards button>svg{width:52px;height:52px}#play-sheet h2{font-size:22px;margin-bottom:6px}
 }
 @media(prefers-reduced-motion:reduce){#play-open.new,#play-round em.soon,#play-gauge.good i svg,#play-medal,#play-awards,#play-count{animation:none!important}}`;

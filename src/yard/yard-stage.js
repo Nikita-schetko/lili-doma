@@ -833,7 +833,9 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     if(fun){close.far=fun.far;close.eye=fun.eye}
     intimate+=((fun&&!near?1:0)-intimate)*(1-Math.exp(-dt*3));if(intimate<.004)intimate=0;
     // Behind the lens her big friend counts for nothing, see `escort` in walk.js.
-    const mate=fun||(small?g:d),ahead=fun||!small||cat?1:clamp(.6-((g.x-lead.x)*dx+(g.z-lead.z)*dz)*.9,0,1),k=(fun?.5:.22)*ahead*Math.min(1,2.4/Math.max(.1,Math.hypot(mate.x-lead.x,mate.z-lead.z)));
+    // In a game without the strap everybody is by himself: his own body stands in the middle, and in «Прятки» the
+    // lens must not lean towards where she hides.
+    const mate=fun||(small?g:d),ahead=!fun&&walk.games&&walk.games.loose()?0:fun||!small||cat?1:clamp(.6-((g.x-lead.x)*dx+(g.z-lead.z)*dz)*.9,0,1),k=(fun?.5:.22)*ahead*Math.min(1,2.4/Math.max(.1,Math.hypot(mate.x-lead.x,mate.z-lead.z)));
     let fx=lead.x+(mate.x-lead.x)*k,fz=lead.z+(mate.z-lead.z)*k;
     // Straight behind her nobody would see whom she is chasing: look past her
     // shoulder, on the side where Lili is not.

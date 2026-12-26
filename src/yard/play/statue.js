@@ -1,5 +1,6 @@
 import {floorY} from '../layout.js';
-import {heroes,names,gap,smooth,hold,dicer,put,pace,face,step,runTo,apart,mask,judge,verdict,clamp,PI} from './party-kit.js';
+import {tiptoe} from './seek-pose.js';
+import {heroes,names,fetchCat,gap,smooth,hold,dicer,put,pace,face,step,runTo,apart,mask,judge,verdict,clamp,PI} from './party-kit.js';
 
 // «Тише едешь, дальше будешь»: a round for everybody on the northern path. Grandpa stands at its end with his back to
 // us and sings. While he sings one creeps nearer, then he turns round: whoever still moves goes back to the last line,
@@ -173,7 +174,7 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
     else if(looks()){f.puff=1;f.wide=.9;f.hy=.12*sin(time*3+k);on=.9;if(girl){f.right=f.left=1;f.rx=-.17;f.lx=.17;f.ry=f.ly=.66;f.rz=f.lz=.05}}
     else{
       // On tiptoe: paws and hands high, the head low.
-      const v=clamp(b.pace/1.2,0,1),q=sin(time*(5+3*v)+k*2);on=.9;f.wide=.35;if(girl){f.right=f.left=.85;f.rx=-.16;f.lx=.16;f.ry=.90+.08*q*v;f.ly=.90-.08*q*v;f.rz=f.lz=.24;f.flat=1;f.bend=.12*v}else{f.low=.5*v;f.hx=.12;f.wag=.2}f.squash=.12*max(0,q)*v
+      const v=clamp(b.pace/1.2,0,1),q=sin(time*(5+3*v)+k*2);on=.9;f.wide=.35;if(girl){f.right=f.left=.85;f.rx=-.16;f.lx=.16;f.ry=.90+.08*q*v;f.ly=.90-.08*q*v;f.rz=f.lz=.24;f.flat=1;f.bend=.12*v}else if(k===1){tiptoe(f,time+.4,v);f.wag=.2}else{f.low=.5*v;f.hx=.12;f.wag=.2}f.squash=.12*max(0,q)*v
     }
     c.face.wear(b,on,dt,rate)
   }
@@ -210,9 +211,9 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
   const tests=[[1,c=>c.touched],[2,c=>c.poses],[3,c=>c.caught],[4,c=>1/(1+c.caught)]];
   const awards=r=>heroes.filter(h=>r.in(h)).map(h=>{const c=kids[heroes.indexOf(h)],w=words[verdict(r.extra||judge(kids.filter(q=>q.on),tests,6),c.i)||6]||words[6];return {hero:h,title:w[0],icon:w[1]}});
   function label(){
-    if(now.key==='ready')return 'Дедушка поёт — иди. Смотрит — замри!';if(now.key==='best')return 'Все вместе — памятник!';
-    if(now.stage){const c=kids[now.who];return c?'Ой-ой! '+names[c.hero]+(c.i<2?' добралась!':' добрался!'):'Ой-ой-ой!'}
-    return looks()?'ЗАМРИ! Он смотрит!':'Крадись, пока он поёт!'
+    if(now.key==='ready')return 'Поёт — иди!';if(now.key==='best')return 'Все — памятник!';
+    if(now.stage){const c=kids[now.who];return c?names[c.hero]+(c.i<2?' добралась!':' добрался!'):'Ой-ой-ой!'}
+    return looks()?'ЗАМРИ! Смотрит!':'Поёт — крадись!'
   }
   function hear(from,kind,...v){
     const r=now.r;if(!now.on||!r)return;
@@ -241,7 +242,7 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
   const at={x:stop.x,z:stop.z},call={id:'statue-go',label:'Тише едешь!',icon:'statue',at,range:1.7,bias:-.4,tap:()=>rounds.start('statue')},freeze={id:'statue-pose',label:'Замри!',icon:'statue',at,hop:0,now:true,tap(){pose(own())}};
   return {now,kids,song:()=>s,sings:sung,looks,pose:()=>pose(own()),
     round:{title:'Тише едешь',icon:'statue',words:'Дедушка поёт — иди. Смотрит — замри!',phases:[['ready',READY,true],['run',RUN],['best',BEST,true]],min:1,max:4,bots:true,late:true,pranks:false,
-      begin,phase(r,name){now.key=name;if(name==='run'){now.t=0;told=-9;emit('go',{x:lines[0],z:chief.z,mine:r.in(me())})}else if(name==='best')monument(r)},join,part,end:finish,awards,label},
+      call:()=>fetchCat(walk),begin,phase(r,name){now.key=name;if(name==='run'){now.t=0;told=-9;emit('go',{x:lines[0],z:chief.z,mine:r.in(me())})}else if(name==='best')monument(r)},join,part,end:finish,awards,label},
     offers(a){return !now.on&&gap(a,at)<call.range&&!rounds.why('statue')?[call]:none},
     prompt(){if(!playing()||now.key==='best'||now.stage)return null;freeze.at=lead();return freeze},
     busy:playing,has:b=>now.on&&now.key!=='end'&&kids.some(c=>c.on&&c.body===b),loose:()=>now.on,still:playing,steady:playing,
