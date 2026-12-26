@@ -149,7 +149,7 @@ const sits=(p,f=p.go)=>{put(p,8.9,-1.9);f(.1);use(p,'tunes-play');f(2.5);assert(
 }
 // ---- Lili alone in the kitchen: a bang, the next one, a long bang. Dancing in time, and out of it.
 {
-  const p=alone(),g=p.sp,s=p.s;put(p,4.1,-3.9);p.go(.1);assert.equal(p.games.action().id,'speaker-on');p.games.use();p.go(3.4);assert.equal(p.count('knock'),1);assert.equal(g.now().n,0);assert(s.p.y<.03&&!g.acts.dog&&gap(s.p,spot)<.2,'she stays on the sofa');assert(s.fun&&s.fun.k>0,'she does not sway');
+  const p=alone(),g=p.sp,s=p.s;put(p,4.1,-4.5);p.go(.1);assert.equal(p.games.action().id,'speaker-on');p.games.use();p.go(3.4);assert.equal(p.count('knock'),1);assert.equal(g.now().n,0);assert(s.p.y<.03&&!g.acts.dog&&gap(s.p,spot)<.2,'she stays on the sofa');assert(s.fun&&s.fun.k>0,'she does not sway');
   p.go(.3);assert.equal(p.games.action().id,'speaker-next');p.games.grab(true);p.go(.1);p.games.grab(false);p.go(3);assert.equal(g.now().n,1);p.games.grab(true);p.go(.9);assert(p.games.gauge());p.games.grab(false);p.go(3);assert.equal(g.now(),null,'a long one does not switch it off');assert.equal(p.count('off'),1);assert(!s.fun,'she sways without music');
   assert.equal(p.games.action().id,'speaker-on');p.games.use();p.go(3.4);put(p,4.6,-1.6);p.go(.2);assert.equal(p.games.action().id,'speaker-dance');
   const until=(f,why)=>{for(let i=0;i<200;i++){if(f())return;p.go(1/60,1/60)}assert(0,why)};p.events.length=0;
@@ -183,7 +183,7 @@ for(let n=0;n<4;n++){
 }
 // ---- One speaker for everybody: the same tune at the same place, also for him who comes later, and when the one who put it on has gone.
 {
-  const f=flats({lag:[.05,.35]}),a=f.join('girl','A'),b=f.join('red','B');f.run(2);put(a,4.1,-3.9);put(b,5.0,-1.2);f.run(.3);use(a,'speaker-on');f.run(3.5);assert(a.sp.now()&&b.sp.now());assert(b.count('knock')===1,'he does not see her bang');
+  const f=flats({lag:[.05,.35]}),a=f.join('girl','A'),b=f.join('red','B');f.run(2);put(a,4.1,-4.5);put(b,5.0,-1.2);f.run(.3);use(a,'speaker-on');f.run(3.5);assert(a.sp.now()&&b.sp.now());assert(b.count('knock')===1,'he does not see her bang');
   const same=(p,q,why)=>{assert(p.sp.now()&&q.sp.now(),why+': silence');assert.equal(p.sp.now().n,q.sp.now().n,why);assert(abs(p.sp.now().t-q.sp.now().t)<.5,why+' '+(p.sp.now().t-q.sp.now().t))};same(a,b,'two flats');
   put(a,4.4,-1.2);f.run(9);assert(a.events.filter(e=>e.what==='step'||e.what==='oops').some(e=>e.h==='dog'||e.h==='cat'),'the friends do not dance');assert(b.events.some(e=>(e.what==='step')&&(e.h==='dog'||e.h==='cat')),'he does not see them dance');
   const c=f.join('cat','C');f.run(4);same(a,c,'who comes later');f.leave(a,true);f.run(12);same(b,c,'the DJ has gone');
