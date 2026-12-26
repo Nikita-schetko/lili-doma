@@ -174,7 +174,7 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
     else if(looks()){f.puff=1;f.wide=.9;f.hy=.12*sin(time*3+k);on=.9;if(girl){f.right=f.left=1;f.rx=-.17;f.lx=.17;f.ry=f.ly=.66;f.rz=f.lz=.05}}
     else{
       // On tiptoe: paws and hands high, the head low.
-      const v=clamp(b.pace/1.2,0,1),q=sin(time*(5+3*v)+k*2);on=.9;f.wide=.35;if(girl){f.right=f.left=.85;f.rx=-.16;f.lx=.16;f.ry=.90+.08*q*v;f.ly=.90-.08*q*v;f.rz=f.lz=.24;f.flat=1;f.bend=.12*v}else if(k===1){tiptoe(f,time+.4,v);f.wag=.2}else{f.low=.5*v;f.hx=.12;f.wag=.2}f.squash=.12*max(0,q)*v
+      const v=clamp(b.pace/1.2,0,1),q=sin((c.tip=(c.tip||0)+dt*(5+3*v))+k*2);on=.9;f.wide=.35;if(girl){f.right=f.left=.85;f.rx=-.16;f.lx=.16;f.ry=.90+.08*q*v;f.ly=.90-.08*q*v;f.rz=f.lz=.24;f.flat=1;f.bend=.12*v}else if(k===1){tiptoe(f,time+.4,v);f.wag=.2}else{f.low=.5*v;f.hx=.12;f.wag=.2}f.squash=.12*max(0,q)*v
     }
     c.face.wear(b,on,dt,rate)
   }

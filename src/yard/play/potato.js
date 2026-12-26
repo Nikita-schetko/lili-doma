@@ -24,7 +24,7 @@ export const potatoMedals=[
 export const fuse=(dice,k)=>17+8*dice(k*5+401);
 
 export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
-  const now={on:false,key:'',r:null,k:0,stage:0,t:0,n:0,holder:-1,from:-1,born:0,air:null,last:null,done:false},dice=dicer(),my={press:false};
+  const now={on:false,key:'',r:null,k:0,stage:0,t:0,n:0,holder:-1,from:-1,born:0,air:null,last:null,done:false,jig:0},dice=dicer(),my={press:false};
   const kids=heroes.map((hero,i)=>({i,hero,on:false,body:null,face:mask('potato'),seat:{x:0,z:0,h:0},dash:0,rest:0,dir:0,had:0,gave:0,aimed:0,dodged:0,booms:0,mood:'',moodT:0,brain:{}}));
   let time=0,told=0,ask=false,again=false;
   const me=()=>walk.me?walk.me():walk.who,own=()=>kids[heroes.indexOf(me())],lead=()=>walk.lead();
@@ -162,7 +162,7 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
     }else if(now.stage===1){giggle(1);on=now.t>.25?1:.5;f.wag=1;if(girl){const c1=.5+.5*sin(time*14);f.right=f.left=1;f.rx=-.03-.07*c1;f.lx=.03+.07*c1;f.ry=f.ly=.92;f.rz=f.lz=.25}else f.rear=.5*max(0,sin(time*3+k))}
     else if(hot){
       // From one hand into the other, «уй-уй-уй!»; the animals toss it up with their noses.
-      const h=heat(),w=sin(time*(11+7*h));on=1;f.mouth=.5+.3*w;f.wide=.5+.5*h;f.puff=.5*h;
+      const h=heat(),w=sin(now.jig);on=1;f.mouth=.5+.3*w;f.wide=.5+.5*h;f.puff=.5*h;
       if(girl){f.right=f.left=1;f.rx=-.15;f.lx=.15;f.ry=.84+.06*w;f.ly=.84-.06*w;f.rz=f.lz=.30;f.hx=.12}else{f.hx=-.55-.18*w;f.neck=.3}
     }else if(c.mood==='phew'&&t<.7){giggle(1);on=1-smooth((t-.5)/.2);if(girl)up(1,1.1)}
     else if(c.mood==='throw'&&t<.35){f.right=girl?1:0;f.rx=-.1;f.ry=1.2;f.rz=.3;f.hx=girl?0:-.6*(1-t/.35);on=1}
@@ -175,6 +175,9 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
     if(!(dt>0))return;time+=dt;const r=now.r;if(!now.on)return;
     if(rounds.now()!==r){finish({key:'off'});return}
     now.key=r.key;
+    // How far it has hopped from hand to hand. Added up, because the time since the game was opened times a speed that
+    // grows leaps ahead, the farther the longer the page is open: the hands shook with it.
+    if(r.key==='run'&&!now.stage)now.jig+=dt*(11+7*heat());
     for(const c of kids)if(c.on){c.body=bodyOf(c.hero);if(!c.body){c.on=false;continue}c.moodT+=dt;c.dash=max(0,c.dash-dt);c.rest=max(0,c.rest-dt)}
     if(r.key==='run'){
       now.t+=dt;if(!now.air)now.born+=dt;else flight(dt);

@@ -317,7 +317,7 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
     end(){tidy();r=null},
     label(){
       if(now.team<0)return '';const m=now.men[now.team];
-      return now.phase==='ready'?(now.team?'Ты за синих!':'Ты за красных!'):now.phase==='cheer'?'Ура! Танцуем!':'Снеговик: '+(m.full?parts:shown(m))+' из '+parts
+      return now.phase==='ready'?(now.team?'Ты за синих!':'Ты за красных!'):now.phase==='cheer'?'Ура! Танцуем!':(winter?'Снеговик: ':'Подсолнух: ')+(m.full?parts:shown(m))+' из '+parts
     },
     // Everybody has been something: who has hit most, who was hard to hit, who was whitest.
     awards(q){
@@ -326,7 +326,7 @@ export function makeBattle({walk,nav,season='winter',random=Math.random,emit=()=
       if(left.length){const h=best(h=>st(h).hits*10-st(h).got,left);give(h,'Меткий глаз',round_.icon,ace(h))}
       if(left.length){const h=best(h=>st(h).got,left);if(st(h).got>1)give(h,winter?'Главный сугроб':'Главная лужа',winter?'snow':'snow-bomb',ace(h))}
       if(left.length){const h=best(h=>st(h).dodged*3-st(h).got,left);give(h,'Не поймаешь!','snow-dodger',ace(h))}
-      for(const h of left.slice())give(h,'Мастер снеговиков',round_.icon,ace(h));
+      for(const h of left.slice())give(h,winter?'Мастер снеговиков':'Главный садовник',round_.icon,ace(h));
       return out
     }
   };

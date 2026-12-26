@@ -26,6 +26,9 @@ let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647,pick=l=>l[Ma
       else if(what<.98)o.getWorldPosition(v);
       else if(!o.isCamera){o.matrixAutoUpdate=false;o.matrix.makeTranslation(random()*4,0,random()*4);o.matrixWorldNeedsUpdate=true}
     }
+    // In the middle of a picture somebody turns one of them, has him and all his limbs reckoned by three itself, and turns him
+    // back: that is how a girl who hung head down without stirring was drawn standing.
+    if(round%2){const o=pick(all),y=o.rotation.x;o.rotation.x=y+1+random();if(round%4===1)T.Object3D.prototype.updateMatrixWorld.call(o,true);else o.updateWorldMatrix(true,random()<.5);o.rotation.x=y}
     // The small round is for heroes, hidden or not.
     if(round%3===0){const h=scene.children.slice(0,3);some(h);for(const o of h)same(o,'hero')}
     scene.updateMatrixWorld();for(const o of all)if(seen(o))same(o,'round '+round)

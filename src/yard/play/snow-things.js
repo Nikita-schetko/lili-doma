@@ -40,12 +40,34 @@ export function bucket(n=14){
   m.add(new T.LatheGeometry(line,n),0xffffff,(p,q,c)=>{if(p.y>.08&&p.y<.13)c.set(0xffe9a8);else if(p.y<.02)c.multiplyScalar(.82)},.16);
   if(n>8)m.add(new T.TorusGeometry(.172,.008,4,10,PI).rotateX(PI*.32).translate(0,.022,0),0xfff2d4,null,.15);return pack(m)
 }
-// Straw hat and sunglasses: a snowman in summer is one that somebody has blown up.
-export function straw(n=16){
-  const m=sculpt(),line=[[.335,-.012],[.30,.006],[.17,.022],[.165,.05],[.15,.13],[.09,.165],[0,.17]].map(p=>new T.Vector2(p[0],p[1]));
-  m.add(new T.LatheGeometry(line,n),0xf3d489,(p,n,c)=>c.offsetHSL(0,0,.03*sin(p.x*70)*sin(p.z*70)),.18);
-  m.add(new T.CylinderGeometry(.170,.176,.045,n,1,true).translate(0,.052,0),0xffffff,null,.1);return pack(m)
+// In summer it is water that flies, so what grows is a flower: a sunflower in a pot, with sunglasses of course.
+// The pot is white where the colour of the team comes.
+export function plantPot(n=14){
+  const m=sculpt(),line=[[0,0],[.19,.004],[.205,.03],[.265,.27],[.30,.275],[.305,.345],[.262,.35],[.25,.315]].map(p=>new T.Vector2(p[0],p[1]));
+  m.add(new T.LatheGeometry(line,n),0xffffff,(p,q,c)=>{if(p.y>.27)c.multiplyScalar(.90);else if(p.y>.12&&p.y<.17)c.set(0xffe9a8)},.16);
+  return pack(m)
 }
+// The earth in it has a colour of its own.
+export function soil(n=12){const m=sculpt();m.add(new T.CircleGeometry(.258,n).rotateX(-PI/2),0x80583c,null,0);return pack(m)}
+// One metre high, it is stretched as it grows. A little bent, so that it does not look like a pole.
+export function stalk(){const m=sculpt();m.add(rough(new T.CylinderGeometry(.027,.040,1,7,6,true).translate(0,.5,0),v=>{v.x+=.030*sin(v.y*PI)}),0x55a83e,(p,n,c)=>c.lerp(rgb(0x9ad65c),clamp(n.x*.5+.25)),.1);return pack(m)}
+// From its own stem outwards along x, the middle of it hangs through.
+export function leaf(){
+  const m=sculpt(),g=new T.SphereGeometry(1,10,5).scale(.23,.020,.105).translate(.23,0,0);
+  m.add(rough(g,v=>{const u=v.x/.46;v.z*=1.25-.75*u;v.y+=.10*sin(u*PI*.9)-.05*u}),0x5fb845,(p,n,c)=>{c.lerp(rgb(0xa6e067),clamp(n.y*.45));if(abs(p.z)<.012)c.set(0xc6ec8e)},.05);return pack(m)
+}
+// The petals round the face, and behind them the green the bud was made of.
+export function petals(n=15,row=6){
+  const m=sculpt();
+  for(let k=0;k<2;k++)for(let i=0;i<n;i++){const a=(i+k*.5)/n*tau;m.add(rough(new T.SphereGeometry(1,row,4).scale(.150,.056,.018).translate(.315-.02*k,0,0),v=>{v.y*=1.15-.9*abs(v.x-.29)/.2*.5;v.z+=.9*(v.x-.2)*(v.x-.2)-.016*k}).rotateZ(a),k?0xffb01f:0xffcf33,(p,q,c)=>{const l=hypot(p.x,p.y);c.lerp(rgb(0xff8f1a),clamp((.30-l)*5))},.05)}
+  m.add(new T.ConeGeometry(.22,.13,n).rotateX(-PI/2).translate(0,0,-.07),0x57aa40,null,.1);return pack(m)
+}
+// A round face, warm brown with a darker rim of seeds.
+export function flowerFace(n=20){
+  const m=sculpt(),line=[[.222,-.01],[.205,.022],[.182,.040],[.176,.043],[.10,.066],[0,.075]].map(p=>new T.Vector2(p[0],p[1]));
+  m.add(new T.LatheGeometry(line,n).rotateX(PI/2),0xe9ab58,(p,q,c)=>{const l=hypot(p.x,p.y);if(l>.18)c.set(0x7d4a24);else c.lerp(rgb(0xffd08a),clamp(.35+p.y*4))},.06);return pack(m)
+}
+export function bud(){const m=sculpt();m.add(rough(new T.SphereGeometry(1,10,7).scale(.125,.155,.125),v=>{v.multiplyScalar(1+.06*cos(Math.atan2(v.z,v.x)*5))}),0x62b346,(p,n,c)=>{if(p.y>.075)c.set(0xffcf33);else c.lerp(rgb(0xa6e067),clamp(n.y*.4+.1))},.12);return pack(m)}
 export function shades(){
   const m=sculpt();for(const s of [-1,1]){m.add(new T.SphereGeometry(1,9,6).scale(.074,.060,.022).translate(s*.082,0,.0),0x28304a,(p,n,c)=>c.lerp(rgb(0x7fc4e8),clamp(p.y*9+p.x*s*2-.1)*.75),.1);m.add(new T.BoxGeometry(.012,.018,.16).translate(s*.155,.012,-.075),0xff5d8f,null,.1)}
   m.add(new T.BoxGeometry(.05,.018,.02).translate(0,.012,.012),0xff5d8f,null,.1);return pack(m)

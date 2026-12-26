@@ -1141,7 +1141,7 @@ export function* raiseGrand(kind='gran',season='summer'){
     glass:1,fit:0,hat:1,hathand:0,shoes:1,soles:0,toes:0,tx:0,tz:0,vx:0,vz:0,flap:0,fv:0},pose={hx:0,hy:0,hz:0,pitch:0,yaw:0,roll:0,py:0,pr:0,p:0,t:0,h:0,d:0,sl:0,ro:0,pi:0,sit:0};
   const mood=new Float32Array(moods.length),shown=new Float32Array(moods.length).fill(9),child=V(0,.42,1.32);
   const leg=B.thigh+B.shin,Lh=J.L+.05*B.palm,cadence=B.step*sqrt(.85/B.hip),quirk=gran?2.3:0;
-  let DT=0,time=quirk,stride=0,blinkAt=time+1.4,heading=0,searchT=0,slapT=0,fresh=true;
+  let DT=0,time=quirk,lungs=quirk,tickled=0,stride=0,blinkAt=time+1.4,heading=0,searchT=0,slapT=0,fresh=true;
   // Everything starts softly and ends softly: a spring that never swings over, exact for any step.
   const k=r=>1-exp(-DT*r),pace={};for(const n in S)pace[n]=0;
   const after={v:0},spring=(x,v,to,r)=>{const w=r*1.85,d=x-to,j=v+d*w,e=exp(-w*DT);after.v=(v-j*w*DT)*e;return to+(d+j*DT)*e};
@@ -1308,7 +1308,7 @@ export function* raiseGrand(kind='gran',season='summer'){
       a.grip=clamp(spring(a.gr,a.gv,clamp(p.grip?num(p.grip[n]):0),9));a.gv=after.v;a.gr=a.grip;a.aim+=(clamp(p.point?typeof p.point==='object'?num(p.point[n]):i?num(p.point):0:0)-a.aim)*k(11)
     }
     const {speed,laugh,nap,bend,crouch,slap,search,read}=S,hug=S.hug,sit=ease(0,1,S.sit),up=1-sit,awake=1-nap,cabin=sit*ease(.42,.30,S.seat);
-    const m=ease(.03,.30,speed)*up*(1-.7*crouch),run=ease(1.5,2.4,speed),calmly=1-m,breath=sin(time*mix(1.9,1.35,nap)),deep=mix(1,2.6,nap);
+    const m=ease(.03,.30,speed)*up*(1-.7*crouch),run=ease(1.5,2.4,speed),calmly=1-m,breath=sin(lungs+=dt*mix(1.9,1.35,nap)),deep=mix(1,2.6,nap);
     const shake=sin(time*(gran?27:23))*laugh,rock=sin(time*6.6+quirk)*laugh;
 
     // A planted foot travels exactly as far back as the body moves forward.
@@ -1349,7 +1349,7 @@ export function* raiseGrand(kind='gran',season='summer'){
       const hipY=S.seat+B.lap,far=leg*mix(.90,.80,ease(.24,.44,S.seat)),dy=hipY-B.ankle,zs=-B.gap+max(B.thigh*.86,sqrt(max(.01,far*far-dy*dy)))+(s>0?.02:-.01);
       z=mix(z,zs,sit);q0=mix(q0,-.10*ease(.44,.24,S.seat),sit);y*=up;
       // On the ground with his legs out: the toes look up, and whoever tickles them makes them dance.
-      if(S.soles>.001){const e=S.soles*sit,w=S.toes;q0=mix(q0,-1.22+(.10+.30*w)*sin(time*(2.2+13*w)+i*2.4)*(.35+.65*w),e);z+=.05*e-.10*w*e*max(0,sin(time*11+i*PI));y+=.10*w*e*max(0,sin(time*11+i*PI))}
+      if(S.soles>.001){const e=S.soles*sit,w=S.toes;tickled+=dt*(1.1+6.5*w)/* half of it for each foot */;q0=mix(q0,-1.22+(.10+.30*w)*sin(tickled+i*2.4)*(.35+.65*w),e);z+=.05*e-.10*w*e*max(0,sin(time*11+i*PI));y+=.10*w*e*max(0,sin(time*11+i*PI))}
       const a=q0>0?.124*B.foot:-.062*B.foot,splay=s*(.15*calmly*(1-.4*sit)+.02+.18*crouch);
       l.hip.set(s*B.width,-.004,0).applyQuaternion(qp).add(pelvis.position);
       H.set(s*mix(B.width+.008*calmly+.035*crouch+.012*bend,B.width+.025,sit),y+B.ankle*cos(q0)+a*sin(q0),z+B.ankle*sin(q0)-a*cos(q0)+a);

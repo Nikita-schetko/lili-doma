@@ -2,10 +2,10 @@ import * as T from 'three';
 import {sculpt} from '../items.js';
 import {heightAt} from '../terrain.js';
 import {field,high,piles,load,parts} from './battle.js';
-import {globe,carrot,stick,coal,bucket,straw,shades,scarf,tail,flag,balloon,pack,rough,makeBatch,rgb,colors,pales,clamp,mix,smooth,spring} from './snow-things.js';
+import {globe,carrot,stick,coal,bucket,plantPot,soil,stalk,leaf,petals,flowerFace,bud,shades,scarf,tail,flag,balloon,pack,rough,makeBatch,rgb,colors,pales,clamp,mix,smooth,spring} from './snow-things.js';
 
 // What one sees and hears of the snowball battle, see battle.js: walls of snow bricks (in summer
-// blocks full of air), the two snowmen, the heaps of balls, the line in the middle, and on every
+// blocks full of air), the two snowmen (in summer two sunflowers: water makes them grow), the heaps of balls, the line in the middle, and on every
 // hero the scarf and the little flag of his team. Two meshes: the field is written anew only when
 // something in it moves, scarves and flags in every frame. Without a battle there is nothing.
 export const battleIcons='',battleGaps={},battleRecipes=()=>({});
@@ -25,13 +25,14 @@ function tube(){
 }
 // Bricks of a wall: along, up, length, and how far the wall has to be shot away until this one falls.
 const row=.27,courses=[[-.72,0,.52,-1],[-.22,0,.50,-1],[.27,0,.50,-1],[.75,0,.46,-1],[-.50,1,.52,.05],[.0,1,.50,.22],[.49,1,.50,-1],[-.80,1,.30,.38],[.82,1,.28,.30],[-.30,2,.44,.62],[.62,2,.42,.50],[.16,2,.42,.80],[-.72,2,.36,.90]];
-const cream=rgb(0xfff2da),white=rgb(0xffffff),sunny=rgb(0xffc21f),grey=rgb(0x7f8fb0),carroty=rgb(0xff8420);
+const cream=rgb(0xfff2da),white=rgb(0xffffff),sunny=rgb(0xffc21f),grey=rgb(0x7f8fb0),carroty=rgb(0xff8420),rosy=rgb(0xff8f8a);
 const toys=[0xf24c5e,0x37a8f0,0xffc531,0x59c45a,0xa978ec,0xff8b3d].map(rgb);
 
 export function battleParts({season,models,lightDevice}){
-  const winter=season==='winter',things={brick:winter?brick():null,tube:winter?null:tube(),ball:globe(12,9,winter?.03:0,winter?1:0),small:globe(8,6,.04,winter?1:0),pellet:winter?globe(7,4,.04):balloon(7,4),pellet2:globe(8,5,0,winter?1:0),nose:carrot(),arm:stick(),coal:coal(),hat:winter?bucket():straw(),hat2:winter?bucket(7):straw(7),glasses:winter?null:shades(),scarf:scarf(),tail:tail(),flag:flag(),rubber:winter?null:balloon()};
+  const winter=season==='winter',things={brick:winter?brick():null,tube:winter?null:tube(),ball:globe(12,9,winter?.03:0,winter?1:0),small:globe(8,6,.04,winter?1:0),pellet:winter?globe(7,4,.04):balloon(7,4),pellet2:globe(8,5,0,winter?1:0),nose:winter?carrot():null,arm:winter?stick():null,coal:coal(),hat:winter?bucket():null,hat2:winter?bucket(7):null,glasses:winter?null:shades(),
+    pot:winter?null:plantPot(),pot2:winter?null:plantPot(7),soil:winter?null:soil(),stalk:winter?null:stalk(),leaf:winter?null:leaf(),petals:winter?null:petals(),petals2:winter?null:petals(8,4),face:winter?null:flowerFace(),face2:winter?null:flowerFace(9),bud:winter?null:bud(),scarf:scarf(),tail:tail(),flag:flag(),rubber:winter?null:balloon()};
   const B=makeBatch('BattleField',13500,14000,3.5),W=makeBatch('BattleTeams',2600,2600,3.7),top=new T.Group();top.name='Battle';top.add(B.mesh,W.mesh);
-  const walls=[],P=new T.Matrix4(),v=new T.Vector3(),tone=rgb(0),snowy=[0,1].map(s=>white.clone().lerp(pales[s],.30));
+  const walls=[],P=new T.Matrix4(),P2=new T.Matrix4(),H=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),O=new T.Vector3(),v=new T.Vector3(),tone=rgb(0),snowy=[0,1].map(s=>white.clone().lerp(pales[s],.30));
   const lazy=lightDevice?8:3;let time=0,drawn=-1,dirty=true,arrow=0,tools=null;
   const model=h=>h==='red'?models.red&&models.red():models[h],inside=(parent,x,y,z,ry,rx,rz,sx,sy,sz)=>W.place(x,y,z,ry,rx,rz,sx,sy,sz).premultiply(parent);
 
@@ -57,24 +58,50 @@ export function battleParts({season,models,lightDevice}){
   // ---- The snowman of a team, piece by piece. `a`: seconds since the last one.
   function man(m,n,a,x,z,h,size,side,hop=0,wave=0){
     const c=colors[side],pop=i=>i===n-1?spring(min(1.3,a*1.5)):1,s=size,y=.018+hop;const at=(px,py,pz,ry,rx,rz,sx,sy,sz)=>{P.makeRotationY(h);P.setPosition(x,y,z);return B.place(px*s,py*s,pz*s,ry,rx,rz,sx*s,(sy===undefined?sx:sy)*s,(sz===undefined?sx:sz)*s).premultiply(P)};
-    const glow=winter?0:.7,lean=.05*sin(time*2.2+side)*(wave?1:0);
-    if(n>0){const k=pop(0);B.stamp(things.ball,at(0,.36*k,0,.3,0,0,.44*k,.40*k),white,1,glow)}
-    if(n>1){const k=pop(1);B.stamp(things.ball,at(lean*.4,.93,0,1.2,0,lean,.315*k,.295*k),white,1,glow)}
-    if(n>2){const k=pop(2);B.stamp(things.ball,at(lean*.8,1.34,.01,2.2,0,lean,.225*k),white,1,glow)}
+    const lean=.05*sin(time*2.2+side)*(wave?1:0);
+    if(n>0){const k=pop(0);B.stamp(things.ball,at(0,.36*k,0,.3,0,0,.44*k,.40*k),white)}
+    if(n>1){const k=pop(1);B.stamp(things.ball,at(lean*.4,.93,0,1.2,0,lean,.315*k,.295*k),white)}
+    if(n>2){const k=pop(2);B.stamp(things.ball,at(lean*.8,1.34,.01,2.2,0,lean,.225*k),white)}
     if(n>3){
       const k=pop(3);B.stamp(things.nose,at(lean*.8,1.34,.20,0,0,0,.80*k));
-      if(winter)for(const i of [-1,1])B.stamp(things.coal,at(lean*.8+i*.082,1.41,.196,0,0,0,.028*k,.034*k,.018*k));else B.stamp(things.glasses,at(lean*.8,1.405,.205,0,0,0,1.02*k));
+      for(const i of [-1,1])B.stamp(things.coal,at(lean*.8+i*.082,1.41,.196,0,0,0,.028*k,.034*k,.018*k));
       for(let i=0;i<5;i++){const u=(i-2)/2;B.stamp(things.coal,at(lean*.8+u*.095,1.265+.032*u*u,.200-.03*u*u,0,0,0,.013*k))}
       for(let i=0;i<3;i++)B.stamp(things.coal,at(0,[1.03,.87,.48][i],[.298,.300,.420][i],0,0,0,.028*k))
     }
     if(n>4){
-      const k=pop(4);B.stamp(things.hat,at(lean*.9,winter?1.50:1.485,-.01,0,-.06,.12,(winter?.96:.98)*k),c);
+      const k=pop(4);B.stamp(things.hat,at(lean*.9,1.50,-.01,0,-.06,.12,.96*k),c);
       for(const i of [-1,1])B.stamp(things.arm,at(i*.27,1.0,.02,i>0?0:PI,0,-1.0+(wave?.5*sin(time*9+i):0),1.05*k));
       B.stamp(things.scarf,at(lean*.6,1.145,.01,0,.06,0,.205*k,.20*k,.205*k),c);B.stamp(things.tail,at(.10,1.10,.20,.3,.12,.10,1.1*k),c)
     }
   }
+  // ---- The sunflower of a team: a pot with a sprout, leaves, a bud, the flower opens, and at last it has its sunglasses
+  // on. `n` pieces of five, `a` seconds since the last one: until then it was as tall as the piece before.
+  const tall=[0,.16,.44,.76,.98,1.12];
+  function flower(m,n,a,x,z,h,size,side,hop=0,wave=0){
+    if(n<1)return;const c=colors[side],pop=i=>i===n-1?spring(min(1.3,a*1.5)):1,s=size,y=.018+hop,at=(px,py,pz,ry,rx,rz,sx,sy,sz)=>{P.makeRotationY(h);P.setPosition(x,y,z);return B.place(px*s,py*s,pz*s,ry,rx,rz,sx*s,(sy===undefined?sx:sy)*s,(sz===undefined?sx:sz)*s).premultiply(P)};
+    const up=mix(tall[n-1],tall[n],pop(n-1)),foot=.31,sway=(wave?.16:.035)*sin(time*(wave?6.75:1.6)+side*2),k0=pop(0),top=foot+up*cos(sway),tx=-sin(sway)*up;
+    B.stamp(things.pot,at(0,0,0,0,0,0,k0*1.08),c);B.stamp(things.soil,at(0,.343*k0,0,0,0,0,k0*1.06));B.stamp(things.stalk,at(0,foot,0,0,0,sway,min(1,.62+.1*n),up,min(1,.62+.1*n)));
+    // Leaves in pairs. Whoever is ready waves with them.
+    const pairs=n>2?2:1;for(let j=0;j<pairs;j++)for(const i of [-1,1]){const l=(j?pop(2):n>1?mix(.45,1,pop(1)):.45*k0)*(j?.80:1),v=j?.58:.24,flap=wave?.55*sin(time*9+i+j):.05*sin(time*2+j);B.stamp(things.leaf,at(-sin(sway)*up*v,foot+up*v,0,(i>0?0:PI)+(j?.5:-.2)*i,0,.35+flap,l*1.15))}
+    if(n===3)B.stamp(things.bud,at(tx,top+.09,0,0,0,sway,pop(2)));
+    if(n>3){
+      // The head looks a little up to the sun. The petals come out of the middle.
+      const o=n===4?.80*pop(3):mix(.80,1.16,pop(4)),nod=-.16+(wave?.10*sin(time*13.5):.03*sin(time*1.3+side)),turn=wave?.35*sin(time*6.75):.12*sin(time*.8+side*2);P2.makeRotationY(h);P2.setPosition(x,y,z);
+      const head=(px,py,pz,sx,sy,sz)=>{H.compose(v.set(tx*s,(top+.13)*s,.03*s),Q.setFromEuler(E.set(nod,turn,sway*1.3)),O.setScalar(s*o));return B.place(px,py,pz,0,0,0,sx,sy===undefined?sx:sy,sz===undefined?sx:sz).premultiply(H).premultiply(P2)};
+      B.stamp(things.petals,head(0,0,0,1));B.stamp(things.face,head(0,0,.015,1));
+      if(n>4)B.stamp(things.glasses,head(0,.045,.10,1.12*pop(4)));else for(const i of [-1,1])B.stamp(things.coal,head(i*.075,.045,.083,.024,.034,.014));
+      for(let i=0;i<7;i++){const u=(i-3)/3;B.stamp(things.coal,head(u*.095,-.085+.045*u*u,.086-.022*u*u,.013))}
+      for(const i of [-1,1])B.stamp(things.pellet2,head(i*.128,-.035,.066,.030,.021,.010),rosy)
+    }
+    // A bow in the colour of the team round the stem.
+    if(n>4){const k=pop(4);B.stamp(things.scarf,at(tx*.82,foot+up*.82,0,0,0,sway,.066*k,.075*k,.066*k),c);B.stamp(things.tail,at(tx*.82+.035,foot+up*.80,.05,.2,.1,.35,.62*k),c);B.stamp(things.tail,at(tx*.82-.035,foot+up*.80,.05,-.2,.1,-.35,.62*k),c)}
+  }
   // One that was ready before: small, and drawn with little.
   function small(x,z,h,s,side){
+    if(!winter){
+      const c=colors[side];B.stamp(things.pot2,B.place(x,.018,z,h,0,0,1.08*s),c);B.stamp(things.soil,B.place(x,.018+.343*s,z,h,0,0,1.06*s));B.stamp(things.stalk,B.place(x,.018+.31*s,z,h,0,0,s,1.05*s,s));
+      B.stamp(things.petals2,B.place(x,.018+1.48*s,z,h,-.16,0,1.16*s));B.stamp(things.face2,B.place(x+sin(h)*.02*s,.018+1.48*s,z+cos(h)*.02*s,h,-.16,0,1.16*s));return
+    }
     const c=colors[side],at=(y,k,sy=k)=>B.place(x,.018+y*s,z,h,0,0,k*s,sy*s,k*s);
     B.stamp(things.pellet2,at(.36,.44,.40));B.stamp(things.pellet2,at(.93,.315,.295));B.stamp(things.pellet2,at(1.34,.225));B.stamp(things.hat2,at(1.49,.96),c);
     B.stamp(things.pellet,B.place(x+sin(h)*.25*s,.018+1.34*s,z+cos(h)*.25*s,h,0,0,.04*s,.04*s,.10*s),carroty);for(const i of [-1,1])B.stamp(things.coal,B.place(x+(cos(h)*i*.085+sin(h)*.195)*s,.018+1.42*s,z+(-sin(h)*i*.085+cos(h)*.195)*s,h,0,0,.036*s))
@@ -96,14 +123,14 @@ export function battleParts({season,models,lightDevice}){
     for(const q of n.walls)B.disc(q.x,q.z,1.12,grey,.20*a,0,.010,18);
     for(const p of piles)B.disc(p.x,p.z,.62,grey,.26*a,0,.010,14);
     for(const m of n.men){
-      // Round the feet of a snowman a ring of five pieces: so many he has.
+      // Round the feet of a snowman, or round the pot, a ring of five pieces: so many he has.
       const c=colors[m.side],k=m.full?parts:floor(m.units*parts/10);B.disc(m.x,m.z,.60,grey,.28*a,0,.010,18);
       for(let i=0;i<parts;i++)B.ring(m.x,m.z,.62,.74,i<k?c:grey,(i<k?.95:.30)*a,.015,5,i/parts+.012,(i+1)/parts-.012)
     }
     n.walls.forEach((q,i)=>{if(wall(q,i,g,dt))moving=true});
     for(const m of n.men){
       const k=m.full?parts:floor(m.units*parts/10),dance=(n.party>0&&m.full)||n.cheer,hop=(dance?.16*abs(sin(time*2.15*PI)):0)+.10*m.jolt*abs(sin(time*20));if(m.age<1.4||m.jolt>0)moving=true;
-      if(g>.4)man(m,k,m.age,m.x,m.z,(n.cheer||dance)?PI/2+(n.team===1?0:PI)+.5*sin(time*2.15*PI/2)*(m.side?-1:1):m.side?PI/2:-PI/2,1,m.side,hop,dance?1:0);
+      if(g>.4)(winter?man:flower)(m,k,m.age,m.x,m.z,(n.cheer||dance)?PI/2+(n.team===1?0:PI)+.5*sin(time*2.15*PI/2)*(m.side?-1:1):m.side?PI/2:-PI/2,1,m.side,hop,dance?1:0);
       // Those that were ready before stand small in a row beside the heap.
       for(let i=0;i<min(3,m.done);i++){const p=piles[m.side];small(p.x+(m.side?-.1:.1),p.z+.95+i*.55,m.side?-PI/2:PI/2,.42*spring(i===m.done-1&&n.party>0?(6-n.party)*.8:2),m.side)}
     }
@@ -146,13 +173,13 @@ export function battleParts({season,models,lightDevice}){
       switch(what){
         case 'puff':k.burst(winter?'snow':'puffs',d.x,(d.y||0)+.35,d.z,1.5);k.play('battle-puff',d,.8);break;
         case 'field':k.play('battle-grow',{x:field.mid,z:-26.6},1);if(d.me&&d.team>=0)k.say(d.team?'Ты за синих! Прячься за стенку!':'Ты за красных! Прячься за стенку!',3.2);break;
-        case 'start':if(d.me){k.play('battle-start',{x:field.mid,z:-26.6},1);k.say('Начали! Держи кнопку, чтобы бросить сильно!',3)}break;
+        case 'start':if(d.me){k.play('battle-start',{x:field.mid,z:-26.6},1);k.say(winter?'Начали! Держи кнопку, чтобы бросить сильно!':'Начали! Кто попадает, поливает свой подсолнух!',3)}break;
         case 'wall':dirty=true;k.burst(winter?'snow':'drops',d.x,d.y,d.z,.7);k.play(winter?'battle-wall':'battle-wall2',d,.9);break;
         case 'bonk':dirty=true;k.burst(winter?'snow':'drops',d.x,d.y,d.z,.6);k.play('boing',d,.5);break;
         case 'load':dirty=true;if(d.me)k.play('battle-load',d,1,{n:d.n});break;
         case 'grow':dirty=true;k.play('battle-part',d,d.mine?1:.55,{n:d.part});k.burst(winter?'snow':'stars',d.x,.3+.27*d.part,d.z,.7);break;
-        case 'ready':dirty=true;k.play('battle-ready',d,1);k.burst('stars',d.x,1.4,d.z,1);k.hearts(d.x,1.7,d.z);k.say(d.mine?'Ваш снеговик готов! Танцуем!':'Снеговик готов! Танцуем!',2.6);break;
-        case 'cheer':dirty=true;k.play('battle-ready',d,1);k.say('Два снеговика! Все молодцы!',3);break;
+        case 'ready':dirty=true;k.play('battle-ready',d,1);k.burst('stars',d.x,1.4,d.z,1);k.hearts(d.x,1.7,d.z);k.say(winter?d.mine?'Ваш снеговик готов! Танцуем!':'Снеговик готов! Танцуем!':d.mine?'Ваш подсолнух расцвёл! Танцуем!':'Подсолнух расцвёл! Танцуем!',2.6);break;
+        case 'cheer':dirty=true;k.play('battle-ready',d,1);k.say(winter?'Два снеговика! Все молодцы!':'Два подсолнуха! Все молодцы!',3);break;
         case 'line':k.play('battle-line',d,.8);k.say('Там чужая половина!',1.4)
       }
     },

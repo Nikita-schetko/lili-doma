@@ -881,7 +881,7 @@ export function makeDog(breed='spitz',season='summer'){
   // ---- State. Wishes are smoothed here, the scene may switch them at once.
   const q={speed:0,look:0,spin:0,hold:0,lick:0};for(const k of wishes)q[k]=0;
   const fit={sniff:0,sleep:0},rnd=seed(B.seed*7+3);
-  let time=rnd()*9,cycle=rnd(),yaw=null,blinkAt=1+rnd()*2,flickAt=2+rnd()*3,flick=0,flickSide=0,tiltAt=3+rnd()*5,tilt=0,tiltTo=0,glance=0,glanceTo=0,glanceAt=1,gaze=0;
+  let time=rnd()*9,cycle=rnd(),lungs=time,panting=time,yaw=null,blinkAt=1+rnd()*2,flickAt=2+rnd()*3,flick=0,flickSide=0,tiltAt=3+rnd()*5,tilt=0,tiltTo=0,glance=0,glanceTo=0,glanceAt=1,gaze=0;
   let flop=0,flopV=0,fan=0,fanV=0,lastY=null,lastV=0,wagging=0,shaking=0;
   const near=(a,b,rate,dt)=>a+(b-a)*(1-exp(-dt*rate));
 
@@ -893,7 +893,7 @@ export function makeDog(breed='spitz',season='summer'){
     const duty=mix(mix(.64,.52,trot),.36,run),rate=max(1.1,s/(hy*(1.05+1.25*pace)));
     cycle=(cycle+dt*rate*min(1,go*6))%1;
     const w=cycle*tau,shake=q.shake,st=shaking,whip=shake*sin(st),lag=shake*sin(st-1.1),far=shake*sin(st-2);
-    const breath=sin(t*(q.sleep>.5?1.5:2.6+1.6*q.wag))*(1+.9*q.sleep),bark=q.bark,fond=q.fond*(1-q.sleep),big=ease(0,.16,q.lick)*ease(1,.84,q.lick),wipe=ease(.2,.66,q.lick),pull=tug*sin(t*8.6),jerk=tug*max(0,sin(t*3.1))**3;
+    const breath=sin(lungs+=dt*(q.sleep>.5?1.5:2.6+1.6*q.wag))*(1+.9*q.sleep),bark=q.bark,fond=q.fond*(1-q.sleep),big=ease(0,.16,q.lick)*ease(1,.84,q.lick),wipe=ease(.2,.66,q.lick),pull=tug*sin(t*8.6),jerk=tug*max(0,sin(t*3.1))**3;
     // Bounce of the trot, rocking of the gallop.
     const bob=go*own.bounce*hy*(mix(.012,.036,trot)*(1-run)*cos(2*w+.2)+.085*run*cos(2*(w-2.3)))-go*hy*.03;
     const rock=run*go*.13*cos(w-5.3),bend=run*go*.17*cos(w-5.95);
@@ -928,7 +928,7 @@ export function makeDog(breed='spitz',season='summer'){
     turn[Z(HEAD)]=tilt*idle*(1-max(sniff,q.sleep,howl,shy))*(1-big)+fond*(.16+.07*sin(t*2.1))+.38*whip+.22*pull+.14*q.sleep-.03*go*sin(w);
 
     // ---- Face
-    const open=q.hold,pant=.5+.5*sin(t*(7+3*q.wag)),calm=max(sniff,q.nose,shy,q.sleep,tug,open,howl);
+    const open=q.hold,pant=.5+.5*sin(panting+=dt*(7+3*q.wag)),calm=max(sniff,q.nose,shy,q.sleep,tug,open,howl);
     const smile=B.pant*(1-calm)*(.55+.45*q.wag);
     let jaw=.055+smile*(.15+.05*pant)+.58*bark+.05*howl+.02;jaw=mix(jaw,.29,open);jaw*=1-max(sniff*.8,q.nose*.8,q.sleep*.9)*(1-open)*(1-big);jaw=mix(jaw,.4,big);
     turn[X(JAW)]=jaw;turn[Y(JAW)]=.05*lag;
