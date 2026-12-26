@@ -65,7 +65,7 @@ function eyes(){
     // What a round must not leave behind, four seconds after it is over.
     if(!r&&E.left>4&&!c.curtain&&!covered()){
       const more=[];for(const id of ['play-round','play-count'])if(seen(el(id)))more.push(id);if(seen(el('play-gauge'))&&!c.busy&&!c.has)more.push('play-gauge');if(E.left>14&&seen(el('play-awards')))more.push('play-awards');
-      if(pose(b)&&!c.busy&&!c.has&&!b.air&&!b.fun.hoop)more.push('pose '+pose(b));if(c.light>.05&&!c.busy)more.push('darkness');
+      if(pose(b)&&!c.busy&&!c.has&&!b.air&&!b.fun.hoop)more.push('pose '+pose(b));if(c.light>.05&&!c.busy&&!c.g.find('hall').lights.bits)more.push('darkness');
       E.after=more.length?(E.after||0)+dt:0;const same=more.join();if(same.slice(0,16)!==E.same){E.same=same.slice(0,16);E.after=0}if(E.after>(/^pose/.test(same)?12:3)){E.after=-20;E.faults.push(['left behind: '+more.join(' + ').replace(/ [a-z,A-Z]+$/,m=>m.length>30?m.slice(0,30):m),c.place+' '+c.me+' '+el('hud').className])}
     }else E.after=0
   },250);

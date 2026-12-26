@@ -152,7 +152,8 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     flag('flat-first',mine||rules.busy()||!!name);flag('flat-busy',rules.busy()||!!name);flag('flat-act',mine);
     ui.button(!off&&!rules.busy()&&!name&&!s.carry&&!s.projecting&&!nooks.coming());
     // Somebody calls while he sits in a nook, has a toy in his mouth or lies in the bunk: then it is the banner that asks.
-    const call=rules.rounds.view(),yes=!!call&&call.call&&!(mine&&/^round-/.test(o.id))&&!paused()&&!quiet()&&!s.door.busy()&&!s.activity&&!s.wash;ui.round(call,rules.rounds.quit,yes?come:null);{const c=off||paused()?null:rules.rounds.encore();ui.again(c,c&&(()=>rules.rounds.start(c.name)))}ui.gauge(off&&!hush?null:rules.gauge())
+    // The strings and the xylophone cover all the other buttons, only the banner with class `ask` shows through.
+    const call=rules.rounds.view(),yes=!!call&&call.call&&(!(mine&&/^round-/.test(o.id))||/strings-on|tunes-on/.test(hud.className))&&!paused()&&!quiet()&&!s.door.busy()&&!s.activity&&!s.wash;ui.round(call,rules.rounds.quit,yes?come:null);{const c=off||paused()?null:rules.rounds.encore();ui.again(c,c&&(()=>rules.rounds.start(c.name)))}ui.gauge(off&&!hush?null:rules.gauge())
   }
   // Every frame, before the steps of my own hero. In a pause the others go on, my stick does not.
   function frame(dt,a,f){
