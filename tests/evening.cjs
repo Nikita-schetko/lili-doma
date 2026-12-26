@@ -208,9 +208,12 @@ const inYard=q=>q.p.waitForFunction(()=>document.getElementById('hud').classList
 async function join(q,hero){
   const p=q.p,t=Date.now();if(!await p.evaluate(()=>liliTest.social.showing()))await p.tap('#duo');
   if(await p.locator('#lobby-ask').isVisible()){await p.fill('#lobby-name',q.who);await p.tap('#lobby-ask .lobby-yellow')}
-  // Meanwhile another child may have become the one he wants to be.
-  hero=await until(()=>p.evaluate(([o,h])=>{const f=q=>document.querySelectorAll('.lobby-seat')[o[q]].dataset.state==='free';return f(h)?h:Object.keys(o).find(f)||''},[seatOf,hero]),30);
-  await p.locator('#lobby-seats .lobby-seat').nth(seatOf[hero]).tap();await inYard(q);q.hero=hero;q.in=true;q.calm=Date.now()+6000;q.seen=null;say(q.who+' is '+hero+' after '+((Date.now()-t)/1000).toFixed(1)+' s')
+  // Meanwhile another child may have become the one he wants to be, and the list says so a moment later.
+  const wanted=hero;for(let i=0;i<6;i++){
+  hero=await until(()=>p.evaluate(([o,h])=>{const f=q=>document.querySelectorAll('.lobby-seat')[o[q]].dataset.state==='free';return f(h)?h:Object.keys(o).find(f)||''},[seatOf,wanted]),30);
+  if(await p.locator('#lobby-seats .lobby-seat').nth(seatOf[hero]).tap({timeout:2500}).then(()=>true,()=>false))break;await wait(400)
+  }
+  await inYard(q);q.hero=hero;q.in=true;q.calm=Date.now()+6000;q.seen=null;say(q.who+' is '+hero+' after '+((Date.now()-t)/1000).toFixed(1)+' s')
 }
 const now=q=>q.p.evaluate(()=>{const c=window.eve&&eve.here(),r=c&&c.rounds.now();return r?{id:r.id,name:r.name,key:r.key,at:r.at,left:r.left,host:r.host,in:r.in(c.me),n:r.players().filter(h=>r.live(h)).length}:null}).catch(()=>null);
 const players=()=>all.filter(q=>q.in&&!q.loads);
