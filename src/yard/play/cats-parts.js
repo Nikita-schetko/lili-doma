@@ -26,6 +26,8 @@ export function catsParts({season,models}){
   if(winter){ball(one,0xffffff,0,.100,0,.118,.106,.118);ball(one,0xffffff,0,.230,0,.080,.074,.080);cyl(one,0xff8a2b,0,.232,.10,.003,.016,.075,7).rotation.x=PI/2;for(const s of [-1,1])box(one,0x3a3540,s*.030,.256,.070,.018,.022,.014);cyl(one,0xe5594f,0,.170,0,.066,.072,.030,12);box(one,0xe5594f,.052,.140,.088,.030,.060,.016);for(let i=0;i<2;i++)box(one,0x3a3540,0,.080+i*.045,.116-.007*i,.018,.018,.012)}
   else{cyl(one,0xffffff,0,.105,0,.130,.112,.20,16);cyl(one,0xe9e9ee,0,.211,0,.138,.138,.014,16);cyl(one,0xffffff,0,.232,0,.03,.118,.032,16);ball(one,0x5a5560,0,.264,0,.024,.020,.024);for(const s of [-1,1])ball(one,0x5a5560,s*.146,.155,0,.030,.016,.028)}
   const shape=bake(one,paint).geometry,six=new T.InstancedMesh(shape,paint,6);six.name='CatsWall';six.frustumCulled=false;six.castShadow=false;root.add(six);
+  // Struck, one of them flies a few metres; a stolen sausage may be anywhere, see update().
+  six.userData.spots=[wall.x-4,wall.x+4,0,4,wall.z-4,wall.z+4];const plate=[table.x-.7,table.x+.7,0,2,table.z-.7,table.z+.7];
   const tint=new T.Color();for(let i=0;i<6;i++)six.setColorAt(i,tint.set(winter?0xffffff:pots[i]));
   // ---- Sausages, and between them a bit of string.
   const meat=new T.CapsuleGeometry(.034,.082,2,8),col=[],c1=new T.Color(0xc9573a),c2=new T.Color(0x9a3b26);
@@ -75,7 +77,7 @@ export function catsParts({season,models}){
     if(!game||!game.T)return;const T_=game.T;
     const p=camera.position,far=hypot(p.x-table.x,p.z-table.z)>24;
     for(let i=later.length;i--;)if((later[i].t-=dt)<=0)later.splice(i,1)[0].go();
-    board.visible=six.visible=!far;
+    board.visible=six.visible=!far;string.userData.spots=T_.run||T_.snack?null:plate;
     if(far&&!T_.run&&!T_.snack)string.visible=false;else meatOf(T_,dt,T_.run&&(walk.skin===T_.run.h||walk.skin!=='red'&&T_.run.h==='cat'?walk.cat:walk.mate));
     if(!far){
       // They are only laid anew while they move.

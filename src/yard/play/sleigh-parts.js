@@ -142,10 +142,13 @@ export function sleighParts({season,lightDevice,models}){
   // The hill under the sledge: whatever hangs on it goes up with it, see raise() in terrain.js.
   const hang={h:0,x:0,z:0,X:0,Z:0},high=v=>{v.y+=hang.h+hang.x*(v.x-hang.X)+hang.z*(v.z-hang.Z);return v};
   const from={x:0,y:0,zz:0,z:0,h:0,b:0,out:at},A=V(0,0,0),B=V(0,0,0);
+  const rests=[0,0,0,0,0,0];
   function update(dt,t,game,walk,camera){
     if(!game||!walk)return;const run=game.run,S=run.team;lane.update(dt,t,game,walk,camera?camera.position:S);
     const far=camera?hypot(camera.position.x-S.x,camera.position.z-S.z):0,near=far<38;root.visible=near||run.on||flying>0||!!run.sign;if(!root.visible)return;
     body.visible=near;ropes.visible=far<20;sheet.visible=far<26||run.on;eye=camera?camera.position:S;
+    // At rest all of it lies in one place, and there it is looked for. Under way the tracks are everywhere.
+    const calm=!run.on;if(calm){const g=heightAt(S.x,S.z);rests.splice(0,6,S.x-1.7,S.x+1.7,g-.5,g+1,S.z-1.7,S.z+1.7)}ropes.userData.spots=calm?rests:null;sheet.userData.spots=calm&&!tail?rests:null;
     // The sledge itself: over on one runner it turns about that one.
     const tip=run.tip,b=tip?tip.over||0:bankOf(S),s=b>0?-1:1,a=abs(b),c=cos(S.h),n=sin(S.h),x=s*HALF*(1-cos(a)),jolt=S.jolt||0;
     body.position.set(S.x+c*x,S.y+floorY-.006+HALF*sin(a)-.012*jolt*sin(t*46),S.z-n*x);body.rotation.set(pitch(S)+.012*jolt*sin(t*39),S.h,b);raise(body,1);

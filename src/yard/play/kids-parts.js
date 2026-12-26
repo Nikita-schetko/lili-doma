@@ -45,6 +45,8 @@ export function kidsParts({season,lightDevice}){
   const geo=new T.BufferGeometry(),live=(n,a,k)=>{const b=new T.BufferAttribute(a,k);b.setUsage(T.DynamicDrawUsage);geo.setAttribute(n,b);return b},P=live('position',pos,3),U=live('uv',uv,2),C=live('color',col,4);geo.setIndex(ids);
   const map=sheet(lightDevice?256:512),flat=new T.Mesh(geo,new T.MeshBasicMaterial({map,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
   flat.name='Kids chalk';flat.frustumCulled=false;flat.renderOrder=4;root.add(flat);
+  // The shades go with the children, two pictures lie where she draws.
+  const where=flat.userData.spots=new Float32Array(30);
   const p=new T.Vector3(),q=new T.Vector3(),side=new T.Vector3(),up=new T.Vector3(),shade=new T.Color(winter?0x3d4a70:0x33402c);
   // A picture lying on the ground (`h`: which way is up in it) or facing the lens.
   function quad(i,x,y,z,ax,ay,az,bx,by,bz,[u0,v0,u1,v1],r,g,b,a){
@@ -62,11 +64,14 @@ export function kidsParts({season,lightDevice}){
     const s=spots[n%4],r=.60,x=s.x+sin(s.h)*.72,z=s.z+cos(s.h)*.72,c=n%4,w=clamp(k),h=s.h+PI,ax=cos(h),az=-sin(h),bx=-sin(h),bz=-cos(h);
     quad(i,x+ax*r*(w-1),floorY+.012+heightAt(x,z),z+az*r*(w-1),ax*r*w,0,az*r*w,bx*r,0,bz*r,[c/4,1,(c+w)/4,.75],1,1,1,.92*a)
   }
-  let time=0,shyAt=-9;
+  let time=0,shyAt=-9,owed=0,idle=0;
   function update(dt,t,game,walk,camera){
     if(!game||!game.core){root.visible=false;return}
     const {core}=game,a=walk.lead();let near=99;for(const k of core.kids)near=min(near,hypot(k.x-a.x,k.z-a.z));
-    root.visible=near<FAR;if(!root.visible)return;time+=dt;
+    root.visible=near<FAR;if(!root.visible)return;time+=dt;owed+=dt;
+    // Behind the house or behind one's back it is enough to know where they are.
+    if(model.mesh.userData.hid&&++idle%4){model.where(core);return}
+    dt=owed;owed=0;
     model.kid.forEach(q=>{q.lowly=walk.who!=='girl'});
     model.update(min(dt,.1),core.time,core);
     core.kids.forEach((k,i)=>{
@@ -80,6 +85,7 @@ export function kidsParts({season,lightDevice}){
       }else none(5+i)
     });
     const l=core.kids[1];chalk(3,l.arg,l.code===0||l.work>0?l.work:0,1);chalk(4,core.art.old,1,1-clamp(l.work*1.4));
+    where.set(model.mesh.userData.spots.subarray(0,18));for(const [i,n] of [[3,l.arg],[4,core.art.old]]){const s=spots[max(0,n)%4],y=heightAt(s.x,s.z);where.set([s.x-1.5,s.x+1.5,y-.1,y+.2,s.z-1.5,s.z+1.5],i*6)}
     P.needsUpdate=U.needsUpdate=C.needsUpdate=true
   }
   function event(what,d,{play,burst,hearts,say,own,winter:cold}){

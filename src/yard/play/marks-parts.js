@@ -101,7 +101,7 @@ export function marksParts({season='summer',models={}}={}){
         const a=time-f.at,k=f.i<0?1:a<.5&&a>=0?1+.45*sin(a*15)*exp(-a*7)-(a<.12?1-a/.12:0):1;flag(p,f,max(.05,k),mine?1.12+min(.75,max(0,d-7)*.045):.80,t,p===now.gold)
       }
     }
-    cloth.visible=ni>0;if(ni){g.setDrawRange(0,ni);for(const n of ['position','color','uv']){const b=g.attributes[n];b.updateRange.count=nv*b.itemSize;b.needsUpdate=true}g.index.updateRange.count=ni;g.index.needsUpdate=true}
+    cloth.visible=ni>0;if(ni){g.setDrawRange(0,ni);for(const n of ['position','color','uv']){const b=g.attributes[n];b.clearUpdateRanges();b.addUpdateRange(0,nv*b.itemSize);b.needsUpdate=true}g.index.clearUpdateRanges();g.index.addUpdateRange(0,ni);g.index.needsUpdate=true}
     dish.visible=run;
     let n=0;const ring=(x,z,r,colour)=>{rings.setMatrixAt(n,M.compose(V.set(x,floorY+heightAt(x,z)+.03,z),Q.identity(),S.set(r,1,r)));rings.setColorAt(n++,c.setHex(colour))};
     if(run&&now.gold>=0){const q=posts[now.gold];ring(q.x,q.z,q.r+.55+.12*sin(t*6),0xffc21f)}

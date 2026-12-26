@@ -11,7 +11,7 @@ const {PI,sin,cos,min,max,exp,round,random}=Math;
 export function gymParts({season='summer',models={}}){
   const winter=season==='winter',root=new T.Group();root.name='Gym';
   const g=group(new T.Group());trainer(g,winter);const mat=new T.MeshLambertMaterial({vertexColors:true}),one=bake(g,mat),arms=new T.InstancedMesh(one.geometry,mat,2);
-  arms.name='Trainer';arms.castShadow=false;arms.receiveShadow=true;arms.frustumCulled=false;arms.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(arms);
+  arms.name='Trainer';arms.castShadow=false;arms.receiveShadow=true;arms.frustumCulled=false;arms.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(arms);arms.userData.spots=[rig.x-1.6,rig.x+1.6,0,2.6,rig.z-1.6,rig.z+1.6];
   const M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(1,1,1),Z=new T.Vector3(0,0,1);
   // The number, drawn anew only when it changes.
   let can=null,map=null,written=-1;const bubble=new T.Sprite(new T.SpriteMaterial({transparent:true,depthTest:false,fog:false}));bubble.visible=false;bubble.renderOrder=7;bubble.name='GymCount';root.add(bubble);

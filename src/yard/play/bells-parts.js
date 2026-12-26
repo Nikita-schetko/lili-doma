@@ -69,18 +69,21 @@ export function bellsParts({lightDevice}){
   const root=new T.Group(),solid=new T.MeshLambertMaterial({vertexColors:true});root.name='Bells';
   const box=new T.InstancedMesh(onePanel(),solid,doors.length),near=doors.map(()=>false),set=(i,k)=>{const at=spot(doors[i],panel.u,0);box.setMatrixAt(i,new T.Matrix4().makeRotationY(outward(doors[i])).scale(new T.Vector3(k,k,k)).setPosition(at.x,0,at.z));box.instanceMatrix.needsUpdate=true};
   doors.forEach((e,i)=>set(i,1));box.frustumCulled=false;root.add(box);
+  // The panels at six doors: they are drawn when one of the doors is in the picture.
+  box.userData.spots=new Float32Array(36);doors.forEach((e,i)=>{const p=spot(e,panel.u,0);box.userData.spots.set([p.x-.4,p.x+.4,0,2.4,p.z-.4,p.z+.4],i*6)});
   const voice=makeVoice(),geo=models();
   const show=(g,m,order)=>{const o=new T.Mesh(g,m);o.visible=false;o.frustumCulled=false;if(order)o.renderOrder=order;root.add(o);return o};
   // The button breathes when one could ring, and burns while it rings.
   const halo=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,4,32,32,32);q.addColorStop(0,'rgba(255,236,150,1)');q.addColorStop(.35,'rgba(255,200,70,.55)');q.addColorStop(1,'rgba(255,180,40,0)');g.fillStyle=q;g.fillRect(0,0,64,64);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t})();
-  const glow=show(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}),3);
+  const glow=show(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),3);
+  glow.frustumCulled=true;
   const mark=show(new T.RingGeometry(.80,1,28).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xffd04a,transparent:true,depthWrite:false,opacity:.8}),2);
   const thing=show(geo.sock,solid),treats=[0,1,2,3].map(()=>show(geo.cookie,solid));
   // ---- The window: its room with a lamp and wallpaper, the two wings, and whoever looks out.
-  const W=1.16,H=1.24,room=show(new T.PlaneGeometry(W,H),new T.MeshBasicMaterial({fog:false})),wing=casement(W/2,H),wings=[show(wing,solid),show(wing,solid)];
-  const head=show(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,alphaTest:.35,fog:false}),1);
-  const door=show(leaf(),solid),gap_=show(new T.PlaneGeometry(.88,1.92),new T.MeshBasicMaterial({color:0x3c3140,fog:false}));
-  const confetti=(()=>{const n=lightDevice?40:70,m=new T.InstancedMesh(new T.PlaneGeometry(.075,.045),new T.MeshBasicMaterial({side:T.DoubleSide,fog:false}),n),c=new T.Color();for(let i=0;i<n;i++)m.setColorAt(i,c.set(bright[i%6]));m.visible=false;m.frustumCulled=false;root.add(m);return m})();
+  const W=1.16,H=1.24,room=show(new T.PlaneGeometry(W,H),new T.MeshBasicMaterial({})),wing=casement(W/2,H),wings=[show(wing,solid),show(wing,solid)];
+  const head=show(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,alphaTest:.35}),1);
+  const door=show(leaf(),solid),gap_=show(new T.PlaneGeometry(.88,1.92),new T.MeshBasicMaterial({color:0x3c3140}));
+  const confetti=(()=>{const n=lightDevice?40:70,m=new T.InstancedMesh(new T.PlaneGeometry(.075,.045),new T.MeshBasicMaterial({side:T.DoubleSide}),n),c=new T.Color();for(let i=0;i<n;i++)m.setColorAt(i,c.set(bright[i%6]));m.visible=false;m.frustumCulled=false;root.add(m);return m})();
   const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new T.CanvasTexture(firm(c));t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;return {c,g:c.getContext('2d'),t}};
   const pic=canvas(256,256),wall=canvas(128,128);let face=-1;head.material.map=pic.t;room.material.map=wall.t;
   function portrait(p){

@@ -160,7 +160,7 @@ function flouring(model){
 }
 
 export function shelfParts({models:cast,scene,lightDevice,reduced,decor,loose,world,tools}){
-  const set=pieces(scene,models(),'Kitchen things'),puffs=cloud(scene,lightDevice?34:56),room=decor('kitchen');
+  const set=pieces(scene,models(),'Kitchen things',tools.seen),puffs=cloud(scene,lightDevice?34:56),room=decor('kitchen');
   // What the kitchen has baked in at these places: the pan, the plate with the mug, one of the jars. Mine stand there now.
   const pan=loose('kitchen',[1.30,.9225,-1.10],[1.63,1.16,-.60]),tea=loose('kitchen',[-.96,.7815,-.91],[-.44,.92,-.62]),jar=loose('kitchen',[1.59,1.9725,.38],[1.78,2.24,.55]);
   const many=lightDevice?22:34,peas=new T.InstancedMesh(new T.SphereGeometry(.0125,lightDevice?5:7,lightDevice?4:5),new T.MeshLambertMaterial({color:0x8ccb45}),many);

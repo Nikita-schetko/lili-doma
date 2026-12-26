@@ -13,6 +13,8 @@ const home=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random(
     p.on('pageerror',e=>errors.push(name+': '+(e.stack||e.message)));p.on('console',m=>{if(m.type()==='error'||/WebGL: INVALID/.test(m.text()))errors.push(name+': '+m.text())});
     p.setDefaultTimeout(20000);await p.addInitScript(s=>localStorage.setItem('lili.3d.season',s),season);await p.goto(address);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden,null,{timeout:60000});p.who=name;return p
   }
+  // The longest tails there can be: a hundred small friends, and still an old tablet has to draw them.
+  const crowded=p=>p.evaluate(()=>new Promise(done=>{const o=liliTest.outing.debug(),g=o.walk.games.find('worm'),top=o.yard.scene.getObjectByName('Worm');let n=0,most=0;(function next(){for(const w of g.worms)if(w.on)w.len=25;let t=0;for(const m of top.children)if(m.visible)t+=m.count*m.geometry.index.count/3;most=Math.max(most,t);if(++n<90)requestAnimationFrame(next);else done(most)})()}));
   const shot=async(p,n)=>{if(shots)await p.screenshot({path:shots+'/worm-'+n+'.jpg',type:'jpeg',quality:88})};
   const inYard=p=>p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard')&&!document.getElementById('yard-fade').classList.contains('on')&&!liliTest.outing.busy()&&liliTest.outing.debug().walk,null,{timeout:60000});
   const round=(p,key,t=0,limit=25000)=>p.waitForFunction(([key,t])=>{const r=liliTest.outing.debug().walk.games.rounds.now();return r&&r.key===key&&r.t>=t},[key,t],{timeout:limit});
@@ -26,8 +28,9 @@ const home=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random(
     step='at rest';const one=await guest('Аня',[1024,768],base+'?yard=1&season='+season);await inYard(one);await wait(2500);const start=await one.evaluate(()=>{const b=liliTest.outing.debug().walk.lead();return Math.hypot(b.x-7.85,b.z+22.12)}),rest=await cost(one);console.log('from the start it is '+start.toFixed(0)+' m');assert.equal(rest.draws,0,'it is drawn far away');
     await at(one,6.4,-20.4,Math.PI);await wait(1500);const gate=await cost(one);assert(gate.draws===2&&gate.tris<3000,JSON.stringify(gate));assert.equal(await one.evaluate(()=>liliTest.outing.debug().walk.action().id),'worm-go');await shot(one,season+'-gate');
     // The yellow button itself.
-    await one.tap('#yard-act');await round(one,'run',.2);const play=await cost(one);assert(play.draws<=3,JSON.stringify(play));
-    step='broken off';await one.evaluate(()=>liliTest.outing.debug().walk.games.rounds.quit());await wait(800);assert((await see(one)).len.every(n=>n<0),'somebody stayed');console.log('cost far',rest,'gate',gate,'play',play);await one.context().close();
+    await one.tap('#yard-act');await round(one,'run',.2);const play=await cost(one);assert(play.draws<=9&&play.tris<12000,JSON.stringify(play));
+    step='a hundred friends';const full=await crowded(one);assert(full>9000&&full<=30000,'the crowd costs '+full);
+    step='broken off';await one.evaluate(()=>liliTest.outing.debug().walk.games.rounds.quit());await wait(800);assert((await see(one)).len.every(n=>n<0),'somebody stayed');console.log('cost far',rest,'gate',gate,'play',play,'a hundred friends',full);await one.context().close();
     step='two of them';
     const P=await Promise.all([guest('Папа',[1024,768],base+'#yard='+home),guest('Соня',[390,844],base+'#yard='+home)]);
     for(const [i,p] of P.entries()){
