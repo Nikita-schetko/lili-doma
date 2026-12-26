@@ -44,6 +44,19 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS,pa
       assert(await p.evaluate(()=>!liliTest.state.fun&&document.getElementById('play-pads').hidden&&document.getElementById('dance-bubble').hidden&&!liliTest.world.scene.getObjectByName('Speaker puppet').visible),'something stays');
       await p.context().close();console.log(width+'x'+height+' OK')
     }
+    if(part!=='alone'&&!webkit){
+      const home=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
+      const guest=async(who,seat,w,h)=>{const p=await page(w,h,base+'#yard='+home);await p.fill('#lobby-name',who);await p.tap('#lobby-ask .lobby-yellow');await p.waitForFunction(i=>document.querySelectorAll('.lobby-seat')[i].dataset.state==='free',seat);await p.locator('#lobby-seats .lobby-seat').nth(seat).tap();
+        await p.waitForFunction(()=>document.getElementById('hud').classList.contains('yard')&&!liliTest.outing.busy()&&liliTest.outing.party());await p.tap('#pause');await p.tap('#yard-leave');await p.waitForFunction(()=>liliTest.chase.visiting()&&!liliTest.outing.busy());await until(p,()=>!!K(),null,'no games');return p};
+      const [w,h]=(process.env.SIZE||'1024x768').split(',')[0].split('x').map(Number),first=+(process.env.SEAT||2),me=['dog','cat','girl','red'][first],name=me+'-'+w+'-';
+      step='somebody alone with Lili';const g=await guest('Соня',first,w,h);await wait(900);await put(g,4.4,-1.3,Math.PI*.8);await g.evaluate(()=>K().press('next'));await until(g,()=>act()==='speaker-dance',null,'no yellow button');await wait(3500);await g.tap('#yard-act');
+      await until(g,()=>K().game.glow>=0,null,'nobody shows',12000);await wait(260);assert.equal(await g.evaluate(()=>K().at().show),me==='dog'?'':'dog');await shot(g,name+'show');assert.deepEqual(await fits(g),[]);await until(g,()=>K().game.st==='mine');await wait(650);await shot(g,name+'hand');
+      const seen={};for(let n=1;n<6;n++){const row=await repeat(g,async m=>{if(!seen[m]){await wait(m===3?300:230);await shot(g,name+'move'+m);seen[m]=1}else await wait(120)});assert.equal(row.length,n)}
+      step='a second player looks on';const d=await guest('Папа',me==='cat'?2:1,390,844);await until(d,()=>K()&&K().now(),null,'he has no music');await put(d,4.7,-.9,Math.PI);await wait(500);await until(d,()=>K().acts[K().at()?'':'girl']||K().pal.k>.5||Object.keys(K().acts).length>0,null,'he sees nobody dance',14000);await shot(d,name+'looks');
+      step='he plays too';await until(d,()=>act()==='speaker-dance',null,'no yellow button');await wait(450);await d.tap('#yard-act');await until(d,()=>K().game.glow>=0,null,'nobody shows it to him',12000);await wait(200);await shot(d,name+'both');await repeat(d,async()=>{await wait(200);await shot(d,name+'both2')});assert.deepEqual(await fits(d),[]);
+      step='slips';await wrong(g);await wait(560);await shot(g,name+'slip');await until(g,()=>K().game.st==='mine',null,'not once more',20000);await wrong(g);await wait(1000);await shot(g,name+'fall');await until(g,()=>K().game.st==='wild',null,'no wild dance');await wait(450);await shot(g,name+'wild');await wait(800);await shot(g,name+'wild2');
+      await until(g,()=>!K().at(),null,'it does not end');assert(await d.evaluate(()=>!!K().at()),'his game ends with hers');await g.evaluate(()=>K().press('off'));await until(d,()=>!K().at()&&document.getElementById('play-pads').hidden,null,'he dances without music');console.log('two OK')
+    }
     assert.deepEqual(errors,[]);console.log('PASS · dancing from memory with real fingers, '+(webkit?'WebKit':'Chromium'))
   }catch(e){console.error('FAIL at «'+step+'»',e.stack||e,'\n'+errors.slice(0,4).join('\n'));if(shots)for(let i=0;i<pages.length;i++)await shot(pages[i],'fail'+i).catch(()=>{});process.exitCode=1}
   finally{await Promise.race([browser.close(),wait(4000)]);process.exit()}

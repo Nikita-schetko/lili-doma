@@ -65,7 +65,9 @@ S['hall-umbrella']={home:'playroom',n:16,dt:.2,go:()=>{const c=card('зонти�
 S['tag-caught']={home:1,crew:1,who:'girl',n:16,dt:.2,go:()=>{R().start('tag');const g=G('tag').g;until(()=>g.phase==='run'||R().now()&&R().now().key==='run',12);if(g.it==='girl'){run(1);const d=B('dog');put(d.x+.45,d.z+.1,-Math.PI/2)}const it=g.it,t=until(()=>g.it!==it,40);return [it,g.it,t]}};
 S['strings-duet']={home:1,crew:1,who:'girl',n:14,dt:.3,go:()=>{const c=card('Гитара'),g=G('strings'),t=until(()=>g.busy&&g.busy(),12);auto(()=>false,3);return [c,t]}};
 S['tunes-play']={home:1,crew:1,who:'girl',n:14,dt:.3,go:()=>{const c=card('Ксилофон'),g=G('tunes'),t=until(()=>g.busy&&g.busy(),12);auto(()=>false,3);return [c,t]}};
-S['music-dance']={home:1,crew:1,who:'girl',n:16,dt:.2,go:()=>{const c=card('Музыка'),g=G('speaker'),t=until(()=>g.now(),12);run(1.5);put(4.6,-1.2,0);run(2.4);const p=until(()=>g.pulse()&&g.pulse().off<.05,3);g.dance();run(1/30);return [c,t,p,g.acts.girl&&g.acts.girl.kind]}};
+S['music-dance']={home:1,crew:1,who:'girl',n:16,dt:.28,go:()=>{
+  // Three rows by heart, then twice the wrong button: she falls, and they all dance together.
+  const c=card('Музыка'),g=G('speaker'),t=until(()=>g.now(),12);run(1.5);put(4.4,-1.2,0);run(.6);g.dance();const press=()=>{const i=g.game.want();g.pads().down(g.game.n<3?i:(i+1)%4)},u=until(()=>{if(g.game.st==='mine'&&g.game.t>.2){press();if(g.game.st==='mine')run(.35)}return g.game.st==='fall'},60);run(1/30);return [c,t,u,g.game.st,g.game.n]}};
 S['bells-window']={who:'girl',n:14,dt:.4,go:()=>{
   // She rings, the cat stands beside her, and somebody looks out.
   const g=G('bells'),e=g.doors.filter(d=>d.id===4)[0],at=(b,u,v)=>e.side==='x'?put(b,e.x+v,e.z-u):put(b,e.x-u,e.z-v);at(W.girl,1.3,1.2);at(W.dog,-.4,2.4);at(W.cat,.4,2.9);run(.6);g.core.next=37;const t=auto(()=>g.core.lines[4]&&g.core.lines[4].verdict,40);return [t,W.action()&&W.action().id]}};

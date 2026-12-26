@@ -126,6 +126,10 @@ const music=(p,go=p.go)=>{p.g.press('next');go(.3)};
   // Nine this time: a record. And the end comes by itself, too.
   for(let n=1;n<=9;n++)assert.equal(row(p),n);p.events.length=0;wrong(p);wrong(p);assert.equal(p.events.find(e=>e.what==='fall').record,true);p.go(6);free(p,'it is over');assert.equal(p.games.action().id,'speaker-dance');assert(p.g.now(),'the music stops');assert(p.g.box().size<1.05,'it does not fall asleep');
 }
+// ---- All of it by heart: at the end nobody can show any more, it is the speaker that falls over.
+{
+  const p=alone();music(p);use(p,'speaker-dance');for(let n=1;n<=TOP;n++)assert.equal(row(p),n);p.go(.8);assert.equal(st(p),'fall');const e=p.events.find(e=>e.what==='fall');assert(e.won&&e.n===TOP);assert.equal(p.count('slip'),0);assert(p.g.pal.m===-2&&abs(p.g.box().spin)>.8,'the speaker still stands');assert.equal(p.medal('speaker-star'),1);p.go(6);free(p,'the very end');assert.equal(p.best.dance,TOP)
+}
 // ---- Alone: nothing pressed, the stick, the arrow, the menu, the other song, the shelf, every step of the clock.
 {
   const p=alone(),s=p.s,go=()=>{put(p,4.5,-1.3);p.go(.2);use(p,'speaker-dance')};music(p);go();p.go(BORED+1.5);free(p,'nobody presses');assert.equal(p.count('slip'),0);
@@ -136,4 +140,41 @@ const music=(p,go=p.go)=>{p.g.press('next');go(.3)};
   // In every state of it, at any moment.
   music(p);for(let i=0;i<40;i++){go();const until_=random()*14;for(let t=0;t<until_&&p.g.at();t+=.25){if(st(p)==='mine'&&random()<.4)hit(p,random()<.8?p.g.game.want():floor(random()*4));p.go(.25,1/24)}const how=i%4;if(how===0)p.games.stop();else if(how===1)p.games.jump();else if(how===2){p.stick={x:.8,z:0};p.go(.5);p.stick=null}else{p.games.close();p.play();music(p)}free(p,'at any moment '+i)}
 }
-console.log('PASS · dancing from memory')
+// ---- From the window: the card fetches the speaker and begins.
+{
+  const p=alone(),card=()=>p.games.menu().find(c=>c.id==='speaker-dance');put(p,4.6,-1.4);p.go(.2);assert(card());card().then();until(p,()=>p.g.at(),'the card does not begin it');assert(p.g.out()&&p.g.now());assert.equal(row(p),1);p.g.leave();p.g.press('off');p.go(.3);card().then();assert(p.g.at()&&p.g.now());p.g.leave();free(p,'the card')
+}
+// ---- A cat plays, and Lili, whom nobody plays, shows it to him (a cat in the flat leads her, see crew.js). The girl looks on and sees every move of both.
+const meet=(f,...list)=>{f.run(2);list.forEach(([p,x,z])=>put(p,x,z));f.run(.3)},rests=(f,why)=>{for(const p of f.players)for(const h of heroes){const b=p.house.body(h);assert(!p.house.here(h)||b.y<.03||p.house.crew.here(h)&&h!==p.hero,why+': '+h+' floats at '+b.y);if(p.house.here(h)&&p.house.crew.mine(h))assert(nav.valid(b.x,b.z,.2),why+': '+h+' stands in the furniture')}};
+for(let k=0;k<3;k++){
+  const f=flats({lag:k?[.05,.6]:[.03,.12]}),a=f.join('red','A'),b=f.join('girl','B'),go=t=>f.run(t);meet(f,[a,4.3,-1.0],[b,5.0,-.6]);f.lose=k===2?.2:0;const lili=a.house.body('dog');assert(a.house.crew.mine('dog'));
+  a.g.press('next');f.run(1.5);b.events.length=0;use(a,'speaker-dance');until(a,()=>st(a)==='show','nobody shows',go);assert.equal(a.g.at().show,'dog');assert(gap(lili,stage.show)<.5,'Lili is not there');assert(gap(a.s.p,stage.beside)<.2);
+  until(a,()=>a.g.acts.dog,'she does not show it',go);const first=a.g.game.row[0];assert.equal(a.g.acts.dog.m,steps[first]);assert.equal(a.g.bubble().h,'dog');assert.equal(a.g.pal.m,-1,'the speaker shows it too');
+  for(let n=1;n<=4;n++)assert.equal(row(a,go),n);f.run(1);const seen=h=>b.events.filter(e=>e.what==='step'&&e.h===h).map(e=>e.m);
+  if(!k){assert.deepEqual(seen('red'),[].concat(...[1,2,3,4].map(n=>a.g.game.row.slice(0,n))),'she does not see what he does');assert(seen('dog').length>=10)}else assert(seen('red').length>=(k===2?5:10),seen('red').length);
+  // Behind paws she laughs, then the same once more. In the end all of them dance.
+  wrong(a,go);assert(a.g.acts.dog&&moves[a.g.acts.dog.m]==='giggle');f.run(1);if(k<2)assert(b.count('oops')>=1);wrong(a,go);b.events.length=0;until(a,()=>st(a)==='wild','no wild dance',go);f.run(1.2);assert(a.g.acts.dog&&a.g.acts.red);assert(k===2||b.count('party')>=1);
+  f.run(4);assert(!a.g.at()&&!st(a));f.run(9);assert(a.events.some(e=>e.what==='step'&&e.h==='dog'),'she never dances for herself again');rests(f,'over');assert(a.told<150&&b.told<30,'too many words '+[a.told,b.told])
+}
+// ---- Somebody becomes Lili while she shows: the speaker goes on in the same moment. And her player goes again.
+{
+  const f=flats(),a=f.join('girl','A'),go=t=>f.run(t);meet(f,[a,4.3,-1.0]);a.g.press('next');f.run(.5);use(a,'speaker-dance');row(a,go);row(a,go);until(a,()=>st(a)==='show'&&a.g.game.i===1,'nobody shows',go);
+  const d=f.join('dog','D');f.run(.4);assert(a.g.at(),'it ends when Lili gets a player');assert.equal(row(a,go),3);until(a,()=>st(a)==='show'&&a.g.game.i>0,'nobody shows',go);assert(a.g.pal.m>=0&&!a.g.bubble().h,'nobody shows it now');assert(a.g.box().size>1.2);assert.equal(row(a,go),4);
+  // Both at once, each for himself: two places, and each sees the other.
+  put(d,4.4,-1.2);f.run(.5);d.events.length=0;use(d,'speaker-dance');until(d,()=>st(d)==='mine','it is not his turn',go);assert(a.g.at()&&d.g.at());assert(gap(a.house.body('dog'),a.s.p)>.4,'one stands in the other');hit(d,d.g.game.want());f.run(1);assert(a.events.some(e=>e.what==='step'&&e.h==='dog'));row(a,go);f.run(.6);assert(d.events.some(e=>e.what==='step'&&e.h==='girl'));
+  // Her page stands still, then it goes on where it was; he plays on meanwhile.
+  mine(a,go);a.asleep=true;const n=a.g.game.n;for(let i=0;i<3;i++)row(d,go);a.asleep=false;f.run(.5);assert(a.g.at()&&a.g.game.n===n);assert.equal(row(a,go),n+1);
+  // She vanishes in the middle of a move, without a word.
+  mine(a,go);hit(a,a.g.game.want());f.leave(a,true);f.run(3);assert(!d.g.acts.girl&&d.g.at());row(d,go);d.g.leave();f.run(1);free(d,'she has gone');rests(f,'she has gone')
+}
+// ---- He sees the speaker dance as she does, although only one word goes over the line for a whole row; another game begins; the music goes.
+{
+  const f=flats(),a=f.join('girl','A'),b=f.join('cat','B'),d=f.join('dog','D'),r=f.join('red','R'),go=t=>f.run(t);meet(f,[a,4.3,-1.0],[b,4.9,-1.0],[d,5.1,-.5],[r,4.3,-.5]);a.g.press('next');f.run(1);use(a,'speaker-dance');assert.equal(a.g.at().show,'','somebody who is played has to show it');
+  row(a,go);row(a,go);until(a,()=>a.g.game.i===3,'nobody shows',go);f.run(.6);assert(b.g.pal.k>.5&&b.g.box().size>1.3,'he does not see it alive');assert.equal(b.g.bubble(),null);const told=b.told;row(a,go);f.run(12);assert(b.told-told<4,'whoever looks on talks');
+  // All four at once: nobody stands in another.
+  for(const p of [b,d,r]){f.run(.3);use(p,'speaker-dance')}for(const p of f.players)until(p,()=>st(p)==='mine','no turn for '+p.hero,go);const all=f.players;for(const p of all)for(const q of all)if(p!==q)assert(gap(p.s.p,q.s.p)>.35,p.hero+' stands in '+q.hero);
+  assert(d.rounds.start('other'));f.run(.5);assert(!d.g.at(),'the round has to wait for her dance');assert(a.g.at()&&b.g.at(),'the round of another throws them off');for(const p of all)if(p!==d&&p.rounds.open&&p.games.action()&&p.games.action().id==='round-join')p.games.use();f.run(8);
+  for(const p of all){p.g.leave()}f.run(8);use(a,'speaker-dance');row(a,go);b.g.press('off');f.run(2);assert(!a.g.at(),'she dances without music');b.g.press('next');f.run(1);use(a,'speaker-dance');row(a,go);b.g.press('next');f.run(1);assert(a.g.at(),'another song ends it');assert.equal(row(a,go),2);f.leave(a);f.run(9);rests(f,'all over');
+  for(const p of f.players){assert.equal(p.g.pal.k,0,'the speaker never falls asleep');for(const h of heroes)assert(!p.g.acts[h]||!p.g.at())}
+}
+console.log('PASS · dancing from memory: rows, the hand, two slips, the wild dance; Lili or the speaker shows; four at once, lost words, a page that sleeps')

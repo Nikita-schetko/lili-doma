@@ -23,7 +23,7 @@ export const speakerIcons=[
   pic('speaker-home',`<path d="M3 47H61V55H3Z" fill="#e2a862" ${line}/><g transform="translate(9 6) scale(.80)">${can}</g><path d="M32 2L21 13H27V20H37V13H43Z" fill="#ffd93d" ${line}/>`),
   pic('speaker-dance',`<g ${line}><path d="M32 26c-7 0-11 8-9 17l-7 13M37 41c6 2 9 7 10 15" fill="none" stroke-width="6"/><path d="M27 30L12 20M39 29l13-13" fill="none" stroke-width="6"/><path d="M25 28h14l-1 16H26z" fill="#ff7fb8"/><circle cx="33" cy="15" r="9" fill="#ffd9bd"/></g><path d="M6 36l3 6M58 34l-3 6M54 48l5 4" stroke="#ffb52e" stroke-width="4" stroke-linecap="round"/>`)
 ].concat(steps).join('');
-export const speakerGaps={'speaker-knock':.2,'speaker-step':.12,'speaker-oops':.3,'speaker-party':.8,'speaker-click':.2,'speaker-move':.03,'speaker-scratch':.4,'speaker-clap':.1,'speaker-row':.3,'speaker-fall':.5,'speaker-wake':.4};
+export const speakerGaps={'speaker-knock':.2,'speaker-step':.12,'speaker-oops':.3,'speaker-party':.8,'speaker-click':.2,'speaker-move':.03,'speaker-scratch':.4,'speaker-clap':.1,'speaker-row':.3,'speaker-fall':.5,'speaker-wake':.4,'speaker-turn':.4,'speaker-chuckle':.6};
 export const speakerRecipes=({tone,puff,chime})=>({
   // A sound for every move, none of them a note: they have to go with every tune. n: 0 a spring, 1 a whirl, 2 a rattle, 3 two claps.
   'speaker-move'(t,g,{n=0}={}){
@@ -37,6 +37,9 @@ export const speakerRecipes=({tone,puff,chime})=>({
   'speaker-fall'(t,g){tone(t+.24,760,.42,.13*g,{to:170,type:'triangle',attack:.02});tone(t+.66,120,.18,.5*g,{to:52,attack:.004});puff(t+.66,620,.12,.32*g,{to:180,attack:.004});[1319,1047,1568].forEach((k,i)=>chime(t+.82+i*.11,k,.3,.03*g))},
   'speaker-clap'(t,g){for(let i=0;i<6;i++)puff(t+i*.045+Math.random()*.02,1300+Math.random()*900,.045,.16*g,{attack:.003})},
   'speaker-row'(t,g,{n=1}={}){[659,784,988,1319].slice(0,n>3?4:3).forEach((k,i)=>chime(t+i*.055,k,.32,.045*g));for(let i=0;i<5;i++)puff(t+.08+i*.05,1400+Math.random()*700,.045,.13*g,{attack:.003})},
+  'speaker-turn'(t,g){chime(t,1319,.22,.035*g);chime(t+.09,1760,.3,.035*g)},
+  // It laughs as a loudspeaker does.
+  'speaker-chuckle'(t,g){[0,.11,.22,.33,.50,.61,.72].forEach((d,i)=>tone(t+.25+d,520-26*i,.085,.12*g,{to:640-30*i,type:'triangle',attack:.006}))},
   'speaker-wake'(t,g){tone(t,240,.12,.16*g,{to:480,type:'triangle',attack:.006});tone(t+.12,360,.16,.16*g,{to:900,type:'triangle',attack:.006})},
   'speaker-knock'(t,g){[0,.09].forEach(d=>{tone(t+d,170,.1,.4*g,{to:82,attack:.003});puff(t+d,700,.05,.26*g,{to:320,attack:.003})});tone(t+.2,880,.07,.07*g,{to:1175,type:'triangle'})},
   'speaker-step'(t,g){tone(t,120,.09,.22*g,{to:64,attack:.004});puff(t,1500,.05,.10*g,{to:700,attack:.004})},
@@ -71,12 +74,12 @@ export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
   function pal(dt,t,g,at,y,wake){
     puppet.visible=wake>.02&&!!at;if(!puppet.visible){awake=0;return}
     puppet.matrix.makeTranslation(at.x,at.y+y,at.z).multiply(body);puppet.matrixWorldNeedsUpdate=true;
-    const s=wake*wake*(3-2*wake),q=g.pal,u=q.m>=0||q.m<-1?min(1,q.t/q.d):0,v=u?min(1,u*6,(1-u)*6):0,name=q.m<-1?'drop':['spin','flip','','paws','','','hop','rump','giggle','ask'][q.m]||'',a=sin(t*5);
+    const s=wake*wake*(3-2*wake),q=g.pal,u=q.m>=0||q.m<-1?min(1,q.t/q.d):0,v=u?min(1,u*6,(1-u)*6):0,name=q.m===-2?'drop':q.m===-3?'clap':['spin','flip','','paws','','','hop','rump','giggle','ask'][q.m]||'',a=sin(t*5);
     blink-=dt;if(blink<-.12)blink=1.6+2.4*((t*7.3)%1);
     const shut=blink<0||name==='giggle'&&v>.5,big=name==='hop'||name==='paws'?1.18:1;eyes.scale.set(s*big,s*big*(shut?.16:1),s*big);
     for(let i=0;i<2;i++){
       const o=i?1:-1;let x=.05,yy=-.035+.012*a*o,z=o*.215;
-      if(name==='hop'){x=.02;yy=.03+.05*v;z=o*.27}else if(name==='spin'){x=0;yy=.02;z=o*.29}else if(name==='rump'){x=.09;yy=-.05;z=o*.12}else if(name==='paws'||name==='flip'){x=.03;yy=.21+.02*sin(u*25+i*2);z=o*.15}else if(name==='giggle'){x=.088;yy=.066;z=o*.046}else if(name==='drop'){x=.05;yy=.10*sin(u*30+i*3);z=o*.24}
+      if(name==='hop'){x=.02;yy=.03+.05*v;z=o*.27}else if(name==='spin'){x=0;yy=.02;z=o*.29}else if(name==='rump'){x=.09;yy=-.05;z=o*.12}else if(name==='paws'||name==='flip'){x=.03;yy=.21+.02*sin(u*25+i*2);z=o*.15}else if(name==='giggle'){x=.088;yy=.066;z=o*.046}else if(name==='clap'){x=.12;yy=.0;z=o*(.035+.07*abs(sin(u*14)))}else if(name==='drop'){x=.05;yy=.10*sin(u*30+i*3);z=o*.24}
       const k=name?v:0,rx=.05+(x-.05)*k,ry=-.035+(yy+.035)*k,rz=o*.215+(z-o*.215)*k;reach(i,rx,ry+(k?0:.012*a*o),rz);arms[i].scale.multiplyScalar(s);
       const lift=name==='hop'?.4*v:name==='rump'?.35*max(0,sin(u*22+i*PI)):0;legs[i].position.set(0,-.052+.02*lift,o*.062);legs[i].rotation.set(name==='hop'?o*-.3*v:0,0,name==='hop'?.5*v:lift*.5);legs[i].scale.setScalar(s)
     }
@@ -94,11 +97,11 @@ export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
     if(i>=0){
       const b=q.h&&w.body(q.h),r=bubble.firstChild.offsetWidth*.56;
       // Over the head of a friend; beside the speaker, for over that there are the buttons of the page.
-      if(b)pin(bubble,b.x,b.floor+tops[q.h],b.z,camera,0,r);else pin(bubble,stage.box.x,.98,stage.box.z,camera,r+.36*innerHeight/(2*Math.tan(camera.fov*PI/360)*max(.5,camera.position.distanceTo(V.set(stage.box.x,.98,stage.box.z)))),r)
+      if(b)pin(bubble,b.x,b.floor+tops[q.h]+.36,b.z,camera,-r*.3,r);else pin(bubble,stage.box.x,.98,stage.box.z,camera,r+.36*innerHeight/(2*Math.tan(camera.fov*PI/360)*max(.5,camera.position.distanceTo(V.set(stage.box.x,.98,stage.box.z)))),r)
     }
     const on=!!g&&!!g.pads&&!!g.pads();if(on!==dancing){dancing=on;hud.classList.toggle('dancing',on)}
     const f=g&&g.hand?g.hand():-1,pad=f>=0&&document.getElementById('play-pads').children[f];if((pad?f:-1)!==pointing){pointing=pad?f:-1;finger.hidden=!pad}
-    if(pad){const r=pad.getBoundingClientRect();finger.style.transform='translate('+Math.round(r.left+r.width*.5)+'px,'+Math.round(r.top+r.height*.62)+'px)'}
+    if(pad){const r=pad.getBoundingClientRect();finger.style.transform='translate('+Math.round(r.left+r.width*.5)+'px,'+Math.round(r.top+r.height*.52)+'px)'}
     counted+=dt;if(counted<.8){const b=w&&w.lead();if(b)pin(sum,b.x+.22,b.floor+tops[w.me()]-.05,b.z,camera)}else if(!sum.hidden)sum.hidden=true
   }
   let wire=null,box=null,asked=9,vol=-1,clock=0,hop=9,force=1,idle=2.5,glow=0,lost=0;
@@ -170,13 +173,15 @@ if(seen){const k=force*exp(-hop*5),wake=g&&g.pal?g.pal.k:0,y=(live?.012*beat:0)+
       else if(what==='switch'||what==='next'){hop=0;force=1;asked=9;q.play('speaker-click',d,1);q.burst('stars',d.x,d.y+.12,d.z,.5);for(let i=0;i<3;i++)fly(d.x-.1+.1*i,d.y+.1,d.z+.05)}
       else if(what==='off')q.play('speaker-click',d,1);
       else if(what==='song')asked=9;
-      else if(what==='step'){q.play(d.m>=0?'speaker-move':'speaker-step',d,d.mine?.9:.5,{n:d.m});fly(d.x,d.y+.5,d.z)}
+      else if(what==='step'){q.play(d.m>=0&&d.game?'speaker-move':'speaker-step',d,d.mine?.9:.5,{n:d.m});fly(d.x,d.y+.5,d.z)}
       else if(what==='show'){if(!d.h){q.play('speaker-move',{x:3.7,z:-3.2},.75,{n:d.m});fly(3.7,1.15,-3.2)}}
       else if(what==='right'){q.burst('stars',d.x,.75,d.z,d.beat?.75:.35);if(d.beat)q.play('speaker-clap',d,.8)}
       else if(what==='row'){q.play('speaker-row',d,1,{n:d.n});q.burst('stars',d.x,1.0,d.z,.9);sum.innerHTML='<b>'+d.n+'</b>';sum.hidden=false;counted=0}
+      else if(what==='turn')q.play('speaker-turn',d,1);
       else if(what==='slip'){q.play(d.last?'speaker-fall':'speaker-scratch',d,1);if(d.last)q.play('speaker-scratch',d,.7);q.burst('stars',d.x,.8,d.z,d.last?1:.5)}
       else if(what==='fall')q.say(d.won?'Ура! '+moved(d.n)+'!':d.record?'Рекорд: '+moved(d.n)+'!':d.n?moved(d.n)+'!':'Ой-ой-ой!',3);
-      else if(what==='giggle')q.play('giggle',d,.8,{voice:d.h==='girl'?0:d.h==='dog'?1:2});
+      else if(what==='chuckle')q.play('speaker-chuckle',d,1);
+      else if(what==='giggle')q.play('giggle',d,.8,{voice:max(0,['girl','dog','cat','red'].indexOf(d.h))});
       else if(what==='begin')q.play('speaker-wake',{x:3.7,z:-3.2},1);
       else if(what==='oops'){if(!d.mine)q.play('speaker-oops',d,.45)}
       else if(what==='party'){q.play('speaker-party',d,1);q.burst('stars',d.x,1.2,d.z,.9);q.hearts(d.x,1.1,d.z);for(let i=0;i<4;i++)fly(d.x+.3*sin(i*2),.7,d.z+.3*cos(i*2))}
