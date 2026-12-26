@@ -102,7 +102,8 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
   const plain=root=>{if(!renderer.capabilities.isWebGL2)root.traverse(({material:m})=>{
     if(!m||!m.isMeshLambertMaterial||!m.map)return;
     for(const q of [m.map,m.emissiveMap])if(q)q.colorSpace=T.NoColorSpace;
-    const own=m.onBeforeCompile;
+    // Its own changes stand in the key, or all that come through here would share one shader, see cloth() in people.js.
+    const own=m.onBeforeCompile,key='plain '+m.customProgramCacheKey();m.customProgramCacheKey=()=>key;
     m.onBeforeCompile=s=>{own.call(m,s);s.fragmentShader=s.fragmentShader
       .replace('#include <map_fragment>','diffuseColor.rgb*=pow(texture2D(map,vMapUv).rgb,vec3(2.2));')
       .replace('#include <emissivemap_fragment>','#ifdef USE_EMISSIVEMAP\ntotalEmissiveRadiance*=pow(texture2D(emissiveMap,vEmissiveMapUv).rgb,vec3(2.2));\n#endif')}
