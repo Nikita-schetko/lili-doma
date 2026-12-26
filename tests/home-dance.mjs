@@ -191,8 +191,12 @@ for(let k=0;k<3;k++){
 {
   const f=flats(),a=f.join('girl','A'),b=f.join('cat','B'),d=f.join('dog','D'),r=f.join('red','R'),go=t=>f.run(t);meet(f,[a,4.3,-1.0],[b,4.9,-1.0],[d,5.1,-.5],[r,4.3,-.5]);a.g.press('next');f.run(1);use(a,'speaker-dance');assert.equal(a.g.at().show,'','somebody who is played has to show it');
   row(a,go);row(a,go);until(a,()=>a.g.game.i===3,'nobody shows',go);f.run(.6);assert(b.g.pal.k>.5&&b.g.box().size>1.3,'he does not see it alive');assert.equal(b.g.bubble(),null);const told=b.told;row(a,go);f.run(12);assert(b.told-told<4,'whoever looks on talks');
+  // She leaves in the middle of a row: it falls asleep on his screen as well, and does not dance to the end for nobody.
+  until(a,()=>st(a)==='show'&&a.g.game.i===2||st(a)==='mine'&&hit(a,a.g.game.want())&&0,'nobody shows',go);a.g.leave();f.run(1.6);assert.equal(b.g.pal.k,0,'the speaker goes on dancing for nobody');f.run(.5);use(a,'speaker-dance');row(a,go);
   // All four at once: nobody stands in another.
   for(const p of [b,d,r]){f.run(.3);use(p,'speaker-dance')}for(const p of f.players)until(p,()=>st(p)==='mine','no turn for '+p.hero,go);const all=f.players;for(const p of all)for(const q of all)if(p!==q)assert(gap(p.s.p,q.s.p)>.35,p.hero+' stands in '+q.hero);
+  // The girl is tall: a small one behind her would not see himself. The line goes from his place to the lens, which stands between him and the speaker.
+  const girl=a.s.p;for(const p of [b,d,r]){const v=p.games.view(),q=p.s.p,k=(girl.z-q.z)/(v.z-q.z);assert(girl.z<q.z+.2||abs(q.x+(v.x-q.x)*k-girl.x)>.3,p.hero+' dances behind her: '+[q.x,q.z,girl.x,girl.z,v.x,v.z].map(n=>n.toFixed(2)))}
   assert(d.rounds.start('other'));f.run(.5);assert(!d.g.at(),'the round has to wait for her dance');assert(a.g.at()&&b.g.at(),'the round of another throws them off');for(const p of all)if(p!==d&&p.rounds.open&&p.games.action()&&p.games.action().id==='round-join')p.games.use();f.run(8);
   for(const p of all){p.g.leave()}f.run(8);use(a,'speaker-dance');row(a,go);b.g.press('off');f.run(2);assert(!a.g.at(),'she dances without music');b.g.press('next');f.run(1);use(a,'speaker-dance');row(a,go);b.g.press('next');f.run(1);assert(a.g.at(),'another song ends it');assert.equal(row(a,go),2);f.leave(a);f.run(9);rests(f,'all over');
   for(const p of f.players){assert.equal(p.g.pal.k,0,'the speaker never falls asleep');for(const h of heroes)assert(!p.g.acts[h]||!p.g.at())}

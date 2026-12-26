@@ -99,7 +99,7 @@ export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
       // Over the head of a friend; beside the speaker, for over that there are the buttons of the page.
       // Is there no room over him, on a phone that lies, it goes beside him: he hops. And over the speaker it goes higher where the girl's face is.
       if(b){const y=b.floor+tops[q.h]+(q.h==='girl'?0:.36),low=V.set(b.x,y,b.z).project(camera).y>1-r*3.8/innerHeight;pin(bubble,b.x,y,b.z,camera,q.h==='girl'||low?-r*2:-r*.3,r)}
-      else pin(bubble,stage.box.x,w.me()==='girl'||innerWidth<innerHeight&&w.here('girl')&&w.roomOf(w.body('girl'))==='kitchen'?1.20:.98,stage.box.z,camera,r+.36*innerHeight/(2*Math.tan(camera.fov*PI/360)*max(.5,camera.position.distanceTo(V.set(stage.box.x,.98,stage.box.z)))),r)
+      else pin(bubble,stage.box.x,w.me()==='girl'||(w.live('girl')||innerWidth<innerHeight)&&w.here('girl')&&w.roomOf(w.body('girl'))==='kitchen'?1.20:.98,stage.box.z,camera,r+.36*innerHeight/(2*Math.tan(camera.fov*PI/360)*max(.5,camera.position.distanceTo(V.set(stage.box.x,.98,stage.box.z)))),r)
     }
     const on=!!g&&!!g.pads&&!!g.pads();if(on!==dancing){dancing=on;hud.classList.toggle('dancing',on)}
     const f=g&&g.hand?g.hand():-1,pad=f>=0&&document.getElementById('play-pads').children[f];if((pad?f:-1)!==pointing){pointing=pad?f:-1;finger.hidden=!pad}

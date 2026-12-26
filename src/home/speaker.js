@@ -34,7 +34,7 @@ const kitchen={x0:3.75,x1:5.35,z0:-2.6,z1:-.45};
 export const dancers=[{x:4.55,z:-1.45},{x:5.15,z:-1.95},{x:3.95,z:-.95},{x:4.95,z:-.75}];
 // The game: where the one who shows stands, where I do (a second player who is tall goes behind the first, a small one to the other side),
 // and where the others keep out of the picture.
-export const stage={box:{x:3.93,z:-2.97},show:{x:4.42,z:-2.86},mine:[{x:4.74,z:-2.52},{x:5.28,z:-3.05},{x:4.60,z:-3.45},{x:4.07,z:-2.08}],beside:{x:5.00,z:-2.45},crowd:[{x:4.58,z:-3.98},{x:5.26,z:-3.66},{x:4.95,z:-4.34},{x:5.28,z:-4.22}]};
+export const stage={box:{x:3.93,z:-2.97},show:{x:4.42,z:-2.86},mine:[{x:4.74,z:-2.52},{x:5.28,z:-3.05},{x:4.60,z:-3.45},{x:4.07,z:-2.08},{x:5.32,z:-2.00}],beside:{x:5.00,z:-2.45},crowd:[{x:4.58,z:-3.98},{x:5.26,z:-3.66},{x:4.95,z:-4.34},{x:5.28,z:-4.22}]};
 export const buttons=[{id:'dance-hop',icon:'speaker-hop',label:'Прыг!',color:'#ffc2d4'},{id:'dance-spin',icon:'speaker-spin',label:'Кружись!',color:'#bfe4ff'},{id:'dance-rump',icon:'speaker-rump',label:'Попой!',color:'#d3f2b8'},{id:'dance-paws',icon:'speaker-paws',label:'Лапы вверх!',color:'#ffe49a'}];
 const liked={girl:[0,3,2,4],dog:[3,0,2,4],cat:[2,5,3,0],red:[1,2,1,4]};
 const facts=[];
@@ -215,36 +215,41 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf,pr
   const playing=()=>!!game,spare=h=>{const b=w.body(h);return !!b&&h!==me()&&w.here(h)&&!taken2(h)&&!taken(b)&&!w.aide.busy(h)};
   // Nobody who is played stands there; `late`: of two who have chosen the same place the later one in the list of heroes gives way.
   const empty=(p,late=false,r=.5)=>!heroes.some(h=>{const q=w.body(h);return h!==me()&&q&&w.live(h)&&there(q)&&(!late||idx(h)<idx(me()))&&gap(q,p)<r});
+  // A small one behind the girl would not see himself: on the way from his place to the lens she stands in between.
+  const behind=p=>{
+    const g=w.body('girl');if(me()==='girl'||!g||!w.live('girl')||!there(g)||g.z<p.z+.2)return false;
+    const x=(p.x+stage.box.x)/2-.05,z=min(-.22,(p.z+stage.box.z)/2+2.05);return abs(p.x+(x-p.x)*(g.z-p.z)/(z-p.z)-g.x)<.38
+  },choose=list=>list.find(p=>empty(p)&&!behind(p))||list.find(p=>empty(p));
   function start(){
     const b=w.lead();if(game||!b||!live||!out||!dances(b)||w.other(b)||acts[me()]&&acts[me()].kind!=='dance')return false;
     if(acts[me()])end(me());for(const h of heroes)if(w.aide.name(h)==='speaker')w.aide.stop(h);
-    const show=empty(stage.show)&&['dog','girl','cat','red'].find(spare)||'',m=stage.mine,list=[show?stage.beside:m[0]].concat(me()==='girl'?[m[1],m[2],m[3]]:[m[3],m[1],m[2]]);
-    game={show,list,at:list.find(p=>empty(p))||list[0],t:0,since:0,here:false,mute:0,push:0,held:true,wild:-1};D.begin();emit('begin',{h:me(),x:b.x,y:b.y,z:b.z});
+    const show=empty(stage.show)&&['dog','girl','cat','red'].find(spare)||'',m=stage.mine,list=[show?stage.beside:m[0]].concat(me()==='girl'?[m[1],m[2],m[3],m[4]]:[m[3],m[1],m[4],m[2]]);
+    game={show,list,at:choose(list)||list[0],t:0,since:0,here:false,mute:0,push:0,held:true,wild:-1};D.begin();emit('begin',{h:me(),x:b.x,y:b.y,z:b.z});
     if(show)w.aide.start(k=>teach(k,show),show,{name:'speaker'});called=0;return true
   }
   // The one who shows comes to his place and stays there as long as the game goes on.
   function* teach(k,h){const b=w.body(h);yield* k.bring(b,stage.show,2.5,.1,5);while(game&&game.show===h){const dt=yield;if(eye&&!acts[h])k.face(b,eye,dt)}}
   // Everything as before: he walks about, the music plays on. What he has reached stays, whichever way he goes.
   function leave(){
-    if(!game)return;const h=game.show;if(D.n)pro.record('dance',D.n);game=null;D.stop();pal.m=-1;const q=acts[me()];if(q&&q.kind==='dance')end(me());
-    if(h&&w.aide.name(h)==='speaker')w.aide.stop(h);emit('leave',{h:me()})
+    if(!game)return;const h=game.show,shown=game.said;if(D.n)pro.record('dance',D.n);game=null;D.stop();pal.m=-1;const q=acts[me()];if(q&&q.kind==='dance')end(me());
+    if(h&&w.aide.name(h)==='speaker')w.aide.stop(h);if(shown)tell(4,idx(me()),0);emit('leave',{h:me()})
   }
   function lead(dt){
     const b=w.lead();if(!b||w.other(b)||!there(b)&&game.t>4){leave();return}
     // Somebody has switched it off or put it away: no dance without music.
     game.t+=dt;game.mute=live&&out?0:game.mute+dt;if(game.mute>.8){leave();return}
     // Two have begun in the same moment and run to the same place.
-    if(game.t<7&&!empty(game.at,game.here,.42)){const p=game.list.find(p=>empty(p));if(p&&p!==game.at){game.at=p;game.here=false;game.since=game.t}}
+    if(game.t<7&&!empty(game.at,game.here,.42)){const p=choose(game.list);if(p&&p!==game.at){game.at=p;game.here=false;game.since=game.t}}
     if(!game.here){if(!acts[me()]&&(w.kit.go(b,game.at,2.6,dt,.1)||game.t-game.since>2.6))game.here=true}else if(eye&&!acts[me()])w.kit.face(b,eye,dt,9);
     if(D.st==='in'&&game.here&&game.t>.55&&(game.show&&!friend()||heroes.some(q=>q!==game.show&&w.aide.name(q)==='speaker'&&w.body(q).z>-3.2)?game.t>3.2:true))D.ready();
     const h=game.show;if(h&&!w.aide.busy(h)&&spare(h)&&game.t>.5)w.aide.start(k=>teach(k,h),h,{name:'speaker'});
     if(D.st==='wild'){const n=floor(D.t/.80);if(n!==game.wild){game.wild=n;const m=[1,6,0,3][n%4];act([6,0,3,6][n%4],.78);for(const q of heroes){const a=w.body(q);if(a&&mine(q)&&(q===me()||spare(q)||w.aide.name(q)==='speaker'&&!taken2(q))&&!(n===0&&acts[q])&&dances(a))begin(q,'dance',m,true,true,.78)}}}
     D.step(dt)
   }
-  // The speaker comes alive: `m` what it does, `t` since when, `d` how long, `k` how awake it is. On the other screens too: one word for a whole row.
+  // The speaker comes alive: `m` what it does, `t` since when, `d` how long, `k` how awake it is. On the other screens too: one word for a whole row, and one when he leaves.
   const pal={m:-1,t:0,d:1,k:0,look:0};
   function act(m,d){pal.m=m;pal.t=0;pal.d=d}
-  function sayRow(){let a=0,b=0;D.row.forEach((m,i)=>{if(i<8)a+=m*Math.pow(4,i);else b+=m*Math.pow(4,i-8)});tell(4,idx(me()),D.row.length,a,b)}
+  function sayRow(){let a=0,b=0;D.row.forEach((m,i)=>{if(i<8)a+=m*Math.pow(4,i);else b+=m*Math.pow(4,i-8)});game.said=true;tell(4,idx(me()),D.row.length,a,b)}
   function alive(dt){
     pal.t+=dt;if(pal.m>=0&&pal.t>pal.d||pal.m<-1&&pal.t>pal.d)pal.m=-1;
     if(guest){guest.left-=dt;if((guest.next-=dt)<=0&&guest.i<guest.row.length){const n=guest.row.length,time=beatIn(pace(n),true);guest.next=time;if(!game)act(steps[guest.row[guest.i]],min(.80,time*.94));guest.i++}if(guest.left<=0||!out)guest=null}
@@ -392,6 +397,7 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf,pr
         set(song,at,h,s,on)
       }else if(n===2){const h=heroes[v[0]];if(h&&!mine(h))begin(h,codes[v[1]]||'dance',v[2]|0,!!v[3],false,v[4]>=20&&v[4]<=300?v[4]/100:DANCE)}
       else if(n===3&&heroes[v[0]])party(heroes[v[0]]);
+      else if(n===4&&v[1]===0){if(guest&&guest.h===heroes[v[0]])guest=null}
       else if(n===4&&heroes[v[0]]&&v[1]>0&&v[1]<17){const row=[];for(let i=0;i<v[1];i++)row.push(floor((i<8?v[2]:v[3])/Math.pow(4,i%8))%4);guest={h:heroes[v[0]],row,i:0,next:0,left:row.length*1.3+6}}
     },
     menu(){const dancing={id:'speaker-dance',title:'Танцы',icon:'speaker-dance',at:out?stage.mine[0]:spot,then(){if(!out)reach(false,start);else{music();start()}}};return out?[live?{id:'speaker',title:'Другая музыка',icon:'speaker-next',at:put,then:next}:{id:'speaker',title:'Музыка',icon:'speaker',at:put,then:music},dancing,{id:'speaker-off',title:'Убрать колонку',icon:'speaker-home',at:put,then:()=>reach(true)}]:
