@@ -63,7 +63,7 @@ function sense(h,what,t,u){
 // for a moment, before it is put down very, very carefully. Also for «Тише едешь». `t` goes with her steps.
 export function tiptoe(a,t,v=1){
   const u=(t*1.15)%1,up=min(1,max(0,1.25*sin(u*PI)))*v;
-  a.low=.62*v;a.hx=.16+.10*up;a.neck=-.25*v;a.droop=.5;a.lefty=((t*1.15)|0)%2;a.paw=up;a.px=a.lefty?.055:-.055;a.py=.17+.05*up;a.pz=.36;a.wide=.7;return a
+  a.low=.8*v;a.hx=.10+.10*up;a.neck=-.4*v;a.droop=.7;a.squash=.12*v*sin(u*PI);a.lefty=((t*1.15)|0)%2;a.paw=up;a.px=a.lefty?.06:-.06;a.py=.30;a.pz=.33;a.wide=.7;return a
 }
 // On tiptoe past the one who seeks: like a thief in a cartoon.
 function sneak(h,t){
