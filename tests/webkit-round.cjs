@@ -15,7 +15,7 @@ const faults=new Map(),layout={},fault=(where,text)=>{const k=where+': '+text;if
 // Every picture of a button is there: its <use> leads to a symbol and Safari has drawn it with a size.
 function look(){
   const all=[],bad=[];
-  for(const e of document.querySelectorAll('button,[role=button],#play-round,#wish,#play-gauge,#play-medal')){
+  for(const e of document.querySelectorAll('button,[role=button],#play-round,#play-gauge,#play-medal')){
     const s=getComputedStyle(e);if(!e.offsetWidth||s.visibility==='hidden'||+s.opacity<.2)continue;const r=e.getBoundingClientRect(),name=e.id||(e.closest('[id]')||{}).id+'>'+e.textContent.trim().slice(0,16);
     let gone=false;for(let q=e;q;q=q.parentElement){const s=getComputedStyle(q);if(+s.opacity<.05)gone=true}if(gone)continue;
     all.push({name,l:r.left,t:r.top,w:r.width,h:r.height,hud:!!e.closest('#hud')&&e.tagName==='BUTTON'});
@@ -26,6 +26,8 @@ function look(){
       if(!document.querySelector(href||old))bad.push(name+' has no picture '+href);else{const b=u.getBoundingClientRect();if(b.width<4||b.height<4)bad.push(name+' has an empty picture '+href)}
     }
     for(const i of e.querySelectorAll('img'))if(i.complete&&!i.naturalWidth)bad.push(name+' has a broken image '+i.src.slice(-30));
+    // A picture alone in its button fills a good part of it.
+    if(!e.textContent.trim())for(const v of e.children)if(v.tagName.toLowerCase()==='svg'){const q=v.getBoundingClientRect();if(q.width<r.width*.36&&q.height>4)bad.push(name+' has a squeezed picture '+Math.round(q.width)+' in '+Math.round(r.width))}
     // Words: in the button, not wider than it.
     if(e.textContent.trim()&&s.overflow!=='visible'&&e.scrollWidth>e.clientWidth+2)bad.push(name+' is cut: «'+e.textContent.trim().slice(0,30)+'» '+e.scrollWidth+'>'+e.clientWidth);
     for(const q of e.querySelectorAll('span,b,small,em')){if(!q.offsetWidth||!q.textContent.trim())continue;const c=q.getBoundingClientRect(),z=getComputedStyle(q);if(z.position==='absolute')continue;if(c.left<r.left-3||c.right>r.right+3)bad.push(name+' words stick out: «'+q.textContent.trim().slice(0,30)+'»');if(z.overflow==='hidden'&&q.scrollWidth>q.clientWidth+2)bad.push(name+' words are cut: «'+q.textContent.trim().slice(0,40)+'»')}
@@ -48,6 +50,8 @@ function state(){
   setTimeout(()=>{console.error('TOO LONG at '+step);process.exit(1)},+process.env.LIMIT||420000).unref();
   async function open(url,where){
     const c=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true}),p=await c.newPage();p.setDefaultTimeout(30000);p.where=where;
+    // What a real iPad does and WebKit on a Mac does not: every button has 1em of padding, unless the page says otherwise.
+    await p.addInitScript(()=>{const e=document.createElement('style');e.textContent='@layer ipad{button{padding:0 1em}}';const put=()=>document.head?document.head.insertBefore(e,document.head.firstChild):setTimeout(put,0);put()});
     p.on('pageerror',e=>fault(p.where,'ERROR '+(e.stack||e.message).split('\n').slice(0,4).join(' | ')));p.on('console',m=>{if(/error|warning/.test(m.type())&&!/status of 40|GPU stall/.test(m.text()))fault(p.where,m.type()+' '+m.text().slice(0,260))});
     await p.goto(url);await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);return p
   }
