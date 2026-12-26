@@ -251,6 +251,16 @@ for(const who of ['cat','girl']){
   if(until(y,()=>G(b).run.on&&!G(b).run.tip&&G(b).run.acts[who]&&G(b).run.acts[who].stage==='on',9)>=0){delete G(b).run.acts[who];y.run(.1);y.run(14,p=>p===a?{x:sin(t*.35),z:cos(t*.35)}:stay);assert(!G(a).run.on||!G(a).run.acts[who],why+': he has long got off and still sits on her screen')}
 }
 say('on a slow line everybody sits where he sits');
+// ---- His tablet stands still for some seconds: another app, a dark screen. Papa drives on. When he looks again he sits on both screens.
+for(const away of [6,15])for(const seed of [1,2]){
+  const why=`he looked away for ${away} s`;reseed(seed);const y=post({season:'winter',lag:[.08,.2]}),a=y.join('dog','A'),b=y.join('cat','B',3.7);y.run(1.5);gather(y);y.run(1);call(a);
+  assert(until(y,()=>{const o=b.walk.action();return G(b).my.on||o&&/^sleigh/.test(o.id)&&o.tap()},9)>=0,why+': no place for him');assert(until(y,()=>[a,b].every(p=>{const c=G(p).run.acts.cat;return c&&c.stage==='on'}),12)>=0,why+': he does not get on');
+  let t=0;const drive=p=>{if(p!==a)return stay;t+=1/30;const k=t%9;return k>7?stay:{x:sin(t*.35),z:cos(t*.35)}};
+  y.run(6,drive);b.asleep=true;y.run(away,drive);b.asleep=false;y.run(5,drive);let off=0,sits=0;
+  y.each=()=>{const c=G(b).run.acts.cat;if(!G(b).run.on||G(b).run.tip||!c||c.stage!=='on'||!G(a).run.on||G(a).run.tip)return;sits++;if(gap(body(a,'cat'),G(a).run.team)>1.6)off++};y.run(12,drive);y.each=null;
+  assert(off<=sits*.1,`${why}: for ${(off/30).toFixed(1)} s of ${(sits/30).toFixed(1)} he is not on the sledge of Lili's screen`)
+}
+say('he looks away and comes back to his place');
 
 // ---- Two players, a job for each: Lili runs at full speed, the girl's player does nothing, leans, or
 // leans and clings. Both see how far it leans over.
