@@ -33,7 +33,7 @@ S['climb-shoe']={who:'dog',n:16,dt:.2,go:()=>{const g=G('climb'),t={x:10.6,z:2.6
 // On the trainer a thumb presses the foot that glows, every `gap` seconds, until it has made `n` steps; then what is to be seen.
 const gym=(who,n,then,more)=>Object.assign({who,arg:[n,then],n:12,dt:.09,go:([n,then])=>{
   const g=G('gym'),t={x:6.4,z:2.6};put(W.lead(),t.x-.2,t.z+1.5,0);run(.4);g.come(0);const me=()=>g.own();until(()=>me(),9);let cool=1;window.feet=(stop,gap)=>until(()=>{if(stop())return true;if((cool-=1/30)<0&&g.glows()>=0){cool=gap;g.press(g.glows())}return false},60);
-  if(then==='pull'||then==='won'||then==='lost'){feet(()=>g.m.rep>5,.45);g.m.next=5;feet(()=>Object.keys(g.on).filter(h=>g.on[h].stage==='on').length>1,.45);if(then==='pull'){feet(()=>g.m.fight>2,.3);return [g.m.pull,Object.keys(g.on)]}const way=then==='lost'?-1:1;feet(()=>{g.m.pull=way*Math.min(1,way*g.m.pull+.012);return Object.keys(g.on).length<2},.3);return [g.m.pull,Object.keys(g.on)]}
+  if(then==='pull'||then==='won'||then==='lost'){feet(()=>g.m.rep>5,.45);g.m.next=5;feet(()=>Object.keys(g.on).filter(h=>g.on[h].stage==='on').length>1,.45);if(then==='pull'){feet(()=>g.m.fight>2,.3);return [g.m.pull,Object.keys(g.on)]}const way=then==='lost'?-1:1,was=g.m.duels;feet(()=>{g.m.pull=way*Math.min(1,way*g.m.pull+.012);return g.m.duels>was},.3);return [g.m.pull,Object.keys(g.on)]}
   if(n>30)g.m.next=1e3;feet(()=>g.m.rep>=n,then==='run'?.27:.4);if(then==='run')run(.1);
   if(then==='slip')g.press(1-g.steps.want);if(then==='knot'){g.press(1-g.steps.want);until(()=>g.glows()>=0,2);g.press(1-g.steps.want);run(1/30)}
   if(then==='bored')until(()=>g.my.on==='fly',15);

@@ -11,7 +11,8 @@ import {makeSteps,strong,find} from './gym-steps.js';
 // quick it goes. Now and then the same foot comes twice. The wrong foot: a stumble; once more soon after it, and the legs are
 // in a knot, she whirls round and sits on the ground with stars about her head. That is the end of this go, see gym-steps.js.
 // Whoever does nothing gets off by himself; a cat has fallen asleep by then. After thirty strides a friend takes hold on
-// the other side of the post: then it is a tug, both of them left, right, as quick as they can.
+// the other side of the post: then it is a tug, both of them left, right, as quick as they can. He came unasked, so he may
+// win but not end the go: she stumbles, he is proud and gets off, on she goes. Against a player the loser flies.
 //
 // The owner of whoever trains decides who has won; everybody else is told strides, slips and flights. Places
 // and poses are in gym-films.js, polygons and sounds in gym-parts.js. No page and no three in here.
@@ -42,13 +43,14 @@ export function makeGym(given){
     if(!ready())return false;if(i===undefined)i=free(0)?0:1;if(!free(i))return false;
     if(walk.busy())walk.stop();if(walk.tom&&walk.tom.on&&walk.who==='cat')walk.tom.alight();
     const h=who(i);if(h)leave(h,true);
-    begin(me(),i);lead().goal=null;Object.assign(my,{on:'train',fell:-9,t:0,tug:0,loose:my.stick<.2,first:pro.best('gym')===null,done:null});st.begin(0);tell(1,heroes.indexOf(me()),i,0);emit('come',Object.assign(spotOf(me()),{i}));return true
+    begin(me(),i);lead().goal=null;Object.assign(my,{on:'train',fell:-9,t:0,tug:0,loose:my.stick<.2,first:!(pro.best('gym')>=5),done:null});st.begin(0);tell(1,heroes.indexOf(me()),i,0);emit('come',Object.assign(spotOf(me()),{i}));return true
   }
   function hopOn(q,quiet){
-    const b=body(q.h);q.t=0;q.from={x:b.x,y:max(0,b.y-floorY),z:b.z,h:b.heading};b.goal=null;q.stage='hop';if(!who(1-q.i)||q.i===0)fresh();
+    const b=body(q.h);q.t=0;q.from={x:b.x,y:max(0,b.y-floorY),z:b.z,h:b.heading};b.goal=null;q.stage='hop';fresh(q.i);
     if(!quiet&&mine(b))tell(1,heroes.indexOf(q.h),q.i,1);emit('hop',spotOf(q.h))
   }
-  const fresh=()=>{if(!crowd().some(h=>up(h)))Object.assign(m,{rep:0,row:0,heat:0,pace:0,aim:0,at:9,tug:0,pull:0,duels:0,next:callAt})};
+  // A new go counts from nothing, also when somebody still holds on at the other side.
+  const fresh=i=>{const empty=!crowd().some(h=>up(h));if(!i||empty)Object.assign(m,{rep:0,row:0,heat:0,pace:0,aim:0,same:false,at:9,next:callAt});if(empty)Object.assign(m,{tug:0,pull:0,duels:0})};
   function getOn(q,dt){
     const b=body(q.h);q.t+=dt;if(q.stage==='hop'){if(q.t>=F.HOP){q.stage='on';q.t=0;emit('sit',spotOf(q.h))}return}
     if(!mine(b)){if(q.t>9)leave(q.h,false);return}
@@ -61,8 +63,8 @@ export function makeGym(given){
   const calm=()=>{if(!who(0)||!who(1)){m.pull=0;m.fight=0}};
 
   // ---- Strides
-  // Both of them up there: now it is about who pulls harder.
-  const duel=()=>up(who(0))&&up(who(1));
+  // Both of them up there: now it is about who pulls harder. A friend who has won is `done`, he only gets off yet.
+  const duel=()=>up(who(0))&&up(who(1))&&!on[who(1)].done;
   // What I have reached so far, for good. The number is for the line that is said when I am down.
   function bank(){if(!st.on)return null;st.end();const n=st.n;my.done=n?{n,record:pro.record('gym',n)&&n>3}:null;return my.done}
   // What my own feet say, see gym-steps.js.
@@ -108,10 +110,14 @@ export function makeGym(given){
     if(cat&&!q.duel){const was=q.sleep;q.sleep=clamp(q.sleep+(q.idle>3.8?dt*.7:-dt*3),0,1);if(was<.6&&q.sleep>=.6)emit('asleep',spotOf(h));if(q.sleep>.9&&floor(q.idle/2.9)!==floor((q.idle-dt)/2.9))emit('snore',spotOf(h))}else q.sleep=max(0,q.sleep-dt*3);
     if(q.idle>2.6&&q.idle-dt<=2.6&&cat||q.idle>5&&q.idle-dt<=5&&!cat)emit('yawn',spotOf(h))
   }
-  // The one stays and is proud, the other one rolls away.
-  function won(w,l,tellIt){
-    if(!on[w]||!on[l])return;const p=on[w];p.glad=2.4;p.idle=0;m.pull=m.fight=0;m.duels++;m.next=m.rep+again;m.aim=0;m.same=false;if(w===me())my.wins++;
-    if(tellIt)tell(5,heroes.indexOf(w),heroes.indexOf(l));emit('won',Object.assign(spotOf(w),{loser:l,mine:w===me()}));if(mine(body(l)))launch(l,F.THROWN)
+  // The one stays and is proud, the other one rolls away. `spared`: a friend of the game has won against a player who trains.
+  function won(w,l,tellIt,spared=false){
+    if(!on[w]||!on[l])return;if(tellIt)spared=on[l].i===0&&live(l)&&!live(w);
+    const p=on[w];p.glad=spared?1.7:2.4;p.idle=0;m.pull=m.fight=0;m.duels++;m.next=m.rep+again;m.aim=0;m.same=false;if(w===me())my.wins++;if(spared)p.done=true;
+    if(tellIt)tell(5,heroes.indexOf(w),heroes.indexOf(l),spared?1:0);emit('won',Object.assign(spotOf(w),{loser:l,mine:w===me(),spared}));
+    if(!spared){if(mine(body(l)))launch(l,F.THROWN);return}
+    // It was no mistake of his feet: what he has done in a row stays, too.
+    if(l===me()){const row=m.row;st.jolt();my.wrong=-1;stroke(l,-1);m.row=row;my.told=time;tell(4,heroes.indexOf(l),-1,st.n)}
   }
   function launch(h,kind){
     const q=on[h],b=body(h);if(!q||q.stage!=='on'||!b)return false;
@@ -151,6 +157,8 @@ export function makeGym(given){
         continue
       }
       if(q.stage!=='on')continue;
+      // He has won and has been proud: down he goes, and I go on.
+      if(q.done){if(q.glad<=.2)launch(h,F.STEP);continue}
       // He does not pull like a clock: each time as quick as he feels just now, out of step now and then, and he gets tired.
       if(duel()){
         if(m.fight<dt*2){j.at=.55+.3*random();j.beat=.29+.18*random();j.tired=0}
@@ -215,7 +223,7 @@ export function makeGym(given){
       if(v[2]){m.rep=v[3];m.row=v[5];if(abs(v[4]-m.pull)>.05)m.pull=v[4]}
     }else if(kind===3){if(!theirs)return;fly(h,v[1]%10,floor(v[1]/10),{x:v[4],z:v[5]},v[2],v[3],v[6]||0)}
     else if(kind===4){if(theirs){m.same=false;stroke(h,v[1],v[2]||m.rep+1)}}
-    else if(kind===5){const l=heroes[v[1]];if(on[h]&&l&&on[l])won(h,l,false);else if(l&&mine(body(l))&&up(l))launch(l,F.THROWN)}
+    else if(kind===5){const l=heroes[v[1]];if(on[h]&&l&&on[l])won(h,l,false,!!v[2]);else if(l&&mine(body(l))&&up(l))launch(l,F.THROWN)}
     else if(kind===7&&theirs)leave(h,false)
   }
   function gone(h){leave(h,false);if(air[h]){delete air[h];const b=body(h);bare(b);if(b&&mine(b))ground(b)}}
@@ -254,11 +262,12 @@ export function makeGym(given){
     const h=me(),f=air[h],b=lead();if(!f)return come(0);if(f.t<f.T)return false;
     K.fresh(spare);F.flying(f,spare,K.winter);delete air[h];bare(b);ground(b,{x:spare.x,z:spare.z});my.on='';return come(0)
   }
-  // The two feet. Whoever has just stumbled looks for them first. Twice the same: it goes out for a blink and glows again.
+  // The two feet. Whoever has just stumbled looks for them first. Twice the same: it goes out for a blink and glows again, and
+  // the other one turns pale at the very moment of the press: not this one now.
   const board={list:[{id:'gym-0',icon:'gym-left',label:'Левая нога',color:'#ffb9ab',lit:false,mark:''},{id:'gym-1',icon:'gym-right',label:'Правая нога',color:'#a9dcff',lit:false,mark:''}],down:press};
   function pads(){
     const q=on[me()];if(my.on!=='train'||!q||q.stage!=='on'||!st.on||q.i&&!duel())return null;const paw=me()!=='girl',lost=st.trip<find;
-    for(const i of [0,1]){const p=board.list[i];p.icon=(paw?'gym-paw-':'gym-')+(i?'right':'left');p.lit=glows()===i;p.mark=lost&&my.wrong===i?'bad':''}
+    for(const i of [0,1]){const p=board.list[i];p.icon=(paw?'gym-paw-':'gym-')+(i?'right':'left');p.lit=glows()===i;p.dim=m.same&&!lost&&st.want!==i;p.mark=lost&&my.wrong===i?'bad':''}
     return board
   }
   const glows=()=>st.on&&!st.over&&st.trip>=find&&!(m.same&&st.since<.11)?st.want:-1;
@@ -275,7 +284,9 @@ export function makeGym(given){
     for(const h in jobs)delete jobs[h];my.on='';lens=null;eye.id=''
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||jobs[h])};
-  return {m,on,air,jobs,my,body,who,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,things,come,press,launch,jump,pads,glows,teach,steps:st,own:()=>my.on==='train'&&up(me())?on[me()]:null,beaten:()=>up(me())&&!on[me()].i&&(pro.best('gym')||1e9)<m.rep,pose:shape,
+  return {m,on,air,jobs,my,body,who,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,things,come,press,launch,jump,pads,glows,teach,steps:st,own:()=>my.on==='train'&&up(me())?on[me()]:null,
+    // Where the number would lie under something of the page: the medal, or, on a phone on its side, the upper edge above a small one.
+    aside:()=>my.on==='train'&&(my.wide?me()!=='girl':time-my.medal<3),beaten:()=>up(me())&&!on[me()].i&&(pro.best('gym')||1e9)<m.rep,pose:shape,
     place:{x:rig.x,z:rig.z,r:15},busy:()=>!!my.on,view(aspect){my.wide=aspect>1.9;return lens},tap:()=>!!my.on,
     loose:()=>['girl','dog'].some(h=>on[h]||air[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(up(h)||air[h])},
     post:b=>{const h=heroOf(b);return h&&up(h)?{x:rig.x-.2,z:rig.z+1.5}:null}}
