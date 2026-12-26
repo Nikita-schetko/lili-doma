@@ -1,7 +1,7 @@
 // Which of the later games are open. The rest waits behind its door: no card, no button, nothing of it stands about, no
 // medal is shown. One day a door a day may open here. Whatever was there before (the hunt, a snowball) is never shut.
 // The place of a game in the lists goes over the network, so a shut one keeps it: see `shut` in yard/games.js, home/games.js.
-export const doors={yard:['bike','sleigh','worm','snow','hunt'],flat:['lessons']};
+export const doors={yard:['bike','sleigh','worm','snow','hunt'],flat:['lessons','hall']};
 // Old furniture of the yard that these games draw: it stands there also while they are shut.
 const stands=['swing','spin','gym','hoop'];
 // `all`: a debug build, so that one can play and check everything. `?calendar` shows it as it is outside.

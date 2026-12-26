@@ -9,9 +9,9 @@ import {list} from '../src/yard/games.js';
 import {list as homeList,makeHomeGames} from '../src/home/games.js';
 const yard=shutters('yard',rules),home=shutters('flat',flat);
 for(const p of ['yard','flat'])for(const n of doors[p])assert((p==='yard'?rules:flat).some(r=>r[0]===n),'an open door without a game: '+n);
-assert(yard.shut('spin')&&yard.shut('kids')&&!yard.shut('bike')&&!yard.shut('worm')&&!yard.shut('slide')&&!yard.shut('rounds')&&home.shut('hall')&&!home.shut('lessons'));
-const left=medals.filter(yard.medal).map(m=>m.id).concat(flatMedals.filter(home.medal).map(m=>m.id));assert(left.length>4&&left.every(id=>/^(bike|sleigh|worm|snow|hunt|lessons)/.test(id)),left.join());
-calendar.all=true;assert(!yard.shut('spin')&&!home.shut('hall')&&medals.every(yard.medal));calendar.all=false;
+assert(yard.shut('spin')&&yard.shut('kids')&&!yard.shut('bike')&&!yard.shut('worm')&&!yard.shut('slide')&&!yard.shut('rounds')&&home.shut('cinema')&&!home.shut('hall')&&!home.shut('lessons'));
+const left=medals.filter(yard.medal).map(m=>m.id).concat(flatMedals.filter(home.medal).map(m=>m.id));assert(left.length>4&&left.every(id=>/^(bike|sleigh|worm|snow|hunt|lessons|hall)/.test(id)),left.join());
+calendar.all=true;assert(!yard.shut('spin')&&!home.shut('cinema')&&medals.every(yard.medal));calendar.all=false;
 
 const may=/^(round:worm|bike|sleigh)/;
 for(const season of ['summer','winter']){
@@ -25,7 +25,7 @@ for(const season of ['summer','winter']){
 }
 {
   const b={x:0,y:.018,z:0,heading:0,speed:0,pace:0,floor:.018,air:false,v:0},host={me:()=>'dog',body:h=>h==='dog'?b:null,here:h=>h==='dog',live:h=>h==='dog',mine:h=>h==='dog',other:()=>false,free:()=>true,nav:{valid:()=>true,move:()=>.018,path:()=>[],blocks:[]},room:()=>'hall',roomOf:()=>'hall',go(){},halt(){},film:()=>false,nooks:null};
-  const G=makeHomeGames({host,shut:home.shut,keep:{watch(){},get:()=>0,has:()=>false,add(){}}});assert.equal(G.all.length,homeList.length);assert.deepEqual(G.menu().map(c=>c.id.replace(/[:-].*/,'')).filter(id=>id!=='lessons'),[]);
+  const G=makeHomeGames({host,shut:home.shut,keep:{watch(){},get:()=>0,has:()=>false,add(){}}});assert.equal(G.all.length,homeList.length);assert.deepEqual(G.menu().map(c=>c.id.replace(/[:-].*/,'')).filter(id=>id!=='lessons'&&id!=='hall'),[]);
   for(let i=0;i<200;i++)G.tick(1/30,{x:0,z:0,a:0,f:0});assert.equal(G.extras().length,0);assert.equal(G.find('speaker'),null);G.close()
 }
-console.log('PASS · shut games have no card, no button, no medal; bike, sleigh, the train and the lessons are there');
+console.log('PASS · shut games have no card, no button, no medal; bike, sleigh, the train, the lessons and the dreams are there');
