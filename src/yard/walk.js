@@ -343,7 +343,7 @@ export function makeWalk({nav,season='summer',random=Math.random,emit=()=>{}}){
     };
     const best=()=>list.sort((a,b)=>a.score-b.score)[0]||null;
     // In a round only that round has something to say.
-    if(state.games&&state.games.only()){for(const o of state.games.offers(lead))plug(o,{face:o.face,hop:o.hop,soon:o.soon,hold:o.hold});const o=best();shown.id=o?o.id:'';shown.at=o?o.at:null;return o}
+    if(state.games&&(state.games.only()||state.games.waits())){for(const o of state.games.offers(lead))plug(o,{face:o.face,hop:o.hop,soon:o.soon,hold:o.hold});const o=best();shown.id=o?o.id:'';shown.at=o?o.at:null;return o}
     // A cat has jokes in his head. The errands are left to Lili and the girl.
     // Neighbours are his friends as well as Lili's, see cat-friends.js.
     if(purr){

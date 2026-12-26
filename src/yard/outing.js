@@ -115,7 +115,7 @@ export function makeOuting({world,sound,s,ui}){
     walk=makeWalk({nav,season,emit:event});walk.nav=nav;walk.mud=s.mud;walk.threats=[walk.dog,walk.girl];
     walk.guests=makeFriends({walk,nav,known:pals,emit:event});yard.company.invite(walk.guests);
     walk.car=makeKadjarPlay({walk,nav,season,known:jokes,road:()=>yard.street.free(),emit:event});walk.tom=makeWinterPlay({walk,nav,season,emit:event});walk.hunt=makeHunt({walk,nav,season,emit:event});walk.birds=yard.birds;walk.see=makeSeesaw({walk,nav,emit:event});noticed=hushed=false;gaze=pocket=turned=0;hunt=null;side='yard';welcome=false;circle.count(pals.length,ids.length);
-    mode='';route=[];hintUntil=t+20;routeAt=0;purr=6;yard.greenery.tree.setLights(0);yard.items.reset&&yard.items.reset();yard.birds.reset();
+    mode='';route=[];meant=null;hintUntil=t+20;routeAt=0;purr=6;yard.greenery.tree.setLights(0);yard.items.reset&&yard.items.reset();yard.birds.reset();
     if(was)walk.swap('cat');
     if(crew)gather();
     walk.antics=makeAntics(yardPlace({walk,crew:crew||lonely(walk),nav,emit:event,winter:season==='winter'}));
@@ -173,8 +173,9 @@ export function makeOuting({world,sound,s,ui}){
     if(!mate)return;
     yard.settle()
   }
+  const others4=()=>['girl','dog','cat','red'].filter(h=>h!==crew.me()&&crew.here(h)).map(h=>crew.mine(h)?crew.body(h):crew.seen(h)||crew.body(h));
   // The first words of the walk. Coming out of our own door the picture comes first: on a tall screen they would lie on it.
-  let greeting=null;
+  let greeting=null,placed=0;
   const firstWords=(text,time)=>{greeting=null;if(doorway().busy())greeting=[text,time];else say(text,time)};
   function open(team){
     // With a team also from one yard to another: the old friends are gone at once.
@@ -198,7 +199,7 @@ export function makeOuting({world,sound,s,ui}){
       // He has won at home while the curtain fell, or has gone back to the menu, see close().
       if(s.mode==='win'||party!==mine){close();return}
       indoor=world.sharpness();
-      active=true;ui.enter();plainHud=$('hud').className.split(' ');s.mode='yard';world.scene.remove(world.dog.root);yard.mount();fresh();if(!party&&query.get('who')==='cat')walk.swap('cat');yield* yard.prepare(leader());if(!active)return;if(hall){yard.follow.basis(0,0);doorway().appear(stays)}else if(!crew||!crew.company())yard.arrive();
+      active=true;ui.enter();plainHud=$('hud').className.split(' ');s.mode='yard';world.scene.remove(world.dog.root);yard.mount();fresh();if(!party&&query.get('who')==='cat')walk.swap('cat');yield* yard.prepare(leader());if(!active)return;if(hall){yard.follow.basis(0,0);doorway().appear(stays)}else if(!crew||!crew.company())yard.arrive();else if(!leader().perch&&!leader().fun)leader().heading=yard.face(nav,leader(),others4());
       face.open(true);circle.open(true);dash.open(true);face.season(season==='winter');face.swap(walk.who);
       labels('Карта двора','Двор, прогулка с Лили','Идти');
       noises.play('leash');noises.ambience(true,season);
@@ -468,6 +469,9 @@ export function makeOuting({world,sound,s,ui}){
   // Somebody's portrait or somebody himself was touched: run to him and say hello.
   function visitFriend(h,tries=5){
     const a=crew.body(h),me=leader(),far=()=>Math.hypot(a.x-me.x,a.z-me.z);
+    // He is at something: then to him and into it, as by its card in «Во что поиграем?».
+    const name=tries===5&&!walk.games.only()&&!walk.games.busy()?walk.games.plays(h):'',c=name&&walk.games.menu().find(c=>c.game===name&&!c.pro&&!c.off);
+    if(c){dismount();choose(c);say('Бежим! '+known(h,crew.name(h)),1.6);return}
     const hello=()=>{
       if(!crew||!crew.here(h))return;
       const o=far()<2&&walk.antics&&walk.antics.offer();
@@ -711,15 +715,25 @@ export function makeOuting({world,sound,s,ui}){
   }
   // «Во что поиграем?»: every card starts a game or leads to it.
   const reasons={busy:'Сейчас уже играем!',few:'Нужны друзья! Позови их.',winter:'Это зимняя игра!',summer:'Это летняя игра!',girl:'Это для Девочки!',dog:'Это для Лили!',cat:'Это для кота!'};
+  // Whom I would have to be for this card, and may be at once: nobody else plays him. Else ''.
+  const free=h=>crew?others.some(q=>q.hero===h&&!q.busy):h!=='red';
+  const turns=off=>off==='cat'?free('cat')?'cat':free('red')?'red':'':(off==='girl'||off==='dog')&&free(off)?off:'';
   function playroom(){
     if(busy||mode||!walk||walk.car.riding())return;
-    const list=walk.games.menu();
-    play.window(list,{tickets,medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick(id){
-      const g=list.find(q=>q.id===id);if(!g)return;
-      if(g.off){say(reasons[g.off]||g.off,2.4);return}
-      dismount();if(g.go){g.go();return}
-      if(g.at)head(g.at,'Бежим! '+g.title,g.then)
-    }})
+    const list=walk.games.menu(),pals=together()?others.filter(q=>q.here&&!walk.games.secret(crew.body(q.hero))):none;
+    for(const c of list){c.mates=null;c.be=c.pro?'':turns(c.off);if(c.be)c.off=''}
+    // Where a friend is this very moment. His ride may be full or may not be for me: then the card says so.
+    for(const q of pals){const name=walk.games.plays(q.hero),c=name&&list.find(c=>c.game===name&&!c.pro);if(c)(c.mates=c.mates||[]).push({hero:q.hero,name:known(q.hero,q.name)})}
+    play.window(list,{tickets,me:self(),company:!!pals.length,medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick:id=>choose(list.find(q=>q.id===id))})
+  }
+  // `meant`: a card for another hero. I become him, and then the same card goes on, see frame().
+  let meant=null;
+  function choose(g){
+    if(!g)return;
+    if(g.be){meant={id:g.id,at:t+1.1,till:t+5};if(crew)party.sit(g.be);else{swapped=-1;become(g.be)}return}
+    if(g.off){say(reasons[g.off]||g.off,2.4);return}
+    dismount();if(g.go){g.go();return}
+    if(g.at)head(g.at,'Бежим! '+g.title,g.then)
   }
   function journey(d){
     switch(d.phase){
@@ -1150,6 +1164,7 @@ export function makeOuting({world,sound,s,ui}){
     // The one she runs to came along by himself.
     if(pocket&&t>pocket){pocket=0;yard.items.showBall(false)}
     if(!halt&&hunt&&(walk.ordered()!==hunt.order||hunt.near()))hunt=null;
+    if(!halt&&meant&&t>meant.at&&(!walk.busy()||t>meant.till)){const g=t<meant.till&&walk.games.menu().find(q=>q.id===meant.id);meant=null;if(g&&!/^(girl|dog|cat)$/.test(g.off))choose(g)}
     if(!halt&&t<hintUntil&&t>=routeAt){
       routeAt=t+.45;const w=walk.wish(),to=w?w.at:lead,lumps=walk.games.lumps();
       // The same goal: only drop the corners already passed.
@@ -1175,9 +1190,11 @@ export function makeOuting({world,sound,s,ui}){
     const filming=doorway().busy();if(greeting&&!filming){say(...greeting);greeting=null}
     const zone=filming?zoneAt(mat.x,mat.z):zoneAt(lead.x,lead.z),place=zone&&(zone.id!=='tree'||season==='winter')?zone.name:'Газон';
     if(place!==$('room').textContent){
+      placed=t+3;
       if(zone&&zone.id==='play'&&!feline()&&!walk.games.only())say('На площадку с собаками нельзя. Погуляем рядом!',3);
       $('room').textContent=place
     }
+    face.where(t<placed,side==='front');
     const doing=mode||walk.car.riding()||walk.antics&&walk.antics.view()?null:walk.button();face.act(doing);face.hop(doing&&doing.hop);
     const peep=mode?null:walk.hunt.peep();face.peep(peep,peep&&yard.project(peep.b.x,peep.b.y+.46,peep.b.z));
     const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);play.gauge(mode||still?null:walk.games.gauge());face.speech(mode?null:walk.games.speech());

@@ -141,6 +141,17 @@ const css=`
  #yard-over.end #yard-card .cta{margin-top:.3em}
 }
 @media(max-height:580px) and (min-aspect-ratio:1/1){#hud button.taken small{max-width:calc(var(--b)*1.1);padding:0 4px;font-size:11px}}
+/* A phone has room for what one needs just now: the name of the place comes and goes, the neighbours have their button
+   where they live, the lens turns by itself. On a tablet all of it stays. */
+@media(max-width:540px) and (orientation:portrait),(max-height:580px) and (min-aspect-ratio:1/1){
+ #hud.yard #room{opacity:0;transition:opacity .4s;pointer-events:none}#hud.yard.where #room{opacity:1}
+ #hud.yard:not(.street) #friends,#hud.yard #center{display:none}
+}
+@media(max-width:540px) and (orientation:portrait){
+ #hud.yard #play-open{top:calc(var(--y) + 1.24*var(--b))}#hud.yard #friends{top:calc(1.4*var(--b) + 1.08*var(--b))}
+ #yard-swap{top:calc(var(--y) + 1.24*var(--b))}#yard-cat{top:calc(var(--y) + 2.36*var(--b))}#yard-red{top:calc(var(--y) + 3.48*var(--b))}
+ #chores{padding:0 .55em 0 .3em;font-size:calc(.36*var(--b))}
+}
 @media(max-width:360px) and (orientation:portrait){#hud.yard #room{font-size:14px;padding:0 .85em}}
 @media(max-height:580px) and (min-aspect-ratio:1/1){
  #hud.yard~#overlay #panel.map{max-width:100vh}
@@ -152,7 +163,8 @@ const css=`
  #hud.yard~#overlay #break #yard-crew[hidden]~#home{grid-column:auto}
  #yard-card{font-size:16px;padding:.7em 1em;width:640px}
  /* A low screen has no room for a column: the portraits stand in a row with the camera. */
- #yard-swap,#yard-cat,#yard-red{top:calc(var(--y) + 1.235 * var(--b));right:calc(var(--x) + 1.14 * var(--b))}#yard-cat{right:calc(var(--x) + 2.28 * var(--b))}#yard-red{right:calc(var(--x) + 3.42 * var(--b))}
+ #yard-swap,#yard-cat,#yard-red{top:calc(var(--y) + 1.235 * var(--b));right:var(--x)}#yard-cat{right:calc(var(--x) + 1.14 * var(--b))}#yard-red{right:calc(var(--x) + 2.28 * var(--b))}
+ #hud.yard #play-open{top:calc(var(--y) + 1.24*var(--b))}#hud.yard #friends{top:calc(2.44*var(--b))}
  #yard-card .stars svg{width:30px;height:30px}#yard-card .cta{margin-top:.35em}
  #yard-card .deeds{max-width:42em;margin:.2em auto;grid-row-gap:.2em}#yard-card .deeds svg{width:26px;height:26px}
 }
@@ -369,6 +381,8 @@ export function makeYardUI(click,pickSeason){
     glass:glass.splat,
     flash(){flash.classList.remove('on');void flash.offsetWidth;flash.classList.add('on')},
     // The girl's voice is wanted: the round button hops.
+    // The name of the place, for a moment after it has changed: `on`. `street`: before the house, where the neighbours are.
+    where(on,street){set('where',on,v=>hud.classList.toggle('where',v));set('street',street,v=>hud.classList.toggle('street',v))},
     calls:on=>set('calls',on,()=>woof.classList.toggle('calls',on)),
     hop:n=>set('hop',n||0,v=>{act.classList.remove('hop1','hop2','hop3');if(v)act.classList.add('hop'+v)}),
     // What a pigeon thinks that has lifted its head: «?» or, when he moves, «!».
