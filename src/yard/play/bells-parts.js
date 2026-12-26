@@ -66,8 +66,8 @@ const css=`#bells-talk{position:absolute;left:0;top:0;z-index:2;display:flex;ali
 @media(max-width:600px){#bells-talk{font-size:17px}#bells-count{font-size:38px}}@media(max-height:480px){#bells-talk{font-size:15px;border-width:3px}#bells-count{font-size:32px;top:19%}}`;
 
 export function bellsParts({lightDevice}){
-  const root=new T.Group(),solid=new T.MeshLambertMaterial({vertexColors:true});root.name='Bells';
-  const box=new T.InstancedMesh(onePanel(),solid,doors.length),near=doors.map(()=>false),set=(i,k)=>{const at=spot(doors[i],panel.u,0);box.setMatrixAt(i,new T.Matrix4().makeRotationY(outward(doors[i])).scale(new T.Vector3(k,k,k)).setPosition(at.x,0,at.z));box.instanceMatrix.needsUpdate=true};
+  const root=new T.Group(),solid=new T.MeshLambertMaterial({vertexColors:true}),plate=solid.clone();root.name='Bells';
+  const box=new T.InstancedMesh(onePanel(),plate,doors.length),near=doors.map(()=>false),set=(i,k)=>{const at=spot(doors[i],panel.u,0);box.setMatrixAt(i,new T.Matrix4().makeRotationY(outward(doors[i])).scale(new T.Vector3(k,k,k)).setPosition(at.x,0,at.z));box.instanceMatrix.needsUpdate=true};
   doors.forEach((e,i)=>set(i,1));box.frustumCulled=false;root.add(box);
   // The panels at six doors: they are drawn when one of the doors is in the picture.
   box.userData.spots=new Float32Array(36);doors.forEach((e,i)=>{const p=spot(e,panel.u,0);box.userData.spots.set([p.x-.4,p.x+.4,0,2.4,p.z-.4,p.z+.4],i*6)});

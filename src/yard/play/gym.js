@@ -147,7 +147,7 @@ export function makeGym(given){
 
   // ---- How h looks at this moment
   function shape(h,o){
-    K.fresh(o);if(air[h])return F.flying(air[h],o,K.winter);const q=on[h];if(!q||q.stage==='go')return null;F.trained(q,m,o);if(q.stage==='hop'&&q.from)F.hop(q,o);return o
+    const q=on[h];if(!air[h]&&(!q||q.stage==='go'))return null;K.fresh(o);if(air[h])return F.flying(air[h],o,K.winter);F.trained(q,m,o);if(q.stage==='hop'&&q.from)F.hop(q,o);return o
   }
   function watching(b,h,o){const f=o.f;f.k=1;f.hy=.12*m.swing;f.hx=-.08;f.wide=.5*abs(m.tug);if(h==='girl')f.laugh=.6*F.hold(time%5,1,2.6,.3);else{f.sit=1;f.wag=.8}}
 

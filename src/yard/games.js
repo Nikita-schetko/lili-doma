@@ -98,7 +98,7 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
     // In a round he belongs to that game alone.
     const r=rounds.now();if(r&&all[i].name!==r.name&&rounds.drafted(heroOf(a)))return true;
     const was=asking[i];asking[i]=true;
-    try{return all.some((g,k)=>!asking[k]&&g.has&&g.has(a))}finally{asking[i]=was}
+    try{for(let k=0;k<all.length;k++)if(!asking[k]&&all[k].has&&all[k].has(a))return true;return false}finally{asking[i]=was}
   }
   // ---- The rounds: who is out here and who plays whom, in the words of rounds.js.
   const skin=()=>walk.skin||'cat',myself=()=>walk.me?walk.me():walk.who,bodyOf=h=>h==='girl'?walk.girl:h==='dog'?walk.dog:h===skin()?walk.cat:walk.mate;
@@ -126,12 +126,15 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   const come={id:'round-come',to:'',label:'Играю!',icon:'',hop:2,tap:()=>rounds.join()};
   function calls(){const r=rounds.now();if(!r||!any('busy')||!rounds.open())return null;come.icon=r.card.icon;return come}
   const only=()=>rounds.only(),sole=(g,name)=>!name||g.name===name||g.name==='rounds';
-  const first=(f,...v)=>{for(const g of all)if(g[f]){const q=g[f](...v);if(q)return q}return null};
-  const each=(f,...v)=>{for(const g of all)if(g[f])g[f](...v)};
-  const any=(f,...v)=>all.some(g=>g[f]&&g[f](...v));
+  // Asked many times in every step, of thirty games that mostly have nothing to say: each question goes only to those who
+  // know it, and makes no lists on the way. All of a game is there once it has been made.
+  const knows={},those=f=>knows[f]||(knows[f]=all.filter(g=>g[f]));
+  const first=(f,a,b)=>{const l=those(f);for(let i=0;i<l.length;i++){const q=l[i][f](a,b);if(q)return q}return null};
+  const each=(f,a,b,c)=>{const l=those(f);for(let i=0;i<l.length;i++)l[i][f](a,b,c)};
+  const any=(f,a,b)=>{const l=those(f);for(let i=0;i<l.length;i++)if(l[i][f](a,b))return true;return false};
   // One list for everybody, filled anew: it is asked for in every frame.
   const heap=[];
-  function lumps(){heap.length=0;for(const g of all)if(g.lumps)for(const q of g.lumps())heap.push(q);return heap}
+  function lumps(){heap.length=0;const l=those('lumps');for(let i=0;i<l.length;i++)for(const q of l[i].lumps())heap.push(q);return heap}
   // ---- One bubble for all games and for the errands. What is going on right now (rank 0) comes
   // first, and nobody is called away from what she is on her way to. Whatever has been in the
   // bubble for a while and nobody went there steps back, so that nothing hides the rest for good.

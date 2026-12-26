@@ -246,7 +246,7 @@ export function makeClimb(given){
 
   // ---- How h looks at this moment
   function shape(h,o){
-    K.fresh(o);if(air[h])return F.falling(air[h],o,K.winter);const q=on[h];if(!q||q.stage==='go')return null;F.shaped(q,o,time);if(q.in<F.HOP&&q.from)F.hop({h,t:q.in,from:q.from},o);return o
+    const q=on[h];if(!air[h]&&(!q||q.stage==='go'))return null;K.fresh(o);if(air[h])return F.falling(air[h],o,K.winter);F.shaped(q,o,time);if(q.in<F.HOP&&q.from)F.hop({h,t:q.in,from:q.from},o);return o
   }
   function idler(h,o){
     const j=jobs[h],f=o.f;

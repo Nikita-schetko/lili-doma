@@ -70,7 +70,8 @@ export function kidsParts({season,lightDevice}){
     const {core}=game,a=walk.lead();let near=99;for(const k of core.kids)near=min(near,hypot(k.x-a.x,k.z-a.z));
     root.visible=near<FAR;if(!root.visible)return;time+=dt;owed+=dt;
     // Behind the house or behind one's back it is enough to know where they are.
-    if(model.mesh.userData.hid&&++idle%4){model.where(core);return}
+    // Far off every second picture will do.
+    if((model.mesh.userData.hid||near>15)&&++idle%(model.mesh.userData.hid?4:2)){model.where(core);return}
     dt=owed;owed=0;
     model.kid.forEach(q=>{q.lowly=walk.who!=='girl'});
     model.update(min(dt,.1),core.time,core);

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {swift} from '../nodes.js';
 import {plane,firm} from '../kit.js';
 import {shadowMap} from '../surfaces.js';
 import {poseFor} from '../leap.js';
@@ -158,6 +159,7 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
   // The pictures of the later games, see game-parts.js.
   const parts=makeParts({season,lightDevice,reduced,models:{girl,dog,cat:tom,red:()=>red,cast:()=>company.cast},shake:greenery.shake});yield;
   for(const r of parts.roots){scene.add(r);r.traverse(m=>{if(m.isMesh)small.push(m)})}
+  const nodes=swift(scene),movers=[auto.root,dog.root,girl.root,null,null];
   const head=dog.root.getObjectByName('Head'),spine=dog.root.getObjectByName('Spine'),ears=[],paws=[];
   dog.root.traverse(o=>{if(o.name==='Ear')ears.push(o);if(o.name==='Shoulder')paws.push(o)});
   auto.seats.child.add(extras.belt);
@@ -735,7 +737,8 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     driver(wheel);
     puss(walk,dt,mode);
     const free=toDog-d.heading-ringAt;ringAt+=Math.atan2(Math.sin(free),Math.cos(free))*(1-Math.exp(-dt*6));collar.userData.turn(ringAt);
-    scene.updateMatrixWorld();
+    // Only whoever has been put somewhere so far: the round that draws them comes at the end. Also when he has melted away.
+    movers[3]=tom&&(walk.skin==='red'?walk.mate||calm:walk.tom).out?tom.root:null;movers[4]=red&&(walk.skin==='red'?walk.tom:walk.mate||calm).out?red.root:null;nodes.some(movers);
     if(land.snow)plough(walk,dt);
     girl.hand.getWorldPosition(hand);collar.getWorldPosition(neck);
     // Unclipped the strap flies back to her hand, clipped on again it runs out to the collar.

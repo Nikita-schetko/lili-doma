@@ -213,8 +213,8 @@ export function makeSpin(given){
 
   // ---- How h looks at this moment. Nothing: he goes on his own feet.
   function shape(h,o){
+    const q=on[h];if(!air[h]&&!knocks[h]&&(!q||q.stage==='go'))return null;
     K.fresh(o);if(air[h])return F.flying(air[h],o,winter);if(knocks[h])return F.bonked(knocks[h],o);
-    const q=on[h];if(!q||q.stage==='go')return null;
     F.seated(q,disc,o);if(q.i>3){const p=F.spot(F.angle(disc.a,q.i),q.R=railAt(q));o.x=p.x;o.z=p.z}
     if(q.stage==='hop'&&q.from)F.hop(q,o);return o
   }

@@ -75,7 +75,7 @@ export function bikeParts({season,lightDevice=false,reduced=false,models}){
   const fun=new T.Group();fun.visible=false;root.add(fun);
   const ground=new T.Mesh(own(flat(P.puddles.map((q,i)=>({x:q.x,z:q.z,r:q.r*1.12,u:0,k:.86,a:i*1.7})).concat(P.ducks.map((q,i)=>({x:q.x,z:q.z,r:.40,u:.5,a:i})),P.ramps.map(q=>({x:q.x,z:q.z,r:0,u:0}))),floorY+.012)),own(new T.MeshBasicMaterial({map:own(floorMap()),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})));ground.renderOrder=1;fun.add(ground);
   const ramps=model.ramps();made.push(ramps.geometry);fun.add(ramps);ramps.position.y=floorY;
-  const many=P.ducks.length+P.duck.most,ducks=new T.InstancedMesh(own(model.duck()),model.matte,many);ducks.frustumCulled=false;fun.add(ducks);ducks.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const many=P.ducks.length+P.duck.most,ducks=new T.InstancedMesh(own(model.duck()),own(model.matte.clone()),many);ducks.frustumCulled=false;fun.add(ducks);ducks.instanceMatrix.setUsage(T.DynamicDrawUsage);
   // Bubbles and notes: quads that look at the eye, all of them in one draw.
   const N=lightDevice?96:120,pos=new Float32Array(N*12),uvs=new Float32Array(N*8),cols=new Float32Array(N*16),idx=[];for(let i=0;i<N;i++){const n=i*4;idx.push(n,n+1,n+2,n,n+2,n+3)}
   const cg=own(new T.BufferGeometry()),ap=new T.BufferAttribute(pos,3),au=new T.BufferAttribute(uvs,2),ac=new T.BufferAttribute(cols,4);for(const a of [ap,au,ac])a.setUsage(T.DynamicDrawUsage);cg.setAttribute('position',ap);cg.setAttribute('uv',au);cg.setAttribute('color',ac);cg.setIndex(idx);
@@ -89,7 +89,7 @@ export function bikeParts({season,lightDevice=false,reduced=false,models}){
     })
   }
   // Four sticks of chalk, each in its own colour.
-  const chalks=new T.InstancedMesh(own(model.chalk()),model.matte,P.chalks.length),tint=new T.Color();chalks.frustumCulled=false;fun.add(chalks);chalks.instanceMatrix.setUsage(T.DynamicDrawUsage);[0xff8fb0,0xffd24a,0x6fd08c,0x6ab8f2].forEach((c,i)=>chalks.setColorAt(i,tint.set(c)));
+  const chalks=new T.InstancedMesh(own(model.chalk()),own(model.matte.clone()),P.chalks.length),tint=new T.Color();chalks.frustumCulled=false;fun.add(chalks);chalks.instanceMatrix.setUsage(T.DynamicDrawUsage);[0xff8fb0,0xffd24a,0x6fd08c,0x6ab8f2].forEach((c,i)=>chalks.setColorAt(i,tint.set(c)));
   // Notes that fly up from a bubble, sparks from the same place.
   const loose=[],hues=[[1,.36,.55],[1,.72,.16],[.18,.72,.62],[.42,.52,1],[.75,.42,.95]];
   function rise(x,y,z,n,big=1){loose.push({kind:n%2?'pair':'note',x,y,z,vx:(random()-.5)*.35,vy:.95,vz:(random()-.5)*.35,age:0,life:1.35,size:.105*big,hue:hues[n%5],turn:(random()-.5)*.5});if(loose.length>34)loose.shift()}
