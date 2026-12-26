@@ -88,9 +88,9 @@ function eyes(){
     if(!shut)for(const e of document.querySelectorAll('button')){
       if(!e.offsetWidth)continue;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)continue;
       const t=document.elementFromPoint(x,y);if(!t||!(e===t||e.contains(t)))continue;
-      list.push({id:e.id,in:e.id?'':e.closest('[id]')?e.closest('[id]').id:'',hud:!!e.closest('#hud')||e.id==='sound',x,y,hop:/hop[123]|calls|offered/.test(e.className),all:/\ball\b/.test(e.className),text:(e.textContent.trim()||e.getAttribute('aria-label')||'').slice(0,24)})
+      list.push({id:e.id,in:e.id?'':e.closest('[id]')?e.closest('[id]').id:'',hud:!!e.closest('#hud')||e.id==='sound',x,y,hop:/hop[123]|calls|offered/.test(e.className),all:/\ball\b/.test(e.className),free:e.dataset.state==='free',text:(e.textContent.trim()||e.getAttribute('aria-label')||'').slice(0,24)})
     }
-    const c=E.here();return {shut:shut||!c||c.curtain,list,only:c?c.only:'',busy:!!c&&!!c.busy,round:c&&c.rounds.now()?c.rounds.now().key:'',me:c?c.me:'',lobby:L.social.showing(),vote:!!document.querySelector('#season-card:not([hidden]):not(.away):not(.done)')}
+    const c=E.here();return {shut:shut||!c||c.curtain,list,only:c?c.only:'',busy:!!c&&!!c.busy,round:c&&c.rounds.now()?c.rounds.now().key:'',me:c?c.me:'',menu:L.state.mode==='menu',lobby:L.social.showing(),vote:!!document.querySelector('#season-card:not([hidden]):not(.away):not(.done)')}
   };
   // Everything a press could have changed.
   E.sign=()=>{
@@ -107,8 +107,12 @@ const did=(q,what)=>{q.did.push(what);if(q.did.length>14)q.did.shift()};
 const tap=(q,b,what)=>{did(q,what||(b.id||b.in)+(b.text?'«'+b.text+'»':''));return q.p.touchscreen.tap(b.x,b.y)};
 async function act(q){
   const {r,p}=q,s=await p.evaluate(()=>window.eve?eve.buttons():null);
+  // Without a line for so long that somebody else has his hero by now: he takes another one, as any child would.
+  if(s&&(s.lobby||s.menu)){
+    const seats=s.list.filter(b=>b.free),b=s.lobby?seats.length&&(s.menu||q.cut||!s.me||r()<.1)?r.pick(seats):r()<.2&&!s.menu&&s.list.find(b=>b.id==='lobby-close'):s.list.find(b=>b.id==='duo');
+    if(b){await tap(q,b,s.lobby?'a face in «Кто играет?»':'');q.calm=Date.now()+9000;count(notes,'back into the yard through the list')}await wait(900);return
+  }
   if(!s||s.shut){await wait(250);return}
-  if(s.lobby){if(r()<.2){const b=s.list.find(b=>b.id==='lobby-close');if(b)await tap(q,b)}await wait(500);return}
   const by=id=>s.list.find(b=>b.id===id),windows=s.list.filter(b=>!b.hud);
   if(s.vote){const b=s.list.filter(b=>b.in==='season-card');if(b.length&&r()<.4){await tap(q,(q.wants==='winter'?b[b.length-1]:b[0]),'votes');return}}
   // Something lies over the picture: a card now and then, mostly away with it.
@@ -275,7 +279,7 @@ async function reload(q){
 }
 async function cut(q,seconds){
   did(q,'LINE CUT');q.cut=true;await q.context.setOffline(true);await wait(seconds*1000);await q.context.setOffline(false);const t=Date.now();
-  const ok=await until(()=>q.p.evaluate(()=>{const c=eve.here();return !!c&&c.crew.view().some(q=>q.live&&!q.me)}).catch(()=>false),20);q.calm=Date.now()+7000;q.cut=false;
+  const ok=await until(()=>q.p.evaluate(()=>{const c=eve.here();return !!c&&c.crew.view().some(q=>q.live&&!q.me)}).catch(()=>false),45);q.calm=Date.now()+7000;q.cut=false;
   if(!ok)fault('no way back after the line was cut',q,'');else say(q.who+' was without a line for '+seconds+' s, sees the others again after '+((Date.now()-t)/1000).toFixed(1)+' s')
 }
 async function vote(to){
@@ -316,9 +320,9 @@ async function leave(q){step=q.who+' goes for good';await pauseTap(q,'#home');q.
 async function become(q,hero){
   step=q.hero+' becomes '+hero;await settle();await mine(q);const was=q.hero;
   try{
-    const free=await q.p.evaluate(()=>{const c=eve.here().crew.view().filter(q=>!q.busy&&!q.me);return c.length?c[0].hero:''});if(!free){say('nobody is free, the children have changed by themselves');q.rest=false;return}hero=free;
+    const free=await q.p.evaluate(()=>{const h=eve.here(),c=(h?h.crew.view():[]).filter(q=>!q.busy&&!q.me);return c.length?c[0].hero:''});if(!free){say('nobody is free, the children have changed by themselves');q.rest=false;return}hero=free;
     const label={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'}[hero];
-    const ok=await until(async()=>{const s=await q.p.evaluate(()=>eve.buttons()),id=await q.p.evaluate(l=>{const b=['yard-swap','yard-cat','yard-red'].map(i=>document.getElementById(i)).find(b=>b.innerHTML.includes(l)&&!b.classList.contains('taken'));return b?b.id:''},label),b=s.list.find(b=>b.id===id);if(b)await tap(q,b);else await hold(q,'KeyS',500);await wait(1500);return s.me===hero},25,300);
+    const ok=await until(async()=>{const s=await q.p.evaluate(()=>eve.buttons());if(s.lobby||s.menu)return false;const id=await q.p.evaluate(l=>{const b=['yard-swap','yard-cat','yard-red'].map(i=>document.getElementById(i)).find(b=>b.innerHTML.includes(l)&&!b.classList.contains('taken'));return b?b.id:''},label),b=s.list.find(b=>b.id===id);if(b)await tap(q,b);else await hold(q,'KeyS',500);await wait(1500);return s.me===hero},25,300);
     if(ok){q.hero=hero;q.calm=Date.now()+6000;say(q.who+' was '+was+' and is '+hero+' now')}else fault('one cannot become '+hero,q,'')
   }catch(e){fault('one cannot become '+hero,q,e.message.slice(0,120))}q.rest=false
 }
