@@ -1,17 +1,18 @@
 // Mischief in the hall and Lili's bed. Rules only: no three, no page, no sound, Node plays them, see tests/home-mischief.mjs.
 // Models, pictures and sounds are in hall-parts.js, the short films and the soft things in prank.js.
 //
-// The bed: up, three times round, plop. In the dream something good flies past the mouth: bite in the green. Friends come
-// and lie down too, and whoever is awake may tickle: too long, and the sleeper jumps up. The umbrella: held as long as
+// The bed: up, three times round, plop. In his dream he flies and eats, until three alarm clocks have rung: dream.js. A
+// bark wakes everybody, the barker too. Friends come and lie down as well, and whoever is awake may tickle: too long, and the sleeper jumps up. The umbrella: held as long as
 // the green lasts it pops open and carries him off, and again just above the floor, higher and higher, up to the lamp.
 // Slippers fly at heads. Hats. Keys that ring like the door. Switches: click-click-click-click is a disco.
 import {clamp,turn} from '../navigation.js';
 import {makeSkill} from '../skill.js';
+import {makeDream,dozen} from './dream.js';
 import {makeFilms,makeToss,heroes,puss,gap,hop,hands,flat as ground} from './prank.js';
 const {PI,sin,cos,min,max,abs,hypot,atan2,exp,floor}=Math,none=[];
 export {heroes};
 export const hallMedals=[
-  {id:'hall-dream',name:'Сладкий сон',hint:'Ложись в лежанку и поймай во сне три вкусняшки подряд!',icon:'hall-dream'},
+  {id:'hall-dream',name:'Сладкий сон',hint:'Ложись в лежанку и съешь во сне 24 вкусняшки, пока будильник не разбудил!',icon:'hall-dream'},
   {id:'hall-umbrella',name:'Воздушный зонтик',hint:'Хлопай зонтиком у самого пола и взлети до лампы!',icon:'hall-umbrella'},
   {id:'hall-disco',name:'Диско!',hint:'Пощёлкай светом быстро-быстро!',icon:'hall-disco'}
 ];
@@ -34,7 +35,7 @@ const idx=h=>heroes.indexOf(h),soft=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},mix=(
 
 export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   const sleepers={},hat={},lights={ord:0,bits:0,at:-99,t:0},party={left:0,room:0,beat:0},umb={h:'',phase:0,t:0,y:0,H:0,n:0,up:0,x:0,z:0,side:1,from:.5,to:.7,own:false,heard:0,best:0};
-  const dream={v:0,way:1,from:.4,to:.6,n:0,row:0,cool:0,food:0,t:0},tick2={h:'',from:.5,to:.7,t:0},bites=makeSkill({wide:.26,from:.10,to:.90,random}),winds=makeSkill({wide:.22,from:.34,to:.9,random}),tickles=makeSkill({wide:.24,from:.36,to:.92,random});
+  const dream=makeDream({random,cue}),tick2={h:'',from:.5,to:.7,t:0},winds=makeSkill({wide:.22,from:.34,to:.9,random}),tickles=makeSkill({wide:.24,from:.36,to:.92,random});
   let time=0,said=0,ring={t:9,n:0,by:''},rings=[],clicks=[],pushed=0,room='';
   const me=()=>w.me(),body=h=>w.body(h),mine=h=>{const b=body(h);return !!b&&!w.away(b)},live=h=>w.here(h)&&w.live(h),first=()=>heroes.filter(live)[0];
   const inside=b=>b.x>-1.4&&b.x<1.45&&b.z>-.1&&b.z<5.2;
@@ -52,7 +53,7 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     if(!was)emit('lie',{h,x:b.x,z:b.z});if(phase===OUT)emit('wake',{h,x:b.x,y:b.y,z:b.z})
   }
   const sayBed=h=>{const q=sleepers[h];tell(1,idx(h),q?phases.indexOf(q.phase):0,q?q.slot:0,q?q.t:0)};
-  function goToBed(h){const i=room4(h);if(i===undefined||sleepers[h]||!mine(h))return false;lie(h,IN,i);sayBed(h);if(h===me()){dream.n=dream.row=0;dream.t=0;dream.food=h==='dog'?0:h==='girl'?2:1;aim()}return true}
+  function goToBed(h){const i=room4(h);if(i===undefined||sleepers[h]||!mine(h))return false;lie(h,IN,i);sayBed(h);return true}
   function getUp(h){const q=sleepers[h];if(!q||q.phase===OUT)return;lie(h,OUT,q.slot);sayBed(h)}
   function leave(h,told=true){
     const q=sleepers[h],b=body(h);if(!q)return;delete sleepers[h];
@@ -84,24 +85,31 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       if(q.phase===NAP&&(q.snore-=dt)<=0){q.snore=2.7;emit('snore',{h,x:b.x,y:b.y,z:b.z})}
       if(own)place(q,b,dt)
     }
-    // The dream of my hero: to and fro before the mouth.
-    const q=sleepers[me()];
-    if(q&&q.phase===NAP){
-      dream.t+=dt;dream.cool=max(0,dream.cool-dt);if(!dream.cool){dream.v+=dream.way*dt*(.62+.10*dream.n);if(dream.v>1){dream.v=1;dream.way=-1}else if(dream.v<0){dream.v=0;dream.way=1}}
+    // The dream of my hero begins when he lies, and once it has burst he is awake.
+    const q=sleepers[me()],naps=!!q&&q.phase===NAP;
+    if(naps&&!dream.on)dream.begin(q.h==='dog'?0:q.h==='girl'?2:1);else if(!naps&&dream.on)dream.end();
+    if(naps){dream.step(dt,lean);if(dream.over&&dream.hurt>.55)wake(me())}
+  }
+  let lean=0;
+  // What happens in the dream one sees on the sleeper: he munches, he starts. The others are told every third bite.
+  function cue(what,d){
+    const h=me(),b=body(h);if(!b)return;const at={h,n:d.n,x:b.x,y:b.y,z:b.z};
+    if(what==='ate'){bitten(h,d.n,1,d.food);if(d.n%3===0)tell(7,idx(h),d.n%dozen,1,d.food);if(d.n===2*dozen)emit('medal',{id:'hall-dream'})}
+    else if(what==='rung'){bitten(h,d.n,0,0);tell(7,idx(h),d.n%dozen,0,0)}
+    else if(what==='sky')emit('feast',at);else if(what==='over')emit('burst',Object.assign(at,{n:d.n,best:d.best,record:d.record}));else emit('pillow',at)
+  }
+  // Out of the dream with a start: a clock, or a bark.
+  function wake(h){const q=sleepers[h],b=body(h);if(!q||q.phase===OUT)return;const was=q.phase;getUp(h);if(was===NAP){begin(h,'oi',true);emit('startled',{h,x:b.x,z:b.z,quiet:h===me()&&!dream.over})}}
+  // Whoever barks or miaows by the bed wakes everybody in it, himself too.
+  function woken(h,from){
+    for(const g of heroes)if(napping(g)&&mine(g)&&(g===h||hypot(body(g).x-from.x,body(g).z-from.z)<3.2)){
+      // My own dream bursts first, then the eyes open.
+      if(g===me()&&dream.on){if(!dream.over){dream.burst();const b=body(g);emit('burst',{h:g,x:b.x,y:b.y,z:b.z,called:true})}}else wake(g)
     }
   }
-  function aim(){const z=bites.zone(1);dream.from=z.from;dream.to=z.to}
-  function bite(){
-    const h=me(),q=sleepers[h];if(!q||q.phase!==NAP||dream.cool||dream.t<.4)return;
-    const hit=dream.v>=dream.from&&dream.v<=dream.to;bites.done(hit);dream.cool=hit?1.15:1.35;
-    if(hit){dream.n++;dream.row++}else dream.row=0;
-    bitten(h,dream.n,hit?1:0,dream.food);tell(7,idx(h),dream.n,hit?1:0,dream.food);
-    if(hit&&dream.n>=3){dream.cool=2.6;if(dream.row>=3)emit('medal',{id:'hall-dream'});dream.n=0;dream.food=(dream.food+1)%foods.length}
-    aim()
-  }
   function bitten(h,n,hit,food){
-    const q=sleepers[h],b=body(h);if(!q||!b)return;q.n=n;q.hit=hit;q.bite=0;q.food=food;begin(h,hit?'chomp':'snap');emit(hit?n>=3?'feast':'bite':'miss',{h,n,x:b.x,y:b.y,z:b.z});
-    // Not the bone: the ear of whoever lies beside him.
+    const q=sleepers[h],b=body(h);if(!q||!b)return;q.n=n;q.hit=hit;q.bite=0;q.food=food;if(!hit||!doing[h])begin(h,hit?'chomp':'snap');emit(hit?'bite':'miss',{h,n,x:b.x,y:b.y,z:b.z});
+    // The one beside him pricks up an ear.
     if(!hit)for(const g of heroes)if(g!==h&&napping(g)&&abs(sleepers[g].slot-q.slot)===1)begin(g,'listen')
   }
 
@@ -218,8 +226,9 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     time+=dt;ring.t+=dt;lights.t+=dt;const h=me(),b=body(h);room=w.room();
     sleeping(dt);umbrellas(dt,input);toss.tick(dt);dance(dt);company(dt);
     if(tick2.h){tick2.t+=dt;if(!napping(tick2.h))tick2.h='';else if((tick2.t%.28)<dt)emit('feather',{x:b.x,z:b.z,n:floor(tick2.t/.28)})}
-    // A push on the stick wakes him up.
-    const q=sleepers[h];pushed=(q&&q.phase===NAP||umb.own&&umb.phase===HAND)&&push>.4?pushed+dt:0;if(pushed>.25){pushed=0;if(q)getUp(h);else shut()}
+    // In the dream the stick steers, up and down; firmly to the side, and he gets up.
+    const q=sleepers[h],naps=q&&q.phase===NAP,a=input&&input.a||0,f=input&&input.f||0;lean=naps&&push>.2&&abs(f)>=abs(a)?f:0;
+    pushed=(naps?abs(a)>.6&&abs(a)>abs(f):umb.own&&umb.phase===HAND&&push>.4)?pushed+dt:0;if(pushed>(naps?.7:.25)){pushed=0;if(q)getUp(h);else shut()}
     for(const g of heroes)if(!w.here(g)&&hat[g])delete hat[g];
     if((said-=dt)<=0){
       said=1.5;for(const g of heroes)if(sleepers[g]&&mine(g))sayBed(g);
@@ -232,7 +241,7 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   let hatSaid=3;
 
   // ---- The yellow button
-  const dreaming={id:'hall-bite',label:'Ам!',icon:'hall-dream',at:null,tap:bite},holding={id:'hall-open',label:'Держи!',icon:'hall-umbrella',at:null,hold:windUp},again={id:'hall-flap',label:'Хлоп!',icon:'hall-umbrella',at:null,hop:1,tap:flap};
+  const dreaming={id:'hall-fly',label:'Лети!',icon:'hall-fly',at:null,hold:{down(){dream.up=true},up(){dream.up=false}}},holding={id:'hall-open',label:'Держи!',icon:'hall-umbrella',at:null,hold:windUp},again={id:'hall-flap',label:'Хлоп!',icon:'hall-umbrella',at:null,hop:1,tap:flap};
   const toBed=function*(k){const b=w.lead(),h=me();yield* k.bring(b,h==='girl'?{x:-.02,z:2.8}:near,2.2,.24,8);if(gap(b,near)<1.1)into=true};let into=false;
   const toUmb=function*(k){const b=w.lead();if(!(yield* k.bring(b,holder,2.2,.12,8))&&gap(b,holder)>.6)return;yield* k.look(b,canopy,.2);if(umb.phase)return;begin(me(),'flick',true,1.0);yield* k.wait(.3);if(!umb.phase)wish=true};let wish=false;
   const poke=(at,y,then)=>function*(k){const b=w.lead(),h=me();yield* k.look(b,at,.14);begin(h,'flick',true,y);const y0=b.y;let did=false;yield* k.wait(.62,u=>{const t=u*.62;b.y=y0+hop(h,t,y);if(!did&&t>.24){did=true;then(h)}});b.y=b.floor=nav.move(b,0,0)};
@@ -269,11 +278,11 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       if(umb.own){if(umb.phase===WIND)return {value:min(1,umb.t/winding),from:umb.from,to:umb.to,warm:[max(0,umb.from-.08),umb.from],hot:[umb.to,1],icon:'hall-umbrella'};
         if(down()){const H=umb.H,v=clamp((H-(body(umb.h).y-umb.base))/H,0,1),a=1-min(.85,low/H);return {value:v,from:a,to:1,warm:[max(0,a-.1),a],icon:'hall-umbrella'}}return null}
       if(tick2.h&&w.hold.on)return {value:min(1,w.hold.t/1.6),from:tick2.from,to:tick2.to,hot:[tick2.to,1],icon:'hall-tickle'};
-      return napping(me())&&!dream.cool?{value:dream.v,from:dream.from,to:dream.to,icon:'hall-'+foods[dream.food]}:null
+      return null
     },
     view(){
       const h=me(),b=body(h),wide=g.now.aspect>=1;if(!b)return null;
-      if(sleepers[h]&&sleepers[h].phase!==OUT)return wide?lens(-.36,1.16,4.22,.80,.54,2.86,50):lens(-.22,1.48,4.6,.88,.60,2.86,66);
+      if(sleepers[h])return dream.on||sleepers[h].phase===OUT?wide?lens(-.52,1.18,4.28,.86,.86,2.80,52):lens(-.34,1.42,4.6,.88,.86,2.82,68):wide?lens(-.36,1.16,4.22,.80,.54,2.86,50):lens(-.22,1.48,4.6,.88,.60,2.86,66);
       if(umb.own)return wide?lens(.22,1.30,max(.5,b.z-2.75),b.x*.7,.95+b.y*.35,b.z,58):lens(.22,1.35,max(.4,b.z-3.2),b.x*.8,1.0+b.y*.4,b.z,70);
       return null
     },
@@ -286,12 +295,12 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       if(!toss.held(me()))for(const o of toss.items)if(o.kind===0||o.kind===3){const q=toss.where(o,{}),s=slippers[o.i],at=o.kind?{x:o.x+.34,z:o.z}:{x:s.sx,z:s.sz};list.push({x:q.x,y:.06,z:q.z,r:38,tap(){w.send(nav.valid(at.x,at.z,.252)?at:q,()=>{if(gap(w.lead(),o)<.95)toss.take(me(),o)})}})}
       return list
     },
-    tap(){if(napping(me())){bite();return true}if(umb.own){if(down())flap();return true}return false},
+    tap(){if(napping(me())){dream.flap();return true}if(umb.own){if(down())flap();return true}return false},
     menu:()=>[{id:'hall-bed',title:'Сны Лили',icon:'hall-dream',at:near,off:room4(me())===undefined?'Там уже тесно! Подожди.':'',then(){if(!w.busy())play(toBed,'hall-bed')}},
       {id:'hall-umbrella',title:'Летающий зонтик',icon:'hall-umbrella',at:holder,off:umb.phase&&!umb.own?'Зонтик занят!':'',then(){if(!umb.phase&&!w.busy())play(toUmb,'hall-umbrella')}}],
     jump(){const h=me();if(napping(h)){getUp(h);return true}if(umb.own){if(umb.phase===HAND)shut();else flap();return true}return !!sleepers[h]},
     full:()=>!!toss.held(me())||umb.own,
-    voice(){for(const h of heroes)if(napping(h)&&h!==me()&&mine(h))getUp(h);return false},
+    voice(){const b=body(me());if(b&&w.room()==='hall'){woken(me(),b);tell(11,idx(me()))}return false},
     fit(b,h){const q=sleepers[h];if(q&&q.phase===NAP&&w.away(b)){const s=seats[q.slot];b.x=s.x;b.z=s.z;b.y=q.slot<2&&h!=='girl'?s.y:ground;b.heading=s.a}},
     nameless:b=>!!sleepers[heroOf(b)],
     speed:()=>doing[me()]&&(doing[me()].kind==='slip'||doing[me()].kind==='bonk')?.25:1,
@@ -304,6 +313,7 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
       if(op===6){toss.hear(a,b,c,d,e,f,goal);return}
       if(op===10){if(switches[a])disco(a);return}
       const h=heroes[a],y=h&&body(h);if(!y)return;
+      if(op===11){woken(h,y);return}
       if(op===9){if(heroes[c]&&b>=0&&b<3&&body(heroes[c]))tickled(h,b,heroes[c]);return}
       if(!w.away(y))return;
       if(op===1){
@@ -316,7 +326,7 @@ export function makeHall({w,nav,random=Math.random,emit,tell,taken,heroOf}){
         if(umb.own){if(idx(h)<idx(me()))shut();else return}
         umb.heard=time;umb.H=d;const news=umb.h!==h||umb.phase!==b||umb.n!==c;umb.h=h;umb.n=c;if(news){phase(b);umb.up=.42;if(b===FLYING&&c===0)pop(h)}
       }else if(op===4){if(hats[b]!==undefined&&(hat[h]||0)!==b)dressUp(h,b)}
-      else if(op===7)bitten(h,b,c?1:0,clamp(d|0,0,3));
+      else if(op===7)bitten(h,clamp(b|0,0,dozen),c?1:0,clamp(d|0,0,3));
       else if(op===8)jingle(h)
     }
   })

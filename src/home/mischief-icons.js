@@ -13,7 +13,7 @@ const block=(x,y,fill,t=0)=>at(x,y,1,shape('M-8-8H8V8H-8Z',fill)+dot(0,0,3,'#fff
 export const hallIcons=
   icon('hall-bed',shape('M4 38Q4 30 12 30H52Q60 30 60 38V50Q60 56 54 56H10Q4 56 4 50Z',wood)+shape('M12 36H52V46H12Z',milk)+shape('M16 38Q14 24 27 24 34 22 40 28 50 28 50 39Z',grey)+shape('M17 26Q10 32 15 38 22 38 22 28Z','#9c8f98')+line('M24 33 28 34')+at(47,13,.30,line('M-14-14H14L-14 14H14',9)))+
   icon('hall-dream',cloud+at(33,27,.72,bone,-14)+ring(16,49,4,'#fff')+ring(9,57,2.6,'#fff'))+
-  icon('hall-bone',at(32,32,1.15,bone,-20))+icon('hall-fish',at(34,32,1.3,fish))+icon('hall-ice',at(32,26,1.35,ice))+icon('hall-cake',at(32,34,1.4,cake))+
+  icon('hall-fly',cloud+at(29,30,.86,shape('M-2-6Q-20-18-30-10-22-2-30 8-14 6-2 6Z',red)+shape('M-4 6Q-6-12 10-12 24-12 22 2 20 12 8 12Z',wood)+dot(13,-3,2.4)+dot(22,2,3))+shape('M47 60V48H40L51 35 62 48H55V60Z',sun))+icon('hall-bone',at(32,32,1.15,bone,-20))+icon('hall-fish',at(34,32,1.3,fish))+icon('hall-ice',at(32,26,1.35,ice))+icon('hall-cake',at(32,34,1.4,cake))+
   icon('hall-umbrella',brolly)+
   icon('hall-hat',shape('M10 46Q32 56 54 46 50 40 45 41L43 14Q32 9 21 14L19 41Q14 40 10 46Z',night)+shape('M20 33Q32 38 44 33L45 41Q32 46 19 41Z',red))+
   icon('hall-ring',shape('M14 44Q20 38 20 26 20 12 32 12 44 12 44 26 44 38 50 44Z',sun)+ring(32,50,5,wood)+line('M32 12V6M8 20Q6 28 9 34M56 20Q58 28 55 34'))+

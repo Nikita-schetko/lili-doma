@@ -8,6 +8,7 @@ import {resetJump,settle,leapStep,driveScale,settleTimers} from '../src/leap.js'
 import {makeHousehold,paces} from '../src/home-crew.js';
 import {makeHomeGames} from '../src/home/games.js';
 import * as H from '../src/home/hall.js';
+import {TALL,HX,CLOCK} from '../src/home/dream.js';
 import * as B from '../src/home/blocks.js';
 import {kinds,time as filmTime} from '../src/home/prank.js';
 import {hallIcons,blocksIcons} from '../src/home/mischief-icons.js';
@@ -71,8 +72,15 @@ const use=(p,id)=>{const o=p.games.action();assert(o,'no button, '+id+' was want
 // The button is held until `f` says so.
 const held=(p,run,f,limit=4)=>{p.press();for(let t=0;t<limit&&!f();t+=1/60)run(1/60);p.let()};
 const mid=q=>(q.from+q.to)/2;
-// A dreamer who bites when it is in the green, or never then.
-function dream(p,run,good=true){const d=p.h.dream;for(let i=0;i<900;i++){if(!d.cool){if(good?d.v>d.from+.03&&d.v<d.to-.03:d.v<d.from-.02||d.v>d.to+.02){assert.equal(p.games.action().id,'hall-bite');p.games.use();return}}run(1/60)}throw Error('nothing to bite')}
+// A dreamer who flies: to the next good thing, round the clocks, till `f` says so. Or one who only lies there.
+function dream(p,run,f,good=true){
+  const d=p.h.dream;assert.equal(p.games.action().id,'hall-fly');if(good)p.press();let on=good;
+  for(let i=0;i<60*120&&!f(d);i++){
+    if(good&&i%5===0&&d.on){const a=d.items.filter(q=>!q.gone&&q.x>HX&&q.x<.95).sort((a,b)=>a.x-b.x),t=a.find(q=>q.kind!==CLOCK);let g=t?t.y:d.y;for(const c of a)if(c.kind===CLOCK&&c.x<.62&&abs(g-c.y)<.15)g=c.y>TALL/2?c.y-.18:c.y+.18;const up=d.y+d.v*.18<g;if(up!==on){on=up;if(up)p.press();else p.let()}}
+    run(1/60);assert(d.y>.05&&d.y<TALL-.05&&d.z>=0&&d.z<=3&&d.items.length<40,'he flies out of his dream')
+  }
+  if(on)p.let();assert(f(d),'the dream does not come to it: '+d.n+' '+d.z)
+}
 // A hand that throws `e` halves of the green beside its middle.
 function block(p,run,e=0){const b=p.b.build;for(let i=0;i<240&&(b.cool||b.fly);i++)run(1/60);if(abs(e)>2){b.from=.45;b.to=.65}const to=Math.min(.98,Math.max(.13,mid(b)+e*(b.to-b.from)/2));held(p,run,()=>b.v>=to-.008);run(.62)}
 const free=(p,why)=>{const b=p.games.w.lead();assert(!p.games.busy(),why+': she is not free');assert(b.y<.1&&nav.valid(b.x,b.z,.24),why+': she stands in something '+b.x+' '+b.y+' '+b.z)};
@@ -81,9 +89,14 @@ const free=(p,why)=>{const b=p.games.w.lead();assert(!p.games.busy(),why+': she 
 {
   const p=alone(),b=p.solo,h=p.h,run=t=>p.go(t);p.go(.3);assert.equal(h.menu().length,2);
   put(p,.36,2.7);p.go(.2);use(p,'hall-bed');for(let i=0;i<60&&!h.sleepers.dog;i++)p.go(1/30);assert(h.sleepers.dog,'she does not go to bed');let turned=0,was=b.heading;for(let i=0;i<84;i++){p.go(1/30);let d=b.heading-was;d-=Math.PI*2*Math.round(d/Math.PI/2);turned+=d;was=b.heading}assert(abs(turned)>5*Math.PI,'she does not turn round three times '+turned);
-  p.go(1.5);assert(h.napping('dog'));assert(b.y>.1&&gap(b,H.bed)<.2);assert(h.view()&&p.games.gauge());assert(p.count('snore')>=1||(p.go(3),p.count('snore')>=1));
-  for(let i=0;i<3;i++)dream(p,run);assert.equal(p.count('feast'),1);assert.equal(p.medal('hall-dream'),1);p.go(3);dream(p,run,false);assert.equal(p.count('miss'),1);assert(p.count('film',d=>d.kind==='snap')===1);p.go(2);
-  p.raw={a:0,f:1};p.stick={x:0,z:1};p.go(1);p.raw=p.stick=null;p.go(1);free(p,'the bed');
+  p.go(1.5);assert(h.napping('dog'));assert(b.y>.1&&gap(b,H.bed)<.2);assert(h.view()&&!p.games.gauge(),'a scale in the dream');assert(h.dream.on);assert(p.count('snore')>=1||(p.go(3),p.count('snore')>=1));
+  dream(p,run,d=>d.n>=24);assert(p.count('feast')>=2&&h.dream.sky===2);assert.equal(p.medal('hall-dream'),1);assert(p.count('bite')>=24&&p.count('film',d=>d.kind==='chomp')>3);
+  // The stick steers as well, and does not get her up. Firmly to the side does.
+  const y0=h.dream.y;p.raw={a:0,f:y0>.3?-1:1};p.stick={x:0,z:1};p.go(1.1);assert(abs(h.dream.y-y0)>.1&&h.napping('dog'),'the stick does not steer');p.raw={a:1,f:0};p.go(1.6);p.raw=p.stick=null;p.go(1);free(p,'the bed');
+  // Whoever does nothing is found by the clocks: three, and it bursts, and she jumps up. That is a lost game, and the next begins anew.
+  put(p,.36,2.7);p.go(3);use(p,'hall-bed');p.go(4.4);p.events.length=0;dream(p,run,d=>d.over,false);assert.equal(p.count('miss'),3);assert.equal(p.count('burst'),1);p.go(.7);assert(!h.napping('dog'),'she sleeps on');assert.equal(p.count('startled'),1);p.go(3);free(p,'the bed');
+  // A bark in the dream wakes her.
+  put(p,.36,2.7);p.go(3);use(p,'hall-bed');p.go(4.6);assert(h.napping('dog')&&h.dream.on&&h.dream.n<24&&h.dream.z===3,'the old dream goes on');p.s.room='hall';p.events.length=0;p.games.voice();p.go(.7);assert.equal(p.count('burst'),1);assert(!h.napping('dog'),'she barks and sleeps on');p.go(3);free(p,'the bed');
   for(const way of ['stop','jump','close']){put(p,.36,2.7);p.go(3);use(p,'hall-bed');p.go(way==='stop'?1.6:4.5);assert(h.sleepers.dog,way);if(way==='stop')p.games.stop();else if(way==='jump')p.games.jump();else p.games.close();p.go(1.5);free(p,'the bed, '+way)}
 }
 // ---- The umbrella
@@ -158,8 +171,8 @@ const toBed=(f,p)=>{put(p,.2,2.8);f.run(.6);const o=p.h.offers(bodyOf(p)).find(o
 
 // Every hero by himself with the friends whom the game leads.
 for(const h of heroes){
-  const f=flats(),p=f.join(h,'A');f.run(2);const pals=heroes.filter(q=>q!==h&&p.house.here(q));toBed(f,p);f.run(9);assert(pals.filter(q=>p.h.napping(q)).length>=1,'nobody lies down beside '+h);dream(p,t=>f.run(t));f.run(1);
-  p.raw={a:0,f:1};p.stick={x:-1,z:0};f.run(.6);p.raw=p.stick=null;f.run(5);assert.deepEqual(Object.keys(p.h.sleepers),[],'they sleep on');for(const q of heroes){const b=p.house.body(q);if(b&&p.house.here(q))assert(b.y<.6&&nav.valid(b.x,b.z,.2),q+' is stuck after the nap of '+h+' '+b.x+' '+b.z)}
+  const f=flats(),p=f.join(h,'A');f.run(2);const pals=heroes.filter(q=>q!==h&&p.house.here(q));toBed(f,p);f.run(9);assert(pals.filter(q=>p.h.napping(q)).length>=1,'nobody lies down beside '+h);dream(p,t=>f.run(t),d=>d.n>=3);f.run(1);
+  p.raw={a:-1,f:0};p.stick={x:-1,z:0};f.run(1.1);p.raw=p.stick=null;f.run(5);assert.deepEqual(Object.keys(p.h.sleepers),[],'they sleep on');for(const q of heroes){const b=p.house.body(q);if(b&&p.house.here(q))assert(b.y<.6&&nav.valid(b.x,b.z,.2),q+' is stuck after the nap of '+h+' '+b.x+' '+b.z)}
   put(p,-.36,3.7);f.run(1);p.games.w.play(p.h.offers(bodyOf(p)).find(o=>o.id==='hall-ring').scene,{});f.run(8);if(pals.length)assert(p.count('film',d=>d.h!==h&&(d.kind==='listen'||d.kind==='shrug'))>=1,'nobody runs to the door for '+h);
   put(p,8.05,-3.5);f.run(14);p.games.w.play(p.b.offers(bodyOf(p)).find(o=>o.id==='blocks-build').scene,{});f.run(1.4);assert(p.b.build.on);for(let i=0;i<4;i++)block(p,t=>f.run(t));assert(p.b.tw.n>=3||p.b.tw.mode,h+' cannot build');
   // The thief comes, once he is shouted at, once he is let.
@@ -174,6 +187,8 @@ for(const h of heroes){
   put(g,.28,3.2);f.run(1);let o=g.games.action();assert.equal(o.id,'hall-tickle');held(g,t=>f.run(t),()=>g.games.w.hold.t/1.6>=mid(g.h.tickle));f.run(1);assert.equal(g.count('tickled',q=>q.res===1),1);const who=g.events.filter(q=>q.what==='tickled')[0].h,victim=f.players.find(p=>p.hero===who);assert.equal(victim.count('tickled'),1,'the sleeper knows nothing of it');
   f.run(1.5);held(g,t=>f.run(t),()=>g.games.w.hold.t/1.6>=g.h.tickle.to+.05);f.run(3);assert(f.players.some(p=>p.count('startled')),'nobody jumps up');agree(f,'one is awake');
   for(const p of [d,c])if(p.h.sleepers[p.hero])p.games.jump();f.run(2);agree(f,'all are awake');
+  // Both sleep again, she calls out beside the bed: both are awake. From the kitchen nobody hears it.
+  f.run(2);toBed(f,d);toBed(f,c);put(g,4.6,-1.6);g.s.room='kitchen';f.run(.4);g.games.voice();f.run(1);assert(d.h.napping('dog')&&c.h.napping('cat'),'woken from the kitchen');put(g,.28,3.4);g.s.room='hall';f.run(.4);g.games.voice();f.run(1.2);for(const p of [d,c])assert(!p.h.napping(p.hero),p.hero+' sleeps through it');f.run(3);agree(f,'called awake');
   // Two put their hand on the umbrella at the same moment: one has it.
   put(d,-.25,4.45);put(c,-.2,4.3);f.run(.5);for(const p of [d,c])p.games.w.play(p.h.offers(bodyOf(p)).find(o=>o.id==='hall-umbrella').scene,{});f.run(2.5);agree(f,'one umbrella');assert.equal([d,c].filter(p=>p.h.umb.own).length,1);
   const u=[d,c].find(p=>p.h.umb.own);put(g,.2,3.9);f.run(.4);held(u,t=>f.run(t),()=>u.h.umb.t/1.35>=mid(u.h.umb));f.run(.6);assert(g.count('film',q=>q.h==='girl'&&q.kind==='slip')>=1,'the bang does not reach her');assert(u.house.body(u.hero).y>.2);

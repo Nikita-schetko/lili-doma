@@ -5,12 +5,13 @@ import * as T from 'three';
 import {group,box,ball,cyl,torus,rod} from './low.js';
 import {pieces,place,joint,fresh} from '../nook-things.js';
 import {hallIcons} from './mischief-icons.js';
+import {paintDream,alarm,DW,DH} from './dream-parts.js';
 import {heroes,seats,bed,canopy,pile,switches,slippers,hats,foods,umbrella} from './hall.js';
 export {hallIcons};
 const {PI,sin,cos,min,max,abs,exp,floor,random}=Math,half=PI/2,soft=x=>{x=max(0,min(1,x));return x*x*(3-2*x)};
 
 // ---- What it sounds like
-export const hallGaps={'hall-hop':.2,'hall-plop':.3,'hall-snore':1.2,'hall-bite':.2,'hall-miss':.4,'hall-feast':1.2,'hall-feather':.12,'hall-wind':.12,'hall-pop':.3,'hall-weak':.5,'hall-flip':.8,'hall-lamp':.5,'hall-bell':.8,'hall-click':.08,'hall-hat':.25,'hall-squeak':.12,'hall-fold':.3};
+export const hallGaps={'hall-hop':.2,'hall-plop':.3,'hall-snore':1.2,'hall-bite':.2,'hall-miss':.4,'hall-alarm':.3,'hall-feast':1.2,'hall-feather':.12,'hall-wind':.12,'hall-pop':.3,'hall-weak':.5,'hall-flip':.8,'hall-lamp':.5,'hall-bell':.8,'hall-click':.08,'hall-hat':.25,'hall-squeak':.12,'hall-fold':.3};
 const major=[523,587,659,784,880,1047,1175,1319];
 export const hallRecipes=({tone,puff,throat,flutter,chime})=>({
   'hall-hop'(t,g){tone(t,300,.16,.12*g,{to:620,type:'triangle',attack:.01})},
@@ -20,6 +21,7 @@ export const hallRecipes=({tone,puff,throat,flutter,chime})=>({
   'hall-bite'(t,g,{n=0}={}){puff(t,900,.05,.24*g,{to:500,attack:.003});[0,.16,.30].forEach(d=>puff(t+.12+d,1700,.05,.17*g,{to:900,q:1.2,attack:.003}));chime(t+.08,major[(n*2)%8],.5,.08*g);chime(t+.2,major[(n*2+2)%8],.5,.07*g)},
   // «Клац!» and nothing in the mouth.
   'hall-miss'(t,g){puff(t,1500,.035,.26*g,{to:700,attack:.002});tone(t+.12,430,.34,.10*g,{to:170,type:'triangle',attack:.02,trill:9})},
+  'hall-alarm':alarm({tone}),
   'hall-feast'(t,g){[0,2,4,5,7].forEach((k,i)=>{chime(t+i*.12,major[k],.6,.07*g);tone(t+i*.12,major[k]*.5,.14,.06*g,{type:'triangle',attack:.01})})},
   'hall-feather'(t,g,{n=0}={}){tone(t,700+70*(n%8),.07,.05*g,{to:900+70*(n%8),type:'triangle',attack:.015});puff(t,2600,.08,.05*g,{attack:.02})},
   'hall-wind'(t,g,{n=0}={}){tone(t,180+26*n,.09,.08*g,{to:210+26*n,type:'triangle',attack:.02});puff(t,700+50*n,.06,.05*g,{q:2,attack:.01})},
@@ -99,6 +101,7 @@ export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,too
     for(const i of all)if(i!==on)set.hide(i)
   }
 
+  const V3=new T.Vector3(),W3=new T.Vector3();
   // ---- Bubbles: a cloud over the head, and in it what he dreams of
   const bubbles={};
   function bubble(h){
@@ -114,18 +117,18 @@ export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,too
     else{paint('#ff8fb0',()=>{c.moveTo(-20,-4);c.quadraticCurveTo(0,-20,20,-4);c.lineTo(20,16);c.lineTo(-20,16)});c.beginPath();c.strokeStyle='#fff3dc';c.moveTo(-18,6);c.lineTo(18,6);c.stroke();c.strokeStyle='#5f3a30';paint('#e2475c',()=>c.arc(0,-17,5,0,PI*2))}
     c.restore()
   }
-  // His own face, asleep, the mouth wide open. The good thing goes past it.
+  // My own dream is as big as the lens allows. In another's bubble one sees his face, and what goes past his mouth.
+  function mydream(q,h,g){if(q.can.width!==DW){q.can.width=DW;q.can.height=DH;q.map.dispose()}paintDream(q.can.getContext('2d'),g.dream,h,heroes.filter(p=>p!==h&&g.napping(p)),dish,h==='dog'?0:h==='girl'?2:1);q.map.needsUpdate=true}
   function dreamt(q,h,g){
-    const c=q.can.getContext('2d'),s=g.sleepers[h],mine=h===tools.own(),d=g.dream;c.clearRect(0,0,256,192);c.lineWidth=5;c.strokeStyle='#8a6f9e';c.fillStyle='#ffffff';
+    if(q.can.width!==256){q.can.width=256;q.can.height=192;q.map.dispose()}
+    const c=q.can.getContext('2d'),s=g.sleepers[h];c.clearRect(0,0,256,192);c.lineWidth=5;c.strokeStyle='#8a6f9e';c.fillStyle='#ffffff';
     const puffs=[[58,92,38],[98,58,42],[150,52,44],[198,84,40],[182,122,34],[128,128,40],[78,122,34]];for(const pass of [0,1]){for(const [x,y,r] of puffs){c.beginPath();c.arc(x,y,r+(pass?0:3)+1.5*sin(time*2+x),0,PI*2);if(pass)c.fill();else c.stroke()}}
     for(const [x,y,r] of [[60,166,10],[38,184,6]]){c.beginPath();c.arc(x,y,r,0,PI*2);c.fill();c.stroke()}
-    const v=mine?d.v:.5+.5*sin(time*2.0),full=s.bite<1.1&&s.hit,food=mine?d.food:h==='dog'?0:h==='girl'?2:1,shown=full?s.food:food,near=mine?v>=d.from&&v<=d.to:abs(v-.5)<.16,open=full?.5+.5*sin(time*26):near?1:.45;
+    const v=.5+.5*sin(time*2.0),full=s.bite<1.1&&s.hit,food=h==='dog'?0:h==='girl'?2:1,shown=full?s.food:food,near=abs(v-.5)<.16,open=full?.5+.5*sin(time*26):near?1:.45;
     c.lineWidth=4;c.strokeStyle='#5f3a30';c.fillStyle=tint[h];c.beginPath();c.arc(128,98,30,0,PI*2);c.fill();c.stroke();
     if(h!=='girl')for(const k of [-1,1]){c.beginPath();if(h==='dog')c.arc(128+k*29,92,11,0,PI*2);else{c.moveTo(128+k*27,84);c.lineTo(128+k*25,58);c.lineTo(128+k*8,71);c.closePath()}c.fill();c.stroke()}
     c.beginPath();for(const k of [-1,1]){c.moveTo(128+k*18,90);c.quadraticCurveTo(128+k*12,96,128+k*6,90)}c.stroke();
     c.fillStyle='#a8394d';c.beginPath();c.arc(128,109,3+11*open,0,PI*2);c.fill();c.stroke();
-    // The place where to bite is as wide as the green on the scale.
-    if(mine&&!full){const x=u=>40+176*u;c.fillStyle='rgba(116,191,82,.55)';c.fillRect(x(d.from),60-18,x(d.to)-x(d.from),7)}
     if(full){const k=s.bite/1.1;dish(c,shown,128,72+34*min(1,k*3),1.1*(1-k),k*6)}else if(s.bite<1.2&&!s.hit)dish(c,shown,128+110*s.bite,60-60*s.bite*(1.2-s.bite)*2,.95,s.bite*9);else dish(c,shown,40+176*v,66+6*sin(time*5),near?1.12:.95,.2*sin(time*4));
     for(let i=0;i<3;i++){c.fillStyle=i<(s.n||0)?'#ffc62e':'#e8dff0';c.beginPath();c.arc(104+i*24,146,7,0,PI*2);c.fill();c.lineWidth=2.5;c.stroke()}
     q.map.needsUpdate=true
@@ -134,7 +137,13 @@ export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,too
     for(const h of heroes){
       const s=g.sleepers[h],b=w.body(h),on=!!s&&!!b&&s.phase==='nap'&&(h===tools.own()||s.slot<2&&!(g.sleepers[tools.own()])),q=bubbles[h]||(on?bubble(h):null);if(!q)continue;
       q.k+=((on?1:0)-q.k)*(1-exp(-dt*6));q.s.visible=q.k>.03;if(!q.s.visible||!b)continue;
-      if(on&&time-q.drawn>(lightDevice?.08:.045)){q.drawn=time;dreamt(q,h,g)}
+      const my=h===tools.own();if(on&&(my?g.dream.on:true)&&time-q.drawn>(my?lightDevice?.045:.015:lightDevice?.08:.045)){q.drawn=time;if(my)mydream(q,h,g);else dreamt(q,h,g)}
+      if(my){
+        // Before the lens, over the sleeper; when it bursts it swells and is gone.
+        const wide=camera.aspect>=1,pop=g.dream.over?1+.5*min(1,g.dream.hurt/.5):1,low=camera.aspect>1.7,tall=(low?.66:wide?.70:.37)*pop*q.k,far=1.5,H=2*far*Math.tan(camera.fov*PI/360);V3.set(wide?.04:0,low?.07:wide?.10:.05,-1).multiply(W3.set(H*camera.aspect,H,far)).applyQuaternion(camera.quaternion).add(camera.position);
+        q.s.position.copy(V3);q.s.scale.set(H*tall*DW/DH,H*tall,1);q.s.material.opacity=g.dream.over?max(0,1-g.dream.hurt/.55):1;continue
+      }
+      q.s.material.opacity=1;
       const big=(h===tools.own()?.98:.66)*(camera.aspect<1?.66:1)*q.k;q.s.scale.set(big,big*.75,1);q.s.position.set(b.x-.03,b.y+(h==='girl'?1.18:.78)+.015*sin(time*1.7),b.z-.05+(s&&s.slot===1?.30:s&&s.slot===0&&Object.keys(g.sleepers).length>1&&h!==tools.own()?-.30:0))
     }
   }
@@ -189,9 +198,11 @@ export function hallParts({scene,world,models:cast,lightDevice,reduced,loose,too
     else if(what==='plop'){q.play('hall-plop',at,1);q.burst('puffs',d.x,d.y+.1,d.z,.4)}
     else if(what==='snore')q.play(d.h==='cat'||d.h==='red'?'purr':'hall-snore',at,.75,{n:voice(d.h)});
     else if(what==='bite'){q.play('hall-bite',at,1,{n:d.n});q.burst('stars',d.x,d.y+.6,d.z,.5)}
-    else if(what==='miss')q.play('hall-miss',at,1);
+    else if(what==='miss')q.play('hall-alarm',at,1);
+    else if(what==='pillow'){q.play('hall-hat',at,1);q.burst('hearts',d.x,d.y+.5,d.z)}
+    else if(what==='burst'){q.play('hall-pop',at,1);q.burst('puffs',d.x,d.y+.8,d.z,1);q.burst('stars',d.x,d.y+.9,d.z,.8);if(!d.called)q.say(d.record?'Дзынь! Рекорд: '+d.n+'!':'Дзынь! Вкусняшек: '+d.n,3)}
     else if(what==='feast'){q.play('hall-bite',at,1,{n:3});q.play('hall-feast',at,1);q.burst('hearts',d.x,d.y+.6,d.z)}
-    else if(what==='startled'){if(d.h==='dog')q.woof(.8);else if(d.h!=='girl')q.meow(d.h,.8);else q.play('gasp',at,1)}
+    else if(what==='startled'){if(d.quiet)q.play('gasp',at,.6);else if(d.h==='dog')q.woof(.8);else if(d.h!=='girl')q.meow(d.h,.8);else q.play('gasp',at,1)}
     else if(what==='feather')q.play('hall-feather',at,1,{n:d.n});
     else if(what==='tickled'){if(d.res)q.play('giggle',at,.9,{voice:voice(d.res===1?d.h:d.by)});else q.play('squeak',at,.5)}
     else if(what==='umbrella'){

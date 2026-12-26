@@ -48,7 +48,9 @@ const kind=process.env.ENGINE==='webkit'?webkit:chromium;
       const label=await p.locator('#yard-act').isVisible()?await text('yard-act'):'';
       // The girl strokes a neighbour: that takes its time.
       if(!label&&s.act==='guest'){await run(2);continue}
-      if((fits[s.wish.id]||[]).includes(label)){
+      // Somebody else may stand nearer than the neighbour whom the bubble means: him she passes by.
+      const near=s.wish.id!=='friends'||await p.evaluate(()=>{const w=liliTest.outing.debug().walk,q=w.wish(),l=w.lead();return !q||!q.at||Math.hypot(q.at.x-l.x,q.at.z-l.z)<2.4});
+      if(near&&(fits[s.wish.id]||[]).includes(label)){
         await p.tap('#yard-act');await run(1.2);
         if(!seen.has(label)){seen.add(label);await shot('do-'+s.wish.id+'-'+seen.size)}
         await run(s.wish.id==='friends'?1:9);
