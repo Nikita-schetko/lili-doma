@@ -3,12 +3,15 @@
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:manipulation;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 /* Safari has enlarged the page all the same, see src/hold-size.js: let two fingers bring it back. */
 .enlarged,.enlarged *{touch-action:auto!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;overflow:hidden;position:fixed;inset:0;width:100%;height:100%;background:#ffeaca;font:900 22px/1.22 Nunito,'Arial Rounded MT Bold',system-ui,sans-serif;color:#63362c}
 :root{--b:61px;--b:clamp(48px,7.5vmin,72px);--x:18px;--y:16px;--x:max(env(safe-area-inset-left),2.1vmin,12px);--y:max(env(safe-area-inset-top),2.1vmin,12px)}
 [hidden]{display:none!important}
 #world,#loading,#cover,#hud,#overlay{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden}
 #world{display:block;cursor:grab}#world:active{cursor:grabbing}
-button{font:inherit;color:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;border:none;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;pointer-events:auto}
+/* An iPad gives every button 1em of padding on both sides, the other browsers 6 px: a picture in a round button
+   was squeezed to a sliver there. */
+button{padding:1px 6px;font:inherit;color:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;border:none;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;pointer-events:auto}
 button:active{transform:translateY(3px) scale(.96)}
 button:focus-visible{outline:4px solid #21bcd0;outline-offset:3px}
 svg{display:block;pointer-events:none}
@@ -98,6 +101,8 @@ body.in-game #help{display:none}
 #fetch{padding:0 .63em 0 .36em}
 #fetch.ready{background:#ffdb67;border-color:#934724;box-shadow:0 0 0 3px #fff3c6,0 6px 0 #a95835,0 9px 12px #52252538}
 #toss{position:absolute;bottom:calc(9% + 1.84 * var(--b));right:4.4%;font-size:calc(.366 * var(--b));background:#ffdc74}
+/* A tablet held upright: the sign of the room lay on the counter of the ball. */
+@media(max-width:900px) and (orientation:portrait){#hud.roaming #room{top:calc(1.4 * var(--b))}}
 @media(max-width:760px){#hud.roaming #room{top:calc(1.4 * var(--b));font-size:16px;height:33px}}
 @media(max-width:410px){#fetch,#throw{font-size:17px;padding:0 .45em 0 .27em}}
 @media(max-width:360px){#fetch,#throw{font-size:15px;padding:0 .36em 0 .2em}#hud{--b:43px}}

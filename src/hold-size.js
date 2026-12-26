@@ -2,8 +2,10 @@
 // `touch-action` comes too late for it (WebKit bug 218015). It ignores user-scalable=no altogether, no script can
 // bring the size back, and it stays even after a reload. So Safari never gets the quick second tap: its click is
 // made here. If the page has grown all the same, the fingers are free to pinch it back.
-const quick=500,near=60,still=14,far=(a,b,d)=>Math.hypot(a.x-b.x,a.y-b.y)>d;
-const own='button,a,label,input,textarea,[role="button"]';
+// And a slow thumb: Safari makes no click at all when a button was held for longer than a second, or for .7 s right
+// after another tap. The child has pressed and nothing happens. That click is made here as well.
+const quick=500,near=60,still=14,slow=700,far=(a,b,d)=>Math.hypot(a.x-b.x,a.y-b.y)>d;
+const own='button,a,label,input,textarea,[role="button"]',press='button,[role="button"]';
 
 // Returns a function that says whether the page is enlarged just now.
 export function holdSize(win=window){
@@ -20,9 +22,10 @@ export function holdSize(win=window){
   },true);
   on('touchend',e=>{
     const f=finger,t=e.changedTouches[0],p={x:t.clientX,y:t.clientY,at:e.timeStamp},before=last;finger=last=null;
-    if(!f||t.identifier!==f.id||far(p,f,still)||p.at-f.at>700||enlarged())return;
+    if(!f||t.identifier!==f.id||far(p,f,still)||enlarged())return;
+    const long=p.at-f.at>slow;if(long&&!(e.target.closest&&e.target.closest(press)))return;
     last=p;
-    if(!before||f.at-before.at>quick||far(p,before,near)||!e.cancelable||e.defaultPrevented)return;
+    if(!long&&(!before||f.at-before.at>quick||far(p,before,near))||!e.cancelable||e.defaultPrevented)return;
     e.preventDefault();
     // What was tapped may be gone by now, and what lies beneath it was not meant.
     const from=e.target.closest&&e.target.closest(own)||e.target,at=doc.elementFromPoint(p.x,p.y);
