@@ -205,7 +205,10 @@ function results(){
     if(door.all)card.appendChild(h('p',{cls:'quiet',text:'Последний урок: '+ago(dayOf(all.at))+(all.runs[1]?'. «Бегом к ответу!»: верно '+all.runs[0]+' из '+all.runs[1]:'')}));
     // Hardest first: by the last ten, for that is how it goes now.
     const share=id=>{const l=all.topics[id][3];return l?l.split('1').length/(l.length+2):1};
-    ids.sort((a,b)=>share(a)-share(b));const few=whole||ids.length<7?ids:ids.slice(0,5);
+    ids.sort((a,b)=>share(a)-share(b));
+    // In one sentence, for whoever has only a minute: what goes well, what does not.
+    const known=ids.filter(id=>all.topics[id][3].length>2),hard=known[0],good=known[known.length-1];
+    if(hard&&good!==hard&&share(good)>share(hard)){const line=(word,id,cls)=>h('p',{cls},h('b',{text:word}),nice(topicOf(id)));card.appendChild(h('div',{id:'short'},line('Получается',good,'well'),line('Труднее всего',hard,'hard')))}const few=whole||ids.length<7?ids:ids.slice(0,5);
     for(const id of few){
       const q=all.topics[id],slips=all.misses.filter(m=>m[0]===id),bars=h('span',{cls:'last','aria-hidden':'true'});for(const c of q[3].split(''))if(c)bars.appendChild(h('i',{cls:c==='1'?'':'no'}));
       const name=named(nice(topicOf(id)),'Верно '+q[0]+' из '+(q[0]+q[1])+(q[2]?', выучено':''));

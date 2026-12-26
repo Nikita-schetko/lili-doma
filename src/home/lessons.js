@@ -14,10 +14,11 @@ const {sin,cos,abs,min,max,PI,exp,hypot,atan2}=Math,heroes=['girl','dog','cat','
 export const seat={x:7.10,z:-4.057,y:.51,heading:-PI/2},at={x:7.78,z:-4.05},beside={x:7.80,z:-3.52};
 // The page on the desk, where a cat likes to lie, and the lens: from the corner before him, his face over the book.
 export const page={x:6.60,z:-4.057,y:.775};
+export const FLY=2.5,lens={x:9.22,y:1.12,z:-3.55};
 export const moods=['','right','wrong','eat','again','end'],SIGH=2.1,LIE=5.2;
 const ground=.018,soft=x=>{x=x<0?0:x>1?1:x;return x*x*(3-2*x)},turn=(a,b)=>atan2(sin(b-a),cos(b-a)),puss=h=>h==='cat'||h==='red';
 export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>false}){
-  const now={who:'',t:0,mood:'',mt:9,open:false,from:null,f:Object.assign({},plain),k:0,far:0,say:0},lie={who:'',t:9,from:null,f:Object.assign({},plain)};
+  const now={who:'',t:0,mood:'',mt:9,open:false,from:null,f:Object.assign({},plain),k:0,far:0,say:0,n:0,low:0,side:0,cheer:0},lie={who:'',t:9,from:null,f:Object.assign({},plain)};
   let asked=0,called=false,time=0,quiet=0;
   const me=()=>w.me(),mine=()=>!!now.who&&now.who===me(),own=h=>{const b=w.body(h);return !!b&&!w.away(b)},idx=h=>heroes.indexOf(h);
   const wipe=f=>{for(const n in f)f[n]=0;return f};
@@ -25,16 +26,38 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
   function stand(b,p=at){if(!b||w.away(b))return;b.x=p.x;b.z=p.z;b.y=b.floor=ground;b.air=false;b.pace=b.speed=0}
   function sit(h,t=0){
     const b=w.body(h);if(!b)return;if(now.who&&now.who!==h)off(now.who);
-    Object.assign(now,{who:h,t,mood:'',mt:9,open:false,from:{x:b.x,z:b.z,y:b.y,heading:b.heading},f:Object.assign({},plain),k:0,far:0,say:3});emit('sit',{h,x:seat.x,z:seat.z,mine:h===me()})
+    Object.assign(now,{who:h,t,mood:'',mt:9,open:false,from:{x:b.x,z:b.z,y:b.y,heading:b.heading},f:Object.assign({},plain),k:0,far:0,say:3,n:0,low:0});emit('sit',{h,x:seat.x,z:seat.z,mine:h===me()})
   }
   // Up and beside the chair, whenever it is and whoever says so.
   function off(h){
     if(!now.who||now.who!==h)return;const b=w.body(h),was=now.open;now.who='';now.open=false;drop(b,now.f);stand(b);
-    if(h===me()&&was)emit('shut');emit('up',{h,x:at.x,z:at.z})
+    if(h===me()&&was)emit('shut');if(now.mood==='end'&&h!==me()&&b&&w.away(b)){ungle();glee={h,t:0,f:Object.assign({},plain)}}emit('up',{h,x:at.x,z:at.z,glad:now.mood==='end'})
   }
-  function leave(){if(!mine())return;const h=now.who;tell(2,idx(h));off(h)}
+  function leave(){if(!mine())return;const h=now.who,glad=now.mood==='end';tell(2,idx(h));off(h);if(glad)w.play(cheer,{soft:true,name:'lessons-break'})}
+  const GLEE=FLY+1.9;
+  function gleeful(f,t,h){
+    wipe(f);const on=t>FLY?1:0,u=t-FLY;f.k=min(1,t*4)*min(1,(GLEE-t)*4);f.hx=on?-.05:-.42*soft(t*2);f.hz=on?.10*sin(t*7):.22*sin(t*3.8);f.mouth=on?.7:.35;f.wide=on?0:.6;f.wag=1;f.laugh=on;f.whee=h==='girl'&&on?sin(PI*min(1,u/1.7)):0;f.squash=on?.35*max(0,1-u*4):0;
+  }
+  // The same face on the screens of the others: where he stands says his own.
+  let glee=null;
+  function ungle(){if(glee){drop(w.body(glee.h),glee.f);glee=null}}
+  function others(dt){
+    if(!glee)return;const b=w.body(glee.h);glee.t+=dt;if(!b||!w.away(b)||glee.t>GLEE||now.who===glee.h){ungle();return}
+    if(b.fun&&b.fun!==glee.f)return;gleeful(glee.f,glee.t,glee.h);b.fun=glee.f
+  }
+  // The break: he turns to the lens, his eyes follow the exercise book (lessons-parts.js lets it fly and sit down on
+  // his head after FLY seconds), and he jumps for joy. The stick calls it off.
+  function* cheer(k){
+    const b=w.lead(),f=Object.assign({},plain),front={x:lens.x-.25,z:lens.z-.2};let t=0;now.cheer=1;
+    try{
+      while(t<GLEE){
+        const dt=yield;t+=dt;k.rest(b,dt);k.face(b,front,dt,8);gleeful(f,t,heroOf(b));b.fun=f;
+        if(t>FLY)b.y=ground+.13*abs(sin((t-FLY)*PI*2.2));
+      }
+    }finally{now.cheer=0;if(b.fun===f)b.fun=null;if(b.y>ground)b.y=b.floor=ground}
+  }
   function feel(what,told=true){
-    if(!now.who||moods.indexOf(what)<1)return;now.mood=what;now.mt=0;emit('mood',{what,h:now.who,x:seat.x,z:seat.z});if(told&&mine())tell(3,idx(now.who),moods.indexOf(what))
+    if(!now.who||moods.indexOf(what)<1)return;now.mood=what;now.mt=0;now.n++;emit('mood',{what,h:now.who,x:seat.x,z:seat.z});if(told&&mine())tell(3,idx(now.who),moods.indexOf(what))
   }
   // ---- Somebody comes to him
   function visit(h){
@@ -55,17 +78,20 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
   // ---- How they sit there
   function pose(b,h,f,t,mood,mt){
     wipe(f);const k=f.k=soft(t/.35),n=time,sigh=t>.6&&t<SIGH?sin(PI*(t-.6)/(SIGH-.6)):0,glad=mt<1.1&&(mood==='right'||mood==='end')?sin(PI*mt/1.1):0,sorry=mt<1.5&&mood==='wrong'?sin(PI*mt/1.5):0,joy=mood==='end'?1:0;
+    // A slip is a small number of its own, each time another one: the forehead comes down on the page and jumps up
+    // again, everything turns before the eyes, or it is all blown away with one breath.
+    const act=mood==='wrong'&&mt<1.7?1+now.n%3:0,u=mt/1.7,bonk=act===1?u<.22?soft(u/.22):u<.34?1-.35*sin(PI*(u-.22)/.12):u<.6?1:1-soft((u-.6)/.4):0,dizzy=act===2?sin(PI*u):0,blow=act===3?sin(PI*min(1,u*1.2)):0;
     if(h==='girl'){
       P.sit(f,{seat:seat.y-ground,lean:.16+.34*sigh-.2*glad});const scribble=glad||sigh?0:1;
       P.hands(f,.13,.82+.33*glad,.30+.05*sigh-.12*glad,0);f.rx+=.02*sin(n*9)*scribble;f.rz+=.012*sin(n*13)*scribble;
-      f.hx=.28+.34*sigh-.35*glad;f.hz=.07*sin(n*.9)+.24*sorry;f.puff=.8*sigh;f.shut=sigh>.5?1:0;f.laugh=glad;f.mouth=.5*glad;f.whee=joy*glad
+      f.hx=.28+.34*sigh-.35*glad+.52*bonk-.10*blow;f.lean+=.30*bonk;f.hz=.07*sin(n*.9)+.42*dizzy*sin(mt*11);f.puff=max(.8*sigh,blow);f.shut=sigh>.5||bonk>.7||dizzy>.5?1:0;f.laugh=max(glad,act&&u>.62?.8*sin(PI*(u-.62)/.38):0);f.mouth=.5*glad+.4*dizzy;f.whee=joy*glad;f.tongue=dizzy
     }else{
-      f.sit=1;f.hx=.22+.3*sigh-.25*glad;f.hz=.10*sin(n*1.1)+.36*sorry;f.wag=h==='dog'?.4+glad:0;f.mouth=.15+.7*glad;f.shut=sigh>.55?1:0;f.droop=sigh;f.wide=sorry
+      f.sit=1;f.hx=.22+.3*sigh-.25*glad;f.hx+=.55*bonk-.12*blow;f.bow=.45*bonk;f.hz=.10*sin(n*1.1)+.55*dizzy*sin(mt*11);f.wag=h==='dog'?.4+glad:0;f.mouth=.15+.7*glad+.6*dizzy;f.tongue=dizzy;f.puff=blow;f.shut=sigh>.55||bonk>.7||dizzy>.5?1:0;f.droop=max(sigh,.7*bonk);f.wide=act&&bonk<.3&&!dizzy?sorry:0
     }
     return k
   }
   function tick(dt){
-    time+=dt;now.mt+=dt;
+    time+=dt;now.mt+=dt;others(dt);
     if(now.who){
       const h=now.who,b=w.body(h);if(!b){now.who='';now.open=false}
       else{
@@ -100,8 +126,8 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
     prompt:()=>mine()&&!now.open?{id:'lessons-up',label:'Встать',icon:'study',at:seat,tap:leave}:null,
     busy:()=>mine()||!!lie.who&&lie.who===me(),has(b){const h=heroOf(b);return !!h&&(h===now.who||h===lie.who)},
     tick,jump(){if(lie.who&&lie.who===me()){rise();return true}if(!mine())return false;leave();return true},
-    release(){if(mine())leave();if(lie.who&&own(lie.who))rise()},
-    gone(h){if(h===now.who)off(h);if(h===lie.who)rise()},
+    release(){ungle();if(mine())leave();if(lie.who&&own(lie.who))rise()},
+    gone(h){if(glee&&glee.h===h)ungle();if(h===now.who)off(h);if(h===lie.who)rise()},
     greet(){if(mine())tell(1,idx(now.who),min(99,now.t))},
     hear(from,n,i,v=0){const h=heroes[i];if(!h||h===me())return;
       // Two sat down at the same moment: the first in the row stays.
@@ -109,9 +135,12 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
       else if(n===2)off(h);else if(n===3){if(now.who===h&&moods[v])feel(moods[v],false)}else if(n===4)visit(h)},
     nameless:b=>mine()&&b===w.body(now.who),
     view(){
+      if(now.cheer){const tall=me()==='girl';return {x:lens.x,y:tall?1.32:lens.y,z:lens.z,tx:7.72,ty:tall?1.08:.80,tz:-4.05,fov:tall?70:58,time:.55,follow:5}}
       if(!mine())return null;const u=min(1,now.t/1.2),tall=now.who==='girl';
-      // In the gap between the desk and the wardrobe.
-      return {x:6.39,y:(tall?1.54:1.64)-.08*u,z:-3.225,tx:7.10,ty:tall?.82:.94,tz:-4.02,fov:tall?68:72,time:.7,follow:4}
+      // In the gap between the desk and the wardrobe. When the cookies lie in it the book is high: the lens looks
+      // lower, so that his face stays over it. A phone that lies on its side has the book on the right, and him on the left.
+      const low=now.side?0:now.low?.42:0,left=now.side?.62:0;
+      return {x:6.39,y:(tall?1.54:1.64)-.08*u,z:-3.225,tx:7.10+.75*left,ty:(tall?.82:.94)-low-(now.side?.10:0),tz:-4.02+.67*left,fov:tall?68:72,time:.7,follow:4}
     },
     menu:()=>[now.who&&now.who!==me()?{id:'lessons',title:'Уроки',icon:'study',go:()=>emit('book')}:// As a scene and not with `at`: on her way she would pick up a toy and forget the lessons.
       {id:'lessons',title:'Уроки',icon:'study',go:()=>{if(!w.play(go,{soft:true,name:'lessons-go'}))emit('book')}}]}

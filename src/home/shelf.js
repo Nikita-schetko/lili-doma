@@ -408,6 +408,8 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     else if(!boss())return;
     const lying=q.filter(o=>o.kind===FLOOR&&o.t>1||o.kind===HOME&&o.p>.01&&!heroes.some(h=>up[h]&&up[h].i===o.i));
     const amid=heroes.some(h=>up[h]&&up[h].mode!=='down'&&home(up[h].i)||sweep[h]||doing[h]&&doing[h].kind!=='laugh')||!!tease;
+    // Only the pot on my own head is left over: the broom knocks on it, «bong», and has that too.
+    const hat=q[POT],h=me();if(!lying.length&&wand&&wand.own&&wand.t>1.1&&hat.kind===WORN&&hat.mode==='helm'&&hat.who===h&&hat.t>6&&!up[h]&&!doing[h]&&inside(hat)){wand.t=0;tell(6,idx(h));bong(h);doff(hat,body(h));return}
     if(!lying.length){if(wand&&wand.t>1.1){wand=null;tell(10,0);emit('wand',{on:false})}return}
     // Nobody is in the kitchen, and nobody will know how it came to be tidy again.
     if(!wand&&quiet>14&&!heroes.some(h=>present(h)&&w.live(h)&&inside(body(h)))){for(const o of lying)put(o.i,HOME,0,0);return}

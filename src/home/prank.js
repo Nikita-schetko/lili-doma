@@ -130,7 +130,7 @@ export function makeToss({w,nav,emit,tell,op,homes,random,films,inside}){
     offers(b,label,icon){
       const h=w.me(),q=held(h),out=[];if(b.y>.3&&b.floor>.1)return out;
       if(q){out.push({id:'toss-throw',label:'Кидай!',icon,at:b,range:9,far:true,bias:-40,tap(){fling(h)}});return out}
-      for(const o of items)if(o.kind===HOME||o.kind===FLOOR&&o.t>.3)out.push({id:'toss-take-'+op,label,icon,at:{x:o.kind===HOME?homes[o.i].sx||o.x:o.x,z:o.kind===HOME?homes[o.i].sz||o.z:o.z},range:.62,bias:.1,soft:true,scene:function*(k){
+      for(const o of items)if(o.kind===HOME||o.kind===FLOOR&&o.t>.3)out.push({id:'toss-take-'+op,label,icon,at:{x:o.kind===HOME?homes[o.i].sx||o.x:o.x,z:o.kind===HOME?homes[o.i].sz||o.z:o.z},range:.62,bias:.22,soft:true,scene:function*(k){
         const me=w.lead();if(o.kind===FLOOR)yield* k.bring(me,o,2,.36,2);yield* k.look(me,o.kind===HOME?homes[o.i]:o,.12);take(w.me(),o);yield* k.wait(.3)}});
       return out
     },
