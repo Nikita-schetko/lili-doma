@@ -317,7 +317,7 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
         :{id:'cinema-bring',label:home?'На полку!':'В детскую!',icon:home?'cinema-shelf':'cinema-go',at:b,range:9,far:true,bias:-50,tap(){if(home)w.send(ask,()=>play(shelving,'cinema-shelve'));else bring()}});
       return list
     }
-    if(proj.kind===HOME)list.push({id:'cinema-take',label:'Возьми!',icon:'cinema',at:ask,range:1.35,bias:.05,soft:true,scene:fetch});
+    if(proj.kind===HOME)list.push({id:'cinema-take',label:'Возьми!',icon:'cinema',at:ask,look:shelf,range:1.35,bias:.05,soft:true,scene:fetch});
     else if(proj.kind===FLOOR&&proj.t>.8)list.push({id:'cinema-take',label:set()?'Унести':'Возьми!',icon:set()?'cinema-shelf':'cinema',at:{x:proj.x,z:proj.z},range:set()?.62:1.2,bias:!set()?.1:proj.t<9||!blind.shut?.9:0,soft:true,scene:fetch});
     if(in2){
       if(film.on&&dark())list.push({id:'cinema-in',label:'В кино!',icon:'cinema',at:b,range:9,bias:min(blind.t,proj.t)<7?-.5:.75,tap(){eager=true;left=-9;w.send({x:8.45,z:-2.75})}});

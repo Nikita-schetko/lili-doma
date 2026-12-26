@@ -1,5 +1,5 @@
 import {pupil,games} from './study-rules.js';
-import {itemOf,studyIcons,cookies,two,clock,ruler,figure} from './study-art.js';
+import {itemOf,studyIcons,cookies,two,clock,ruler,figure,sticker,stickers} from './study-art.js';
 import {drawTickets} from './study-tickets.js';
 // The exercise book: five sums, Lili beside them, tickets for it. It lies over the picture wherever one is,
 // in the yard and in the flat. `open({why,done,seat,on})`: `done(true)` when tickets have been earned, once.
@@ -48,11 +48,15 @@ const css=`
 #study-answers.wide button{font-size:26px}#study-answers button:active{transform:translateY(4px);box-shadow:0 1px 0 #a4603d}
 #study-answers button.yes{background:#a5e07c;border-color:#3b7a35;box-shadow:0 5px 0 #3b7a35;animation:studyPop .4s ease-out}#study-answers button.no{background:#e9dccb;border-color:#b9a78f;box-shadow:0 5px 0 #b9a78f;animation:studyNo .4s}#study-answers.set button:not(.yes):not(.no){opacity:.35}
 #study-answers button.tip{animation:studyPop .6s ease-in-out 3;border-color:#3b7a35}
+#study-answers button.no span{display:inline-block;transform-origin:0 70%;animation:studyHang 1s ease-out .12s both}@keyframes studyHang{0%{transform:none}30%{transform:rotate(68deg)}50%{transform:rotate(30deg)}70%{transform:rotate(58deg)}100%{transform:rotate(46deg)}}
+#study-answers button.eaten{position:relative;pointer-events:none;animation:studyBites 1.1s linear both}#study-answers button.eaten svg{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;animation:jEat .28s ease-in-out infinite}@keyframes studyBites{0%{opacity:1;transform:scale(1.08)}30%{transform:scale(.92,1.05)}60%{opacity:1;transform:scale(.7,.8) rotate(-4deg)}100%{opacity:0;transform:scale(.2)}}
 @keyframes studyNo{0%,100%{transform:none}25%,75%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
 #study-answers.bark button{flex:0 1 auto;font-size:22px;display:flex;align-items:center;justify-content:center;min-width:0;padding:0 14px}#study-answers.bark .ten svg{width:76px;height:76px}#study-answers.bark .one svg{width:40px;height:40px}#study-answers.bark b{margin-left:4px}#study-answers.bark .undo{background:#fffdf2;min-width:62px;font-size:28px}#study-answers.bark .go{height:88px;min-width:110px}
 #study-answers button.go{flex:0 1 auto;min-width:220px;height:70px;font-size:27px;background:linear-gradient(#c9f29b,#8fd763);border-color:#3b7a35;box-shadow:0 5px 0 #3b7a35;color:#24491f}#study-answers button.more{flex:0 1 auto;min-width:180px;height:70px;font-size:24px;background:#fffdf2}
 #study-end h2{margin:4px 0 6px;font-size:34px;color:#b8363e}#study-end .won{display:flex;justify-content:center}#study-end .won svg{width:116px;height:116px;margin:0 -8px;animation:studyWin .7s cubic-bezier(.2,1.6,.5,1) both}
 @keyframes studyWin{0%{transform:translateY(-140px) rotate(-90deg) scale(.4);opacity:0}100%{transform:none;opacity:1}}
+#study-end .won .fresh{width:124px;height:124px;margin:-4px 0 -4px 22px;animation:studySlap .5s 1s cubic-bezier(.3,1.5,.5,1) both}@keyframes studySlap{0%{opacity:0;transform:scale(3) rotate(40deg)}60%{opacity:1;transform:scale(.86) rotate(4deg)}100%{opacity:1;transform:rotate(9deg)}}
+#study-album{display:flex;justify-content:center;flex-wrap:wrap;margin:4px 0}#study-album svg{width:46px;height:46px;margin:0 2px}#study-album .wait{opacity:.32;filter:brightness(0)}
 #study-end p{font-size:20px;margin:6px 0;font-weight:bold}#study-end .pro{display:flex;justify-content:center;flex-wrap:wrap}#study-end .pro button{margin:5px;padding:8px 14px;border-radius:20px;border:3px solid #b0791b;background:#fff3c4;font-size:18px;font-weight:bold}#study-end .pro svg{width:52px;height:52px;display:block;margin:0 auto 2px}
 #study-joke{position:relative;height:104px;overflow:hidden;margin:6px 0;border-radius:20px;background:#dff3ff;border:3px solid #8fc4e6}#study-joke svg{position:absolute;width:84px;height:84px;left:50%;margin-left:-42px;bottom:4px}#study-joke b{position:absolute;right:14px;top:8px;font-size:18px;line-height:1.1;color:#33507a;max-width:38%;text-align:right}
 .j-run{animation:jRun 2.4s linear infinite}@keyframes jRun{0%{transform:translateX(-360px)}49%{transform:translateX(360px)}50%{transform:translateX(360px) scaleX(-1)}99%{transform:translateX(-360px) scaleX(-1)}100%{transform:translateX(-360px)}}
@@ -63,17 +67,24 @@ const css=`
 #study-cat{position:absolute;left:50%;bottom:-6px;width:236px;margin-left:-118px;height:200px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;animation:studyCat .6s ease-out both;z-index:2}#study-cat svg{width:200px;height:200px}#study-cat b{position:absolute;right:-20px;top:6px;padding:6px 12px;border-radius:18px;background:#fff;border:3px solid #a4603d;font-size:18px;white-space:nowrap}
 @keyframes studyCat{0%{transform:translateY(220px)}100%{transform:none}}
 #study.seat #study-book{margin-top:0;padding-top:10px;padding-bottom:14px}#study.seat #study-lili,#study.seat #study-paws{display:none}#study.seat #study-say{left:0;max-width:calc(100% - 140px)}#study.seat #study-say:before{display:none}
-#study.seat #study-sum{font-size:46px}#study.seat #study-answers button{height:74px}#study.seat #study-pic svg.cookies{height:140px}#study.seat #study-pic svg.clock{width:150px;height:150px}#study.seat #study-pic svg.figure{height:130px}#study.seat #study-marks{height:32px}#study.seat #study-marks svg{width:30px;height:30px}
+#study.seat #study-sum{font-size:46px}#study.seat #study-answers button{height:74px}#study.seat #study-pic svg.cookies{height:140px}#study.seat #study-pic svg.clock{width:150px;height:150px}#study.seat #study-pic svg.figure{height:130px}#study.seat #study-marks{height:32px}#study.seat #study-marks svg{width:30px;height:30px}#study.seat.told #study-ask{display:none}#study.seat.told #study-lines{min-height:40px}
 @media(max-width:600px){
  #study-book{padding:12px 10px 14px 28px}#study-book:before{left:20px}#study-sum{font-size:40px}#study-sum.long{font-size:28px}#study-ask{font-size:17px}#study-ask.words{font-size:18px}
  #study-say{font-size:15px;left:104px;max-width:calc(100% - 200px);padding:6px 11px;top:-58px}#study-lili{left:2px;width:92px}#study-lili>svg{width:92px;height:92px}#study-paws{left:6px}#study-purse{right:46px;padding-right:8px;font-size:17px;height:42px;top:-54px}#study-purse svg{width:28px;height:28px}#study-close{width:42px;height:42px;top:-54px}
  #study-answers button{flex:1 1 40%;height:74px;font-size:34px}#study-answers.wide button{font-size:21px}#study-answers.bark button{flex:1 1 40%;font-size:18px;padding:0 6px}#study-answers.bark .undo,#study-answers.bark .go{height:58px}#study-answers.bark .ten svg{width:58px;height:58px}#study-lines{font-size:21px}#study-lines p.last{font-size:24px}#study-pic svg.cookies{height:150px}#study-pic svg.clock{width:170px;height:170px}#study-pic div{font-size:26px;padding:6px 8px;margin:3px}#study-pic div svg{width:36px;height:36px}#study-pic div span{max-width:124px}#study-pic div span svg{width:20px;height:20px}
- #study.seat #study-answers button{height:60px;font-size:28px}#study.seat #study-sum{font-size:36px}#study.seat #study-say{max-width:calc(100% - 118px)}
+ #study.seat #study-answers button{height:60px;font-size:28px}#study.seat #study-sum{font-size:36px}#study.seat #study-say{max-width:calc(100% - 118px)}#study-end .won svg{width:84px;height:84px}#study-end .won .fresh{width:104px;height:104px;margin-left:12px}#study-album svg{width:33px;height:33px;margin:0 1px}
+}
+@media(max-width:600px) and (max-height:640px){
+ #study-book{margin-top:46px;padding-top:6px;padding-bottom:8px}#study-end h2{font-size:24px;margin:0}#study-end .won svg{width:58px;height:58px}#study-end .won .fresh{width:74px;height:74px}#study-end p{font-size:16px;margin:2px 0}#study-album{margin:0}#study-album svg{width:26px;height:26px}#study-joke{height:70px;margin:3px 0}#study-joke svg{width:58px;height:58px;margin-left:-29px}#study-joke b{font-size:14px}
+ #study-end{margin:0}#study-answers{margin-top:4px}#study-answers button.go,#study-answers button.more{flex:1 1 40%;min-width:0;height:54px;font-size:19px}
 }
 @media(max-height:520px) and (min-aspect-ratio:1/1){
  #study{padding:4px}#study-book{display:flex;flex-wrap:wrap;width:820px;margin-top:50px;padding:6px 12px 8px 46px;align-items:center}#study-marks{width:100%;height:28px}#study-marks svg{width:26px;height:26px}#study-task{flex:1 1 52%;min-width:0}#study-answers{flex:1 1 40%;margin:0}#study-answers button{flex:1 1 40%;min-width:90px;height:66px;margin:4px;font-size:32px}#study-answers.wide button{font-size:20px}
  #study-sum{font-size:38px}#study-sum.long{font-size:26px}#study-ask{font-size:16px}#study-ask.words{font-size:17px}#study-pic svg.clock,#study.seat #study-pic svg.clock{width:138px;height:138px}#study-pic svg.cookies{height:112px}#study-pic svg.figure{height:120px;width:220px}#study-pic svg.ruler{height:90px}#study-pic div{font-size:22px;padding:4px 7px;margin:2px}#study-pic div svg{width:32px;height:32px}#study-pic div span{max-width:100px}#study-pic div span svg{width:16px;height:16px}
- #study-lines{font-size:19px;min-height:0}#study-lines p.last{font-size:21px}#study-lili{top:-54px;height:62px;width:78px}#study-lili>svg{width:78px;height:78px}#study-paws{left:26px;top:-9px}#study-say{top:-46px;font-size:15px;padding:6px 12px;left:118px}#study-close{top:-46px;width:42px;height:42px;right:0}#study-purse{top:-46px;height:42px}#study-end{width:100%}#study-end h2{font-size:22px;margin:0}#study-end .won svg{width:60px;height:60px}#study-end p{font-size:15px;margin:2px}#study-joke{height:72px;margin:2px 0}#study-joke svg{width:60px;height:60px;margin-left:-30px}#study-end+#study-answers{flex-basis:100%}#study-end+#study-answers button{height:46px;font-size:19px}
+ #study-lines{font-size:19px;min-height:0}#study-lines p.last{font-size:21px}#study-lili{top:-54px;height:62px;width:78px}#study-lili>svg{width:78px;height:78px}#study-paws{left:26px;top:-9px}#study-say{top:-46px;font-size:15px;padding:6px 12px;left:118px}#study-close{top:-46px;width:42px;height:42px;right:0}#study-purse{top:-46px;height:42px}#study-end{width:100%}#study-end h2{font-size:22px;margin:0}#study-end .won svg{width:60px;height:60px}#study-end p{font-size:15px;margin:2px}#study-joke{height:72px;margin:2px 0}#study-joke svg{width:60px;height:60px;margin-left:-30px}#study-end+#study-answers{flex-basis:100%}#study-end+#study-answers button{height:46px;font-size:19px}#study-end .won .fresh{width:72px;height:72px;margin-left:12px}#study-album{margin:0}#study-album svg{width:22px;height:22px;margin:0 1px}
+ /* At the desk the book lies on the right, whoever learns is seen on the left. */
+ #study.seat{justify-content:flex-end}#study.seat #study-book{width:58%;max-width:520px;padding:4px 10px 8px 40px;margin-top:46px}#study.seat #study-task,#study.seat #study-answers{flex:1 1 100%}#study.seat #study-answers button{flex:1 1 20%;min-width:0;height:60px;font-size:27px}#study.seat #study-answers.wide button{flex:1 1 40%;height:46px;font-size:18px}#study.seat #study-answers.bark button{padding:0 6px;font-size:16px}#study.seat #study-answers.bark svg{width:40px;height:40px}#study.seat #study-answers button.go,#study.seat #study-answers button.more{height:48px;min-width:140px;flex:0 1 auto;font-size:19px;padding:0 14px}
+ #study.seat #study-pic svg.cookies{height:96px}#study.seat #study-pic svg.clock{width:128px;height:128px}#study.seat.told #study-lines{min-height:26px}#study.seat #study-say{max-width:calc(100% - 128px)}
 }
 @media(prefers-reduced-motion:reduce){#study *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}`;
 
@@ -97,7 +108,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
   document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+studyIcons+'</defs></svg>');
   root.id='study';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Уроки');document.body.appendChild(root);
   const use=(id,cls='')=>`<svg viewBox="0 0 64 64" aria-hidden="true"${cls?` class="${cls}"`:''}><use href="#${id}" xlink:href="#${id}"/></svg>`,faces={dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik',girl:'girl-icon'};
-  let list=null,at=0,task=null,slips=0,redo=false,locked=false,earned=0,opt={},timers=[],lines=null,joke=-1,serial=0,finished=false,catAt=-1,barkAt=-1,barks=-1;
+  let list=null,at=0,task=null,slips=0,redo=false,locked=false,earned=0,opt={},timers=[],lines=null,joke=-1,serial=0,finished=false,catAt=-1,barkAt=-1,barks=-1,row=0;
   const flying=drawTickets({hud,tickets,use,sound,say});
   const wait=(f,ms)=>timers.push(setTimeout(f,ms)),calm=()=>{timers.forEach(clearTimeout);timers=[];lines=null};
   const play=(name,v,g)=>{sound.unlock&&sound.unlock();sound.play(name,v,g)};
@@ -121,11 +132,17 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     const ask=$('study-ask'),sum=$('study-sum'),box=$('study-answers');ask.className=t.words?'words':'';ask.textContent=t.words||t.ask;$('study-pic').innerHTML=picture(t);$('study-lines').innerHTML='';
     sum.innerHTML=written(t.text);sum.className=t.text.length>14?'long':'';box.className=t.options.some(o=>o.length>5)?'wide':'';box.innerHTML='';
     barks=-1;if(at===barkAt&&!again){barkAt=-1;bark(t);return}
-    t.options.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>answer(i);box.appendChild(b)});
-    speak(again?'Теперь похожий!':at?'':start[serial++%start.length]);mood('think');tell('ask',{text:t.text});
+    t.options.forEach((o,i)=>{const b=document.createElement('button');b.innerHTML='<span></span>';b.firstChild.textContent=o;b.onclick=()=>answer(i);box.appendChild(b)});
+    root.classList.remove('told');speak(again?'Теперь похожий!':at?'':start[serial++%start.length]);mood('think');tell('ask',{text:t.text});if(row>1&&t.options.length>2)wait(munch,900);
     // Once in a lesson a cat lies down on the page.
     if(at===catAt&&!again){catAt=-1;wait(cat,1500)}
   }
+  // Two slips one after the other: the next time Lili eats up wrong answers until two are left. Funny, and easier.
+  function munch(){
+    if(locked||!task||barks>=0)return;const b=$('study-answers').children,bad=task.options.map((o,i)=>i).filter(i=>task.options[i]!==task.answer);
+    while(bad.length>1)eat(b[bad.splice(Math.floor(Math.random()*bad.length),1)[0]],bad.length);speak('Ням! Эти лишние!')
+  }
+  function eat(b,k){if(b)wait(()=>{if(locked)return;b.disabled=true;b.className='eaten';b.insertAdjacentHTML('beforeend',use('lili-icon'));play('block',0,.6);wait(()=>play('block',1,.5),300);wait(()=>play('block',2,.4),600);mood('hop')},k*500-500)}
   // Once in a lesson the answer is barked: a big «ГАВ» is a ten, a small one is a one. The cookies are laid out with it.
   function bark(t){
     const box=$('study-answers'),pic=$('study-pic'),draw=()=>{pic.innerHTML=cookies({from:barks},innerWidth<600);$('study-sum').innerHTML=t.text.replace('□','<i class="'+(barks?'set':'')+'">'+(barks||'?')+'</i>')};
@@ -136,22 +153,22 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     add('go','Вот!',b=>{if(!barks){speak('Сначала гавкни!');return}locked=true;settle(barks===+t.answer,barks,b)});draw();speak('Гавкаем вместе!');mood('think');tell('ask',{text:t.text})
   }
   function answer(i){
-    if(locked||!task||barks>=0)return;const b=$('study-answers').children[i];if(!b)return;locked=true;settle(task.options[i]===task.answer,task.options[i],b)
+    if(locked||!task||barks>=0)return;const b=$('study-answers').children[i];if(!b||b.disabled)return;locked=true;settle(task.options[i]===task.answer,task.options[i],b)
   }
   function settle(ok,said,b){
     const old=$('study-cat');if(old)old.remove();
     const news=child.note(task,ok,said);$('study-answers').classList.add('set');
     if(news.learned)learned=news;
     if(ok){
-      b.className='yes';if($('study-cat'))$('study-cat').remove();$('study-sum').innerHTML=written(task.text,task.answer);play('found',at,1);speak(praise[serial++%praise.length]);mood('hop');tell('right');
+      row=0;b.className='yes';if($('study-cat'))$('study-cat').remove();$('study-sum').innerHTML=written(task.text,task.answer);play('found',at,1);speak(praise[serial++%praise.length]);mood('hop');tell('right');
       at++;marks();wait(()=>at<list.length?show(list[at]):end(),1050);return
     }
-    b.className='no';if(!redo)slips++;play('spring',0,.7);speak(oops[serial++%oops.length]);mood('no');tell('wrong');wait(()=>explain(task),950)
+    b.className='no';row++;if(!redo)slips++;play('spring',0,.7);speak(oops[serial++%oops.length]);mood('no');tell('wrong');wait(()=>explain(task),950)
   }
   let learned=null;
   // Lili lays it out, line after line. A tap shows the next one at once.
   function explain(t){
-    calm();const pic=$('study-pic'),box=$('study-answers'),rows=$('study-lines');let i=-1;box.className='';box.innerHTML='';$('study-ask').className='';$('study-ask').textContent=t.words?'':t.ask;$('study-sum').innerHTML=written(t.text);
+    calm();root.classList.add('told');const pic=$('study-pic'),box=$('study-answers'),rows=$('study-lines');let i=-1;box.className='';box.innerHTML='';$('study-ask').className='';$('study-ask').textContent=t.words?'':t.ask;$('study-sum').innerHTML=written(t.text);
     const next=()=>{
       clearTimeout(next.t);i++;const s=t.steps[i];if(!s)return;
       pic.innerHTML=s.clock?clock(s.clock,s.hand):s.two?two(s.two):s.ruler?ruler(s.ruler):s.from!==undefined?cookies(s,innerWidth<600):pic.innerHTML;
@@ -179,20 +196,25 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     if(paid)tickets.earn(n,true);play('win');marks0();
     if(clean&&medals)medals.give(perfect[0].id);if(learned&&medals)medals.give(perfect[1].id);
     const what=learned?child.history().topics.filter(t=>t.id===learned.learned)[0]:null,shut=what&&api.pros?api.pros():[];
-    $('study-task').innerHTML='<div id="study-end"><h2></h2><div class="won">'+(paid?Array.from({length:n},()=>use('ticket-icon')).join(''):use('spark'))+'</div><p></p>'+(what?'<p class="new"></p><div class="pro"></div>':'')+'<div id="study-joke"></div></div>';
+    $('study-task').innerHTML='<div id="study-end"><h2></h2><div class="won">'+(paid?Array.from({length:n},()=>use('ticket-icon')).join(''):'')+sticker(child.sets,'fresh')+'</div><p></p>'+album()+(what?'<p class="new"></p><div class="pro"></div>':'')+'<div id="study-joke"></div></div>';
     const q=$('study-end');q.querySelector('h2').textContent=clean?'Ни одной ошибки!':'Готово!';q.querySelector('p').textContent=paid?'Плюс '+n+' '+(n===1?'билетик':n<5?'билетика':'билетиков')+'!':'Молодец!';
     Array.from(q.querySelectorAll('.won svg')).forEach((e,i)=>{e.style.animationDelay=i*.18+'s'});
     if(what){q.querySelector('.new').textContent='Тема выучена: '+what.title+(shut.length?'. Выбери «Профи»!':'!');const box=q.querySelector('.pro');
       shut.forEach(g=>{const b=document.createElement('button');b.innerHTML=use('pro-icon');b.appendChild(document.createTextNode(g.title));b.onclick=()=>{play('tap');api.grant(g);box.innerHTML=''};box.appendChild(b)})}
-    learned=null;laugh();speak('Переменка!');mood('hop');purse();tell('end',{clean});if(api.ended)api.ended();
-    const box=$('study-answers');box.className='';box.innerHTML='';const a=document.createElement('button'),b=document.createElement('button');a.className='more';a.textContent='Ещё примеры';b.className='go';b.textContent=opt.why&&opt.why!=='more'&&opt.why!=='desk'?'Играть!':'Хватит';
+    learned=null;laugh();wait(()=>play('thump',0,1),1250);speak('Переменка! И наклейка!');mood('hop');purse();tell('end',{clean});if(api.ended)api.ended();
+    const box=$('study-answers');box.className='';box.innerHTML='';const a=document.createElement('button'),b=document.createElement('button');a.className='more';a.textContent='Ещё примеры';b.className='go';b.textContent='Играть!';
     a.onclick=()=>{play('tap');begin()};b.onclick=()=>{play('tap');close()};box.appendChild(a);box.appendChild(b);b.focus({preventScroll:true})
+  }
+  // All the stickers so far, this round of them, and the shadow of the next one.
+  function album(){
+    const n=child.sets,k=(n-1)%stickers+1,first=n-k;let out='';for(let i=1;i<=k;i++)out+=sticker(first+i);
+    return '<div id="study-album">'+out+(k<stickers?sticker(n+1,'wait'):'')+'</div>'
   }
   const marks0=()=>{$('study-marks').innerHTML=Array.from({length:Math.min(12,at)},()=>use('study-cookie','on')).join('')};
   function laugh(){joke=(joke+1+(joke<0?Math.floor(Math.random()*jokes.length):0))%jokes.length;const j=jokes[joke],e=$('study-joke');e.innerHTML=j.parts.map(p=>use(p[0],p[1])).join('')+'<b></b>';e.lastChild.textContent=j.text;e.onclick=()=>{play('tap');laugh()};wait(()=>play(j.sound==='chew'?'block':j.sound,serial++,.7),500)}
 
   function begin(){
-    frame();list=child.deal();at=slips=0;finished=false;learned=null;catAt=list.length>3?2+serial%2:-1;
+    frame();root.classList.remove('told');list=child.deal();at=slips=row=0;finished=false;learned=null;catAt=list.length>3?2+serial%2:-1;
     barkAt=-1;for(let i=1;i<list.length;i++)if(i!==catAt&&list[i].kind==='sum'&&+list[i].answer>10&&+list[i].answer<70){barkAt=i;break}
     show(list[0])
   }
