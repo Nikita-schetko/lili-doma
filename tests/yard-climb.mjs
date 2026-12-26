@@ -2,7 +2,7 @@
 // robots that play like children; upside down, Lili and the shoe, a cat who balances on the rail; one to
 // four players on a bad line, somebody vanishes in the middle, another game begins. No page, no network.
 import assert from 'node:assert/strict';
-import {post,nav,gap,reseed} from './yard-post.mjs';
+import {post,nav,gap,reseed,random} from './yard-post.mjs';
 import {list} from '../src/yard/games.js';
 import * as F from '../src/yard/play/climb-films.js';
 import {climbMedals,shoeFor,barsOf} from '../src/yard/play/climb.js';
@@ -111,8 +111,10 @@ say('a miss, the hand up again, down on her bottom, the record, once more; who d
 // ---- Upside down: hello, a somersault
 {
   const [y,p,g]=start('girl');toBars(y,p);y.run(.4);assert.equal(p.walk.games.pink().icon,'climb-bat');g.flip();y.run(1.2);assert(is(p,'girl','bat'));const b=own(p);assert(b.y>1.9&&abs(b.tilt)>2.6,'not upside down '+b.y+' '+b.tilt);
-  assert(until(y,()=>is(p,'dog','nose')||g.shoe.by,8)>=0,'nobody comes to say hello');place(p.walk.dog,p.walk.dog.x,p.walk.dog.z);g.press();y.run(.3);assert.deepEqual(medals(p),['climb-bat']);assert(log(p,'hello')[0].to);
-  g.flip();y.run(1);assert(is(p,'girl','hang'),'she does not get up again');g.flip();y.run(1);for(let k=0;k<30;k++)y.run(.1,()=>({x:Math.sin(k*.27)>0?1:-1,z:0}));g.jump();assert(log(p,'off').pop().flips===1,'no somersault from a big swing');y.run(3);assert(b.y<.05)
+  assert(until(y,()=>is(p,'dog','nose')||g.shoe.by,8)>=0,'nobody comes to say hello');place(p.walk.dog,p.walk.dog.x,p.walk.dog.z);g.press();y.run(.3);assert(log(p,'hello')[0].to);assert(!medals(p).length,'the medal lies over her face');
+  // Exactly half a turn is a trap for the model.
+  for(let k=0;k<60;k++){y.run(1/30);assert(abs(abs(b.tilt)-Math.PI)>1e-3||abs(g.on.girl.swing)>.01)}
+  g.flip();y.run(1);assert(is(p,'girl','hang'),'she does not get up again');g.flip();y.run(1);for(let k=0;k<30;k++)y.run(.1,()=>({x:Math.sin(k*.27)>0?1:-1,z:0}));g.jump();assert(log(p,'off').pop().flips===1,'no somersault from a big swing');y.run(3);assert(b.y<.05);assert.deepEqual(medals(p),['climb-bat'])
 }
 say('upside down, hello, up again, a somersault');
 // ---- Lili and the shoe: she gets it when a hand slips, runs, and gives it back
@@ -152,7 +154,9 @@ say('both cats: along the rail, the wrong side, hanging, four paws, a paw on her
 {
   reseed(12);const [y,p,g]=start('dog');place(own(p),10.6,3.9);g.callGirl();assert(until(y,()=>is(p,'girl','hang'),12)>0);g.come();until(y,()=>is(p,'dog','snap'),6);
   for(let k=0;k<3;k++){assert(until(y,()=>{const q=g.on.dog;return q&&q.stage==='snap'&&q.t>.4&&abs(q.eye-q.x)>.3},8)>=0);g.press();assert(!g.on.dog.got,'she gets it though it is not there');y.run(.2)}
-  assert(until(y,()=>is(p,'dog','pout'),4)>=0,'she never gives up');g.press();assert(is(p,'dog','pout'));assert(until(y,()=>is(p,'dog','snap'),4)>=0,'she pouts for ever');y.each=()=>thumb(p);assert(until(y,()=>g.shoe.by==='dog',9)>0)
+  assert(until(y,()=>is(p,'dog','pout'),4)>=0,'she never gives up');g.press();assert(is(p,'dog','pout'));assert(until(y,()=>is(p,'dog','snap'),4)>=0,'she pouts for ever');y.each=()=>thumb(p);assert(until(y,()=>g.shoe.by==='dog',9)>0);y.each=null;
+  // Who does nothing at all is free again after a while.
+  const [Y,P,G]=start('dog');place(own(P),10.6,3.9);G.callGirl();assert(until(Y,()=>is(P,'girl','hang'),12)>0);G.come();const t=until(Y,()=>!G.my.on,40);assert(t>5&&t<24,'Lili stands there for '+t)
 }
 say('Lili jumps for the shoe: too early, a pout, and there it is');
 // ---- Left at any moment
@@ -190,4 +194,21 @@ say('two to four players on a bad line, the girl vanishes');
   assert(!C(a).my.on&&!C(b).my.on,'they stay up there in a round');for(const p of [a,b,c])assert(!C(p).on.girl&&!C(p).shoe.by,p.hero+' still sees her there')
 }
 say('a late comer, another game begins');
+// ---- A tablet that sleeps for 6 and for 15 seconds: afterwards everybody sees her swing again, and the same bar
+for(const hero of ['girl','cat'])for(const long of [6,15]){
+  reseed(31);const y=post({lag:[.05,.3]}),a=y.join(hero,'A'),b=y.join('dog','B');y.run(3);near(a,hero==='cat'?2:0);near(b,3);if(hero==='cat')place(a.walk.girl,2,13);y.run(.5);upThere(y,a);y.each=()=>{if(C(a).my.on)thumb(a)};y.run(4);
+  const n=()=>C(a).on[hero]&&C(a).on[hero][hero==='cat'?'run':'n'];assert(n()>=2);a.asleep=true;y.run(long);a.asleep=false;y.run(3.2);
+  assert(C(a).on[hero]&&C(a).my.on==='up',hero+' has been thrown out after '+long+' s');const q=C(b).on[hero];assert(q&&['hang','slip','top','dangle'].includes(q.stage),'after '+long+' s nobody sees '+hero+' up there again');
+  if(hero==='girl'){y.each=null;y.run(1.2);if(is(a,'girl','hang')&&is(b,'girl','hang'))assert.equal(Math.round(C(b).on.girl.pos),Math.round(C(a).on.girl.pos))}
+  y.each=null;C(a).jump();y.run(4);assert(!C(b).on[hero]&&!C(b).air[hero],'he stays up there for the others');const at=C(b).body(hero);assert(at.y<.05,'in the air for the others')
+}
+say('a tablet that sleeps comes back to its bar');
+// ---- A line that swallows words: the next one puts it right
+{
+  reseed(8);const y=post({lag:[.05,.2]}),a=y.join('girl','A'),b=y.join('dog','B'),carry=y.carry;let lost=0;y.run(3);near(a);near(b,3);y.run(.5);
+  y.carry=(p,q,h,m)=>{if(m.e&&random()<.3){lost++;m=Object.assign({},m);delete m.e}carry(p,q,h,m)};
+  upThere(y,a);y.each=()=>thumb(a);y.run(14);y.each=null;y.run(2.5);assert(lost>3);if(is(a,'girl','hang')){assert(is(b,'girl','hang'),'she has gone for the others');assert.equal(Math.round(C(b).on.girl.pos),Math.round(C(a).on.girl.pos));assert.equal(C(b).on.girl.a,C(a).on.girl.a)}
+  y.carry=carry;C(a).jump();y.run(8);assert(!C(b).on.girl&&!C(b).air.girl)
+}
+say('lost words');
 console.log('PASS · monkey bars');process.exit(0)
