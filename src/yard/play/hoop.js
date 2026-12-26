@@ -476,6 +476,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     if(!(dt>0))return;
     time+=dt;my.push=push;const a=lead(),h=me();
     if(my.told>0)my.told-=dt;if(my.ask>0){my.ask-=dt;if(holder()===h)my.ask=0}if(core.party>0)core.party-=dt;
+    if(my.leap)leap(dt,a);
     if(!core.n&&!core.total&&!near(a)&&!busyAny()&&!five.runner())return;
     if(core.rider&&!core.rider.path)core.rider=null;
     ball(dt);swat();rider(dt);five.tick(dt,push);
@@ -490,7 +491,6 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
       }
     }
     if(my.seek)seek(dt,push);
-    if(my.leap)leap(dt,a);
     catches();mates(dt);
     for(const q of heroes){const b=body(q);if(b&&(q==='girl'||q==='dog'||there(q)||core.rider&&core.rider.h===q))pose(q,b,dt);else if(b&&who[q].on)bare(q,b)}
     // Said again, for whoever has not heard it. Quiet when nobody plays.
@@ -509,7 +509,9 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   function fetch(){if(!able(me())||holder())return false;my.seek=true;my.seekFor=0;my.tug=0;core.since=min(core.since,20);lead().goal=null;return true}
   // The girl has no jump of her own on the walk. Here she has.
   function leap(dt,a){
-    const l=my.leap;if(a!==girl||!mine(girl)){my.leap=null;return}
+    const l=my.leap;if(!mine(girl)){my.leap=null;return}
+    // Whoever is played meanwhile: what goes up comes down. Only another game that has her puts her where it wants.
+    if(a!==girl&&taken(girl)){my.leap=null;girl.air=false;girl.v=0;return}
     l.v-=11.5*dt;girl.y+=l.v*dt;girl.air=true;girl.v=l.v;if(girl.y<=floorY&&l.v<0){girl.y=floorY;girl.air=false;girl.v=0;my.leap=null;emit('land',{x:girl.x,z:girl.z})}
   }
   function jump(){
@@ -590,6 +592,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
   }
   const has=b=>{
     if(b===lead()&&(my.charge||my.after>0||my.seek||riding()||five.running()))return true;
+    if(b===girl&&my.leap&&b!==lead())return true;
     for(const h of heroes)if(body(h)===b)return !away(h)&&!!who[h].job||!!core.rider&&core.rider.h===h;return false
   };
   function fit(b,h){const r=core.rider;if(r&&r.h===h)seatRider(r,b)}

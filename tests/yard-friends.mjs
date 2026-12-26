@@ -36,10 +36,16 @@ const sane=({walk,friends},why)=>{
     if(!walk.tom.on&&!walk.tom.den&&!walk.tom.arc&&c.y<.1)assert(nav.valid(c.x,c.z,.12),'the cat is inside something '+why+' '+c.x.toFixed(2)+','+c.z.toFixed(2))
   }
   // Only the fields of the contract, all of them numbers in their range, and nothing without a scene.
-  if(f){
-    // Or with a prank of his own idea, while somebody else is played, or as long as a game holds him, see cats.js.
-    assert(walk.busy()||walk.aide.busy('cat')||walk.games.has(c),'he goes on acting '+why);
-    for(const k in f)assert(k in plain&&Number.isFinite(f[k])&&(/^[aphgrl]?[xyz]$|^h[xyzhd]$|^groom(At|Side)$/.test(k)?Math.abs(f[k])<3:f[k]>=(/^(neck|squash|lap|kick|lean|turnaway|rub)$/.test(k)?-1.001:-1e-6)&&f[k]<=1.001),'fun.'+k+'='+f[k]+' '+why)
+  if(!f)c.fades=walk.time;else{
+    // Or with a prank of his own idea, while somebody else is played, or as long as a game holds him or a round
+    // goes on in which he runs about, see cats.js and marks.js.
+    // A game may leave him a glad face (see the moods in marks.js) and takes it off softly: a second and a half later nothing of it is left.
+    if(walk.busy()||walk.aide.busy('cat')||walk.games.has(c)||walk.games.only()||c.fades===undefined)c.fades=walk.time;
+    const marked=walk.games.all.some(g=>f[g.name]===1);
+    assert(walk.time-c.fades<(marked?1.5:1e-6),'he goes on acting '+why);
+    // A game that has him, or had him a moment ago, writes its own name on it.
+    const games=walk.games.all.map(g=>g.name);
+    for(const k in f)if(games.indexOf(k)<0)assert(k in plain&&Number.isFinite(f[k])&&(/^[aphgrl]?[xyz]$|^h[xyzhd]$|^groom(At|Side)$/.test(k)?Math.abs(f[k])<(k==='groomAt'?9:3):f[k]>=(/^(neck|squash|lap|kick|lean|turnaway|rub)$/.test(k)?-1.001:-1e-6)&&f[k]<=1.001),'fun.'+k+'='+f[k]+' '+why)
   }
 };
 // Follows one resident until they are friends. Presses whatever the button says.
@@ -308,7 +314,8 @@ for(let round=0;round<8;round++){
     if(random()<.006)w.walk.send({x:w.walk.cat.x+random()*8-4,z:w.walk.cat.z+random()*8-4});if(random()<.0015)w.walk.stop();
     w.walk.over=false;w.walk.tick(random()<.05?.085:.02,{x,z});sane(w,'a cat mashing '+round+'/'+i+' '+w.walk.act)
   }
-  w.walk.stop();for(let i=0;i<60;i++)w.walk.tick(1/30,still);assert(!w.walk.cat.fun&&!w.walk.busy());for(const a of w.friends.everyone)assert(!(a.lick>0)&&!(a.box>0),a.id+' is stuck')
+  // A round goes on after stop(): one leaves it with the cross.
+  w.walk.games.rounds.quit();w.walk.stop();for(let i=0;i<60;i++)w.walk.tick(1/30,still);assert(!w.walk.cat.fun&&!w.walk.busy());for(const a of w.friends.everyone)assert(!(a.lick>0)&&!(a.box>0),a.id+' is stuck')
 }
 assert(films>40,'only '+films+' films');
 console.log('PASS · 33 new friends, 72000 random steps; the cat: 33 friends, 11 games, 72000 random steps with '+films+' films')

@@ -114,8 +114,8 @@ export const body=(p,h)=>p.crew.body(h);
 // ---- What a check may say of a body, whatever else goes on in the yard.
 // Some games put one onto something, or right against it: there he may be up in the air, and this one thing
 // does not count as a wall. Only as long as the game says that it has him: the step after that he stands free.
-const own={spin:'carousel',swing:'swing',gym:'bars',climb:'ladder',sleigh:''};
-export const onto=(w,a)=>{const g=w.games&&w.games.all.find(g=>g.name in own&&g.has&&g.has(a));return g?g.name:''};
+const own={spin:'carousel',swing:'swing',gym:'bars',climb:'ladder'};
+export const onto=(w,a)=>{const g=w.games&&w.games.all.find(g=>g.has&&g.has(a)||g.name==='hoop'&&a===w.girl&&g.my.leap);return g?g.name:''};
 // In «Прятки» one sits in the middle of a bush, see yard-seek.mjs.
 const hidden=(w,a)=>{const s=w.games&&w.games.find('seek'),q=s&&s.now.on&&s.now.st[['girl','dog'].find(h=>w[h]===a)];return !!q&&(q.mode==='place'||!!q.pop)};
 export function free(w,a,r){
