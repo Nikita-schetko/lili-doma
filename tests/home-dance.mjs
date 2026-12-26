@@ -177,4 +177,15 @@ for(let k=0;k<3;k++){
   for(const p of all){p.g.leave()}f.run(8);use(a,'speaker-dance');row(a,go);b.g.press('off');f.run(2);assert(!a.g.at(),'she dances without music');b.g.press('next');f.run(1);use(a,'speaker-dance');row(a,go);b.g.press('next');f.run(1);assert(a.g.at(),'another song ends it');assert.equal(row(a,go),2);f.leave(a);f.run(9);rests(f,'all over');
   for(const p of f.players){assert.equal(p.g.pal.k,0,'the speaker never falls asleep');for(const h of heroes)assert(!p.g.acts[h]||!p.g.at())}
 }
+// ---- Whatever they do in whatever order, and a fifth of the words gets lost: in the end nobody floats, sticks or dances with himself.
+for(let k=0;k<4;k++){
+  const f=flats({lag:[.05,.5]}),names=['girl','cat','dog','red'],go=t=>f.run(t);let gone=0;f.lose=.2;for(let i=0;i<=k;i++)f.join(names[(i+k)%4],'P'+i);f.run(2);f.players.forEach((p,i)=>put(p,4.2+.3*i,-1-.2*i));f.run(.3);
+  for(let n=0;n<220;n++){
+    const p=f.players[floor(random()*f.players.length)],x=random();p.asleep=random()<.02;if(p.asleep){f.run(random()*9);p.asleep=false;continue}
+    if(st(p)==='mine'&&x<.75)hit(p,random()<.85?p.g.game.want():floor(random()*4));else if(!p.g.at()&&p.g.now()&&x<.6)p.g.dance();else if(x<.62)p.g.press(p.g.now()?'next':'on');else if(x<.64)p.g.press('off');else if(x<.65)p.g.press('home');else if(x<.68)p.games.jump();else if(x<.70)p.games.stop();else if(x<.72){p.stick={x:random()-.5,z:.8};f.run(.5);p.stick=null}
+    else if(x<.725)p.rounds.start('other');else if(x<.735&&f.players.length>1){const h=p.hero;gone+=p.count('row');f.leave(p,random()<.5);f.run(2);const q=f.join(h,'N');f.run(1);put(q,4.5,-1.1)}
+    f.run(.1+random()*.6);for(const q of f.players)assert(!q.g.at()||q.games.view(),'no lens')
+  }
+  assert(f.players.reduce((n,p)=>n+p.count('row'),gone)>=5,'nobody has danced');f.lose=0;for(const p of f.players){p.g.leave();p.g.press('off')}f.run(14);rests(f,'the wild ones '+k);for(const p of f.players){free(p,'the wild ones '+k);assert.equal(p.g.pal.k,0);for(const h of heroes)assert(!p.g.acts[h],p.hero+' sees '+h+' dance for ever')}
+}
 console.log('PASS · dancing from memory: rows, the hand, two slips, the wild dance; Lili or the speaker shows; four at once, lost words, a page that sleeps')

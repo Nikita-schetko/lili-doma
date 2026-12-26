@@ -59,7 +59,7 @@ assert(new Set(tracks.map(t=>t.st)).size===4);
   assert.throws(()=>score([{bpm:9}]),/song 1/);assert.throws(()=>score([Object.assign({},tracks[0],{st:'opera'})]),/st has/);assert.throws(()=>score({}),/list/);
   const dir=mkdtempSync(join(tmpdir(),'lili-songs-')),here=process.env.MADE_UP;delete process.env.MADE_UP;mkdirSync(join(dir,'private/music'),{recursive:true});writeFileSync(join(dir,'.env.family'),'CHILD_NAME=Соня\n');
   try{assert.equal(family(join(dir,'.env.family')).songs,undefined);writeFileSync(join(dir,'private/music/songs.json'),JSON.stringify([Object.assign({title:'a secret'},tracks[4])]));const got=family(join(dir,'.env.family'));assert.equal(got.songs.length,1);assert(!/secret/.test(JSON.stringify(got)))}finally{rmSync(dir,{recursive:true,force:true});if(here!==undefined)process.env.MADE_UP=here}
-  for(const f of ['src/home/speaker-songs.js','src/home/speaker.js'])assert(!/title/.test(readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/title:'(Другая музыка|Убрать колонку|Музыка)'/g,'')),f)
+  for(const f of ['src/home/speaker-songs.js','src/home/speaker.js'])assert(!/title/.test(readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/title:'(Другая музыка|Убрать колонку|Музыка|Танцы)'/g,'')),f)
 }
 for(let i=0;i<list.length;i++){const f=fact(i);assert(f.pulse>=.5&&f.pulse<=1.4,i+' has a pulse of '+f.pulse);assert(STYLES.includes(styleOf(i)))}
 for(const p of spots)assert(nav.valid(p.x,p.z,.252),'nobody can stand at '+p.x);for(const p of dancers.concat(spot))assert(nav.valid(p.x,p.z,.252),'nobody can dance at '+p.x+' '+p.z);assert.deepEqual(moves.slice(0,6),['spin','flip','shimmy','paws','bow','moon']);

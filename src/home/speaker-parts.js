@@ -47,7 +47,7 @@ export const speakerRecipes=({tone,puff,chime})=>({
   'speaker-party'(t,g){[784,988,1175,1568].forEach((k,i)=>chime(t+i*.06,k,.4,.05*g));for(let i=0;i<10;i++)puff(t+i*.07,1200+Math.random()*700,.05,.13*g,{attack:.003})},
   'speaker-click'(t,g){tone(t,1175,.06,.08*g,{to:880,type:'triangle'});tone(t+.08,660,.09,.08*g,{to:440,type:'triangle'})}
 });
-const css=`#hud.dancing #tip{visibility:hidden}#dance-bubble,#dance-hand,#dance-count{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}#dance-bubble[hidden],#dance-hand[hidden],#dance-count[hidden]{display:none}
+const css=`#hud.dancing #tip{visibility:hidden}@media(max-height:520px) and (orientation:landscape){#hud.dancing #center{visibility:hidden}}#dance-bubble,#dance-hand,#dance-count{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}#dance-bubble[hidden],#dance-hand[hidden],#dance-count[hidden]{display:none}
 #dance-bubble i{display:block;width:calc(var(--b)*1.5);height:calc(var(--b)*1.5);margin:calc(var(--b)*-1.86) 0 0 calc(var(--b)*-.75);border-radius:50%;border:4px solid #a4603d;box-shadow:0 4px 0 #a4603d;animation:danceIn .16s cubic-bezier(.2,1.8,.5,1)}
 #dance-bubble i:after{content:"";position:absolute;left:-9px;top:calc(var(--b)*-.34);border:9px solid transparent;border-top:14px solid #a4603d;border-bottom:0}
 #dance-bubble svg{position:absolute;left:calc(var(--b)*-.58);top:calc(var(--b)*-1.69);width:calc(var(--b)*1.2);height:calc(var(--b)*1.2)}
@@ -89,7 +89,7 @@ export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
   document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
   const hud=document.getElementById('hud'),make=id=>{const e=document.createElement('div');e.id=id;e.hidden=true;e.setAttribute('aria-hidden','true');hud.appendChild(e);return e},bubble=make('dance-bubble'),finger=make('dance-hand'),sum=make('dance-count'),V=new T.Vector3();finger.innerHTML=hand;
   let shown=-1,since=0,pointing=-1,dancing=false,counted=9;
-  const tops={girl:1.34,dog:.86,cat:.62,red:.62},pin=(e,x,y,z,camera,right=0,room=0)=>{V.set(x,y,z).project(camera);const u=(V.x*.5+.5)*innerWidth+right,v=(-V.y*.5+.5)*innerHeight;e.style.transform='translate('+Math.round(room?max(room,min(innerWidth-room,u)):u)+'px,'+Math.round(room?max(room*2.1+(innerWidth<innerHeight?room*2:0),v):v)+'px)'};
+  const tops={girl:1.34,dog:.86,cat:.62,red:.62},pin=(e,x,y,z,camera,right=0,room=0)=>{V.set(x,y,z).project(camera);const u=(V.x*.5+.5)*innerWidth+right,v=(-V.y*.5+.5)*innerHeight;e.style.transform='translate('+Math.round(room?max(room,min(innerWidth-room-(innerWidth<innerHeight?52:0),u)):u)+'px,'+Math.round(room?max(room*2.4+(innerWidth<innerHeight?room*2:0),v):v)+'px)'};
   function signs(dt,g,w,camera){
     const q=g&&w&&g.bubble?g.bubble():null,i=q?q.m:-1;since=i>=0&&i===shown?since+dt:0;
     if(i!==shown){shown=i;bubble.hidden=i<0;if(i>=0){const id='speaker-'+['hop','spin','rump','paws'][i]+'-icon';bubble.innerHTML='<i style="background:'+tints4[i]+'"></i><svg viewBox="0 0 64 64"><use href="#'+id+'" xlink:href="#'+id+'"/></svg>'}}
@@ -97,7 +97,7 @@ export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
     if(i>=0){
       const b=q.h&&w.body(q.h),r=bubble.firstChild.offsetWidth*.56;
       // Over the head of a friend; beside the speaker, for over that there are the buttons of the page.
-      if(b)pin(bubble,b.x,b.floor+tops[q.h]+.36,b.z,camera,-r*.3,r);else pin(bubble,stage.box.x,.98,stage.box.z,camera,r+.36*innerHeight/(2*Math.tan(camera.fov*PI/360)*max(.5,camera.position.distanceTo(V.set(stage.box.x,.98,stage.box.z)))),r)
+      if(b)pin(bubble,b.x,b.floor+tops[q.h]+(q.h==='girl'?0:.36),b.z,camera,q.h==='girl'?-r*2:-r*.3,r);else pin(bubble,stage.box.x,.98,stage.box.z,camera,r+.36*innerHeight/(2*Math.tan(camera.fov*PI/360)*max(.5,camera.position.distanceTo(V.set(stage.box.x,.98,stage.box.z)))),r)
     }
     const on=!!g&&!!g.pads&&!!g.pads();if(on!==dancing){dancing=on;hud.classList.toggle('dancing',on)}
     const f=g&&g.hand?g.hand():-1,pad=f>=0&&document.getElementById('play-pads').children[f];if((pad?f:-1)!==pointing){pointing=pad?f:-1;finger.hidden=!pad}

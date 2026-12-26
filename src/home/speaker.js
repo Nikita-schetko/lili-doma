@@ -175,7 +175,7 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf,pr
       // The back turned to whoever looks on, the bottom wiggles, and he looks over his shoulder.
       else if(m==='rump'){const v=smooth(u*4.5)*(1-smooth((u-.82)/.18));yaw=-2.45*v;bank=.24*S(7)*v;f.hy=1.05*v;f.hz=.12*S(7)*v;f.squash=-.1*abs(S(7))*v;y=.03*abs(S(7))*v;if(kid){f.lean=.55*v;arms(.17,.55,.13)}else if(cat)f.arch=.5*v;else f.bow=.30*v}
       // The one who has shown it laughs behind his paws.
-      else if(m==='giggle'){const v=smooth(u*6)*(1-smooth((u-.86)/.14)),j=.02*S(26);f.whee=f.tongue=0;f.mouth=.55*v;f.hz=.12*S(12)*v;f.squash=-.10*abs(S(12))*v;if(kid){f.laugh=v;f.right=f.left=v;f.rx=-.045;f.lx=.045;f.ry=f.ly=1.06+j;f.rz=f.lz=.155;f.flat=1}else{f.bow=v;f.hands=v;f.hh=(cat?.24:.31)+j;f.hd=cat?.27:.34;f.hx=.92*v;f.neck=-.6*v;f.shut=v;f.droop=.35*v;f.hz=.05*S(12)*v;tilt=.10*v;sink=(cat?.035:.055)*v;bank=.05*S(20)*v}}
+      else if(m==='giggle'){const v=smooth(u*6)*(1-smooth((u-.86)/.14)),j=.02*S(26);f.whee=f.tongue=0;f.mouth=.55*v;f.hz=.12*S(12)*v;f.squash=-.10*abs(S(12))*v;if(kid){f.laugh=v;f.right=f.left=v;f.rx=-.045;f.lx=.045;f.ry=f.ly=1.115+j;f.rz=f.lz=.155;f.flat=1}else{f.bow=v;f.hands=v;f.hh=(cat?.24:.31)+j;f.hd=cat?.27:.34;f.hx=.92*v;f.neck=-.6*v;f.shut=v;f.droop=.35*v;f.hz=.05*S(12)*v;tilt=.10*v;sink=(cat?.035:.055)*v;bank=.05*S(20)*v}}
       else if(m==='ask'){const v=smooth(u*5)*(1-smooth((u-.7)/.3));f.whee=f.mouth=f.tongue=0;f.hz=.55*v;f.wide=.5*v}
       else{slide=-.34*sin(PI*u);f.hx=-.2*k;f.shut=.8*k;bank=.12*S(6);if(kid)arms(.3,.62,-.08);else if(cat)f.arch=.5*k}
     }
@@ -323,7 +323,7 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf,pr
     if(fall)return {x:b.x+.30-.15*n,y:floor_+(kid?1.05:.86),z:b.z+1.62+.35*n,tx:b.x-.20+.12*n,ty:floor_+(kid?.52:.40),tz:b.z-.1,fov:52+8*n,time:.35,follow:6};
     // Both have to be in the picture, whatever its shape: it opens as wide as they stand apart.
     const x=(b.x+s.x)/2,z=(b.z+s.z)/2,cx=x+(b.x<s.x+.3?-.05:.38-.1*n),cz=min(-.22,z+2.05+.45*n),seen=[b,s].map((p,i)=>{const d=hypot(p.x-cx,p.z-cz);return [atan2(p.x-cx,cz-p.z),(i&&!pal?.34:(kid?.26:.22)+(i?0:.26*n))/d]}),lo=min(seen[0][0]-seen[0][1],seen[1][0]-seen[1][1]),hi=max(seen[0][0]+seen[0][1],seen[1][0]+seen[1][1]);
-    return {x:cx,y:1.36+.12*n,z:cz,tx:cx+Math.tan((lo+hi)/2)*(cz-z),ty:(tall+(pal&&D.st!=='wild'?.6:1.05))/2-.15-.10*n-.13*max(0,min(1,(aspect-1.4)/.6)),tz:z,fov:min(74,max((kid?52:49)+10*n,Math.atan(Math.tan((hi-lo)/2)/aspect)*360/PI)),time:.6,follow:4};
+    return {x:cx,y:1.36+.12*n,z:cz,tx:cx+Math.tan((lo+hi)/2)*(cz-z),ty:(tall+(pal==='girl'?1.25:pal&&D.st!=='wild'?.6:1.05))/2-.15-.10*n-.13*max(0,min(1,(aspect-1.4)/.6)),tz:z,fov:min(74,max((kid?52:49)+10*n,Math.atan(Math.tan((hi-lo)/2)/aspect)*360/PI)),time:.6,follow:4};
   }
   const reach=(home,then)=>w.play(k=>go(k,home,then),{soft:false,name:'speaker'}),music=()=>{if(out&&!live){press('next');emit('switch',Object.assign({h:me()},table))}};
   // As if it lay a step away: whatever stands nearer than that has the button first.
