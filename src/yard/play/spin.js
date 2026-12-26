@@ -1,33 +1,37 @@
 import {clamp,turn} from '../../navigation.js';
 import {floorY} from '../layout.js';
-import {makeSkill} from '../../skill.js';
+import {makeTwirl} from '../../twirl.js';
+import {amateur} from '../../pro.js';
 import * as F from './spin-films.js';
 import {pose as freshPose} from './swing-films.js';
 import {makeStand,heroes,gap} from './spin-kit.js';
+import * as R from './spin-ride.js';
 
-// The little carousel. Four chairs, four handrails. Who sits there pushes off with a foot, who stands
-// outside runs along at a rail: both press in time, and each good push makes it faster. First it is a joy,
-// then everything blurs and one hangs on the wheel like a flag, and then off they fly, one after the other.
-// Whoever has turned enough walks in waves for a while and bumps into his friends. Five stars over the pole
-// light up one by one as long as it is wild and I still hold on: that is «Космонавт».
+// The little carousel. Four chairs, four handrails. A finger that draws circles anywhere on the picture turns it, the way it
+// is drawn, the quicker the faster; whoever stands outside runs along at a rail and draws as well. First it is a joy, then
+// everything blurs: every full turn hangs a star on the string over the heads, and all the while the hands slip, legs in the
+// air like flags, a hand comes off. Brake in time, and when it is slow the stars rain into the pocket; hold on too long, and
+// off they fly, one after the other, and the stars are scattered over the ground. Speed, hold and stars: spin-ride.js.
 //
-// Every screen turns the disc by itself. Each push is told, and once in a while how fast it is and who sits
-// where; the owner of a body says when he flies off and where to. Places are in spin-films.js, polygons and
-// sounds in spin-parts.js. No page and no three in here.
+// Whoever has turned enough walks in waves for a while and bumps into his friends. Every screen turns the disc by itself.
+// What a finger has drawn is told, and once in a while how fast it is and who sits where; the owner of a body says when he
+// flies off and where to. Places are in spin-films.js, polygons and sounds in spin-parts.js. No page and no three in here.
 const {PI,sin,cos,abs,min,max,hypot,exp,atan2,floor}=Math;
 const {hub,pace}=F,none=[];
-export const spinMedals=[{id:'spin-space',name:'Космонавт',hint:'Удержись на самой быстрой карусели, пока не загорятся все звёзды.',icon:'spin-space'}];
-// One star for so many seconds of wild speed. How far away a friend may be and still come along.
-export const stars=5,perStar=1.7;const call=13;
+export const spinMedals=[{id:'spin-space',name:'Космонавт',hint:'Собери на карусели десять звёзд и затормози, пока все не разлетелись.',icon:'spin-space'}];
+// So many saved stars in one ride are the medal. How far away a friend may be and still come along.
+export const enough=10;const call=13;
 // Claws hold better than paws.
-const firm={girl:1,dog:.86,cat:1.22,red:1.08};
+const firm={girl:1,dog:.94,cat:1.12,red:1.05};
 
 export function makeSpin(given){
-  const {walk,nav,taken=()=>false}=given,K=makeStand('spin',{walk,nav,season:given.season,emit:given.emit||(()=>{}),tell:given.tell||(()=>{}),taken}),{tell,emit,mine,me,body,lead,there,live,led,random,ground,bare,wear,put,heroOf}=K;
+  const {walk,nav,taken=()=>false,pro=amateur}=given,K=makeStand('spin',{walk,nav,season:given.season,emit:given.emit||(()=>{}),tell:given.tell||(()=>{}),taken}),{tell,emit,mine,me,body,lead,there,live,led,random,ground,bare,wear,put,heroOf}=K;
   // games.js makes a copy of what comes out of here, so everything that changes lives one step deeper.
-  const disc={a:.4,w:0,boost:0,fix:0,brake:0,near:9,whirl:0,lit:0},on={},air={},dizzy={},knocks={},jobs={};
-  const my={on:'',t:0,tug:0,loose:true,stick:0,held:0,best:0,turns:0,beat:0,hot:0,row:0,friend:0,zone:null,hitAt:-9};
-  const skill=makeSkill({wide:.27,random});let time=0,said=0,film=0,lens=null;
+  const disc=R.ride(),on={},air={},dizzy={},knocks={},jobs={};
+  // `raw` what my finger has drawn since the last step, `sum` since the last word to the others. `idle`, `calm`: the seconds
+  // without any of my hands, without a new star. `taught`: the first full circle has been drawn, the hand on the picture goes.
+  const my={on:'',t:0,tug:0,loose:true,stick:0,friend:0,hitAt:-9,raw:0,sum:0,sentAt:-9,finger:false,drawn:0,taught:false,idle:0,calm:0,pocket:0,record:false,medal:false,brake:false,brakeTill:-9,brakeAt:-9,knob:'foot',saved:0,again:false,fell:-99,over:false,lost:0};
+  const twirl=makeTwirl();let time=0,said=0,film=0,lens=null;
   const pose=freshPose(),spare=freshPose();
   const winter=K.winter,played=h=>!!h&&live(h),crowd=()=>heroes.filter(h=>on[h]);
   const mid=h=>{const b=body(h);return {x:b.x,y:b.y+.6,z:b.z,who:h}};
@@ -47,10 +51,11 @@ export function makeSpin(given){
     return {x:hub.x+1.5,z:hub.z+.6}
   }
   const ready=()=>K.ready()&&!my.on&&!air[me()]&&!knocks[me()];
-  function begin(h,rail,stage='go'){on[h]={h,i:rail?4:0,rail,stage,t:0,grip:1,kick:0,foot:0,miss:9,turns:0,from:null,to:null,beatAt:0};delete dizzy[h];return on[h]}
+  function begin(h,rail,stage='go'){on[h]={h,i:rail?4:0,rail,stage,t:0,grip:1,left:9,off:0,peel:0,legs:0,stop:0,saves:0,firm:firm[h]*(played(h)?1:.80+.24*random()),rate:0,kick:0,foot:0,miss:9,turns:0,from:null,to:null};delete dizzy[h];return on[h]}
+  const fresh=more=>Object.assign(my,{t:0,tug:0,friend:0,raw:0,sum:0,idle:0,calm:0,pocket:0,record:false,medal:false,brake:false,brakeTill:-9,knob:'foot',again:false,fell:-99,over:false,lost:0},more);
   function come(rail){
     if(!ready())return false;if(walk.busy())walk.stop();if(walk.tom&&walk.tom.on&&walk.who==='cat')walk.tom.alight();
-    begin(me(),rail);lead().goal=null;Object.assign(my,{on:rail?'push':'ride',t:0,tug:0,loose:my.stick<.2,held:0,hot:0,row:0,friend:0,beat:0,zone:skill.zone(1.15)});disc.lit=0;
+    begin(me(),rail);lead().goal=null;fresh({on:rail?'push':'ride',loose:my.stick<.2});
     tell(1,heroes.indexOf(me()),rail?4:0,0);emit('come',Object.assign(mid(me()),{rail}));return true
   }
   const sit=()=>come(false),push=()=>come(true);
@@ -74,50 +79,64 @@ export function makeSpin(given){
     const q=on[h];if(!q)return;const b=body(h),up=q.stage!=='go';delete on[h];
     if(up&&b){bare(b);if(mine(b))ground(b,door(b));giddy(h,q.turns)}
     if(tellIt&&b&&mine(b))tell(7,heroes.indexOf(h),min(99,q.turns));
-    if(h===me()&&(my.on==='ride'||my.on==='push'))my.on='';delete jobs[h]
+    if(h===me()&&(my.on==='ride'||my.on==='push'))my.on='';if(h===me())my.brake=false;delete jobs[h]
   }
   // How far his head goes on turning.
   function giddy(h,turns){const k=clamp((turns-1.5)/4,0,1);if(k>.05)dizzy[h]={t:0,k:.4+.6*k,T:1.6+(F.WOOZY-1.6)*k,bonk:false,said:false}}
 
   // ---- The disc
+  // All the fingers together. One alone turns it and turns it back; when there are more of them each helps the way it goes.
+  function force(){
+    let top=0,all=0,n=0;for(const h of heroes){const q=on[h];if(!q||q.stage!=='on'||abs(q.rate)<.2)continue;n++;all+=abs(q.rate);if(abs(q.rate)>abs(top))top=q.rate}
+    return n<2?top:all*(disc.w>.6?disc.dir:top<0?-1:1)
+  }
   function whirl(dt){
-    const n=riders(),mad=n.some(h=>played(h)),v=disc.w;
-    let drag=.13*v+.07;
-    // Nobody plays here any more: it comes to rest soon.
-    if(!mad)drag+=.5+.35*v;drag+=disc.brake*2.6;disc.brake=max(0,disc.brake-dt*1.4);
-    if(disc.boost>0){const e=min(disc.boost,dt*2.4);disc.boost-=e;disc.w+=e}
-    disc.w=clamp(disc.w-drag*dt,0,pace.most);if(!n.length&&disc.w<.03)disc.w=0;
-    disc.a+=disc.w*dt;if(!n.length&&!disc.w)disc.a+=(.05*sin(time*.41)+.03*sin(time*.17))*dt;
+    const n=riders(),mad=n.some(played);
+    R.pull(disc,force(),dt,!mad);disc.brake=max(0,disc.brake-dt*1.4);if(!n.length&&disc.w<.03)disc.w=0;
+    if(!n.length&&!disc.w)disc.a+=(.05*sin(time*.41)+.03*sin(time*.17))*dt;
     if(disc.fix){const e=disc.fix*(1-exp(-dt*3));disc.a+=e;disc.fix-=e}
     disc.whirl+=(F.smooth((disc.w-pace.wild+1.1)/1.7)-disc.whirl)*(1-exp(-dt*4));
     const level=disc.w>pace.wild?2:disc.w>pace.joy?1:0;if(level>(disc.level||0)&&n.length)emit('level',Object.assign(mid(n[floor(random()*n.length)]),{n:level,all:n.length}));if(level!==disc.level&&(level>(disc.level||0)||disc.w<pace.wild-.5&&level<2))disc.level=level;
     const turned=floor(disc.a/(PI*2));if(turned!==disc.round){disc.round=turned;if(disc.w>.4)emit('round',at({w:disc.w}))}
   }
+  const to=(a,b,dt,k)=>a+(b-a)*(1-exp(-dt*k));
   function hang(q,dt){
-    const h=q.h,b=body(h),v=disc.w;q.t+=dt;q.miss+=dt;q.kick*=exp(-dt*4);q.turns+=v*dt/(PI*2);
-    const wild=v-pace.wild;
-    // The faster, the sooner the paws let go. When it is only fun they find hold again.
-    if(wild>0&&q.t>.6)q.grip-=dt*(.055+.17*wild*wild)*(q.i>3?1.5:1)/firm[h]*(played(h)?1:1.15);else q.grip=min(1,q.grip+dt*.4);
-    q.grip=max(0,q.grip);
-    if(q.grip<.42&&!q.warned){q.warned=true;emit('slip',mid(h))}if(q.grip>.7)q.warned=false;
-    if(q.grip<=0&&mine(b))launch(h,F.THROWN);
+    const h=q.h,b=body(h),v=disc.w,wild=v>pace.wild;q.t+=dt;q.miss+=dt;q.kick*=exp(-dt*4);q.turns+=v*dt/(PI*2);
+    if(h!==me())q.rate*=exp(-dt/.45);
+    if(!wild||q.t>.6)R.hold(q,v,dt);
+    // What one sees of it: the legs go up, then finger after finger, and a good second before the end one hand flies off.
+    q.legs=to(q.legs,F.smooth((.93-q.grip)/.50),dt,8);q.peel=to(q.peel,wild?F.smooth((3.3-q.left)/1.5):0,dt,7);q.off=to(q.off,wild?F.smooth((1.9-q.left)/.55):0,dt,9);q.stop=to(q.stop,disc.brake>0?1:0,dt,10);
+    const k=floor(q.peel*4.2);if(k>(q.fingers||0))emit('finger',Object.assign(mid(h),{n:k,own:h===me()}));q.fingers=k;
+    if(q.off>.3&&!q.warned){q.warned=true;emit('slip',Object.assign(mid(h),{own:h===me()}))}if(q.off<.05)q.warned=false;
+    // My last hand has gone, and those whom nobody plays follow me through the air.
+    if(q.doom&&(q.doom-=dt)<=0)q.grip=0;
+    if(q.grip<=0&&mine(b))launch(h,F.THROWN)
   }
-  // `q` 0…1: how good it was.
-  function shove(h,q,k=1){
-    const p=on[h];if(!p||p.stage!=='on')return;
-    if(q>0){
-      const crew=heroes.filter(c=>on[c]&&on[c].stage==='on'&&played(c)).length;
-      p.kick=1;p.foot=1-p.foot;disc.boost+=(disc.w<1.2?.95:.78)*q*k*(crew>1?.72:1);emit('push',Object.assign(mid(h),{w:disc.w,q,own:h===me()}))
-    }else{p.miss=0;p.grip=max(.12,p.grip-.10);disc.w=max(0,disc.w-.28);emit('miss',mid(h))}
+  // A foot against the ground: somebody who does not know the circles yet gets it going all the same.
+  function shove(h,k=1){
+    const p=on[h];if(!p||p.stage!=='on')return;R.kick(disc,k);p.kick=1;p.foot=1-p.foot;emit('push',Object.assign(mid(h),{w:disc.w,q:k,own:h===me()}))
   }
-  // The scale goes to and fro, the faster the disc the quicker.
-  const period=()=>1.55-.55*F.smooth(disc.w/4.6),value=()=>{const k=my.beat%2;return k<1?k:2-k};
   function press(){
-    const q=on[me()];if(my.on==='after'){my.on='';return sit()}
-    if(!q||q.stage!=='on')return true;if(time-my.hitAt<.32)return true;my.hitAt=time;
-    const v=value(),z=my.zone,near=skill.near(z,.08),hit=v>=z.from-.015&&v<=z.to+.015?1:v>near[0]&&v<near[1]?.45:-1;
-    shove(me(),hit);tell(4,heroes.indexOf(me()),hit);skill.done(hit===1);my.row=hit===1?my.row+1:0;
-    if(hit>0)my.zone=skill.zone(disc.w>pace.joy?1:1.15);return true
+    const q=on[me()];if(!q||q.stage!=='on')return true;if(time-my.hitAt<.32)return true;my.hitAt=time;my.idle=0;
+    shove(me());tell(4,heroes.indexOf(me()),0,1);return true
+  }
+  // ---- My finger. Clockwise on the screen is clockwise seen from above, and there `a` gets smaller.
+  function finger(phase,q){
+    if(phase===0){if(my.on!=='ride'&&my.on!=='push')return false;twirl.down(q.x,q.y);my.drawn=0;return my.finger=true}
+    if(!my.finger)return false;if(phase===2){my.finger=false;twirl.up();return false}
+    const d=twirl.move(q.x,q.y),p=on[me()];if(d&&p&&p.stage==='on'){my.raw-=d;my.drawn+=d;my.idle=0;if(abs(my.drawn)>5.6)my.taught=true}
+    return true
+  }
+  function draw(dt){
+    const q=on[me()];if(!q||q.stage!=='on'){my.raw=0;return}
+    q.rate=q.rate*exp(-dt/.22)+my.raw/.22;my.sum+=my.raw;my.raw=0;
+    if(abs(my.sum)>.3&&time-my.sentAt>.34){my.sentAt=time;tell(4,heroes.indexOf(me()),my.sum,0);my.sum=0}
+    if(my.brake||time<my.brakeTill){my.idle=0;drag(.25)}
+  }
+  // Feet on the ground. The others hear it twice a second as long as it lasts.
+  function drag(k){
+    if(disc.brake<=0)emit('brake',Object.assign(mid(me()),{w:disc.w}));disc.brake=max(disc.brake,k);
+    if(time-my.brakeAt>.5){my.brakeAt=time;tell(5,heroes.indexOf(me()))}
   }
 
   // ---- Off!
@@ -126,14 +145,14 @@ export function makeSpin(given){
     const w=F.angle(disc.a,q.i),r=q.i>3?hub.rail+.4:hub.chair+.35,p=F.spot(w,r),v=disc.w;
     if(kind===F.THROWN&&n<0)n=random()<.55?1:2;if(kind!==F.THROWN)n=0;
     // Outwards and a little on with the turn.
-    const far=kind===F.STEP?.85:kind===F.JUMP?1.15+.34*v:1.55+.7*random(),to=K.clearing(h,p,PI/2+w+(kind===F.STEP?0:.5),far,kind===F.THROWN?F.slide[n]:0,a=>!!on[a],(x,z)=>hypot(x-hub.x,z-hub.z)>1.4);
+    const far=kind===F.STEP?.85:kind===F.JUMP?1.15+.34*v:1.55+.7*random(),to=K.clearing(h,p,PI/2+w+(kind===F.STEP?0:.5*disc.dir),far,kind===F.THROWN?F.slide[n]:0,a=>!!on[a],(x,z)=>hypot(x-hub.x,z-hub.z)>1.4);
     if(!to){leave(h,true);return true}const x1=to.x,z1=to.z;
     if(mine(b))tell(3,heroes.indexOf(h),kind+10*n,x1,z1,p.x,p.z,q.turns);
     fly(h,kind,n,p,x1,z1,q.turns);return true
   }
   function fly(h,kind,n,p,x1,z1,turns){
     const b=body(h),f=air[h]=F.flight(h,kind,n,p,x1,z1,kind===F.STEP?.2:.35);f.round=turns>2?1:0;f.turns=turns;delete on[h];delete jobs[h];delete dizzy[h];
-    if(h===me()){my.on='fly';my.t=0;my.n=n;my.kind=kind}
+    if(h===me()){my.on='fly';my.t=0;my.n=n;my.kind=kind;my.brake=my.over=false;if(kind===F.THROWN){my.fell=time;my.lost=disc.n;let k=0;for(const o of riders())if(!played(o)&&mine(body(o)))on[o].doom=.22+.26*k++}}
     emit('off',{who:h,x:p.x,y:.7,z:p.z,kind,left:riders().length})
   }
   function soar(dt){
@@ -141,9 +160,10 @@ export function makeSpin(given){
       const f=air[h];if(!f)continue;const b=body(h),was=f.t;f.t+=dt;
       if(!b||!there(h)||!mine(b)&&!live(h)&&f.t>4){delete air[h];if(b)bare(b);continue}
       for(const [t,cue] of f.score)if(was<t&&f.t>=t){K.fresh(spare);F.flying(f,spare,winter);emit('film',{cue,who:h,x:spare.x,y:spare.y,z:spare.z,kind:f.kind})}
+      if(h===me()&&!my.over&&f.t>f.T+(f.kind===F.THROWN?.85:.35)){my.over=true;if(my.pocket||f.kind===F.THROWN)emit('sum',Object.assign(mid(h),{n:my.pocket,record:my.record,lost:my.lost,fell:f.kind===F.THROWN}))}
       if(f.t>=f.end){
         K.fresh(spare);F.flying(f,spare,winter);const p={x:spare.x,z:spare.z};delete air[h];bare(b);if(mine(b))ground(b,p);giddy(h,f.turns);
-        if(h===me()&&my.on==='fly')my.on=''
+        if(h===me()&&my.on==='fly'){my.on='';if(my.again)come(false)}
       }
     }
   }
@@ -200,8 +220,8 @@ export function makeSpin(given){
       }
       if(q.stage!=='on')return;
       if(q.rail){
-        // Each time a rail comes round: shove. He never lets go by himself, that is the joke.
-        j.at-=dt;if(j.at<0&&disc.w<3.9){j.at=1.05;shove(h,1,.9);tell(4,heroes.indexOf(h),.9)}
+        // Now and then a shove, for a start and for fun. Wild is what my circles make it.
+        j.at-=dt;if(j.at<0&&disc.w<1.35){j.at=1.6;shove(h,.7);tell(4,heroes.indexOf(h),0,1)}
       }else if(my.on==='push'&&(j.at-=dt)<0){j.at=6+4*random();if(disc.w>1.2)emit('cheer',mid(h))}
     })
   }
@@ -211,6 +231,9 @@ export function makeSpin(given){
     if(walk.kit.go(b,j.spot,2.6,dt,.25)){walk.kit.rest(b,dt);walk.kit.face(b,hub,dt,5);j.there=true;if(h==='girl'&&disc.w>pace.joy&&floor(j.t/4)!==floor((j.t-dt)/4)){b.cheer=1;emit('cheer',mid(h))}}else j.there=false
   }
 
+  // Shall the drawn hand show how it goes? Until the first circle, and again when nobody has understood.
+  const hint=()=>{const q=on[me()];return !!q&&q.stage==='on'&&!my.finger&&disc.w<2&&(!my.taught&&pro.best('spin')===null||my.idle>5)};
+
   // ---- How h looks at this moment. Nothing: he goes on his own feet.
   function shape(h,o){
     const q=on[h];if(!air[h]&&!knocks[h]&&(!q||q.stage==='go'))return null;
@@ -219,20 +242,20 @@ export function makeSpin(given){
     if(q.stage==='hop'&&q.from)F.hop(q,o);return o
   }
   // How far from the pole he is at his rail: the longer he flies behind it the further.
-  const railAt=q=>F.mix(hub.run,hub.rail+(q.h==='girl'?1.18:.62),max(F.smooth((disc.w-3.1)/.9),F.flag(q)));
+  const railAt=q=>F.mix(hub.run,hub.rail+(q.h==='girl'?1.18:.62),F.aloft(q,disc));
 
   // ---- Every step
   function tick(dt,push2=0,input=null){
     if(!(dt>0))return;K.due();time+=dt;my.stick=push2;if(push2<.2)my.loose=true;disc.near=gap(lead(),hub);
     // I play somebody now who sits there already.
-    if(!my.on&&mine(lead())){const q=on[me()];if(q){Object.assign(my,{on:q.rail||q.i>3?'push':'ride',t:0,tug:0,loose:push2<.2,friend:1,zone:my.zone||skill.zone()});delete jobs[me()]}else if(air[me()])my.on='fly'}
+    if(!my.on&&mine(lead())){const q=on[me()];if(q){fresh({on:q.rail||q.i>3?'push':'ride',loose:push2<.2,friend:1});q.firm=firm[me()];delete jobs[me()]}else if(air[me()])my.on='fly'}
     if(my.on)my.t+=dt;
-    whirl(dt);
+    draw(dt);whirl(dt);
     for(const h of crowd()){const q=on[h],b=body(h);if(!b||!there(h)||!mine(b)&&!live(h)&&!q.host||q.host&&!live(q.host)&&!mine(b)){leave(h,false);continue}
       // His own screen says every 1.3 s that he sits here. Long nothing: he has got off, and that word was lost.
       if(mine(b))q.dumb=0;else if((q.dumb=(q.dumb||0)+dt)>5.5&&q.stage==='on'){leave(h,false);continue}
       if(q.stage==='on')hang(q,dt);else getOn(q,dt)}
-    settle();steer(dt);friends(dt);soar(dt);stagger(dt);space(dt);
+    settle();steer(dt);friends(dt);soar(dt);stagger(dt);sky(dt);
     // A round for everybody has begun, and he is in it.
     const round=given.rounds&&given.rounds.now();if(round&&round.key!=='end')for(const h of heroes)if(mine(body(h))&&round.in(h)){if(on[h])leave(h,true);if(dizzy[h]){delete dizzy[h];bare(body(h))}}
     for(const h of crowd())if(mine(body(h))&&h!==me()&&!jobs[h]&&!live(h)&&on[h].stage==='on'&&(!crowd().some(played)||taken(body(h)))){if(disc.w<1.3||taken(body(h)))leave(h,true)}
@@ -256,24 +279,31 @@ export function makeSpin(given){
     if(my.on!=='ride'&&my.on!=='push'){return}
     const q=on[me()];if(!q){my.on='';return}
     if(q.stage==='go'){my.tug=my.stick>.35?my.tug+dt:0;if(my.tug>(my.loose?.32:1.7)){leave(me(),true);emit('cancel',{})}return}
-    my.beat+=dt/period();my.tug=my.loose&&my.stick>.5||my.stick>.5&&my.tug>0?my.tug+dt:0;if(q.stage!=='on')return;
-    if(my.tug>.38){
-      if(q.i>3||disc.w<1.1){launch(me(),F.STEP);return}
-      if(disc.brake<=0)emit('brake',mid(me()));disc.brake=max(disc.brake,.4);if(time-(my.brakeAt||-9)>.5){my.brakeAt=time;tell(5,heroes.indexOf(me()))}
-    }
+    my.tug=my.loose&&my.stick>.5||my.stick>.5&&my.tug>0?my.tug+dt:0;if(q.stage!=='on')return;
+    if(my.tug>.38){if(q.i>3||disc.w<1.1){launch(me(),F.STEP);return}drag(.25)}
+    // The button changes with the speed, but not under a finger.
+    if(!my.brake)my.knob=disc.w>(my.knob==='brake'?1.25:2.2)?'brake':'foot';
+    // Nobody does anything, or his head has gone round for a long time without a star: he gets down by himself.
+    my.idle+=dt;my.calm+=dt;const others=riders().some(h=>h!==me()&&played(h)&&abs(on[h].rate)>.3);if(others||disc.w>pace.wild)my.idle=0;
+    if(my.idle>R.bored||my.calm>R.calm(q.saves)&&disc.w<pace.wild&&!others){if(disc.w<1.1||q.i>3&&disc.w<2)launch(me(),F.STEP);else drag(.25)}
   }
-  // The stars over the pole.
-  function space(dt){
-    const q=on[me()],was=floor(my.hot/perStar);
-    if(q&&q.stage==='on'&&disc.w>pace.wild)my.hot+=dt;else my.hot=max(0,my.hot-dt*(q?.8:3));
-    const n=min(stars,floor(my.hot/perStar));disc.lit=my.hot/perStar;
-    if(n>was&&was<stars){emit('star',at({n}));if(n===stars){emit('space',mid(me()));emit('medal',{id:'spin-space'});my.hot=0}}
+  // The stars over the pole. Whoever is still on it when it is slow has them; when nobody is, they are scattered.
+  function sky(dt){
+    const list=riders().filter(played),q=on[me()],mineOn=!!q&&q.stage==='on';
+    if(!list.length){if(disc.n)emit('lost',at({n:disc.n}));disc.n=disc.part=0;return}
+    const k=R.count(disc,dt);if(k){my.calm=0;emit('star',at({n:disc.n,k}))}
+    if(disc.n&&disc.w<R.slow){
+      const n=disc.n;disc.n=0;for(const h of riders())on[h].saves++;
+      if(mineOn){my.pocket+=n;my.saved++;my.calm=0;if(pro.record('spin',my.pocket))my.record=true}
+      emit('save',Object.assign(mid(mineOn?me():list[0]),{n,all:mineOn?my.pocket:n,own:mineOn,record:mineOn&&my.record}));
+      if(mineOn&&my.pocket>=enough&&!my.medal){my.medal=true;emit('space',mid(me()));emit('medal',{id:'spin-space'})}
+    }
   }
 
   // ---- The heroes of the others: on the disc as it stands on this very screen
   function fit(b,h){if(mine(b))return;const o=shape(h,spare);if(o)put(b,o)}
   // Who of mine sits where, one digit for each hero, and the disc if I am the first in the row.
-  function state(boss){let code=0;for(const h of heroes){const q=on[h];code=code*10+(q&&mine(body(h))&&q.stage==='on'?q.i+1:0)}tell(2,heroes.indexOf(me()),code,boss?1:0,((disc.a%(PI*2))+PI*2)%(PI*2),disc.w+disc.boost)}
+  function state(boss){let code=0;for(const h of heroes){const q=on[h];code=code*10+(q&&mine(body(h))&&q.stage==='on'?q.i+1:0)}tell(2,heroes.indexOf(me()),code,boss?1:0,((disc.a%(PI*2))+PI*2)%(PI*2),disc.dir*(disc.w+disc.boost),disc.n)}
   function heard(from,kind,...v){
     const h=heroes[v[0]],b=h&&body(h);if(!b)return;const theirs=!mine(b);
     if(kind===1){
@@ -285,28 +315,32 @@ export function makeSpin(given){
         if(d){if(air[c])continue;const n=q||begin(c,d>4);n.host=from;n.i=d-1;n.rail=d>4;if(n.stage==='go'||!q){n.stage='on';n.t=max(n.t,1)}}
         else if(q&&q.host===from&&q.stage==='on'&&(q.quiet=(q.quiet||0)+1)>1)leave(c,false);if(d&&on[c])on[c].quiet=on[c].dumb=0
       }
-      if(v[2]){disc.fix=turn(disc.a%(PI*2),v[3]+v[4]*.22);disc.w+=(v[4]-disc.w-disc.boost)*.7;disc.w=clamp(disc.w,0,pace.most)}
+      if(v[2]){
+        const w=abs(v[4]);if(w>.3||disc.w<.3)disc.dir=v[4]<0?-1:1;disc.fix=turn(disc.a%(PI*2),v[3]+v[4]*.22);disc.w=clamp(disc.w+(w-disc.w-disc.boost)*.7,0,pace.most);
+        // One star more or less is only the way the word has come.
+        if(v[5]>disc.n||v[5]<disc.n-2)disc.n=disc.w>R.slow?v[5]:disc.n
+      }
     }else if(kind===3){
       if(!theirs)return;const p={x:v[4],z:v[5]};if(!on[h])begin(h,false,'on');fly(h,v[1]%10,floor(v[1]/10),p,v[2],v[3],v[6]||0)
-    }else if(kind===4){if(!theirs)return;if(!on[h]||on[h].stage!=='on')return;shove(h,v[1])}
-    else if(kind===5){disc.brake=max(disc.brake,.5);if(on[h])emit('brake',mid(h))}
+    }else if(kind===4){if(!theirs)return;if(!on[h]||on[h].stage!=='on')return;if(v[2])shove(h,1);else on[h].rate=clamp(on[h].rate+v[1]/.45,-14,14)}
+    else if(kind===5){if(disc.brake<=0&&on[h])emit('brake',Object.assign(mid(h),{w:disc.w}));disc.brake=max(disc.brake,.9)}
     else if(kind===6){const o=heroes[v[1]];if(theirs&&o&&body(o)&&!knocks[o]&&!on[o]&&!air[o])bonk(h,o)}
     else if(kind===7){if(!theirs)return;const q=on[h];if(q)q.turns=v[1];leave(h,false)}
   }
   function gone(h){leave(h,false);const b=body(h);for(const l of [air,dizzy,knocks])if(l[h]){delete l[h];bare(b);if(b&&mine(b))ground(b)}}
   function greet(){if(on[me()])state(crowd().find(played)===me());for(const h of crowd())if(mine(body(h))&&on[h].stage==='on')tell(1,heroes.indexOf(h),on[h].i,2)}
 
-  // ---- The lens. Slowly it goes round with me and looks into my face, and the yard turns behind me. When
-  // it gets fast it stays behind, and we whirl past. Who flies off is met from the front.
+  // ---- The lens. It looks into my face when I sit down and then stands still, for a finger draws circles on this picture:
+  // we go round in it. When nobody touches it and it rests, it comes round to my face again. Who flies off is met from the front.
   const eye={x:0,z:0,y:1,far:4,high:1.3,yaw:0,id:''};
   function shoot(dt){
-    const h=me(),q=on[h],b=lead();let x=hub.x,z=hub.z,y=.70,far=3.1,high=1.75,yaw=eye.yaw,id='';
+    const h=me(),q=on[h],b=lead();let x=hub.x,z=hub.z,y=.86,far=3.1,high=1.75,yaw=eye.yaw,id='';
     if((my.on==='ride'||my.on==='push')&&q&&q.stage!=='go'){
       // At a rail one runs towards the lens, on this side of the disc: a cat would be hidden behind it.
-      const w=F.angle(disc.a,q.i),me2=q.i>3?-PI/2-w-1.05:PI/2-w,u=F.smooth((disc.w-1.4)/1.2);id='spin';
-      if(!eye.id)yaw=me2;else{const most=F.mix(1.7,.32,u)*dt,d=turn(eye.yaw,me2);yaw=eye.yaw+(u>.6?.32*dt:clamp(d*min(1,dt*3),-most,most))}
+      const w=F.angle(disc.a,q.i),me2=q.i>3?-PI/2-w-1.05:PI/2-w,u=F.smooth((disc.w-.1)/.9);id='spin';
+      if(!eye.id)yaw=me2;else if(disc.w<.3&&!my.finger)yaw=eye.yaw+clamp(turn(eye.yaw,me2)*min(1,dt*2),-1.2*dt,1.2*dt);
       // Closer to my own face as long as there is time to look into it.
-      const p=F.spot(w,(q.i>3?.55:.30)*(1-u));x=p.x;z=p.z;far=F.mix(2.6,3.0,u)+(q.i>3?.4:0);high=F.mix(1.3,1.6,u)
+      const p=F.spot(w,(q.i>3?.55:.30)*(1-u));x=p.x;z=p.z;y=F.mix(.74,.90,u);far=F.mix(2.7,3.25,u)+(q.i>3?.4:0);high=F.mix(1.3,1.85,u)
     }else if(air[h]&&air[h].kind!==F.STEP){
       const f=air[h],u=f.t/f.T,to=atan2(-sin(f.dir),cos(f.dir));id='spin';const l=to+.75,r=to-.75;yaw=eye.id?eye.yaw+clamp(turn(eye.yaw,abs(turn(eye.yaw,l))<abs(turn(eye.yaw,r))?l:r)*min(1,dt*2.4),-3*dt,3*dt):l;
       x=b.x;z=b.z;y=u<1?.55:h==='girl'?.6:.38;far=u<.8?3.3:2.4;high=u<.8?1.4:1
@@ -318,21 +352,24 @@ export function makeSpin(given){
   }
 
   // ---- What the button says
-  const go={id:'spin',ride:true,label:'Карусель!',icon:'spin-ride',at:{x:0,z:0},range:1.7,bias:-1.7,hop:1,tap:sit},aid={id:'spin-push',ride:true,label:'Крути!',icon:'spin-push',at:{x:0,z:0},range:1.8,bias:-2.4,hop:1,tap:push},middle={id:'',label:'',icon:'',at:null,hop:0,tap:press};
+  const go={id:'spin',ride:true,label:'Карусель!',icon:'spin-ride',at:{x:0,z:0},range:1.7,bias:-1.7,hop:1,tap:sit},aid={id:'spin-push',ride:true,label:'Крути!',icon:'spin-push',at:{x:0,z:0},range:1.8,bias:-2.4,hop:1,tap:push},foot={id:'',label:'',icon:'',at:null,hop:0,now:true,tap:press};
+  // Held as long as it takes. The first times it glows at the right moment, afterwards one has to look at the hands.
+  const stopper={id:'spin-brake',label:'Тормози!',icon:'spin-brake',at:null,hop:0,now:true,hold:{down(){my.brake=true;my.brakeTill=time+.5;my.idle=0},up(){my.brake=false}}},more={id:'spin-again',label:'Ещё раз!',icon:'spin-ride',at:null,hop:1,now:true,tap(){my.again=true}};
   const others=()=>crowd().filter(h=>h!==me()&&on[h].i<4&&!on[h].rail&&live(h)).length;
   function offers(a){
-    if(!ready()||dizzy[me()]&&dizzy[me()].t<1.2||gap(a,hub)>2.6)return none;const p=door(a),out=[];
+    const fell=time-my.fell<14;if(!ready()||!fell&&(dizzy[me()]&&dizzy[me()].t<1.2||gap(a,hub)>2.6)||gap(a,hub)>6.5)return none;const p=door(a),out=[];
+    // Whoever has flown off may try again at once, from where he lies.
+    go.ride=!fell;go.range=fell?7:1.7;go.bias=fell?-7:-1.7;
     // Somebody sits there and nobody pushes: that is for me.
     if(others()&&!crowd().some(h=>on[h].i>3||on[h].rail)&&place(me(),true)>=0){aid.at.x=p.x;aid.at.z=p.z;out.push(aid)}
     if(place(me(),false)>=0){go.at.x=p.x;go.at.z=p.z;out.push(go)}return out
   }
-  const inZone=()=>{const v=value(),z=my.zone;return z&&v>=z.from&&v<=z.to};
   function prompt(){
-    const q=on[me()];if(!q||my.on!=='ride'&&my.on!=='push')return null;middle.at=lead();middle.hop=q.stage==='on'&&inZone()?1:0;
-    const rail=q.rail||q.i>3;middle.id=rail?'spin-shove':'spin-foot';middle.label=rail?'Крути!':'Толкай!';middle.icon=rail?'spin-push':'spin-foot';return middle
+    const q=on[me()];if(my.on==='fly'){const f=air[me()];if(!f||f.kind!==F.THROWN||f.t<f.T+1.1)return null;more.at=lead();more.hop=my.again?0:1;return more}
+    if(!q||my.on!=='ride'&&my.on!=='push')return null;
+    if(my.knob==='brake'){stopper.at=lead();stopper.hop=my.saved<2&&q.peel>.45||q.off>.4&&my.saved<4?1:0;return stopper}
+    const rail=q.rail||q.i>3;foot.at=lead();foot.id=rail?'spin-shove':'spin-foot';foot.label='Толкай!';foot.icon=rail?'spin-push':'spin-foot';return foot
   }
-  const scale={value:0,from:0,to:0,icon:'spin-disc',warm:null};
-  function gauge(){const q=on[me()];if(!q||q.stage!=='on'||!my.zone)return null;scale.value=value();scale.from=my.zone.from;scale.to=my.zone.to;scale.warm=skill.near(my.zone,.08);return scale}
   const words={girl:'Бежим на карусель!',dog:'Лили хочет на карусель!',cat:'Винтер хочет на карусель!',red:'Рыжик хочет на карусель!'},dream={id:'spin',icon:'spin-ride',at:{x:hub.x,z:hub.z},rank:2,say:''};
   function wish(){dream.quiet=!!my.on;dream.rank=my.on?0:2;dream.say=words[me()];return dream}
   const felt=[{x:hub.x,y:.5,z:hub.z,r:52,tap(){walk.send(door(lead()),()=>{if(others()&&place(me(),true)>=0&&disc.w>1.2)push();else sit()})}}];
@@ -345,10 +382,10 @@ export function makeSpin(given){
   function release(){
     for(const h of crowd())if(mine(body(h)))leave(h,true);
     for(const h of heroes){const b=body(h);if(!b||!mine(b))continue;const f=air[h];if(f){delete air[h];bare(b);ground(b,f.t>f.T?{x:b.x,z:b.z}:{x:f.gx,z:f.gz});tell(7,heroes.indexOf(h),0)}if(knocks[h]){delete knocks[h];bare(b);ground(b)}delete dizzy[h];bare(b)}
-    for(const h in jobs)delete jobs[h];my.on='';my.hot=0;lens=null;eye.id=''
+    for(const h in jobs)delete jobs[h];my.on='';my.fell=-99;my.brake=my.finger=my.again=false;disc.n=disc.part=0;lens=null;eye.id=''
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||knocks[h]||jobs[h])};
-  return {disc,on,air,dizzy,knocks,jobs,my,body,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,gauge,things,sit,push,press,launch,jump,pose:shape,bonk,skill,
+  return {disc,on,air,dizzy,knocks,jobs,my,body,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,finger,hint,things,sit,push,press,launch,jump,pose:shape,bonk,
     place:{x:hub.x,z:hub.z,r:15},busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on!=='fly')press();return true},
     loose:()=>['girl','dog'].some(h=>on[h]||air[h]||knocks[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(on[h]&&on[h].stage==='on'||air[h])},
     post:b=>{const h=heroOf(b);return h&&on[h]&&on[h].stage==='on'?door({x:hub.x-1,z:hub.z+1.6},1.9):null}}

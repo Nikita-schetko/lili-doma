@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {rig} from './climb-films.js';
+import {rig,shoeX} from './climb-films.js';
+import {barsOf,metresOf} from './climb.js';
 import {film,icon,shape,line,at,face} from './spin-parts.js';
 
 // The monkey bars: the shoe that Lili steals, the striped sock that comes to light, sounds and pictures.
@@ -16,6 +17,11 @@ function lump(list){
   }
   const out=new T.BufferGeometry();out.setAttribute('position',new T.Float32BufferAttribute(pos,3));out.setAttribute('normal',new T.Float32BufferAttribute(nor,3));out.setAttribute('color',new T.Float32BufferAttribute(col,3));return out
 }
+// The print of a small hand, yellow with a white edge: here!
+function palm(){
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),draw=(w,colour)=>{g.strokeStyle=g.fillStyle=colour;g.lineCap=g.lineJoin='round';g.lineWidth=w;const f=(x,y,X,Y)=>{g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()};f(44,72,34,40);f(56,66,53,27);f(69,66,72,27);f(81,72,91,41);f(84,88,106,72);g.lineWidth=w+18;g.beginPath();g.moveTo(56,88);g.lineTo(70,88);g.stroke();g.beginPath();g.moveTo(60,98);g.lineTo(67,98);g.stroke()};
+  draw(30,'rgba(255,255,255,.96)');draw(22,'#5f3a30');draw(16,'#ffd21f');const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m
+}
 const ball=(a=10,b=7)=>new T.SphereGeometry(1,a,b),half=(a=12,b=5)=>new T.SphereGeometry(1,a,b,0,PI*2,0,PI/2);
 // The shoe as she wears it: the clog of the summer, the boot of the winter. Its sole lies on y 0, toes at +z.
 function shoeShape(winter){
@@ -31,10 +37,32 @@ export function climbParts({season='summer',models={}}){
   // Her right foot: the shoe there is not drawn while Lili has it, and a sock is.
   const girl=models.girl,sole=girl&&girl.points&&girl.points.sole&&girl.points.sole[0],foot=sole&&sole.parent;let own=null,sock=null;
   if(foot){own=foot.children.find(o=>o.isMesh)||null;sock=new T.Mesh(sockShape(),mat);sock.position.y=sole.position.y;sock.visible=false;sock.castShadow=false;foot.add(sock)}
+  // The next bar shines and a hand lies on it, as long as hers is there. The bar after it too, when she could fly so far.
+  const glow=new T.MeshBasicMaterial({color:0xffe14d,transparent:true,opacity:0,depthWrite:false}),bar=new T.Mesh(new T.CylinderGeometry(.036,.036,1.02,10,1,true).rotateX(PI/2),glow),bar2=new T.Mesh(bar.geometry,glow);
+  const print=new T.Sprite(new T.SpriteMaterial({map:palm(),transparent:true,depthWrite:false,depthTest:false}));for(const m of [bar,bar2,print]){m.visible=false;m.castShadow=false;m.renderOrder=6;root.add(m)}
+  // The shadow of the shoe for whoever jumps for it.
+  const spot=new T.Mesh(new T.CircleGeometry(1,20).rotateX(-PI/2),new T.MeshBasicMaterial({color:0x2a2140,transparent:true,opacity:0,depthWrite:false}));spot.visible=false;spot.renderOrder=2;root.add(spot);
+  // The finger that shows once how it goes.
+  let finger=null,shine=0;
+  function point(on,down){
+    if(!on){if(finger)finger.style.display='none';return}
+    const b=document.getElementById('yard-act');if(!b||b.hidden){if(finger)finger.style.display='none';return}
+    if(!finger){finger=document.createElement('div');finger.setAttribute('aria-hidden','true');finger.style.cssText='position:fixed;left:0;top:0;width:74px;height:74px;pointer-events:none;z-index:40;-webkit-transition:-webkit-transform .12s;transition:transform .12s';finger.innerHTML='<svg viewBox="0 0 64 64" width="74" height="74"><use href="#climb-finger-icon" xlink:href="#climb-finger-icon"/></svg>';document.body.appendChild(finger)}
+    const q=b.getBoundingClientRect(),x=q.left+q.width*.62,y=q.top+q.height*(down?.42:-.55);finger.style.display='';finger.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) scale('+(down?.86:1)+')'
+  }
+  function light(dt,t,game){
+    const n=game.next&&game.next(),q=game.on.girl,on=!!n&&n.on;shine+=((on?1:n?.0:0)-shine)*(1-Math.exp(-dt*(on?40:12)));
+    const show=!!n&&(n.k>.35||shine>.03)||shine>.03;bar.visible=print.visible=show;bar2.visible=!!n&&!!n.far&&on;
+    if(show&&n){bar.position.set(n.x,rig.y,rig.z);bar2.position.set(n.far||n.x,rig.y,rig.z);print.position.set(n.x,rig.y-.005,rig.z+.24)}
+    glow.opacity=.85*shine;print.material.opacity=max(shine,n?.55*max(0,n.k-.35):0);const s=.17+.075*shine+(on?.015*sin(t*22):0);print.scale.set(s,s,1);
+    point(!!n&&!!n.novice&&n.k>0,on);
+    const d=game.on.dog,see=!!d&&game.my.on==='up'&&d.stage==='snap'&&!!q&&q.stage==='hang';spot.visible=see;
+    if(see){const near=Math.abs(shoeX(q)-d.x)<.17;spot.position.set(shoeX(q),.03,rig.z);spot.scale.set(.15,1,.085);spot.material.opacity=near?.62:.40}
+  }
   let away=false,told=0,taught=0;const P=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),turned=new T.Quaternion();
   function bare(k){if(away===k)return;away=k;if(own)own.visible=!k;if(sock)sock.visible=k;shoe.visible=k}
   function update(dt,t,game,walk){
-    if(!game||!game.shoe)return;bare(game.shoe.by==='dog');if(!away)return;
+    if(!game||!game.shoe)return;light(dt,t,game);bare(game.shoe.by==='dog');if(!away)return;
     const d=models.dog,p=d&&d.points&&d.points.nose;if(!p)return;p.updateWorldMatrix(true,false);p.matrixWorld.decompose(P,Q,shoe.scale);shoe.scale.setScalar(1.12);
     // Across her mouth, and it wags along.
     shoe.quaternion.copy(Q).multiply(turned.setFromEuler(E.set(.12*sin(t*13),PI/2,.5)));shoe.position.set(-.045,-.075,-.035).applyQuaternion(Q).add(P)
@@ -46,15 +74,22 @@ export function climbParts({season='summer',models={}}){
       case 'come':k.play('hup',d,.35);break;
       case 'stage':
         if(d.stage==='up'||d.stage==='post')k.play(d.stage==='up'?'climb-rung':'climb-claws',d,.8,{n:0});
-        else if(d.stage==='reach'){k.play('hup',d,.5);if(mine&&told<2){told++;k.say('Раз-два! Жми в зелёном!',3)}}
+        else if(d.stage==='reach'){k.play('hup',d,.5);if(mine&&told<2){told++;k.say('Хватайся, когда рука у перекладины!',3.2)}}
         else if(d.stage==='slip'){k.play('climb-slip',d,.9);k.play('gasp',d,.4);k.burst('stars',x,2.05,z,.4)}
-        else if(d.stage==='dangle'){k.play('climb-slip',d,.9);k.play('slide-huh',d,.6);if(mine)k.say('Лапы провалились!',1.6)}
+        else if(d.stage==='dangle'){k.play('climb-slip',d,.9);k.play('slide-huh',d,.6);if(mine)k.say('Держись! Жми!',1.6)}
+        else if(d.stage==='pout'){k.play('slide-huh',d,.6);if(mine)k.say('Не даётся! Ну и ладно.',2)}
         else if(d.stage==='bat'){k.play('whoosh',d,.6);k.play('sled-whee',d,.6,{voice:v,n:1})}
         break;
       case 'rung':k.play('climb-rung',d,.8,{n:d.n});break;
-      case 'grab':k.play('climb-grab',d,.8,{n:d.n,hit:d.hit});if(d.hit>=2)k.burst('stars',x-.1,2.1,z,.35);break;
-      case 'across':k.play('swing-hooray',d,1);k.hearts(x,1.9,z);k.burst('stars',x,2.1,z,1.2);if(d.mine){k.woof();k.say('До самого конца!',2.2)}break;
-      case 'top':k.play('thump',d,.35);call(k,who,d);if(mine&&!taught){taught=1;k.say('Тихо-тихо по самому верху!',2.6)}break;
+      case 'grab':k.play('climb-grab',d,.8,{n:d.n,hit:d.hit});k.burst('stars',x,2.1,z+.15,d.hit>2?1:.35);if(d.hit>2){k.play('sled-whee',d,.8,{voice:0,n:1});if(k.own()==='girl')k.say('Через одну!',1.2)}break;
+      case 'across':k.play('swing-hooray',d,1);k.hearts(x,1.9,z);k.burst('stars',x,2.1,z,1.2);if(d.mine){if(d.end)k.woof();k.say(d.end?'До конца! И обратно!':'И ещё раз туда!',1.8)}break;
+      case 'top':k.play('thump',d,.35);call(k,who,d);if(mine&&!taught){taught=1;k.say('Наклонился? Жми в другую сторону!',3.2)}break;
+      case 'gust':k.play('whoosh',d,.35);break;
+      case 'right':k.play('climb-right',d,.8,{n:d.n});if(d.n%5===0)k.burst('stars',x,y+.4,z,.5);break;
+      case 'wrong':k.play('climb-slip',d,.6);break;
+      case 'grip':k.play('climb-claws',d,.8);break;
+      // What he has reached, when he is down again.
+      case 'score':{const n=d.n,words=who==='girl'?barsOf(n):metresOf(n);if(!n){if(d.fell)k.say('Ой! Рука мимо!',1.8);break}k.say((d.best?'Рекорд: ':'')+words+'!',2.6);if(d.best){k.play('swing-hooray',d,1);k.burst('stars',x,1.5,z,1.3)}else k.play('spin-star',d,.7,{n:min(5,1+Math.floor(n/5))});break}
       case 'walker':k.play('spin-space',d,.8);k.burst('stars',x,y+.4,z,1);if(mine)k.say('Туда и обратно!',2);break;
       case 'swat':k.play('climb-swat',d,.8);k.play('giggle',{x,y:1.6,z},.6,{voice:0});break;
       case 'hello':k.play('climb-hello',d,.9);k.play('giggle',d,.5,{voice:0});if(d.to){k.hearts(x+.35,1.3,z);if(d.to!=='girl')call(k,d.to,d)}break;
@@ -65,19 +100,22 @@ export function climbParts({season='summer',models={}}){
       case 'back':k.play('climb-pop',d,.7);k.play('giggle',d,.8,{voice:0});k.hearts(x,y+.4,z);break;
       case 'call':k.woof();break;
       case 'off':k.play('whoosh',d,.6);if(d.flips)k.play('sled-whee',d,.8,{voice:v,n:1});break;
-      case 'film':film(d,k,x,y,z,v,winter)
+      case 'film':if(d.cue==='plop'){k.play('slide-flump',d,.9);k.play('thump',d,.6);k.burst(winter?'snow':'puffs',x,.12,z,1);k.burst('stars',x,.9,z,.6)}else if(d.cue==='huh')k.play('slide-huh',d,.5);film(d,k,x,y,z,v,winter)
     }
   }
-  return {root,update,event,clear(){bare(false)},dispose(){bare(false);shoe.geometry.dispose();if(sock){sock.geometry.dispose();sock.removeFromParent()}mat.dispose()}}
+  return {root,update,event,clear(){bare(false);point(false);for(const m of [bar,bar2,print,spot])m.visible=false},dispose(){bare(false);if(finger)finger.remove();for(const m of [bar,print,spot])m.geometry.dispose();print.material.map.dispose();for(const m of [glow,print.material,spot.material])m.dispose();shoe.geometry.dispose();if(sock){sock.geometry.dispose();sock.removeFromParent()}mat.dispose()}}
 }
 
 // ---- Sounds: the red pipes ring, each a little higher than the one before
-export const climbGaps={'climb-rung':.1,'climb-grab':.1,'climb-slip':.5,'climb-swat':.3,'climb-hello':.6,'climb-snap':.3,'climb-pop':.4,'climb-claws':.5};
+export const climbGaps={'climb-rung':.1,'climb-grab':.1,'climb-slip':.5,'climb-swat':.3,'climb-hello':.6,'climb-snap':.3,'climb-pop':.4,'climb-claws':.5,'climb-right':.08};
 export const climbRecipes=({tone,puff,chime,spring})=>{
-  const up=n=>261.63*Math.pow(2,n/12),scale=[0,2,4,7,9,12,14,16];
+  const up=n=>261.63*Math.pow(2,n/12),scale=[0,2,4,7,9,12,14,16],long=scale.concat([19,21,24,26,28,31,33,36]);
   return {
+    // Straight again: four paws, tap, and a small high note.
+    'climb-right'(t,g,{n=0}){tone(t,300,.05,.13*g,{to:190,attack:.003});tone(t+.05,320,.04,.09*g,{to:210,attack:.003});chime(t+.03,up(long[min(15,max(0,n|0))]+12),.35,.05*g)},
     'climb-rung'(t,g,{n=0}){const k=up(scale[min(7,max(0,n|0))]);tone(t,k,.16,.10*g,{type:'triangle',attack:.004});tone(t,170,.05,.13*g,{to:110,attack:.003})},
-    'climb-grab'(t,g,{n=0,hit=1}){const k=up(scale[min(7,max(0,n|0))]+12);chime(t,k,hit>1?.55:.3,.09*g);tone(t,210,.05,.12*g,{to:140,attack:.003});if(hit>1)chime(t+.07,k*1.5,.4,.05*g)},
+    // The longer she goes on, the higher it rings.
+    'climb-grab'(t,g,{n=0,hit=1}){const k=up(long[min(15,max(0,n|0))]+7);chime(t,k,hit>1?.55:.3,.09*g);tone(t,210,.05,.12*g,{to:140,attack:.003});if(hit>1)chime(t+.07,k*1.5,.4,.05*g)},
     'climb-slip'(t,g){puff(t,1700,.2,.13*g,{to:500,q:1.8,attack:.01});spring(t+.04,480,250,.6,.13*g,{fast:17,slow:7,deep:.25})},
     'climb-swat'(t,g){for(let i=0;i<3;i++)puff(t+i*.09,1200-160*i,.06,.13*g,{to:600,q:1.4,attack:.004})},
     'climb-hello'(t,g){tone(t,up(12),.14,.08*g,{type:'triangle',attack:.01});tone(t+.16,up(7),.26,.09*g,{type:'triangle',attack:.01})},
@@ -112,4 +150,9 @@ export const climbIcons=
   icon('climb-lick',at(32,30,1.5,face('shut'))+shape('M44 34C52 34 60 40 60 47S50 54 47 48 40 38 44 34Z','#ff7d8c'))+
   icon('climb-post',post('M50 4V61')+at(27,37,1.18,kitty)+line('M27 18V4M20 10 27 3 34 10',4.200,teal))+
   icon('climb-top',pipe('M3 51H61',4)+at(32,31,1.24,kitty)+line('M10 12 5 18M54 12 59 18',3.400,teal))+
+  // Lean over there: he himself and a big arrow.
+  icon('climb-left',pipe('M10 56H54',4)+`<g transform="rotate(-24 32 52)">${at(35,37,1.05,kitty)}</g>`+line('M22 9Q9 13 7 27M1 20 7 28 14 21',8)+line('M22 9Q9 13 7 27M1 20 7 28 14 21',4.200,teal))+
+  icon('climb-right',pipe('M10 56H54',4)+`<g transform="rotate(24 32 52)">${at(29,37,1.05,kitty)}</g>`+line('M42 9Q55 13 57 27M50 21 57 28 63 20',8)+line('M42 9Q55 13 57 27M50 21 57 28 63 20',4.200,teal))+
+  // The finger of the first time.
+  icon('climb-finger',shape('M27 60C19 52 14 44 12 38 14 33 19 34 23 40L24 13C24 7 32 7 32 13L33 29C41 27 53 31 53 38 53 47 50 54 47 60Z','#ffe3cd'))+
   icon('climb-swat',pipe('M4 12H60')+shape('M22 62C18 46 20 32 32 30S48 46 44 62Z',orange)+`<g stroke-width="2.400"><ellipse cx="32" cy="43" rx="6" ry="5" fill="${pink}"/><circle cx="24.500" cy="35" r="2.800" fill="${pink}"/><circle cx="32" cy="32" r="2.800" fill="${pink}"/><circle cx="39.500" cy="35" r="2.800" fill="${pink}"/></g>`+line('M12 34 7 26M52 34 57 26',3.400,teal));
