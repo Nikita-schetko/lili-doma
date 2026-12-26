@@ -62,7 +62,7 @@ assert(new Set(tracks.map(t=>t.st)).size===4);
   for(const f of ['src/home/speaker-songs.js','src/home/speaker.js'])assert(!/title/.test(readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/title:'(Другая музыка|Убрать колонку|Музыка)'/g,'')),f)
 }
 for(let i=0;i<list.length;i++){const f=fact(i);assert(f.pulse>=.5&&f.pulse<=1.4,i+' has a pulse of '+f.pulse);assert(STYLES.includes(styleOf(i)))}
-for(const p of spots)assert(nav.valid(p.x,p.z,.252),'nobody can stand at '+p.x);for(const p of dancers.concat(spot))assert(nav.valid(p.x,p.z,.252),'nobody can dance at '+p.x+' '+p.z);assert.equal(moves.length,6);
+for(const p of spots)assert(nav.valid(p.x,p.z,.252),'nobody can stand at '+p.x);for(const p of dancers.concat(spot))assert(nav.valid(p.x,p.z,.252),'nobody can dance at '+p.x+' '+p.z);assert.deepEqual(moves.slice(0,6),['spin','flip','shimmy','paws','bow','moon']);
 
 // ---- The page in short, as in home-strings.mjs
 const saved=()=>{let v=null;return {read:()=>v,write(x){v=JSON.parse(JSON.stringify(x))}}};
@@ -156,10 +156,9 @@ const sits=(p,f=p.go)=>{put(p,8.9,-1.9);f(.1);use(p,'tunes-play');f(2.5);assert(
   // Called away with it in the air: it stands on the table, silent, and one press is enough.
   put(p,4.1,-4.5);p.go(.3);p.games.use();for(let i=0;i<200&&!(g.acts.dog&&g.acts.dog.t>1.1);i++)p.go(1/30);p.games.stop();p.go(.2);assert(g.out()&&!g.now()&&lies(true)&&s.p.y<.03&&nav.valid(s.p.x,s.p.z,.2));put(p,4.4,-3.6);p.go(.3);assert.equal(p.games.action().id,'speaker-on');p.games.use();assert(g.now());p.go(1);more('speaker-home').tap();p.go(6);assert(!g.out());put(p,4.1,-4.5);p.go(.3);
   assert.equal(p.games.action().id,'speaker-on');p.games.use();p.go(4.4);put(p,4.6,-1.6);p.go(.2);assert.equal(p.games.action().id,'speaker-dance');
-  const until=(f,why)=>{for(let i=0;i<200;i++){if(f())return;p.go(1/60,1/60)}assert(0,why)};p.events.length=0;
-  for(let i=0;i<9;i++){until(()=>g.pulse().off<.03&&!(g.acts.dog&&g.acts.dog.t<.45),'no pulse');p.games.use();assert(g.acts.dog&&g.acts.dog.good,'in time and not good');p.go(.2)}
-  assert(g.combo()>=8);assert.equal(p.medal('speaker-star'),1);assert(p.count('party')>=2);p.go(1);until(()=>abs(g.pulse().k-.5)<.04,'no half');p.games.use();assert(!g.acts.dog.good&&g.combo()===0);assert.equal(p.count('oops'),1);
-  p.stick={x:0,z:1};const z=s.p.z;p.go(1.4);p.stick=null;assert(s.p.z>z+.3,'she is stuck');assert(!s.fun&&s.p.y<.03);
+  // The button begins the game of tests/home-dance.mjs; here only that the music goes on and that she comes out of it.
+  p.events.length=0;const tune=g.now().n;p.games.use();p.go(3);assert(g.at()&&p.games.pads(),'no dance');assert(g.now()&&(g.now().n===tune||g.now().t<4),'the music does not go on');assert.equal(p.games.extras().length,0);
+  p.stick={x:0,z:1};const z=s.p.z;p.go(1.4);p.stick=null;assert(s.p.z>z+.3,'she is stuck');assert(!g.at()&&!s.fun&&s.p.y<.03);
   // One tune follows the other, and it goes on in the next room. Five of them: a medal.
   const n=g.now().n;p.go(fact(n).length);assert.equal(g.now().n,(n+1)%list.length);p.games.close();p.go(.3);assert(!s.fun)
 }
