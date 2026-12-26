@@ -48,8 +48,8 @@ export const speakerRecipes=({tone,puff,chime})=>({
   'speaker-click'(t,g){tone(t,1175,.06,.08*g,{to:880,type:'triangle'});tone(t+.08,660,.09,.08*g,{to:440,type:'triangle'})}
 });
 const css=`#hud.dancing #tip{visibility:hidden}@media(max-height:520px) and (orientation:landscape){#hud.dancing #center{visibility:hidden}}#dance-bubble,#dance-hand,#dance-count{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}#dance-bubble[hidden],#dance-hand[hidden],#dance-count[hidden]{display:none}
-#dance-bubble i{display:block;width:calc(var(--b)*1.5);height:calc(var(--b)*1.5);margin:calc(var(--b)*-1.86) 0 0 calc(var(--b)*-.75);border-radius:50%;border:4px solid #a4603d;box-shadow:0 4px 0 #a4603d;animation:danceIn .16s cubic-bezier(.2,1.8,.5,1)}
-#dance-bubble i:after{content:"";position:absolute;left:-9px;top:calc(var(--b)*-.34);border:9px solid transparent;border-top:14px solid #a4603d;border-bottom:0}
+#dance-bubble i{display:block;width:calc(var(--b)*1.5);height:calc(var(--b)*1.5);margin:calc(var(--b)*-1.86) 0 0 calc(var(--b)*-.75);border-radius:50%;position:relative;border:4px solid #a4603d;box-shadow:0 4px 0 #a4603d;animation:danceIn .16s cubic-bezier(.2,1.8,.5,1)}
+#dance-bubble i:after{content:"";position:absolute;left:50%;top:100%;margin:5px 0 0 -9px;border:9px solid transparent;border-top:14px solid #a4603d;border-bottom:0}
 #dance-bubble svg{position:absolute;left:calc(var(--b)*-.58);top:calc(var(--b)*-1.69);width:calc(var(--b)*1.2);height:calc(var(--b)*1.2)}
 #dance-hand svg{width:calc(var(--b)*1.5);height:calc(var(--b)*1.5);margin-left:calc(var(--b)*-.42);animation:danceHand .9s ease-in-out infinite}
 #dance-count b{display:block;transform:translate(-50%,-100%);font-size:calc(var(--b)*1.15);line-height:1;color:#fff;text-shadow:0 3px 0 #a4603d,0 -2px 0 #a4603d,3px 0 0 #a4603d,-3px 0 0 #a4603d,2px 2px 0 #a4603d,-2px 2px 0 #a4603d,2px -2px 0 #a4603d,-2px -2px 0 #a4603d,0 6px 12px #4a1e1a60;animation:danceUp .75s ease-out both}
@@ -97,7 +97,9 @@ export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
     if(i>=0){
       const b=q.h&&w.body(q.h),r=bubble.firstChild.offsetWidth*.56;
       // Over the head of a friend; beside the speaker, for over that there are the buttons of the page.
-      if(b)pin(bubble,b.x,b.floor+tops[q.h]+(q.h==='girl'?0:.36),b.z,camera,q.h==='girl'?-r*2:-r*.3,r);else pin(bubble,stage.box.x,.98,stage.box.z,camera,r+.36*innerHeight/(2*Math.tan(camera.fov*PI/360)*max(.5,camera.position.distanceTo(V.set(stage.box.x,.98,stage.box.z)))),r)
+      // Is there no room over him, on a phone that lies, it goes beside him: he hops. And over the speaker it goes higher where the girl's face is.
+      if(b){const y=b.floor+tops[q.h]+(q.h==='girl'?0:.36),low=V.set(b.x,y,b.z).project(camera).y>1-r*3.8/innerHeight;pin(bubble,b.x,y,b.z,camera,q.h==='girl'||low?-r*2:-r*.3,r)}
+      else pin(bubble,stage.box.x,w.me()==='girl'||(w.live('girl')||innerWidth<innerHeight)&&w.here('girl')&&w.roomOf(w.body('girl'))==='kitchen'?1.20:.98,stage.box.z,camera,r+.36*innerHeight/(2*Math.tan(camera.fov*PI/360)*max(.5,camera.position.distanceTo(V.set(stage.box.x,.98,stage.box.z)))),r)
     }
     const on=!!g&&!!g.pads&&!!g.pads();if(on!==dancing){dancing=on;hud.classList.toggle('dancing',on)}
     const f=g&&g.hand?g.hand():-1,pad=f>=0&&document.getElementById('play-pads').children[f];if((pad?f:-1)!==pointing){pointing=pad?f:-1;finger.hidden=!pad}

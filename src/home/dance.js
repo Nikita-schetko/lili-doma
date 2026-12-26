@@ -4,7 +4,8 @@
 //   move {m,i,n,beat}        I did the right one      row {n}   the whole row by heart
 //   slip {n,m,last}          the wrong one; `last`: that was the second, it is over     again {nod}  the same row once more
 //   end {why,n}              'slip' the wild dance is over, 'top' nobody can show any more, 'quiet' nobody has pressed
-// `wait(seconds)` says how long it is until the beat that is nearest to so many seconds from now.
+// `wait(seconds)` says how long it is until the beat that is nearest to so many seconds from now; `wait(seconds,true)` the same for one
+// move of a row: all of them have to be equally long.
 export const MOVES=4,TOP=15,NOD=8,BORED=20,HEART=7;
 const {max,min,floor}=Math;
 export const pace=n=>max(.50,.94-.075*max(0,n-4)),SLIP=1.75,FALL=1.9,WILD=2.5,PAUSE=.62;
@@ -30,7 +31,7 @@ export function makeDance({random=Math.random,cue=()=>{},wait=s=>s}={}){
       if((d.next-=dt)>0)return;
       const n=d.row.length;
       if(d.i<n){
-        const time=wait(pace(n));d.glow=d.row[d.i];d.left=time*(n<10?.80:.40);d.i++;d.next=time;cue('show',{m:d.glow,i:d.i-1,n,last:d.i===n,time});if(d.i===n)d.next*=.86
+        const time=wait(pace(n),true);d.glow=d.row[d.i];d.left=time*(n<10?.80:.40);d.i++;d.next=time;cue('show',{m:d.glow,i:d.i-1,n,last:d.i===n,time});if(d.i===n)d.next*=.86
       }else{d.i=0;to('mine');if(!d.nod&&d.n+d.slips>0)d.idle=0;cue('turn',{n})}
     }else if(d.st==='mine'){
       if(d.idle>BORED){finish('quiet');return}

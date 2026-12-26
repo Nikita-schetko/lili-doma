@@ -140,6 +140,26 @@ const music=(p,go=p.go)=>{p.g.press('next');go(.3)};
   // In every state of it, at any moment.
   music(p);for(let i=0;i<40;i++){go();const until_=random()*14;for(let t=0;t<until_&&p.g.at();t+=.25){if(st(p)==='mine'&&random()<.4)hit(p,random()<.8?p.g.game.want():floor(random()*4));p.go(.25,1/24)}const how=i%4;if(how===0)p.games.stop();else if(how===1)p.games.jump();else if(how===2){p.stick={x:.8,z:0};p.go(.5);p.stick=null}else{p.games.close();p.play();music(p)}free(p,'at any moment '+i)}
 }
+// ---- A row keeps its step with every tune, however long it is: a move never lasts twice as long as the one before, nor half as long.
+{
+  const p=alone(),said=[],emit=p.events.push.bind(p.events);p.events.push=e=>{if(e.what==='show')said.push([e.i,now]);return emit(e)};let now=0;const run=t=>{for(let n=round(t*60);n--;){const dt=(.8+.4*random())/60;now+=dt;p.drive(dt)}};
+  for(let i=0;i<p.g.list.length;i++){
+    p.g.press('off');run(.1);for(let k=0;k<=i;k++)p.g.press('next');run(.3);use(p,'speaker-dance');until(p,()=>st(p)==='show','nobody shows',run);
+    // Far from the end of the tune: there the beat begins anew.
+    for(const n of [4,5,6,7,8,9,10,12]){
+      p.g.game.row=Array.from({length:n},(q,k)=>k%4);p.g.game.n=n-1;said.length=0;until(p,()=>st(p)==='mine','it is never my turn',run);assert.equal(said.length,n);
+      const each=said.slice(1).map((q,k)=>q[1]-said[k][1]),lo=Math.min(...each),hi=Math.max(...each);assert(hi-lo<.14&&lo>.3,'tune '+i+', a row of '+n+': the moves last '+each.map(q=>q.toFixed(2)).join(' '));
+      wrong(p,run);p.g.game.slips=0;p.g.now().t=2;until(p,()=>st(p)==='show','not once more',run)
+    }
+    p.g.leave()
+  }
+}
+// ---- What he has reached stays, however he leaves: by the stick, the arrow, the menu, or because nobody presses any more.
+for(const how of ['arrow','stick','menu','quiet','no music']){
+  const p=alone();music(p);use(p,'speaker-dance');for(let n=1;n<=3;n++)row(p);mine(p);
+  if(how==='arrow')p.games.jump();else if(how==='stick'){p.stick={x:0,z:1};p.go(.6);p.stick=null}else if(how==='menu')p.games.close();else if(how==='quiet')p.go(BORED+3);else{p.g.press('off');p.go(1.2)}
+  assert(!p.g.at(),how);assert.equal(p.best.dance,3,'three rows are forgotten: '+how)
+}
 // ---- From the window: the card fetches the speaker and begins.
 {
   const p=alone(),card=()=>p.games.menu().find(c=>c.id==='speaker-dance');put(p,4.6,-1.4);p.go(.2);assert(card());card().then();until(p,()=>p.g.at(),'the card does not begin it');assert(p.g.out()&&p.g.now());assert.equal(row(p),1);p.g.leave();p.g.press('off');p.go(.3);card().then();assert(p.g.at()&&p.g.now());p.g.leave();free(p,'the card')
@@ -171,8 +191,12 @@ for(let k=0;k<3;k++){
 {
   const f=flats(),a=f.join('girl','A'),b=f.join('cat','B'),d=f.join('dog','D'),r=f.join('red','R'),go=t=>f.run(t);meet(f,[a,4.3,-1.0],[b,4.9,-1.0],[d,5.1,-.5],[r,4.3,-.5]);a.g.press('next');f.run(1);use(a,'speaker-dance');assert.equal(a.g.at().show,'','somebody who is played has to show it');
   row(a,go);row(a,go);until(a,()=>a.g.game.i===3,'nobody shows',go);f.run(.6);assert(b.g.pal.k>.5&&b.g.box().size>1.3,'he does not see it alive');assert.equal(b.g.bubble(),null);const told=b.told;row(a,go);f.run(12);assert(b.told-told<4,'whoever looks on talks');
+  // She leaves in the middle of a row: it falls asleep on his screen as well, and does not dance to the end for nobody.
+  until(a,()=>st(a)==='show'&&a.g.game.i===2||st(a)==='mine'&&hit(a,a.g.game.want())&&0,'nobody shows',go);a.g.leave();f.run(1.6);assert.equal(b.g.pal.k,0,'the speaker goes on dancing for nobody');f.run(.5);use(a,'speaker-dance');row(a,go);
   // All four at once: nobody stands in another.
   for(const p of [b,d,r]){f.run(.3);use(p,'speaker-dance')}for(const p of f.players)until(p,()=>st(p)==='mine','no turn for '+p.hero,go);const all=f.players;for(const p of all)for(const q of all)if(p!==q)assert(gap(p.s.p,q.s.p)>.35,p.hero+' stands in '+q.hero);
+  // The girl is tall: a small one behind her would not see himself. The line goes from his place to the lens, which stands between him and the speaker.
+  const girl=a.s.p;for(const p of [b,d,r]){const v=p.games.view(),q=p.s.p,k=(girl.z-q.z)/(v.z-q.z);assert(girl.z<q.z+.2||abs(q.x+(v.x-q.x)*k-girl.x)>.3,p.hero+' dances behind her: '+[q.x,q.z,girl.x,girl.z,v.x,v.z].map(n=>n.toFixed(2)))}
   assert(d.rounds.start('other'));f.run(.5);assert(!d.g.at(),'the round has to wait for her dance');assert(a.g.at()&&b.g.at(),'the round of another throws them off');for(const p of all)if(p!==d&&p.rounds.open&&p.games.action()&&p.games.action().id==='round-join')p.games.use();f.run(8);
   for(const p of all){p.g.leave()}f.run(8);use(a,'speaker-dance');row(a,go);b.g.press('off');f.run(2);assert(!a.g.at(),'she dances without music');b.g.press('next');f.run(1);use(a,'speaker-dance');row(a,go);b.g.press('next');f.run(1);assert(a.g.at(),'another song ends it');assert.equal(row(a,go),2);f.leave(a);f.run(9);rests(f,'all over');
   for(const p of f.players){assert.equal(p.g.pal.k,0,'the speaker never falls asleep');for(const h of heroes)assert(!p.g.acts[h]||!p.g.at())}
