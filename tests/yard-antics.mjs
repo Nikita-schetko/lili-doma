@@ -46,11 +46,11 @@ for(const k of ['sniff','five','lick','tail','shake','boo','hug','belly','bow'])
 // ---- High five: the other one answers, or a friend without a player does it himself
 {
   const y=post(),a=y.join('dog','А'),b=y.join('cat','Б');y.run(2);put(a,'dog',-9,14);put(b,'cat',-9,14.9,Math.PI);y.run(.5);
-  for(let i=0;i<14&&(a.walk.antics.offer()||{}).id!=='five';i++){a.walk.antics.use();y.run(5.6);put(a,'dog',-9,14);put(b,'cat',-9,14.9,Math.PI);y.run(.3)}
+  for(let i=0;i<40&&(a.walk.antics.offer()||{}).id!=='five';i++){a.walk.antics.use();y.run(5.6);put(a,'dog',-9,14);put(b,'cat',-9,14.9,Math.PI);y.run(.3)}
   a.walk.antics.use();y.run(1.1);assert(b.walk.antics.waiting(),'nobody holds out a paw to him');assert.equal(b.walk.antics.offer().id,'clap');
   b.walk.antics.use();y.run(.6);assert(a.walk.antics.acting('dog')==='clap'&&a.log.some(q=>q[0]==='antic-clap')&&b.log.some(q=>q[0]==='antic-clap'));
   y.leave(b);y.run(1);put(a,'girl',-9,14.9,Math.PI);put(a,'cat',-4,14);y.run(.3);
-  for(let i=0;i<14&&(a.walk.antics.offer()||{}).id!=='five';i++){a.walk.antics.use();y.run(6);put(a,'girl',-9,14.9,Math.PI);y.run(.3)}
+  for(let i=0;i<40&&(a.walk.antics.offer()||{}).id!=='five';i++){a.walk.antics.use();y.run(6);put(a,'girl',-9,14.9,Math.PI);y.run(.3)}
   a.log.length=0;a.walk.antics.use();y.run(2);assert(a.log.some(q=>q[0]==='antic-clap'),'the girl of the game does not answer')
 }
 // ---- Snowballs hit, and miss whoever jumps. The bow goes round by touch

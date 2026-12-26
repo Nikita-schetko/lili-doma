@@ -13,7 +13,9 @@ const clamp=x=>x<0?0:x>1?1:x,smooth=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,
 const pots=[0xff7f6b,0x4cc0b0,0xffc53d,0x7f9cf0,0xf58fb8,0x7ccf6a],link=.20,g0=9.8;
 export function catsParts({season,models}){
   const winter=season==='winter',root=new T.Group();root.name='Cats';
-  const high=(x,z)=>floorY+heightAt(x,z)+(winter?snowAt(x,z):0),paint=new T.MeshLambertMaterial({vertexColors:true});
+  const high=(x,z)=>floorY+heightAt(x,z)+(winter?snowAt(x,z):0),
+    // One material for each kind of mesh: shared, three would look its shader up anew at every one of them in every frame.
+    paint=new T.MeshLambertMaterial({vertexColors:true}),paintSix=new T.MeshLambertMaterial({vertexColors:true}),paintMeat=new T.MeshLambertMaterial({vertexColors:true});
   // ---- The table: a round board on three legs, a cloth and a plate.
   const desk=new T.Group(),h=table.h;
   for(let i=0;i<3;i++){const a=i*PI*2/3+.4;cyl(desk,0xa8713f,sin(a)*.26,h/2-.02,cos(a)*.26,.032,.04,h,8)}
@@ -25,7 +27,7 @@ export function catsParts({season,models}){
   const one=new T.Group();
   if(winter){ball(one,0xffffff,0,.100,0,.118,.106,.118);ball(one,0xffffff,0,.230,0,.080,.074,.080);cyl(one,0xff8a2b,0,.232,.10,.003,.016,.075,7).rotation.x=PI/2;for(const s of [-1,1])box(one,0x3a3540,s*.030,.256,.070,.018,.022,.014);cyl(one,0xe5594f,0,.170,0,.066,.072,.030,12);box(one,0xe5594f,.052,.140,.088,.030,.060,.016);for(let i=0;i<2;i++)box(one,0x3a3540,0,.080+i*.045,.116-.007*i,.018,.018,.012)}
   else{cyl(one,0xffffff,0,.105,0,.130,.112,.20,16);cyl(one,0xe9e9ee,0,.211,0,.138,.138,.014,16);cyl(one,0xffffff,0,.232,0,.03,.118,.032,16);ball(one,0x5a5560,0,.264,0,.024,.020,.024);for(const s of [-1,1])ball(one,0x5a5560,s*.146,.155,0,.030,.016,.028)}
-  const shape=bake(one,paint).geometry,six=new T.InstancedMesh(shape,paint,6);six.name='CatsWall';six.frustumCulled=false;six.castShadow=false;root.add(six);
+  const shape=bake(one,paint).geometry,six=new T.InstancedMesh(shape,paintSix,6);six.name='CatsWall';six.frustumCulled=false;six.castShadow=false;root.add(six);
   // Struck, one of them flies a few metres; a stolen sausage may be anywhere, see update().
   six.userData.spots=[wall.x-4,wall.x+4,0,4,wall.z-4,wall.z+4];const plate=[table.x-.7,table.x+.7,0,2,table.z-.7,table.z+.7];
   const tint=new T.Color();for(let i=0;i<6;i++)six.setColorAt(i,tint.set(winter?0xffffff:pots[i]));
@@ -33,7 +35,7 @@ export function catsParts({season,models}){
   const meat=new T.CapsuleGeometry(.034,.082,2,8),col=[],c1=new T.Color(0xc9573a),c2=new T.Color(0x9a3b26);
   for(let i=0;i<meat.attributes.position.count;i++){const c=abs(meat.attributes.position.getY(i))>.066?c2:c1;col.push(c.r,c.g,c.b)}
   meat.setAttribute('color',new T.Float32BufferAttribute(col,3));
-  const string=new T.InstancedMesh(meat,paint,most);string.name='Sausages';string.frustumCulled=false;root.add(string);
+  const string=new T.InstancedMesh(meat,paintMeat,most);string.name='Sausages';string.frustumCulled=false;root.add(string);
   // ---- What Lili sees: a fan on the ground.
   const fanG=new T.CircleGeometry(4.6,18,PI/2-.52,1.04);fanG.rotateX(-PI/2);fanG.rotateY(PI);
   const fan=new T.Mesh(fanG,new T.MeshBasicMaterial({color:0xffb02e,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));fan.renderOrder=4;fan.visible=false;root.add(fan);
@@ -119,7 +121,7 @@ export function catsParts({season,models}){
     else if(what==='heart'){k.hearts(d.x,d.y||.6,d.z)}
     else if(what==='refill'){k.play('plop',d,.4);k.burst('puffs',d.x,.35,d.z,.7)}
   }
-  return {root,update,event,clear(){later.length=0;fan.visible=false;roped=false},dispose(){for(const m of [board,six,string,fan])m.geometry.dispose();paint.dispose();fan.material.dispose()}}
+  return {root,update,event,clear(){later.length=0;fan.visible=false;roped=false},dispose(){for(const m of [board,six,string,fan])m.geometry.dispose();for(const m of [paint,paintSix,paintMeat])m.dispose();fan.material.dispose()}}
 }
 
 // ---- Sounds, cooked in the kitchen of yard-sounds.js

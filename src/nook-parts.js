@@ -39,10 +39,15 @@ export function makeLoose(){
   }
 }
 
+// What the hiding places build with. By name: the whole of three handed over would mean that all of it has to come along,
+// 190 KB that nobody uses. tests/size.mjs knows if a word is missing.
+const three={BoxGeometry:T.BoxGeometry,BufferAttribute:T.BufferAttribute,BufferGeometry:T.BufferGeometry,CircleGeometry:T.CircleGeometry,Color:T.Color,CylinderGeometry:T.CylinderGeometry,DoubleSide:T.DoubleSide,
+  DynamicDrawUsage:T.DynamicDrawUsage,Euler:T.Euler,Float32BufferAttribute:T.Float32BufferAttribute,FrontSide:T.FrontSide,InstancedMesh:T.InstancedMesh,LatheGeometry:T.LatheGeometry,Matrix4:T.Matrix4,Mesh:T.Mesh,
+  MeshBasicMaterial:T.MeshBasicMaterial,MeshLambertMaterial:T.MeshLambertMaterial,Quaternion:T.Quaternion,RepeatWrapping:T.RepeatWrapping,SphereGeometry:T.SphereGeometry,TorusGeometry:T.TorusGeometry,Vector2:T.Vector2,Vector3:T.Vector3};
 export function makeNookStage({world,rules,body,noise=()=>{},reduced=false}){
   const {scene,camera}=world,props=[],inside=[];
   const decor=id=>rooms.filter(q=>q.id===id)[0].decor,loose=world.loose||(world.loose=makeLoose());
-  const kit={T,scene,light:world.lightDevice,reduced,decor,loose,noise,body,quilt:{at:quilt,tint:quiltTint[0],y:lowBed,x:bedCentre.x,z:bedCentre.z},find:(id,name)=>decor(id).getObjectByName(name)};
+  const kit={T:three,scene,light:world.lightDevice,reduced,decor,loose,noise,body,quilt:{at:quilt,tint:quiltTint[0],y:lowBed,x:bedCentre.x,z:bedCentre.z},find:(id,name)=>decor(id).getObjectByName(name)};
   rules.list.forEach((n,i)=>{if(n.early&&decor(n.room))props[i]=n.prop(kit)});
   const tails={},look={fun:null};
   const tail=m=>tails[m.root.uuid]||(tails[m.root.uuid]=m.root.getObjectByName('Tail'));

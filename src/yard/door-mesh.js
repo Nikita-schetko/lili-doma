@@ -81,7 +81,7 @@ export function lightPatches(list,color){
     for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=from+j*(n+1)+i,b=a+n+1;idx.push(a,a+1,b+1,a,b+1,b)}
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);
-  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,fog:false,side:T.DoubleSide,blending:T.AdditiveBlending}));
+  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,fog:false,side:T.DoubleSide,forceSinglePass:true,blending:T.AdditiveBlending}));
   // Or three.js draws both sides one after the other.
   mesh.material.forceSinglePass=true;
   mesh.renderOrder=2;mesh.frustumCulled=false;mesh.visible=false;return mesh

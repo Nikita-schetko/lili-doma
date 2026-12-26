@@ -197,9 +197,9 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
   function bowling(){
     if(!standing())return;
     for(const h of ids){
-      const a=there(h)&&body(h);if(!a||!mine(h)||a.y>.5||!loose(h)&&!(T.flop&&T.flop.h===h))continue;
+      const a=there(h)&&body(h);if(!a||!mine(h)||a.y>.5)continue;
       const dx=clamp(a.x,pieces[0].x,pieces[2].x)-a.x,dz=wall.z-a.z,d=hypot(dx,dz);
-      if(d>(h==='dog'?.44:.34))continue;
+      if(d>(h==='dog'?.44:.34)||!loose(h)&&!(T.flop&&T.flop.h===h))continue;
       const p=T.flop&&T.flop.h===h?T.flop:null,v=p?p.v:a.pace;
       // The ninja goes round it, and nothing so much as trembles. Friends without a player are careful as well.
       if(h==='cat'||!p&&(v<.7||!played(h)&&!T.run)){if(d>.01&&!(h==='cat'&&walk.busy())){a.floor=nav.move(a,-dx/d*.03,-dz/d*.03,a.radius)}continue}
@@ -450,7 +450,7 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
     bowling();chase(dt);meet(dt);manner(dt);
     if(!T.left&&!T.run||T.left<most){if((refill+=T.run?0:dt)>(T.left?40:24)){refill=0;T.left=most;emit('refill',{x:table.x,z:table.z})}}
     // Lili and the thief. Whoever leads her on this screen lets her run.
-    if(walk.aide&&walk.alone&&walk.alone(dog)&&firm('dog')&&!walk.over&&!walk.treasure&&!(walk.due&&walk.due(dog))){
+    if((T.run||me()==='cat')&&walk.aide&&walk.alone&&walk.alone(dog)&&firm('dog')&&!walk.over&&!walk.treasure&&!(walk.due&&walk.due(dog))){
       const r=T.run,chased=r&&r.t<1.5&&r.t>.05&&!r.dogs&&!r.bot;
       if(chased){r.dogs=true;if(walk.aide.busy())walk.aide.stop();walk.aide.start(hound,'dog',{far:20,loose:true,name:'cats'})}
       else if(!T.guard&&lurking()&&!walk.busy()&&T.time>cooled&&gap(body('cat'),table)<5.4&&gap(dog,table)<11&&!(rounds&&rounds.only())&&(!walk.aide.busy()||walk.aide.name!=='cats')){if(walk.aide.busy())walk.aide.stop();walk.aide.start(watch,'dog',{far:20,loose:true,name:'cats'})}

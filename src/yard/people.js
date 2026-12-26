@@ -927,7 +927,10 @@ const oldBones=side=>(shader,renderer)=>{
     vec4 bonePixel(const in float k){return texture2D(boneTexture,(vec2(mod(k,SIDE),floor(k/SIDE))+.5)/SIDE);}
     mat4 getBoneMatrix(const in float i){float j=floor(i+.5)*4.;return mat4(bonePixel(j),bonePixel(j+1.),bonePixel(j+2.),bonePixel(j+3.));}`.replace(/SIDE/g,side+'.'))
 };
-const cloth=(map,side=SIDE)=>{const m=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});m.onBeforeCompile=oldBones(side);return m};
+const cloth=(map,side=SIDE)=>{const m=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});m.onBeforeCompile=oldBones(side);
+  // three tells programs apart by the text of that function, and the text is the same for every width: the children of the yard
+  // got the shader of the neighbours, and on an old tablet they lay in long rags all over the snow.
+  m.customProgramCacheKey=()=>'bones '+side;return m};
 
 export function makePerson(kind='student',season='summer'){
   if(!bodies[kind])kind='student';

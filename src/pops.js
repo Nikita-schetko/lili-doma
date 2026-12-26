@@ -33,7 +33,7 @@ export function pops(world){
   }
   g.setIndex(indices);g.setAttribute('position',new T.BufferAttribute(data,3));
   g.setAttribute('color',new T.BufferAttribute(rgb,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));
-  const m=new T.Mesh(g,new T.MeshBasicMaterial({map:icons(),vertexColors:true,depthWrite:false,transparent:true,side:T.DoubleSide}));
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({map:icons(),vertexColors:true,depthWrite:false,transparent:true,side:T.DoubleSide,forceSinglePass:true}));
   m.material.forceSinglePass=true;m.visible=false;m.frustumCulled=false;m.renderOrder=6;
   world.scene.add(m);
   const center=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();

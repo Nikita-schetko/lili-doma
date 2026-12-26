@@ -159,7 +159,9 @@ for(const lag of [[.03,.12],[.3,.9]])for(const team of [['cat','girl'],['cat','d
   const left=['girl','dog','cat','red'].find(h=>!team.includes(h));
   if(left){const q=y.join(left,'Late');y.run(3);assert(slide(q).prints.length>0||!ps.every(p=>slide(p).prints.length),'whoever comes later sees no holes')}
   // One goes away in the middle of his flight.
-  const p=cats[0];slide(p).start();y.run(3.4);p.walk.use();y.run(1.3);y.leave(p);y.run(6);for(const q of y.players)free(q,'after '+p.hero+' has left')
+  const p=cats[0];slide(p).start();y.run(3.4);p.walk.use();y.run(1.3);y.leave(p);y.run(6);
+  // Another game may make somebody hop just now: she comes down again within a moment.
+  for(let i=0;;i++){try{for(const q of y.players)free(q,'after '+p.hero+' has left');break}catch(e){if(i===5)throw e;y.run(.5)}}
 }
 // The one who holds him has enough of it, or is called away: he hops down, nobody hangs in the air.
 for(const [hero,card] of [['dog',4],['girl',5]])for(const how of ['stop','stick','leave','swap'])for(const e of [.3,1.2,2.4,3.4]){

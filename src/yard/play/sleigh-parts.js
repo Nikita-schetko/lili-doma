@@ -115,7 +115,7 @@ export function sleighParts({season,lightDevice,models}){
   for(let i=0;i<tv;i++){gc[i*4]=.20;gc[i*4+1]=.27;gc[i*4+2]=.42;gc[i*4+3]=i===0?.34:i<=RIM?.27:0}
   const fixed=gi.length;for(let s=0;s<2;s++)for(let i=0;i<LEN;i++){const j=(i+1)%LEN,a=tv+(s*LEN+i)*3,b=tv+(s*LEN+j)*3;for(const o of [0,1])gi.push(a+o,a+o+1,b+o,a+o+1,b+o+1,b+o)}
   const gg=new T.BufferGeometry(),gP=new T.BufferAttribute(gp,3).setUsage(T.DynamicDrawUsage),gC=new T.BufferAttribute(gc,4).setUsage(T.DynamicDrawUsage);gg.setAttribute('position',gP);gg.setAttribute('color',gC);gg.setIndex(gi);
-  const sheet=new T.Mesh(gg,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));sheet.name='SleighGround';sheet.frustumCulled=false;sheet.renderOrder=1;root.add(sheet);
+  const sheet=new T.Mesh(gg,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));sheet.name='SleighGround';sheet.frustumCulled=false;sheet.renderOrder=1;root.add(sheet);
   // Every 16 cm a new pair of marks. `age` lets them go after a while, the oldest place is used again.
   const marks=[];for(let i=0;i<LEN;i++)marks.push({x:0,y:0,z:0,h:0,k:0,cut:true,age:99});let head=0,tail=0,lx=1e9,lz=1e9,fading=0;
   function mark(x,z,h,k,cut){const q=marks[head];q.x=x;q.z=z;q.y=heightAt(x,z);q.y+=q.y?.02:0;q.h=h;q.k=k;q.cut=cut;q.age=0;head=(head+1)%LEN;tail=min(LEN-1,tail+1);marks[head].cut=true;marks[head].k=0}

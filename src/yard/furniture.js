@@ -876,7 +876,7 @@ function meshSheet(list){
   });
   map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.NoColorSpace;map.anisotropy=8;
   const geo=shell(pos,idx,nor);geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  const m=new T.Mesh(geo,new T.MeshLambertMaterial({color:0x3fa56c,alphaMap:map,transparent:true,depthWrite:false,side:T.DoubleSide}));
+  const m=new T.Mesh(geo,new T.MeshLambertMaterial({color:0x3fa56c,alphaMap:map,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true}));
   m.material.forceSinglePass=true;m.name='chain-link';return m
 }
 function labelMesh(root,list){

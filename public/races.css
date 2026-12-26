@@ -26,7 +26,7 @@
 /* Opposite the cross: the way back to «Кто играет?». */
 #hall-back{position:absolute;left:9px;top:9px;z-index:1;padding:0 3px 0 0}#hall-back svg{width:22px;height:22px}
 #panel.lobby #close,#hall-back{height:44px;width:44px}#panel.lobby #close{font-size:32px}
-#counting{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;color:#573537;font-size:5.2vmin;background-color:#87dcd1;background-image:radial-gradient(ellipse at 50% 49%,#fffce8 0%,#fff2c7 38%,transparent 82%),radial-gradient(#fff9 8%,transparent 9%);background-size:100% 100%,4vmin 4vmin}
+#counting{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;color:#573537;font-size:5.2vmin;background-color:#87dcd1;background-image:radial-gradient(ellipse at 50% 49%,#fffce8 0%,#fff2c7 38%,transparent 82%),radial-gradient(#fff9 8%,transparent 9%);background-size:100% 100%,4vmin 4vmin}
 .eyelids{margin:0 0 .38em;width:5em;border-bottom:4px solid #845245}
 #countdown{border:4px solid #974821;border-radius:50%;width:1.63em;height:1.63em;display:flex;align-items:center;justify-content:center;font-size:2.55em;background:#ffd36b;color:#873430;box-shadow:0 .07em #c46a40,inset 0 0 0 5px #fff5b2;margin:.18em}
 #counting small{font-size:.62em}

@@ -213,8 +213,8 @@ export function makeSpin(given){
 
   // ---- How h looks at this moment. Nothing: he goes on his own feet.
   function shape(h,o){
+    const q=on[h];if(!air[h]&&!knocks[h]&&(!q||q.stage==='go'))return null;
     K.fresh(o);if(air[h])return F.flying(air[h],o,winter);if(knocks[h])return F.bonked(knocks[h],o);
-    const q=on[h];if(!q||q.stage==='go')return null;
     F.seated(q,disc,o);if(q.i>3){const p=F.spot(F.angle(disc.a,q.i),q.R=railAt(q));o.x=p.x;o.z=p.z}
     if(q.stage==='hop'&&q.from)F.hop(q,o);return o
   }
@@ -349,7 +349,7 @@ export function makeSpin(given){
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||knocks[h]||jobs[h])};
   return {disc,on,air,dizzy,knocks,jobs,my,body,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,gauge,things,sit,push,press,launch,jump,pose:shape,bonk,skill,
-    busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on!=='fly')press();return true},
+    place:{x:hub.x,z:hub.z,r:15},busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on!=='fly')press();return true},
     loose:()=>['girl','dog'].some(h=>on[h]||air[h]||knocks[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(on[h]&&on[h].stage==='on'||air[h])},
     post:b=>{const h=heroOf(b);return h&&on[h]&&on[h].stage==='on'?door({x:hub.x-1,z:hub.z+1.6},1.9):null}}
 }

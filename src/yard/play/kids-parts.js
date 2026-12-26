@@ -43,7 +43,7 @@ export function kidsParts({season,lightDevice}){
   // ---- eight flat pictures in one mesh: three shadows, two in chalk, three balloons
   const N=8,pos=new Float32Array(N*12),uv=new Float32Array(N*8),col=new Float32Array(N*16),ids=[];for(let i=0;i<N;i++)ids.push(i*4,i*4+1,i*4+2,i*4+1,i*4+3,i*4+2);
   const geo=new T.BufferGeometry(),live=(n,a,k)=>{const b=new T.BufferAttribute(a,k);b.setUsage(T.DynamicDrawUsage);geo.setAttribute(n,b);return b},P=live('position',pos,3),U=live('uv',uv,2),C=live('color',col,4);geo.setIndex(ids);
-  const map=sheet(lightDevice?256:512),flat=new T.Mesh(geo,new T.MeshBasicMaterial({map,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  const map=sheet(lightDevice?256:512),flat=new T.Mesh(geo,new T.MeshBasicMaterial({map,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
   flat.name='Kids chalk';flat.frustumCulled=false;flat.renderOrder=4;root.add(flat);
   // The shades go with the children, two pictures lie where she draws.
   const where=flat.userData.spots=new Float32Array(30);
@@ -70,7 +70,8 @@ export function kidsParts({season,lightDevice}){
     const {core}=game,a=walk.lead();let near=99;for(const k of core.kids)near=min(near,hypot(k.x-a.x,k.z-a.z));
     root.visible=near<FAR;if(!root.visible)return;time+=dt;owed+=dt;
     // Behind the house or behind one's back it is enough to know where they are.
-    if(model.mesh.userData.hid&&++idle%4){model.where(core);return}
+    // Far off every second picture will do.
+    if((model.mesh.userData.hid||near>15)&&++idle%(model.mesh.userData.hid?4:2)){model.where(core);return}
     dt=owed;owed=0;
     model.kid.forEach(q=>{q.lowly=walk.who!=='girl'});
     model.update(min(dt,.1),core.time,core);

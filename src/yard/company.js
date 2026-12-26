@@ -102,7 +102,6 @@ export function makeCompany(scene,season){
       p3.set(tiny.x,floorY+.007+(tiny.snow||0)+heightAt(tiny.x,tiny.z)*1.004,tiny.z);spots.setMatrixAt(n++,m4.compose(p3,q4.setFromAxisAngle(up,tiny.heading),s3.set(s*.8,1,s*1.15)))
     }
     spots.count=n;spots.instanceMatrix.needsUpdate=true;
-    root.updateMatrixWorld();
     // Two noses really meet: where hers is, the played cat learns here, in his own space.
     const q=friends.contact&&friends.contact(),c=q&&cast.find(c=>c.a===q.to),spot=c&&c.m.root.visible&&(c.m[q.part]||c.m.points&&c.m.points[q.part]),f=q&&q.body.fun;
     if(spot&&f){
