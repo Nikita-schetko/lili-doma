@@ -13,7 +13,7 @@ export const find=.42;
 // How long the machine waits for step number n+1, in seconds.
 export const patience=n=>n<warm?1e9:1.9*exp(-(n-warm)/92);
 // How often the same foot comes twice.
-export const twist=n=>n<surprises?0:min(.42,.12+(n-surprises)*.0036);
+export const twist=n=>n<surprises?0:min(.42,.08+(n-surprises)*.0036);
 
 export function makeSteps({random=Math.random,cue=()=>{}}={}){
   const s={on:false,n:0,row:0,want:0,last:-1,since:0,trip:9,clean:9,slips:0,late:0,idle:0,pace:0,free:0,tug:false,over:false,t:0};
