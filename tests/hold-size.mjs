@@ -25,7 +25,10 @@ const names=p=>p.clicks.map(c=>c[0]).join(' ');
   assert.equal(p.clicks.length,7,'a quick tap was lost or counted twice');const c=p.clicks[0][1];assert(c.type==='click'&&c.bubbles&&c.cancelable&&c.clientX===100)}
 {const p=page();p.tap(1000);assert.equal(p.tap(1700),false,'a slow second tap is Safari\'s');assert.equal(p.tap(1900,{x:300}),false,'another place is another tap');
   assert.equal(p.tap(2100,{x:300,dx:40}),false,'a finger that slides makes no tap');assert.equal(p.tap(2300,{x:300}),false,'and what follows it is a first one');
-  assert.equal(p.tap(2450,{x:300,others:1}),false,'the other hand holds the stick');assert.equal(p.tap(2600,{x:300,held:900}),false,'a long press');assert.equal(names(p),'')}
+  assert.equal(p.tap(2450,{x:300,others:1}),false,'the other hand holds the stick');assert.equal(names(p),'')}
+// Safari makes no click of a slow press: a button gets it here, once, the floor does not, and a finger that slid away or a game that holds the button neither.
+{const p=page(),floor=p.element('floor','CANVAS');floor.closest=()=>null;assert.equal(p.tap(1000,{held:1600}),true,'a slow thumb is lost');assert.equal(p.tap(4000,{held:750}),true);assert.equal(names(p),'bark bark');
+  p.at=floor;assert.equal(p.tap(7000,{held:1600,target:floor}),false,'the floor has its own long finger');p.at=p.bark;assert.equal(p.tap(9000,{held:1600,dx:40}),false);assert.equal(p.tap(12000,{held:1600,defaultPrevented:true}),true);assert.equal(p.tap(15000,{held:1600,others:1}),false,'the other hand holds the stick');assert.equal(names(p),'bark bark')}
 {const p=page();p.tap(1000);assert.equal(p.tap(1150,{defaultPrevented:true}),true);assert.equal(names(p),'','the yard has made that click already');
   p.at=p.jump;assert.equal(p.tap(1300),true);assert.equal(names(p),'','the button is gone, and what lies beneath was tapped');
   p.at=null;assert.equal(p.tap(1450),true);p.at=p.bark;p.bark.disabled=true;assert.equal(p.tap(1600),true);assert.equal(names(p),'','a button that is off was tapped');
