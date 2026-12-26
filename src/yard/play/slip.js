@@ -222,11 +222,14 @@ export function makeSlip({walk,nav,season='winter',rounds,emit=()=>{},tell=()=>{
   function greet(){if(run.best)tell(BEST,heroes.indexOf(run.best.who),run.best.s,run.best.u);for(const h of heroes)if(act(h)&&act(h).own)say(h)}
 
   // ---- The lens: their faces while they wiggle, low behind them on the way, and in front of the snowman
-  const eye={on:'',P:[0,0,0],T:[0,0,0],angle:0,next:0,look:0};
+  const eye={on:'',P:[0,0,0],T:[0,0,0],angle:0,next:0,look:0,near:0};
   function framed(){
     const a=act(me());if(my.on!=='go'||!a||a.stage==='run')return null;const o=a.o,tall=now.aspect<=1;
     if(a.stage==='sit'||a.stage==='ready'){const n=heroes.filter(h=>act(h)&&act(h).stage!=='run').length;return n>1?[-20.1,1.72,1.12,-23.8,2.06,.48,'front']:[o.s+2.7,o.u-1.0,1.02,o.s-.2,o.u,.52,'front']}
-    if(a.stage==='slide')return [o.s-3.1,o.u*.96+.10,1.55,o.s+1.2,o.u,.42,'low'];
+    if(a.stage==='slide'){
+      // He comes round and looks at us, or he is a ball of snow: closer and lower, till he sits again.
+      const n=eye.near+=((o.mode==='sit'?0:o.mode==='back'?1:.6)-eye.near)*.06;return [o.s-3.1+.95*n,o.u*.96+.10,1.55-.42*n,o.s+1.2-.5*n,o.u,.42+.08*n,'low']
+    }
     // In front of the snowman, from the side where nobody and nothing stands between.
     if(eye.on!=='meet'||(eye.look-=1/60)<0){eye.look=.6;let best=1e9;angles.forEach((c,i)=>{const k=hides(o,c)-(eye.on==='meet'&&i===eye.angle?1.5:0)+i*.1;if(k<best-1e-6){best=k;eye.next=i}});eye.angle=eye.next}
     const c=angles[eye.angle];return [o.s+c[0],o.u+c[1],1.25,o.s,o.u,tall?.62:.58,'meet']
@@ -238,7 +241,7 @@ export function makeSlip({walk,nav,season='winter',rounds,emit=()=>{},tell=()=>{
     return n
   }
   function shoot(dt){
-    const w=framed();if(!w){lens=null;eye.on='';return}
+    const w=framed();if(!w){lens=null;eye.on='';eye.near=0;return}
     if(eye.on!==w[6]){eye.on=w[6];for(let i=0;i<3;i++){eye.P[i]=w[i];eye.T[i]=w[i+3]}lens={id:'slip'+(++serial),x:0,z:0,yaw:0,far:3,y:1,high:1,free:false,own:true,melt:true}}
     const low=w[6]==='low',k=1-exp(-dt*(low?7:4));for(let i=0;i<3;i++){eye.P[i]+=(w[i]-eye.P[i])*k;eye.T[i]+=(w[i+3]-eye.T[i])*k}
     if(low){eye.P[0]=w[0];eye.T[0]=w[3]}

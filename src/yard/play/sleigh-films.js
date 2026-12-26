@@ -95,7 +95,7 @@ export const kinds=['roll','spin','dive','angel'],LAST=3.0,ANGEL=3;
 // For so long the film waits at that place, `tip.wings` runs instead, see tumbled() in sleigh.js.
 export const REST=.5,WINGS=1.9,FLAPS=3;
 export const flap=w=>.5-.5*cos(w/WINGS*FLAPS*tau);
-const LAND=.46,LICK=[1.42,2.22],BACK=2.28;
+export const LAND=.46,LICK=[1.42,2.22],BACK=2.28;
 // Everything beside the sledge is told from it: `s` metres out into the snow, `f` ahead.
 export function beside(tip,s,f,o={x:0,z:0}){const n=sin(tip.h),c=cos(tip.h);o.x=tip.x+c*s*tip.side+n*f;o.z=tip.z-n*s*tip.side+c*f;return o}
 // Is there room for it? The snow where she lands, the place for Lili, and a free look at both.

@@ -83,6 +83,8 @@ export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
   function found(h,by,quiet){
     if(!hidden(h))return false;
     const s=st(h),nook=h!=='toy'&&!!N&&!!N.act(h);s.found=true;s.by=by;s.at=g.time;if(nook&&mine(h)&&h!==me()&&inNook(h))N.leave(h);if(!g.finds)g.first=h;g.finds=(g.finds||0)+1;done=0;g.look=null;
+    // He no longer crouches, she no longer peers: in a pose of ours neither would be let into the film of the hug.
+    for(const q of [h,by]){const c=q&&q!=='toy'&&body(q);if(c&&c.fun===st(q).f)c.fun=null}
     if(!quiet)emit('found',at(h,{by,nook,did:by===me(),left:hiders().filter(hidden).length}));
     if(h==='toy'&&g.perch>=0){const p=perches[g.perch];toy.y=ground;toy.x=p.s[0];toy.z=p.s[1];const b=by&&body(by);if(b&&gap(b,toy)<.5){toy.x=b.x+sin(b.heading)*.62;toy.z=b.z+cos(b.heading)*.62;if(!nav.valid(toy.x,toy.z,.15)){toy.x=p.s[0]+.3;toy.z=p.s[1]+.2}}toy.heading=b?atan2(b.x-toy.x,b.z-toy.z):0;toy.hop=.5}
     if(g.nose===h)g.nose='';if(hiders().some(hidden)&&g.phase==='seek'){if(!quiet)emit('plus',{n:bonus});if(R.boss())R.t-=bonus}
@@ -123,7 +125,7 @@ export function makeHide({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
           // Somebody! From here on a thumb that still lies on the stick breaks nothing off. The tug is that of nooks.js.
           k.soft(false);s.act='';let c=null;for(let i=0;i<16&&hidden(v)&&inNook(v)&&!(c=N.beside(v,m));i++)yield* k.wait(.15);
           if(c)yield* k.bring(b,c,2.4,.08,2.5);
-          if(hidden(v)&&!(c&&inNook(v)&&gap(b,c)<.5&&N.pull(m,v)))catches(v,m);return
+          if(hidden(v)&&!(c&&inNook(v)&&gap(b,c)<.5&&N.pull(m,v)))catches(v,m,!inNook(v)&&gap(b,body(v))<1.6);return
         }
         if(q.n<0)return;
         g.checked[q.n]=g.time;const c={x:b.x+sin(q.p.h)*.45,z:b.z+cos(q.p.h)*.45};

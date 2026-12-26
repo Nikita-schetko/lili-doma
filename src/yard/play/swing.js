@@ -580,6 +580,8 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   // ---- The lens: from the front and a little aside, so that one looks into his face and he comes
   // flying towards it. When he jumps it goes back before him down the lane.
   const eye={x:0,z:0,y:1,far:4,high:1.3,yaw:0,id:''};
+  // How far they slide on after a throw: the lens is there before them.
+  const far0=[0,.95,1.55];
   function shoot(dt){
     const h=me(),s=seats[my.seat],b=lead();let x=0,z=0,y=.95,far=4,high=1.35,yaw=0,id='';
     if(my.on==='ride'&&s.h===h&&s.stage!=='go'){
@@ -587,7 +589,7 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
     }else if(my.on==='push'){
       id='ride';yaw=(s.i?1:-1)*.62;x=F.seatX(s.i);z=rig.z-.55;y=.85;far=4;high=1.4
     }else if(air[h]&&air[h].kind!==F.STEP){
-      const f=air[h],u=f.t/f.T;id='ride';yaw=(f.i?1:-1)*.24;x=b.x;z=b.z;y=u<1?.45+.72*b.y:h==='girl'?.62:.40;far=u<.75?4.1:h==='girl'?2.2:1.65;high=u<.75?1.35:.95;if(f.kind===F.SLIP){far=2.6;y=.62;high=1}
+      const f=air[h],u=f.t/f.T;id='ride';yaw=(f.i?1:-1)*.24;x=b.x;z=b.z;y=u<1?.45+.72*b.y:h==='girl'?.62:.40;far=u<.75?4.1:h==='girl'?2.2:1.65;high=u<.75?1.35:.95;if(f.kind===F.SLIP){far=2.6;y=.62;high=1}if(f.kind===F.THROWN&&u>.7){z=f.z1+far0[f.n];if(h!=='girl')y=.30}
     }else if(my.on==='after'){id='ride';yaw=eye.yaw;x=b.x;z=b.z;y=h==='girl'?.66:.36;far=h==='girl'?2.4:1.8;high=h==='girl'?1:.85}
     if(!id){lens=null;eye.id='';return}
     if(!eye.id){eye.id='swing'+(++film);Object.assign(eye,{x,z,y,far,high,yaw});lens={id:eye.id,x,z,yaw,far,y,high,free:false,own:true,melt:true}}

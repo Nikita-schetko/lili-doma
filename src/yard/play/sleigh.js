@@ -556,8 +556,10 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     if(!my.on||!run.on||!act(me())){lens=null;return}
     const t=run.tip,v=speed(),s=sin(team.h),c=cos(team.h);
     if(t){
-      const g=act('girl')?t.girl:t[me()]||t.girl,e=t.t,lies=t.kind===F.ANGEL&&!!act('girl'),near=lies?F.go(e,.05,.4):F.go(e,.2,1.1),x=F.mix(team.x+s*.4,g.x,near),z=F.mix(team.z+c*.4,g.z,near),a=t.face,flat=lies?F.go(e,.1,.45)*(1-F.go(e,.55,.95)):0;
-      view('fall'+run.n,x+sin(a)*.2,z+cos(a)*.2,PI+PI-a-.22*t.side,F.mix(F.mix(3.5,2.35,near),1.6,flat),F.mix(F.mix(.55,.52,near),.22,flat),F.mix(F.mix(1.35,.98,near),1.9,flat));return
+      const g=act('girl')?t.girl:t[me()]||t.girl,e=t.t,lies=t.kind===F.ANGEL&&!!act('girl'),near=lies?F.go(e,.05,.4):F.go(e,.2,1.1),x=F.mix(team.x+s*.4,g.x,near),z=F.mix(team.z+c*.4,g.z,near),a=t.face,flat=lies?F.go(e,.1,.45)*(1-F.go(e,.55,.95)):0,
+        // Nearer still while she is licked: that is the picture one keeps.
+        kiss=act('girl')&&act('dog')?F.go(e,F.LICK[0]-.2,F.LICK[0]+.35)*(1-F.go(e,F.BACK-.12,F.BACK+.18)):0;
+      view('fall'+run.n,x+sin(a)*.2,z+cos(a)*.2,PI+PI-a-.22*t.side,F.mix(F.mix(3.5,2.35,near),1.6,flat)-.62*kiss,F.mix(F.mix(.55,.52,near),.22,flat),F.mix(F.mix(1.35,.98,near),1.9,flat));return
     }
     const coming=!run.go&&(!on('dog')||heroes.some(h=>act(h)&&(act(h).stage==='go'||act(h).stage==='hop'))||run.t<2.0);
     if(coming&&run.t<7&&my.t<7&&!run.rolls){

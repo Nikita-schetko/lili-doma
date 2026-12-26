@@ -286,10 +286,10 @@ export function makeTag({w,nav,random=Math.random,rounds,emit,tell,heroOf}){
     }
     const s=st(m);if(s.faces>.2&&s.lens&&m!==g.it){const l=s.lens,girl=m==='girl';return {x:l.x,y:(girl?1.3:.66)+.3*(1-min(1,l.d/1.3)),z:l.z,tx:b.x,ty:girl?1.1:.5,tz:b.z,fov:girl?54:56,time:.25}}
     const t=g.time-g.at,q=m===g.it?g.by:g.by===m?g.it:'';
-    if(!q||t>1.05||g.phase!=='run')return null;
+    if(!q||t>1.35||g.phase!=='run')return null;
     const c=body(q);if(!c||gap(c,b)>2)return null;
-    if(q!=='toy'&&w.here('girl')+w.here('dog')+w.here('cat')+w.here('red')>1)return {x:c.x,z:c.z,id:'tag'+g.seq,tall:m==='girl'||q==='girl'};
-    if(memo.pair!==g.seq){memo.pair=g.seq;memo.w=aside(nav,b,c)}return memo.w
+    // From the side, both of them whole: the bell over the head belongs into the picture.
+    if(memo.pair!==g.seq){const tall=m==='girl'||q==='girl';memo.pair=g.seq;memo.w=tall?aside(nav,b,c,{r:2.1,y:1.12,ty:.86,fov:54}):aside(nav,b,c)}return memo.w
   }
   return {g,round,offers,view,tick,body,toy,film:pose,
     has(b){if(!playing())return false;const h=heroOf(b);return !!h&&R.in(h)&&(busy(h)||g.phase==='ready'&&h===g.it&&R.t<3.2)},
