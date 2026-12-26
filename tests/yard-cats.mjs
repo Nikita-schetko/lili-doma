@@ -6,6 +6,7 @@ import {table,wall,crown,felled,films,lasts,pose,temper,most,catsMedals} from '.
 import {manners} from '../src/yard/hunt.js';
 import {plain} from '../src/yard/antics.js';
 import {floorY} from '../src/yard/layout.js';
+import {man} from '../src/yard/snowman.js';
 const heroes=['girl','dog','cat','red'];
 const cats=p=>p.walk.games.find('cats'),T=p=>cats(p).T,body=(p,h)=>p.crew.body?p.crew.body(h):null;
 const bodyOf=(w,h)=>h==='girl'?w.girl:h==='dog'?w.dog:h===(w.skin==='red'?'red':'cat')?w.cat:w.mate;
@@ -72,6 +73,14 @@ for(const season of ['winter','summer'])part('Ryzhik alone '+season,()=>{
   put(p,'red',-5,-15);put(p,'girl',-4,-14);put(p,'dog',-6,-14);y.run(6);cats(p).called('red');let up=0;for(let i=0;i<20;i++){y.run(1/30);up=Math.max(up,w.dog.y)}assert(up>.1,'she hops');
   // He teases her.
   y.run(9);put(p,'red',-5,-15);put(p,'dog',-6.6,-15);y.run(.2);const o=cats(p).offers(w.cat).find(q=>q.id==='cats-boo');assert(o,'«Бу!»');w.play('guest',o.scene);until(y,()=>T(p).run,6,'he pulls her tail');until(y,()=>!T(p).run,14,'and she runs after him');y.run(5);sane(y,'after teasing')
+});
+// The big snowman stands too fast for him, but his head goes for a flight, on the screen of a friend as well.
+part('the head of the big snowman',()=>{
+  reseed(9);const y=post({season:'winter',lag:[.05,.2]}),p=y.join('red','Папа'),q=y.join('girl','Соня');y.run(.6);for(const b of [0,1,2,3,4,5,6])p.keep.add('snowman',b);y.run(1);
+  const snow=z=>z.walk.games.find('snowman');assert(snow(q).made('up'),'the friend has no snowman');put(q,'girl',man.x+5,man.z+5);put(p,'dog',man.x+4,man.z+5);put(p,'red',man.x,man.z+4.4,Math.PI);
+  until(y,()=>cats(p).offers(p.walk.cat).some(o=>o.id==='cats-flop'&&o.at===man),3,'no button at the snowman',z=>z===p?{x:0,z:-1}:null);press(p,'cats-flop');
+  let high=0,his=0;for(let t=0;t<2;t+=1/30){y.run(1/30);high=Math.max(high,snow(p).mood.leap);his=Math.max(his,snow(q).mood.leap)}
+  assert(high>.4&&his>.4,'his head stays where it is '+high.toFixed(2)+' '+his.toFixed(2));y.run(4);assert(!snow(p).mood.leap&&!snow(p).mood.spin&&snow(p).made('hat'));sane(y,'after the snowman')
 });
 part('free friends',()=>{
   // Whoever has been played last goes on walking there, with his own head.

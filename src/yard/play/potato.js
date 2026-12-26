@@ -1,5 +1,5 @@
 import {floorY} from '../layout.js';
-import {heroes,names,gap,smooth,hold,dicer,put,pace,face,step,runTo,apart,mask,judge,verdict,clamp,turn,PI} from './party-kit.js';
+import {heroes,names,fetchCat,gap,smooth,hold,dicer,put,pace,face,step,runTo,apart,mask,judge,verdict,clamp,turn,PI} from './party-kit.js';
 
 // «Горячая картошка»: a round for everybody on the basketball court. Whoever has the steaming potato runs after the
 // others: a touch hands it on, the button throws it to the nearest one. He may leap aside, then it hops back like a
@@ -190,10 +190,10 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
   const tests=[[2,c=>c.booms],[1,c=>c.booms?0:c.had],[3,c=>c.dodged],[4,c=>c.gave]];
   const awards=r=>heroes.filter(h=>r.in(h)).map(h=>{const c=kids[heroes.indexOf(h)],w=words[verdict(r.extra||judge(ons(),tests,6),c.i)]||words[6];return {hero:h,title:w[0],icon:w[1]}});
   function label(){
-    const c=kids[now.holder];if(now.key==='ready')return 'Получил — скорее отдай другому!';if(now.key==='best')return 'Всем по картошке!';
+    const c=kids[now.holder];if(now.key==='ready')return 'Получил — отдай!';if(now.key==='best')return 'Всем по картошке!';
     if(!c||!c.on)return 'Лови!';if(now.stage)return c===own()?'БАБАХ! Вся в пюре!'.replace('Вся',c.i<2?'Вся':'Весь'):'БАБАХ! '+names[c.hero]+' в пюре!';
     if(now.air&&now.air.kind===1)return c===own()&&playing()?'Летит в тебя! Отскочи!':'Летит!';
-    return c===own()&&playing()?'Горячо! Отдай скорее!':'Убегай! Картошка: '+names[c.hero]
+    return c===own()&&playing()?'Горячо! Отдай!':'Убегай!'
   }
   function hear(from,kind,...v){
     const r=now.r;if(!now.on||!r)return;
@@ -224,17 +224,17 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
     if(tall){lens.yaw=PI/2;lens.x=clamp(b.x*.6+q.x*.4+.5,field.x0+2.0,field.x1-2.4);lens.z=mid.z+(b.z-mid.z)*.6;lens.far=4.4;lens.high=4.9}
     else{
       // Both of them, and neither under the stick: the farther apart, the farther away is the lens.
-      const wide=max(0,abs(b.x-q.x)-2.2);lens.yaw=0;lens.x=(b.x*.55+q.x*.45)-.3;lens.z=mid.z+.35+((b.z+q.z)/2-mid.z)*.45;lens.far=4.5+.16*wide;lens.high=4.1+.28*wide
+      const wide=max(0,abs(b.x-q.x)-2.2);lens.yaw=0;lens.x=(b.x*.55+q.x*.45)-.3;lens.z=mid.z+.35+((b.z+q.z)/2-mid.z)*.45;const low=1-.24*clamp((aspect-1.45)/.6,0,1);lens.far=(4.5+.16*wide)*low;lens.high=(4.1+.28*wide)*low
     }
     return lens
   }
   const at={x:stop.x,z:stop.z},call={id:'potato-go',label:'Горячая картошка!',icon:'potato',at,range:1.7,bias:-.4,tap:()=>rounds.start('potato')};
   const cast={id:'potato-throw',label:'Кидай!',icon:'potato-throw',at,hop:0,now:true,tap:press},skip={id:'potato-dash',label:'Отскочи!',icon:'potato-dash',at,hop:0,now:true,tap:press};
   return {now,kids,heat,holds:has,aim:()=>playing()&&now.key==='run'&&has(own())?nearest(own(),reach):null,press,mine:()=>playing()?own():null,
-    round:{title:'Горячая картошка',icon:'potato',words:'Получил — скорее отдай другому!',phases:[['ready',READY,true],['run',RUN,true],['best',BEST,true]],min:2,max:4,bots:true,late:true,pranks:false,
-      begin,phase(r,name){now.key=name;if(name==='run'){now.t=0;told=-9;emit('go',{x:mid.x,z:mid.z,mine:r.in(me())})}else if(name==='best')praise(r)},join,part,end:finish,awards,label},
+    round:{title:'Горячая картошка',short:'Картошка',icon:'potato',words:'Получил — скорее отдай другому!',phases:[['ready',READY,true],['run',RUN,true],['best',BEST,true]],min:2,max:4,bots:true,late:true,pranks:false,
+      call:()=>fetchCat(walk),begin,phase(r,name){now.key=name;if(name==='run'){now.t=0;told=-9;emit('go',{x:mid.x,z:mid.z,mine:r.in(me())})}else if(name==='best')praise(r)},join,part,end:finish,awards,label},
     offers(a){return !now.on&&gap(a,at)<call.range&&!rounds.why('potato')?[call]:none},
-    prompt(){if(!playing()||now.key==='best'||now.stage||now.key==='ready')return null;const q=has(own())?cast:skip;q.at=lead();return q},
+    prompt(){if(!playing()||now.key==='best'||now.stage||now.key==='ready'||now.holder<0||now.air&&now.air.kind===3)return null;const c=own(),q=has(c)?cast:skip;if(q===skip&&c.rest>0)return null;q.at=lead();return q},
     busy:playing,has:b=>now.on&&kids.some(c=>c.on&&c.body===b),loose:()=>now.on,still:playing,steady:playing,nameless:()=>now.on&&(now.key==='best'||now.stage===1),
     tick,hear,view,greet(){ask=true},jump(){if(!playing())return false;press();return true},tap:()=>playing(),
     release(){if(!now.on)for(const c of kids)if(!c.on)c.face.bare(c.body)},clock:()=>time}

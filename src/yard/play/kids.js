@@ -118,20 +118,33 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
   // Nobody walks through a child: he makes room.
   function aside(k,dt){
     for(const h of heroes)if(out(h)){const a=body(h),d=gap(a,k),r=cat(h)?.34:.46;if(d<r&&a.y<.6){const x=d>.02?(k.x-a.x)/d:cos(a.heading),z=d>.02?(k.z-a.z)/d:-sin(a.heading);nav.move(k,x*min(r-d,1.8*dt),z*min(r-d,1.8*dt),.18)}}
-    if(!(k===lera&&k.code===LIFE&&k.there))unveil(k,dt);
+    if(!(k===lera&&k.code===LIFE&&k.there)||rounds&&rounds.only()&&!tag.on)unveil(k,dt);
     for(const q of kids)if(q!==k){const d=gap(q,k);if(d<.46){const x=d>.02?(k.x-q.x)/d:1,z=d>.02?(k.z-q.z)/d:0;nav.move(k,x*min(.46-d,.8*dt),z*min(.46-d,.8*dt),.18)}}
   }
-  // Nor does he stand right before the lens: a step to the side, and one sees the hero again.
+  // Nor does he stand right before the lens: a step to the side, and one sees the hero again. In a round he makes
+  // room for all who stand together there, and quickly: nobody wants to see a back when somebody is crowned.
   function unveil(k,dt){
-    const c=walk.lens,a=lead();if(!c||!isFinite(c.x+c.z))return;const x=a.x-c.x,z=a.z-c.z,l=hypot(x,z);if(l<1||l>7)return;
-    const f=((k.x-c.x)*x+(k.z-c.z)*z)/l,o=((k.x-c.x)*z-(k.z-c.z)*x)/l,r=.16+.44*clamp(f/l,0,1)+.12;if(f<-.3||f>l-.35||abs(o)>r)return;
-    const s=(o>=0?1:-1)*min(r-abs(o),1.9*dt);nav.move(k,z/l*s,-x/l*s,.18)
+    const c=walk.lens,a=lead(),R=rounds&&rounds.now(),all=R&&R.at>0&&R.in(me())&&R.name!=='kids';if(!c||!isFinite(c.x+c.z))return;
+    const x=a.x-c.x,z=a.z-c.z,l=hypot(x,z);if(l<1||l>(all?8.5:7))return;
+    const f=((k.x-c.x)*x+(k.z-c.z)*z)/l,o=((k.x-c.x)*z-(k.z-c.z)*x)/l;if(f<-.3||f>l-.35)return;
+    // On his way he may pass: pushed back at every step he would stand there for good.
+    if(all&&k.speed>.5&&k.stuck<.4)return;
+    let r=.16+.44*clamp(f/l,0,1)+.12,lo=-r,hi=r;
+    if(all){
+      // As the lens sees them: near to it the gap may be narrower.
+      const u=clamp(f/l,0,1);lo=hi=0;for(const h of R.players())if(out(h)&&gap(body(h),a)<3.2){const b=body(h),q=((b.x-c.x)*z-(b.z-c.z)*x)/l*u;lo=min(lo,q);hi=max(hi,q)}
+      lo-=.62;hi+=.62
+    }
+    if(o<lo||o>hi)return;
+    const to=o-lo<hi-o?lo-.03:hi+.03,s=clamp(to-o,-(all?5:1.9)*dt,(all?5:1.9)*dt);nav.move(k,z/l*s,-x/l*s,.18)
   }
   // A small hop of his own, it ends where it began.
   function hops(k,dt,on,gapFor=.12){if(k.hop<0){if(on)k.hop=0}else{k.hop+=dt;if(k.hop>.36+gapFor)k.hop=on?0:-1}k.y=floorY+(k.hop>=0&&k.hop<.36?.13*sin(PI*k.hop/.36):0)}
 
   // ---- Their own life
-  function nearestHero(k,far,only){let b='',d=far;for(const h of heroes)if(out(h)&&(!only||only(h))){const l=gap(body(h),k);if(l<d){d=l;b=h}}return b}
+  // Whoever hides must not be found because a child stands beside him and looks.
+  const shy=h=>!!walk.games&&walk.games.nameless(body(h));
+  function nearestHero(k,far,only){let b='',d=far;for(const h of heroes)if(out(h)&&(!only||only(h))&&!shy(h)){const l=gap(body(h),k);if(l<d){d=l;b=h}}return b}
   function life(k,dt){
     const boss=leads();k.glee=max(0,k.glee-dt);k.y=floorY;
     // Somebody comes from the front: he looks at him.
@@ -151,7 +164,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
       if(k.rest>0){k.rest=max(.01,k.rest-dt);hops(k,dt,k.rest>2.4);if(k.rest<=.02&&boss)act(k,LIFE,'',(k.arg+1)%4)}
     }else{
       // After whoever is nearest and played by somebody, else he helps Лера.
-      if(k.pal&&(!out(k.pal)||gap(body(k.pal),k)>9||!live(k.pal)))k.pal='';
+      if(k.pal&&(!out(k.pal)||shy(k.pal)||gap(body(k.pal),k)>9||!live(k.pal)))k.pal='';
       const near_=nearestHero(k,k.pal?gap(body(k.pal),k)-1.5:6.5,live);if(near_)k.pal=near_;
       const a=k.pal?body(k.pal):lera;let x,z;
       if(k.pal){
@@ -448,6 +461,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
   function bare(h){const f=core.films[h],a=body(h);core.films[h]=null;if(!f||!a)return;if(a.fun===f.pose)a.fun=null;if(walk.mime&&f.pose)walk.mime(a,null)}
   function release(){for(const h in core.films)if(core.films[h])bare(h);lens=null;tag.grab=0}
   return {core,kids,names,round:roundCard,offers,tick,hear,things,release,cover,act,
-    passing:true,lumps:()=>winter&&core.fort.k>.12?walls:none,view:()=>lens,
+    // Whoever runs after them has no strap on: it would only trip up everybody.
+    loose:()=>tag.on,passing:true,lumps:()=>winter&&core.fort.k>.12?walls:none,view:()=>lens,
     greet(){said=0},busy:()=>false}
 }

@@ -4,6 +4,7 @@
 //
 // A game that wants to be such a round has a field `round`:
 //   {title,icon,words,           what stands on the card, `words`: one short line on how it goes
+//    short,                      a shorter name for the strip above, if the whole one does not fit a phone
 //    phases:[['hide',30],['seek',120]],   after the call and before the end, in seconds. ['cheer',3,true]: a film,
 //                                no «3, 2, 1» at its end and no clock
 //    min:2,max:4,                players at least and at most, friends led by the game count
@@ -249,8 +250,8 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
     // For the page, see round() in play-ui.js.
     view(){
       if(!r)return null;
-      const me=r.in(w.me()),{title,icon,words,label}=r.card;
-      return {id:r.id,title,icon,words,key:r.key,left:r.left,len:r.calm?999:r.len,in:me,call:open(),players:r.players(),live:r.players().filter(h=>w.live(h)),host:r.host,
+      const me=r.in(w.me()),{title,short,icon,words,label}=r.card;
+      return {id:r.id,title:short||title,icon,words,key:r.key,left:r.left,len:r.calm?999:r.len,in:me,call:open(),players:r.players(),live:r.players().filter(h=>w.live(h)),host:r.host,
         text:label&&r.at>0&&r.key!=='end'?label(r):'',list:r.key==='end'?r.list||[]:null}
     }}
 }

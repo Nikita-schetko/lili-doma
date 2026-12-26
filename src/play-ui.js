@@ -81,7 +81,7 @@ const css=`
  #play-again{top:calc(var(--y) + 1.24*var(--b))}
  #play-gauge{bottom:calc(6% + 4.55 * var(--b));width:56%;margin-left:-28%}
  #play-sheet.paid h2{margin:50px 6px 8px}
- #play-awards,#play-medal{top:25%}
+ #play-awards{top:25%}#play-medal{top:28.5%}
  /* Three in a row on every phone. */
  #play-cards{margin:-4px}#play-cards button{width:calc(33.33% - 8px);max-width:112px;margin:4px;min-height:108px;font-size:14px}#play-cards button>svg{width:60px;height:60px}#play-cards button.shut{width:80px;min-height:78px;font-size:12px}#play-cards button.shut>svg{width:38px;height:38px}#play-cards h3{font-size:16px;margin-top:8px}#play-cards h3 svg{width:27px;height:27px}#play-sheet{padding:14px 8px}#play-sheet h2{font-size:23px}
  #play-medals button{width:86px}#play-awards div{width:104px;font-size:14px}
@@ -89,8 +89,10 @@ const css=`
 @media(max-width:350px) and (orientation:portrait){#play-cards button{font-size:12.500px;padding-left:2px;padding-right:2px}#play-cards button>svg{width:52px;height:52px}#play-sheet h2{font-size:18px}}
 @media(max-height:580px) and (min-aspect-ratio:1/1){
  #play-gauge{bottom:16px;width:34%;margin-left:-17%}
- #play-round{max-width:44vw}#play-round span{white-space:normal;font-size:12px;line-height:1.05;max-height:2.1em}#play-round b{font-size:15px}#play-awards,#play-medal{top:calc(var(--y) + 1.12*var(--b))}#play-awards div{width:112px;margin:3px;padding:4px 6px;font-size:14px}#play-awards svg{width:44px;height:44px;margin-bottom:1px}
+ #play-round{max-width:44vw}#play-round span{white-space:normal;font-size:12px;line-height:1.05;max-height:2.1em}#play-round b{font-size:15px}#play-awards{top:calc(var(--y) + 1.12*var(--b))}#play-awards div{width:112px;margin:3px;padding:4px 6px;font-size:14px}#play-awards svg{width:44px;height:44px;margin-bottom:1px}
  #play-cards button{width:112px;min-height:100px;font-size:14px}#play-cards button>svg{width:52px;height:52px}#play-cards button.shut{width:84px;min-height:78px;font-size:12px}#play-cards button.shut>svg{width:38px;height:38px}#play-cards h3{font-size:16px;margin-top:6px}#play-cards h3 svg{width:26px;height:26px}#play-sheet h2{font-size:22px;margin-bottom:6px}
+ /* Low and wide: in the middle it would lie right over his face, just when one wants to see it. */
+ #play-medal{top:23%;left:calc(var(--x) + .2 * var(--b));right:auto;margin:0;padding:5px 14px 5px 7px}#play-medal .coin{width:50px;height:50px;min-width:50px;min-height:50px;margin-right:9px}
 }
 @media(prefers-reduced-motion:reduce){#play-open.new,#play-again,#play-cards button.mate,#play-round em.soon,#play-gauge.good i svg,#play-medal,#play-awards,#play-count{animation:none!important}}`;
 export const playIcons=`<symbol id="pro-icon" viewBox="0 0 64 64"><path d="M32 5l8 17 19 2.500-14 13 3.700 19L32 47.500 15.300 56.500 19 37.500 5 24.500 24 22z" fill="#ffd23f" stroke="#8a4b12" stroke-width="3.500" stroke-linejoin="round"/><path d="M32 14l5 11" stroke="#fff6cf" stroke-width="4" stroke-linecap="round"/></symbol><symbol id="ticket-icon" viewBox="0 0 64 64"><g transform="rotate(-14 32 32)" stroke="#7a3a28" stroke-width="3" stroke-linejoin="round"><path d="M6 18h52v9a5 5 0 0 0 0 10v9H6v-9a5 5 0 0 0 0-10z" fill="#ff9d8a"/><path d="M42 19v26" stroke-dasharray="4 4" fill="none"/><path d="M24 40c-6-4-8-7-6.500-10 1.500-2.500 5-2 6.500.800 1.500-2.800 5-3.300 6.500-.800 1.500 3-.500 6-6.500 10z" fill="#fff6cf" stroke-width="2"/></g></symbol><symbol id="play-icon" viewBox="0 0 64 64"><g stroke="#5f3a30" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="33" r="25" fill="#fff"/><path fill="#ff7a6b" d="M32 33 24 9.300A25 25 0 0 1 40 9.300Z"/><path fill="#58cabb" d="M32 33 52 18A25 25 0 0 1 56.800 36Z"/><path fill="#ffcf4d" d="M32 33 50 50.300A25 25 0 0 1 33 58Z"/><path fill="#8fb6ff" d="M32 33 17 53A25 25 0 0 1 7.500 38Z"/><path fill="#c79bf0" d="M32 33 8 26A25 25 0 0 1 17 13Z"/><circle cx="32" cy="33" r="6.500" fill="#fff5dc"/></g></symbol>`;
