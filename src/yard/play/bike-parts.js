@@ -13,7 +13,7 @@ export {bikeIcons,bikeGaps,bikeRecipes};
 const {PI,sin,cos,min,max,exp,hypot,abs,floor,random}=Math,tau=2*PI,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
 const spring=x=>x<=0?0:x>=1.2?1:1-exp(-6*x)*cos(13*x);
 // ---- One picture for everything that turns to the eye: a bubble, two notes, a spark, a star, a paw.
-const cell={ball:[0,0],note:[1,0],pair:[0,1],spark:[1,1],star:[2,0],paw:[3,0],halo:[2,1]};
+const cell={ball:[0,0],note:[1,0],pair:[0,1],spark:[1,1],star:[2,0],paw:[3,0],halo:[2,1],arrow:[3,1]};
 function cardMap(){
   const c=document.createElement('canvas'),S=128;c.width=S*4;c.height=S*2;const g=c.getContext('2d');
   const r=S*.42,m=S/2;let q=g.createRadialGradient(m,m,r*.5,m,m,r);q.addColorStop(0,'rgba(235,250,255,.10)');q.addColorStop(.72,'rgba(214,240,255,.26)');q.addColorStop(.93,'rgba(255,255,255,.62)');q.addColorStop(1,'rgba(190,226,255,.75)');
@@ -34,6 +34,8 @@ function cardMap(){
   g.fillStyle='#fff';g.beginPath();g.ellipse(S*3+m,m+22,29,23,0,0,tau);g.fill();for(const [x,y,a] of [[-35,-6,-.45],[-13,-30,-.12],[13,-30,.12],[35,-6,.45]]){g.beginPath();g.ellipse(S*3+m+x,m+y,11,15,a,0,tau);g.fill()}
   // The light behind the star one goes for.
   q=g.createRadialGradient(S*2+m,S+m,S*.12,S*2+m,S+m,S*.48);q.addColorStop(0,'rgba(255,240,160,.95)');q.addColorStop(.6,'rgba(255,214,90,.40)');q.addColorStop(1,'rgba(255,200,60,0)');g.fillStyle=q;g.fillRect(S*2,S,S,S);
+  // This way! A fat arrow head.
+  g.lineCap=g.lineJoin='round';for(const [c,w] of [['#a4603d',38],['#ffd23f',24]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(S*3+44,S+26);g.lineTo(S*3+84,S+m);g.lineTo(S*3+44,S+102);g.stroke()}
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.onUpdate=()=>{c.width=c.height=1};return t
 }
 // What lies on the ground: a puddle with a piece of sky in it, flowers of chalk below the ducks.
@@ -123,6 +125,8 @@ export function bikeParts({season,lightDevice=false,reduced=false,models}){
       ball(p,t,spring(clamp(g*1.7-p.i*.09,0,1.2)),1)
     }
     if(show)drawStars(t,g,game,b,r);
+    // It pulls to one side: two arrows beside her show the other one.
+    if(r&&r.stage==='go'&&game.my.on==='ride'&&r.sp>.12&&abs(r.sway)>.30){const s=r.sway>0?1:-1;for(let i=0;i<2;i++){const u=(t*2.1+i*.5)%1,d=(.50+.45*u)*s;card('arrow',b.x+right.x*d,.86+(b.y||0),b.z+right.z*d,.20,s>0?0:PI,1,1,1,1-u*u)}}
     for(let i=loose.length-1;i>=0;i--){const p=loose[i];p.age+=dt;if(p.age>=p.life){loose.splice(i,1);continue}const u=p.age/p.life;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;if(p.g)p.vy-=p.g*dt;else p.vy*=exp(-dt*.9);card(p.kind,p.x+(p.g?0:.05*sin(p.age*6)*right.x),p.y,p.z,p.size*spring(u*3+.12),p.turn+(p.g?0:.22*sin(p.age*5)),p.hue[0],p.hue[1],p.hue[2],u>.65?(1-u)/.35:1)}
     if(cards.visible!==used>0)cards.visible=used>0;if(used){cg.setDrawRange(0,used*6);ap.needsUpdate=au.needsUpdate=ac.needsUpdate=true}
     // ---- What rolls is heard. The dust of a skid, drops from a wet wheel.

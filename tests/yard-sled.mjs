@@ -1,7 +1,7 @@
 // «Горка» in Node: one to four players, a bad line, thumbs that do anything, leaving in the middle.
 // No page and no network, see yard-post.mjs. Prints every part, ends by itself.
 import assert from 'node:assert/strict';
-import {post,nav,gap} from './yard-post.mjs';
+import {post,nav,gap,random,reseed} from './yard-post.mjs';
 import {names} from '../src/yard/keep.js';
 import {list} from '../src/yard/games.js';
 import {heightAt} from '../src/yard/terrain.js';
@@ -151,6 +151,37 @@ for(const lag of [[.03,.12],[.2,.9]])for(const crew of [['girl','dog'],['girl','
     y.run(45,input);until(y,()=>quiet(a)&&quiet(b),26);y.run(5);assert(quiet(a)&&quiet(b),kind+': it never comes to rest');for(const p of [a,b]){p.walk.stop();y.run(.8);grounded(p,kind)}
   }
   say('three kinds of thumbs')
+}
+
+// ---- Whoever lets go of the rope while he still rolls does not have it in his hand again at once
+{
+  const y=post({season:'winter'}),p=y.join('girl','A'),w=p.walk;y.run(.5);gather(y);w.use();until(y,()=>G(p).my.on==='after',18);y.run(4);const t=G(p).rings[0];
+  const s=F.at(t.s-1.4,t.u);Object.assign(own(p),{x:s.x,z:s.z,goal:null,way:[]});y.run(1.2,()=>({x:Math.sin(F.down+Math.PI),z:Math.cos(F.down+Math.PI)}));assert(G(p).run.tow,'whoever walks up has no ring behind him');
+  w.stop();for(let i=0;i<20;i++){y.run(.1);assert(!G(p).run.tow,'the rope is back in her hand after '+(i+1)/10+' s')}grounded(p,'let go');say('let go is let go')
+}
+// ---- Four players, late words, every fifth one lost: nobody sits on another
+// screen for long after he has got off on his own, neither in the ring that runs nor in the one on its rope
+{
+  let long=0,off=0,pulled=0;
+  // DICE=8 for eight throws of the dice, these two have everything in them.
+  const dice=process.env.DICE?Array.from({length:+process.env.DICE},(_,i)=>i+1):[4,8];
+  for(const k of dice){
+    reseed(k*101);const y=post({season:k%2?'winter':'summer',lag:[.2,.8]}),crew=['girl','dog','cat','red'],all=crew.map((h,i)=>y.join(h,'ABCD'[i])),press=p=>{const a=p.walk.action();if(a&&/^sled/.test(a.id))p.walk.use();return !!a},carry=y.carry,ghost={};y.run(1.5);gather(y);
+    // Not into the bench up there.
+    for(const p of all)if(!p.walk.away(G(p).body('red')))Object.assign(G(p).body('red'),{x:top.x-.9,z:top.z-2.3});y.run(1);
+    y.carry=(...v)=>{if(random()>.2)carry(...v)};
+    y.each=()=>{for(const p of all)for(const h of crew){
+      const q=all.find(o=>o.hero===h),r=G(p).run.ride,w=G(p).run.tow,Q=G(q).run,sits=p!==q&&(r&&r.phase==='ride'&&r.acts[h]&&!(Q.ride&&Q.ride.acts[h])&&(!Q.ride||Q.ride.phase==='ride')||w&&w.cats[h]&&!(Q.tow&&Q.tow.cats[h]));
+      const id=p.hero+h;ghost[id]=sits?(ghost[id]||0)+1/30:0;long=Math.max(long,ghost[id])}};
+    press(all[k%4]);y.run(1);all.forEach(p=>{if(p!==all[k%4])press(p)});until(y,()=>all.some(p=>G(p).run.ride&&G(p).run.ride.phase==='ride'),7);y.run(1.2+k*.3);
+    // One of them has had enough in the middle of it.
+    const one=all[(k+1)%4];if(G(one).run.ride&&G(one).run.ride.acts[one.hero]){one.walk.stop();off++}
+    assert(until(y,()=>all.every(p=>!G(p).run.ride),26)>=0,'it does not end');
+    // Up again, a cat like a king in the ring, and he jumps off on the way.
+    const cat=all[2],up=p=>until(y,()=>{const a=p.walk.action();return !!a&&/^sled-(more|up)/.test(a.id)&&!!p.walk.use()},4);up(all[0]);y.run(1);up(cat);if(until(y,()=>G(cat).run.tow&&G(cat).run.tow.cats.cat,9)>=0){y.run(1.5);cat.walk.stop();pulled++}y.run(26);y.each=null;y.carry=carry;y.run(3);
+    for(const p of all){p.walk.stop();y.run(1.2);grounded(p,'lost words '+k)}
+  }
+  assert(long<9,'somebody sits there who has long got off: '+long.toFixed(1)+' s');assert(off>0&&pulled>0,`tried too little: ${off} ${pulled}`);say(`lost words: ${off} got off in the ride, ${pulled} on the rope, on another screen for ${long.toFixed(1)} s at most`)
 }
 
 // ---- The words on the wire are few and short, and one that comes twice does no harm

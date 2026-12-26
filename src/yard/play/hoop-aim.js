@@ -8,7 +8,7 @@ const {PI,sin,cos,abs,min,max,floor}=Math,clamp=(x,a,b)=>max(a,min(b,x));
 // The orange part on both sides: there the ball dances on the ring and may fall either way.
 export const EDGE=.055;
 export function makeAim({random=Math.random}={}){
-  const skill=makeSkill({wide:.135,from:.09,to:.965,easy:1.55,hard:.76,random});
+  const skill=makeSkill({wide:.135,from:.09,to:.965,easy:1.55,hard:.58,random});
   return {
     get help(){return skill.help},done:skill.done,
     // `d` metres from the ring, `flat` how much from the side (0 before it, 1 beside the board), `back`: over

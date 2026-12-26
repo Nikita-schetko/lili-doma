@@ -45,7 +45,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   const b={x:P.stand.x,y:0,z:P.stand.z,h:P.stand.h,tilt:0,bank:-.06,tumble:0,rise:0,steer:.25,pedal:.6,roll:0,spin:0};
   // games.js makes a copy of what comes out of here, so everything that changes lives one step deeper.
   const now={aspect:1.33,calm:false,grow:0,on:0,ducks:0,wet:0,soaked:0,moved:false,bell:{x:0,z:0,at:-9},parade:9};
-  const run={ride:null,call:null,dog:false},my={on:'',dash:1,push:{x:0,z:0},stick:0,want:0,goal:null,slow:true,race:-99,tapped:-9};
+  const run={ride:null,call:null,dog:false},my={on:'',dash:1,push:{x:0,z:0},stick:0,want:0,goal:null,slow:true,stood:-9,race:-99,tapped:-9};
   // The lap: which stars she has, how often she fell. `pro`: one after the other, `i` is the next one, `t` the time;
   // `count` runs down before it, `goal` afterwards, as long as everybody is pleased.
   const ring={got:P.stars.map(()=>false),n:0,falls:0,pro:false,i:0,t:0,count:0,goal:0,paws:0,quiet:0},skill=makeSkill({random});
@@ -92,7 +92,7 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   function say(){const r=run.ride;r.said=time;tell(1,b.x,b.z,b.h,now.ducks,(r.wheel.on?1:0)+(r.fast?2:0)+(ring.pro?4:0),r.stage==='mount'?1:0)}
   function mount(){
     if(!ready()||me()!=='girl'||!parked()||gap(girl,b)>near+1)return false;
-    if(walk.busy())walk.stop();begin();my.on='ride';my.want=0;my.goal=null;return true
+    if(walk.busy())walk.stop();begin();my.on='ride';my.want=0;my.goal=null;my.fresh=time;return true
   }
   // And off again: she hops to the free side, it stays where it is.
   function side(){
@@ -154,7 +154,8 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     r.soft=!P.paved(b.x,b.z);
     // One finger on the button and none on the stick: straight on, and no more than that.
     const lone=r.fast&&push<.08&&!r.air;if(lone){x=sin(b.h);z=cos(b.h);push=1}
-    const dash=r.fast&&!lone&&push>.3&&!r.air&&!r.skid&&r.o<.05&&r.hold<=0?1:0;r.sp+=(dash-r.sp)*ease(dt,dash?3:6);
+    // Against a wall nobody sprints, nor does she fall off there.
+    const dash=r.fast&&!lone&&push>.3&&r.v>1.2&&!r.air&&!r.skid&&r.o<.05&&r.hold<=0?1:0;r.sp+=(dash-r.sp)*ease(dt,dash?3:6);
     const top=mix(r.soft?GRASS:TOP,r.soft?ROUGH:SPRINT,r.sp)*(r.tour?r.tour.pace:1);let aim=0,want=b.h,err=0,dir=b.h;
     for(const k of ['hold','back','bump','land','veer'])r[k]=max(0,r[k]-dt);r.mirth*=exp(-dt*.9);
     if(r.hold>0)push=0;r.push=push>.08;
@@ -593,6 +594,9 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     down(){const r=run.ride;if(!r||r.stage!=='go')return;if(r.o>.05||time-my.tapped<.45&&r.v<3.4&&!r.air){my.tapped=-9;up();return}r.fast=true;act(FAST,1);emit('fast',{x:b.x,z:b.z})},
     up(long){const r=run.ride;my.tapped=long<.32&&r&&!r.wheel.on?time:-9;low();if(r&&r.fast){r.fast=false;act(FAST,0)}}}};
   const down={id:'bike-off',label:'Слезть',icon:'bike-off',at:girl,tap:off};
+  // She has just got on: the same button that has called it sends her off, to the first star.
+  const away={id:'bike-start',label:'Поехали!',icon:'bike',at:girl,hop:1,tap(){
+    my.fresh=0;const i=next(),q=i<0?null:P.stars[i],s={x:b.x+sin(b.h)*4,z:b.z+cos(b.h)*4};my.goal={way:nav.path(b,[q||s],walk.games?walk.games.lumps().filter(q=>q.bike!==1):null),t:0};bell();return true}};
   function offers(){
     if(!ready())return none;const h=me();
     if(h==='girl')return parked()?[start]:none;
@@ -606,7 +610,8 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
   function prompt(){
     const r=run.ride;if(my.on!=='ride'||!r||r.stage!=='go'||ring.count>0)return null;
     if(r.o>.05||r.wheel.on)return wheelie;
-    my.slow=!r.fast&&!r.push&&!r.air&&r.v<(my.slow?.6:.3);return my.slow?down:gust
+    if(my.fresh&&(r.push||r.v>.5||time-my.fresh>16))my.fresh=0;if(my.fresh)return away;
+    if(r.fast||r.push||r.air||r.v>=.3)my.stood=time;my.slow=time-my.stood>.6;return my.slow?down:gust
   }
   const dream={id:'bike',icon:'bike',at:b,rank:2,say:'Покатаемся на велосипеде!',quiet:false};
   const chase={id:'bike-race',icon:'bike',at:b,rank:0,say:'Догоняй велосипед!'};

@@ -583,12 +583,12 @@ export function makeSwing({walk,nav,season='summer',emit:show=()=>{},tell:post=(
   function shoot(dt){
     const h=me(),s=seats[my.seat],b=lead();let x=0,z=0,y=.95,far=4,high=1.35,yaw=0,id='';
     if(my.on==='ride'&&s.h===h&&s.stage!=='go'){
-      const pal=on(seats[1-s.i]),up=smoothly(s.A,.4,1.2),duo=now.pair>.8?1:0;id='ride';yaw=(s.i?1:-1)*(s.pusher&&!pal?.52:.34-.14*duo);x=F.seatX(s.i)+(rig.x-F.seatX(s.i))*(pal?.42+.4*duo:.12);z=rig.z+.10+.30*sin(s.a);y=.98+.16*up;far=3.05+.85*up+(pal?.55:0);high=1.12+.28*up
+      const pal=on(seats[1-s.i]),up=smoothly(s.A,.4,1.2),duo=now.pair>.8?1:0;id='ride';yaw=(s.i?1:-1)*(s.pusher&&!pal?.52:.34-.14*duo);x=F.seatX(s.i)+(rig.x-F.seatX(s.i))*(pal?.42+.4*duo:.12);z=rig.z+.10+.30*sin(s.a);y=.98+.16*up;far=(3.05+.85*up+(pal?.55:0))*(now.aspect<1?.86:1);high=1.12+.28*up
     }else if(my.on==='push'){
       id='ride';yaw=(s.i?1:-1)*.62;x=F.seatX(s.i);z=rig.z-.55;y=.85;far=4;high=1.4
     }else if(air[h]&&air[h].kind!==F.STEP){
-      const f=air[h],u=f.t/f.T;id='ride';yaw=(f.i?1:-1)*.24;x=b.x;z=b.z;y=u<1?.45+.72*b.y:h==='girl'?.62:.40;far=u<.75?4.1:2.35;high=u<.75?1.35:.95;if(f.kind===F.SLIP){far=2.6;y=.62;high=1}
-    }else if(my.on==='after'){id='ride';yaw=eye.yaw;x=b.x;z=b.z;y=h==='girl'?.66:.40;far=2.5;high=1}
+      const f=air[h],u=f.t/f.T;id='ride';yaw=(f.i?1:-1)*.24;x=b.x;z=b.z;y=u<1?.45+.72*b.y:h==='girl'?.62:.40;far=u<.75?4.1:h==='girl'?2.2:1.65;high=u<.75?1.35:.95;if(f.kind===F.SLIP){far=2.6;y=.62;high=1}
+    }else if(my.on==='after'){id='ride';yaw=eye.yaw;x=b.x;z=b.z;y=h==='girl'?.66:.36;far=h==='girl'?2.4:1.8;high=h==='girl'?1:.85}
     if(!id){lens=null;eye.id='';return}
     if(!eye.id){eye.id='swing'+(++film);Object.assign(eye,{x,z,y,far,high,yaw});lens={id:eye.id,x,z,yaw,far,y,high,free:false,own:true,melt:true}}
     const e=1-exp(-dt*(air[h]?7:4)),q=1-exp(-dt*(air[h]?4:2.2));eye.x+=(x-eye.x)*e;eye.z+=(z-eye.z)*e;eye.y+=(y-eye.y)*e;eye.far+=(far-eye.far)*q;eye.high+=(high-eye.high)*q;eye.yaw+=(yaw-eye.yaw)*q;
