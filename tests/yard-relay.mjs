@@ -995,7 +995,9 @@ async function main() {
   for (const word of secrets) assert(!everything.includes(word),'a home or peer code left the server');
   assert(!/[А-Яа-яЁё]/.test(everything),'a name left the server');
   await restart(store,b,{disconnect() { db.disconnect(); spy.disconnect(); }});
-  assert(printed.every(line => /^Listening on \S+\n$/.test(line)),'a server printed something');
+  // Besides that only the diary of a line that has ended: times, and nobody in it.
+  assert(printed.join('').split('\n').every(line => !line || /^Listening on \S+$/.test(line) ||
+    /^line: \d+ s, delay \d+ ms, at worst \d+ ms, the page was silent \d+ times(, longest \d+ s)?$/.test(line)),'a server printed something');
   return 'two servers through Redis and one server alone';
 }
 

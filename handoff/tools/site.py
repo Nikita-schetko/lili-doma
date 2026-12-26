@@ -52,4 +52,6 @@ else:
             if r['httpStatus']!=401 and (path(r) in what or r['httpStatus']>=400):print(when(r).strftime('%H:%M:%S'),r['httpStatus'],device(r.get('clientUserAgent')),'|',what.get(path(r),path(r)))
     door=collections.Counter(device(r.get('clientUserAgent')) for r in main if path(r)=='/' and r['httpStatus']==401)
     print('== stood at the password:',', '.join('%s %d times'%k for k in door.items()) or 'nobody')
+    lines=sorted((x for x in words if str(x.get('message')).startswith('line: ')),key=when)
+    print('== lines that have ended (the way there and back; a silent page had its screen off):','' if lines else 'none');[print(when(x).strftime('%H:%M:%S'),str(x.get('message'))[6:160].strip()) for x in lines]
     print('== the server complains:',complaints(words) or 'no')

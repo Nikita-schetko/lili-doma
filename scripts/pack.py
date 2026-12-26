@@ -15,7 +15,7 @@ ASSETS = {
     'public/fonts/nunito-cyrillic-900-normal.woff2', 'public/fonts/nunito-latin-900-normal.woff2'
 }
 FILES = ASSETS | {
-    'server.mjs', 'middleware.js', 'lib/access.js', 'lib/base.js', 'lib/yard-post.js', 'api/duo.js', 'api/yard.js', 'api/family.js', 'api/parent.js',
+    'server.mjs', 'middleware.js', 'lib/access.js', 'lib/base.js', 'lib/yard-post.js', 'lib/line-diary.js', 'api/duo.js', 'api/yard.js', 'api/family.js', 'api/parent.js',
     'package.json', 'package-lock.json', 'vercel.json', '.vercelignore', '.gitignore', 'build.mjs', '.env.family.example',
     '.env.work.example', '.githooks/pre-push',
     'art/street/street-summer.jpg', 'art/street/street-winter.jpg', 'art/street/street-shapes.js',

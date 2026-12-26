@@ -5,6 +5,7 @@ import {WebSocketServer, WebSocket} from 'ws';
 import Redis from 'ioredis';
 import {authorized,trialPlay} from '../lib/access.js';
 import {around,instanceId,makeCall,makePost,pace,pack,stamp,unpack,week} from '../lib/yard-post.js';
+import {lineDiary} from '../lib/line-diary.js';
 
 // One link of the family opens four yards, each with a place for the girl,
 // Lili, Winter and Ginger. A place is a short lease: nobody has to give it back.
@@ -935,6 +936,7 @@ export function yardSockets() {
     for (const c of home.members) {
       const at = c.seat || c.tail;
       if (c === from || !plays(at) || at.y !== y) continue;
+      c.diary.told();
       // The next position replaces a missed one, but an event is told only once.
       if (!d.e?.length && c.ws.bufferedAmount > skipOver) continue;
       send(c.ws,frame);
@@ -1115,20 +1117,24 @@ export function yardSockets() {
     ws.on('error', () => ws.terminate());
     if (offline) send(ws,'{"t":"off"}');
     if (offline || resting()) return retry(ws);
-    const c = {ws,id:instance+instanceId(),seat:null,line:null,tail:null,busy:0,last:Promise.resolve(),asks:[],debt:0};
-    const moves = [], others = [], words = [];
+    const c = {ws,id:instance+instanceId(),seat:null,line:null,tail:null,busy:0,last:Promise.resolve(),asks:[],debt:0,diary:lineDiary()};
+    // The diary: how good this line was, one sentence in the log at its end. Nobody is named in it.
+    const moves = [], others = [], words = [], {diary} = c;
     let lastPong = performance.now(), spoke = -breath;
     const heartbeat = setInterval(() => {
       if (performance.now()-lastPong >= deaf) return ws.terminate();
       if (!open(c)) return;
       if (!c.home) return ws.close(1008);
+      diary.asked();
       ws.ping();
     },interval);
     heartbeat.unref();
     const over = setTimeout(() => ws.close(1012),turnover);
     over.unref();
-    ws.on('pong', () => { lastPong = performance.now(); });
+    ws.on('pong', () => { lastPong = performance.now(); diary.answered(); });
     ws.on('close', () => {
+      const said = c.home && diary.end();
+      if (said) console.log(said);
       clearInterval(heartbeat);
       clearTimeout(over);
       c.hurry?.();
@@ -1141,6 +1147,7 @@ export function yardSockets() {
     }
     // An error that gets out of here would end the server, and the yards of all families with it.
     ws.on('message', (raw, binary) => {
+      diary.heard();
       try { hear(raw,binary); } catch (error) {
         console.warn('yard: '+error.stack);
         retry(ws);
