@@ -44,11 +44,11 @@ export function spinParts({season='summer'}){
     pointer(t,game,camera);
     // Dust and sparks from under every shoe as long as somebody brakes.
     if(tools&&d.brake>0&&d.w>.5&&(smoke-=dt)<0){
-      smoke=.09;for(const h in game.on){const q=game.on[h],b=game.body(h);if(!b||q.stage!=='on'||q.stop<.4||random()<.35)continue;const e=hypot(b.x-hub.x,b.z-hub.z)||1,f=1.0/e;tools.burst(winter?'snow':'puffs',hub.x+(b.x-hub.x)*f,.07,hub.z+(b.z-hub.z)*f,.55);if(d.w>2)tools.burst('stars',hub.x+(b.x-hub.x)*f,.10,hub.z+(b.z-hub.z)*f,.22)}
+      smoke=.09;for(const h in game.on){const q=game.on[h],b=game.body(h);if(!b||q.stage!=='on'||q.stop<.4||random()<.35)continue;const e=hypot(b.x-hub.x,b.z-hub.z)||1,f=1.0/e;tools.burst(winter?'snow':'puffs',hub.x+(b.x-hub.x)*f,.07,hub.z+(b.z-hub.z)*f,.95);if(d.w>2)tools.burst('stars',hub.x+(b.x-hub.x)*f,.10,hub.z+(b.z-hub.z)*f,.22)}
     }
     // ---- The stars
     jolly=max(0,jolly-dt);W.set(1,0,0).applyQuaternion(camera.quaternion);right={x:W.x,z:W.z};
-    const mine=my.on==='ride'||my.on==='push',near=mine||d.near<14,next=mine&&d.w>pace.wild&&d.n<most,n=min(most,d.n),all=n+(next?1:0);let j=0;
+    const mine=my.on==='ride'||my.on==='push',me=my.on==='fly'?walk.lead():null,near=mine||d.near<14,next=mine&&d.w>pace.wild&&d.n<most,n=min(most,d.n),all=n+(next?1:0);let j=0;
     shown+=((near&&all?1:0)-shown)*(1-exp(-dt*7));
     if(near)for(let i=0;i<all;i++){
       const full=i<n;pop[i]=full?(pop[i]||0)+dt:0;
@@ -64,7 +64,10 @@ export function spinParts({season='summer'}){
         const e=u*u,x=q.x+(b.x-q.x)*e,z=q.z+(b.z-q.z)*e,y=q.y+(b.y+(q.to==='girl'?.75:.38)-q.y)*e+.35*sin(PI*u);draw(j++,x,y,z,1.32-.65*u,u*4,gold,camera)
       }else{
         q.v-=6.5*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=q.v*dt;if(q.y<.10){q.y=.10;q.v=abs(q.v)*.42;q.vx*=.6;q.vz*=.6}q.a+=q.spin*dt*(q.y>.12?1:.2);
-        if(q.t>2.6){loose.splice(i,1);continue}const s=1.25*(q.t<1.7?1:max(0,1-(q.t-1.7)/.9));draw(j++,q.x,q.y,q.z,s,q.a,gold,camera)
+        if(q.t>2.6){loose.splice(i,1);continue}let s=1.25*(q.t<1.7?1:max(0,1-(q.t-1.7)/.9));
+        // Never over the face of whoever flies there.
+        if(me){const u=(q.x-me.x)*right.x+(q.z-me.z)*right.z,h=q.y-me.y-(me===walk.girl?1.1:.5);s*=.25+.75*smooth(.30,.70,hypot(u,h*.8))}
+        draw(j++,q.x,q.y,q.z,s,q.a,gold,camera)
       }
     }
     stars.count=j;stars.visible=j>0;if(j){stars.instanceMatrix.needsUpdate=stars.instanceColor.needsUpdate=true}
@@ -81,7 +84,7 @@ export function spinParts({season='summer'}){
   function pointer(t,game,camera){
     const want=!!game.hint&&game.hint();seen+=((want?1:0)-seen)*.12;if(!want&&seen<.03){if(hand&&!hand.hidden)hand.hidden=true;return}
     if(!hand){hand=document.createElement('div');hand.id='spin-hand';hand.setAttribute('aria-hidden','true');hand.style.cssText='position:absolute;left:0;top:0;width:300px;height:220px;margin:-110px 0 0 -150px;pointer-events:none;z-index:1';hand.innerHTML=pointing;(document.getElementById('hud')||document.body).appendChild(hand);paw=hand.querySelector('.paw')}
-    hand.hidden=false;W.set(hub.x,.55,hub.z).project(camera);const w=innerWidth,h=innerHeight,k=min(1.5,max(.72,min(w,h)/560)),a=t*3.6;
+    hand.hidden=false;W.set(hub.x,.36,hub.z).project(camera);const w=innerWidth,h=innerHeight,k=min(1.5,max(.72,min(w,h)/560)),a=t*3.6;
     hand.style.opacity=seen.toFixed(2);hand.style.transform='translate('+((W.x+1)/2*w).toFixed(1)+'px,'+((1-W.y)/2*h).toFixed(1)+'px) scale('+k.toFixed(3)+')';
     paw.setAttribute('transform','translate('+(150+104*cos(a)).toFixed(1)+' '+(104+66*sin(a)).toFixed(1)+')')
   }
@@ -95,8 +98,8 @@ export function spinParts({season='summer'}){
       case 'round':k.play('spin-round',d,.25+.12*min(4,d.w),{n:d.w});break;
       case 'level':if(d.n===1)k.play('giggle',d,.8,{voice:v});else k.play('sled-whee',d,.9,{voice:v,n:1});if(d.n===2&&told<2){told=2;k.say('Держись! Каждый круг — звезда!',2.2)}break;
       // A finger lets go, and one more; then a whole hand.
-      case 'finger':k.play('spin-finger',d,d.own?.9:.35,{n:d.n});break;
-      case 'slip':k.play('spin-oy',d,d.own?1:.5,{voice:v});if(own)k.say('Ой-ой-ой!',1.1);break;
+      case 'finger':k.play('spin-finger',d,d.own?.9:.35,{n:d.n});if(d.own)k.burst('slobber',x,y+.25,z,.6);break;
+      case 'slip':k.play('spin-oy',d,d.own?1:.5,{voice:v});k.burst('slobber',x,y+.3,z,1.1);if(own)k.say('Ой-ой-ой!',1.1);break;
       case 'star':k.play('spin-star',d,1,{n:d.n});if(d.k>1)k.play('spin-star',d,.6,{n:d.n+2});break;
       case 'save':off(d.n,who);if(d.own){k.play('giggle',d,.7,{voice:v});k.say(d.record?'Рекорд: '+many(d.all)+'!':(d.all>d.n?'Уже ':'')+many(d.all)+'!',2.2)}break;
       case 'lost':off(d.n,'');k.play('spin-scatter',d,.9,{n:d.n});break;
@@ -149,7 +152,7 @@ export const spinRecipes=({tone,puff,chime,throat})=>{
     // Each star a step higher than the last one, for ever.
     'spin-star'(t,g,{n=1}){const i=max(0,round(n)-1),k=min(30,scale[i%5]+12*floor(i/5));chime(t,up(k+9),.6,.10*g);chime(t+.07,up(k+16),.5,.055*g)},
     // Skin on a smooth rail: a small squeak, and the next one is higher.
-    'spin-finger'(t,g,{n=1}){const k=1+.16*n;tone(t,620*k,.11,.075*g,{to:930*k,type:'triangle',attack:.012,trill:28});puff(t,2100*k,.07,.05*g,{to:2900*k,q:2,attack:.01})},
+    'spin-finger'(t,g,{n=1}){const k=1+.16*n;tone(t,620*k,.11,.11*g,{to:930*k,type:'triangle',attack:.012,trill:28});puff(t,2100*k,.07,.05*g,{to:2900*k,q:2,attack:.01})},
     // Oy, oy, oy, higher and higher.
     'spin-oy'(t,g,{voice=0}){
       const f=[430,300,560,480][voice]||430,girl=voice===0;

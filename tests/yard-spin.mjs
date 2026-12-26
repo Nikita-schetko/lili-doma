@@ -1,5 +1,5 @@
-// The little carousel and the training machine in Node: one to four players, a bad line, somebody vanishes
-// in the middle, another game begins. No page and no network, see yard-post.mjs. Ends by itself.
+// The little carousel in Node: robots, one to four players who draw circles, a bad line, somebody vanishes
+// in the middle, a tablet sleeps, another game begins. No page and no network, see yard-post.mjs. Ends by itself.
 import assert from 'node:assert/strict';
 import {post,nav,gap,reseed} from './yard-post.mjs';
 import * as F from '../src/yard/play/spin-films.js';
@@ -121,7 +121,7 @@ for(const n of [2,3,4]){
   const a=P.map(p=>S(p).disc.a%(2*Math.PI));for(const k of a){const d=Math.atan2(Math.sin(k-a[0]),Math.cos(k-a[0]));assert(Math.abs(d)<1.1,'angles '+a)}assert.equal(new Set(P.map(p=>S(p).disc.dir)).size,1,'one turns it the other way');
   // Stars are for all who are on it, and one of them brakes for everybody.
   y.each=()=>P.forEach((p,i)=>hand(p,i?0:6.4));assert(until(y,()=>P.every(p=>S(p).disc.n>=2),16)>=0,'stars '+P.map(p=>S(p).disc.n));const string=P.map(p=>S(p).disc.n);assert(Math.max(...string)-Math.min(...string)<=2,'strings '+string);
-  y.each=()=>{hand(P[0],0);brake(P[1],true)};assert(until(y,()=>P.every(p=>S(p).my.pocket>0),5)>0,'not everybody has them '+P.map(p=>S(p).my.pocket));brake(P[1],false);y.each=null;const pockets=P.map(p=>S(p).my.pocket);assert(Math.max(...pockets)-Math.min(...pockets)<=2,'pockets '+pockets);
+  y.each=()=>{hand(P[0],0);brake(P[1],true)};assert(until(y,()=>P.every(p=>S(p).my.pocket>0),5)>0,'not everybody has them '+P.map(p=>S(p).my.pocket));brake(P[1],false);y.each=null;const pockets=P.map(p=>S(p).my.pocket);assert(Math.max(...pockets)-Math.min(...pockets)<=1,'pockets '+pockets);
   // One vanishes in the middle, the others go on.
   const gone=P.pop();hand(gone,0);y.leave(gone);y.run(4);{const there=P.map(p=>!!S(p).on[gone.hero]),owner=P.find(p=>!p.walk.away(S(p).body(gone.hero)));assert(!there.some(k=>k)||owner&&S(owner).on[gone.hero],gone.hero+' sits there and nobody moves him')}
   assert(P.some(p=>sits(p)||S(p).air[p.hero]),'the others were thrown off by it');
@@ -143,3 +143,9 @@ say('a tablet sleeps in the middle and comes back');
   assert(!S(a).my.on&&!S(b).my.on)
 }
 say('another game begins, a late comer sees the ride');
+// ---- Whoever is played and stands by gets the rail, and not the friend whom nobody plays
+{
+  reseed(8);const y=post({lag:[.05,.2]}),a=y.join('girl','A'),b=y.join('red','B');y.run(3);beside(a,0);beside(b,1);y.run(.5);S(a).sit();y.run(6);assert(sits(a));assert(b.walk.games.offers(own(b)).some(o=>o.id==='spin-push'),'the rail is taken '+Object.keys(S(b).on));
+  S(b).push();assert(until(y,()=>[a,b].every(p=>S(p).on.red&&S(p).on.red.i>3&&sits(p,'red')),8)>=0,'he does not push');y.each=()=>hand(b,3);y.run(4);assert(S(a).disc.w>1.2&&S(b).disc.w>1.2,'his circles do not turn it');y.each=null;hand(b,0);for(const p of [a,b])p.walk.stop();y.run(6);for(const p of [a,b]){p.walk.stop();y.run(1);grounded(p,'the rail')}
+}
+say('the rail is for whoever is played');
