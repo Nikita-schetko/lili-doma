@@ -353,7 +353,7 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
     offers(b){
       if(my())return none;const list=[];
       for(const i of items)if(i.st===FLOOR&&i.age>.3)list.push({id:'bunk-pick',label:'Кинь наверх!',icon:icon(i),at:i,range:.85,bias:-.75,tap(){if(!my()&&i.st===FLOOR&&!w.busy()&&!b.air)start(me(),'pick',0,i.i)}});
-      if(room()!==undefined)list.push(Object.assign(go(b),{at:ladder,range:1.15,bias:0,soft:true,scene:enter}));
+      if(room()!==undefined)list.push(Object.assign(go(b),{at:ladder,look:{x:9.4,z:-.6},range:1.15,bias:0,soft:true,scene:enter}));
       return list
     },
     prompt(){

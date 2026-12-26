@@ -225,6 +225,10 @@ if(part!=='tag'){
     const e=a.nooks.rules,k=[0,1,2,3,4,5,6,7,8,9,10,11,12].find(n=>nooks[n].room==='lounge'&&e.free(n,'girl')>=0);assert(e.set(k,e.free(k,'girl'),14));for(let i=0;i<900&&g.phase!=='seek';i++)f.run(1/30);f.run(.4);
     // Her mitten lies by the seeker; the nose on it gives her prints, a colour of her own.
     assert.deepEqual(g.things.map(o=>o.h),['girl']);put(b,g.things[0].x+.2,g.things[0].z);f.run(1.2);const o=b.games.button();if(o.id==='hide-thing-girl'){b.games.press();f.run(.2);assert.equal(g.nose,'girl');assert(g.real&&g.trail.length>4,'no trail '+g.trail.length)}else assert(/look|see/.test(o.id),o.id);
+    // As long as nobody stands before it she may peep out: the lens is on the face of whoever seeks, not for long, and
+    // then she has to wait before she may do it again.
+    put(b,.4,-1.2);f.run(2.6);assert.equal((a.games.button()||{}).id,'hide-peek','she cannot peep');n=b.count('noise');assert(a.games.grab(true));f.run(.6);const v=a.games.view();assert(v&&gap(v,b.s.p)<3&&nav.valid(v.x,v.z,.05),'the lens does not see him '+JSON.stringify(v));
+    f.run(2.6);assert(!a.games.view()&&a.nooks.inside('girl'),'she peeps for ever');a.games.grab(false);f.run(.2);assert(!a.games.button()||a.games.button().id!=='hide-peek','no pause');
     // Right before the nook it tickles: she has the button though she sits in there.
     const q=nooks[k].spots[0];put(b,q.x,q.z,q.h);f.run(1);assert(a.nooks.inside('girl')&&a.hide.g.tickle.on);const w=a.games.button();assert.equal(w.id,'hide-hush');assert(a.games.gauge());assert(a.games.grab(true));f.run(1.6);assert(a.hide.g.tickle.v<.25&&a.hide.g.held);a.games.grab(false);assert(!a.hide.g.held);
     n=b.count('giggle');f.run(4);assert(b.count('giggle')>n,'she lets go and nobody hears her giggle');
