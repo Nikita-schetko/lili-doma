@@ -164,7 +164,7 @@ export function makeSpeaker({w,emit=()=>{},tell=()=>{},taken=()=>false,heroOf}){
   }
   const reach=off=>w.play(k=>go(k,off),{soft:false,name:'speaker'});
   // As if it lay a step away: whatever stands nearer than that has the button first.
-  const hint=()=>({id:'speaker-dance',label:'Танцуй!',icon:'speaker-dance',at:{x:w.lead().x-.8,z:w.lead().z},range:9,bias:-.08,far:true,tap:step});
+  const hint=()=>({id:'speaker-dance',label:'Танцуй!',icon:'speaker-dance',at:{x:w.lead().x-.8,z:w.lead().z},look:w.lead(),range:9,bias:-.08,far:true,tap:step});
   return {acts,film:begin,dance:step,get at(){return live},pulse,list,press,
     // Where one looks from: speaker-parts.js knows the lens.
     see(p){eye=p},now:()=>live,place,combo:()=>combo,
