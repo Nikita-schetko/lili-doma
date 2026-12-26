@@ -21,7 +21,8 @@ const force={girl:1,dog:1.08,cat:.95,red:1.02};
 
 export function makeGym(given){
   const {walk,nav,taken=()=>false}=given,K=makeStand('gym',{walk,nav,season:given.season,emit:given.emit||(()=>{}),tell:given.tell||(()=>{}),taken}),{tell,emit,mine,me,body,lead,there,live,led,random,ground,bare,wear,put,heroOf}=K;
-  const m={time:0,way:1,from:1,at:9,swing:0,tug:0,pull:0,rep:0,row:0,heat:0,wob:0,big:1,near:9,shown:0,duels:0,next:callAt,fight:0},on={},air={},jobs={};
+  // `go`: how much way she has on, 0…1. A press in the green gives it, and as long as it lasts the legs go by themselves.
+  const m={time:0,go:0,step:0,at:9,swing:0,tug:0,pull:0,rep:0,row:0,heat:0,wob:0,big:1,near:9,shown:0,duels:0,next:callAt,fight:0},on={},air={},jobs={};
   const my={on:'',t:0,tug:0,loose:true,stick:0,beat:0,hitAt:-9,zone:null,wins:0};
   const skill=makeSkill({wide:.26,random}),pose=freshPose(),spare=freshPose();let time=0,said=0,film=0,lens=null;
   const crowd=()=>heroes.filter(h=>on[h]),who=i=>heroes.find(h=>on[h]&&on[h].i===i)||'',up=h=>!!on[h]&&on[h].stage==='on';
@@ -32,7 +33,7 @@ export function makeGym(given){
   const free=i=>{const h=who(i);return !h||!live(h)&&mine(body(h))};
 
   // ---- Up and down
-  function begin(h,i,stage='go'){on[h]={h,i,stage,t:0,kick:0,miss:9,sleep:0,yawn:0,idle:0,glad:0,duel:false,from:null};return on[h]}
+  function begin(h,i,stage='go'){on[h]={h,i,stage,t:0,kick:0,good:9,miss:9,sleep:0,yawn:0,idle:0,glad:0,duel:false,from:null};return on[h]}
   function come(i){
     if(!ready())return false;if(i===undefined)i=free(0)?0:1;if(!free(i))return false;
     if(walk.busy())walk.stop();if(walk.tom&&walk.tom.on&&walk.who==='cat')walk.tom.alight();
@@ -43,7 +44,7 @@ export function makeGym(given){
     const b=body(q.h);q.t=0;q.from={x:b.x,y:max(0,b.y-floorY),z:b.z,h:b.heading};b.goal=null;q.stage='hop';if(!who(1-q.i)||q.i===0)fresh();
     if(!quiet&&mine(b))tell(1,heroes.indexOf(q.h),q.i,1);emit('hop',spotOf(q.h))
   }
-  const fresh=()=>{if(!crowd().some(h=>up(h)))Object.assign(m,{rep:0,row:0,heat:0,tug:0,pull:0,duels:0,next:callAt})};
+  const fresh=()=>{if(!crowd().some(h=>up(h)))Object.assign(m,{rep:0,row:0,heat:0,go:0,tug:0,pull:0,duels:0,next:callAt})};
   function getOn(q,dt){
     const b=body(q.h);q.t+=dt;if(q.stage==='hop'){if(q.t>=F.HOP){q.stage='on';q.t=0;emit('sit',spotOf(q.h))}return}
     if(!mine(b)){if(q.t>9)leave(q.h,false);return}
@@ -61,12 +62,12 @@ export function makeGym(given){
   function stroke(h,q,by=1){
     const p=on[h];if(!p||p.stage!=='on')return;p.idle=0;
     if(p.sleep>.35)emit('wake',spotOf(h));if(p.done>0)return;p.sleep=0;p.glad=0;
-    if(q<=0){p.miss=0;p.kick=0;m.wob=1;if(duel())m.pull+=(p.i?.06:-.06);else if(p.i===0){m.row=0;m.heat=max(0,m.heat-.12)}emit('miss',spotOf(h));return}
-    p.kick=1;
+    if(q<=0){p.miss=0;p.kick=0;p.good=9;m.wob=1;m.go*=.3;if(duel())m.pull+=(p.i?.06:-.06);else if(p.i===0){m.row=0;m.heat=max(0,m.heat-.12)}emit('miss',spotOf(h));return}
+    p.kick=1;if(q>=1)p.good=0;
     if(duel()){m.pull=clamp(m.pull+(p.i?-1:1)*.17*q*by*force[h],-1.05,1.05);emit('pull',Object.assign(spotOf(h),{k:abs(m.pull)}));return}
     if(p.i!==0)return;
-    m.from=m.swing;m.way=-m.way;m.at=0;m.rep++;m.row=q>=1?m.row+1:m.row;m.heat=min(1,m.rep/16);m.shown=time;
-    emit('rep',Object.assign(spotOf(h),{n:m.rep,row:m.row,heat:m.heat}));
+    m.go=min(1,max(.3,m.go)+(q>=1?.5:.2));m.at=0;m.rep++;m.row=q>=1?m.row+1:m.row;m.heat=min(1,m.rep/16);m.shown=time;
+    emit('rep',Object.assign(spotOf(h),{n:m.rep,row:m.row,heat:m.heat,exact:q>=1}));
     if(m.row===inRow){p.glad=1.7;emit('strong',spotOf(h));if(h===me())emit('medal',{id:'gym-strong'})}
     // That is enough for today: arms up, and down one gets.
     if(m.rep===enough){p.glad=1.7;p.done=1.5;emit('enough',Object.assign(spotOf(h),{n:enough}))}
@@ -78,10 +79,12 @@ export function makeGym(given){
     stroke(me(),hit);tell(4,heroes.indexOf(me()),hit);skill.done(hit===1);if(hit>0)my.zone=skill.zone();return true
   }
   function run(dt){
-    m.time=time;m.at+=dt;const k=F.smooth(clamp(m.at/.34,0,1)),a=who(0),q=on[a];
+    m.time=time;m.at+=dt;const a=who(0),on0=!!a&&up(a);
     // A light one is carried along: his arm goes on by itself, to and fro.
     m.big=a&&a!=='girl'?1.25:1;const drift=a==='dog'&&up(a)&&!duel()?.30*sin(time*2.2):a&&a!=='girl'&&up(a)?.35*sin(time*1.5):0;
-    m.swing=m.from+(m.way-m.from)*k;if(!a||!up(a)){m.from=m.way=m.way*exp(-dt*2);m.swing=m.way+.10*sin(time*.8)}else m.swing=clamp(m.swing*(1-abs(drift)*.6)+drift,-1.25,1.25);
+    // The stride itself: wide and quick right after the press, then slower and smaller until the next one.
+    m.go=on0&&!duel()?max(0,m.go-dt*.36):m.go*exp(-dt*4);const push=F.bump(m.at,0,.7);m.step+=dt*PI*(1.0+1.1*m.go+.9*push);
+    const most=a==='girl'?.82:1.05,wide=F.smooth(min(1,m.go*1.6))*min(1,.70+.18*m.heat+.16*push);m.swing=wide*most*sin(m.step)+(on0?drift*(1-wide):.10*sin(time*.8));
     m.wob*=exp(-dt*2.5);if(duel())m.fight+=dt;else m.pull*=exp(-dt*3);
     m.tug+=(m.pull+(duel()?.05*sin(time*23)*(1-abs(m.pull)):0)-m.tug)*(1-exp(-dt*7));if(abs(m.tug)<.002)m.tug=0;
     // Who has pulled it over has won. The owner of him who trains says so.
@@ -89,7 +92,7 @@ export function makeGym(given){
   }
   function feel(q,dt){
     const h=q.h;if(q.done>0&&(q.done-=dt)<=0&&mine(body(h))){launch(h,F.STEP);return}
-    q.t+=dt;q.miss+=dt;q.kick*=exp(-dt*3.4);q.glad=max(0,q.glad-dt);q.idle+=dt;q.duel=duel();
+    q.t+=dt;q.miss+=dt;q.good+=dt;q.kick*=exp(-dt*3.4);q.glad=max(0,q.glad-dt);q.idle+=dt;q.duel=duel();
     // A cat with nothing to do. The others only yawn.
     const cat=F.isCat(h);q.yawn=cat?F.bump(q.idle,2.6,4.2):F.bump(q.idle,5,6.6);
     if(cat&&!q.duel){const was=q.sleep;q.sleep=clamp(q.sleep+(q.idle>3.8?dt*.7:-dt*3),0,1);if(was<.6&&q.sleep>=.6)emit('asleep',spotOf(h));if(q.sleep>.9&&floor(q.idle/2.9)!==floor((q.idle-dt)/2.9))emit('snore',spotOf(h))}else q.sleep=max(0,q.sleep-dt*3);

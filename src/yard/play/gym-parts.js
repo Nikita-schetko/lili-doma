@@ -31,7 +31,7 @@ export function gymParts({season='summer',models={}}){
     for(const s of [-1,1]){Q.setFromAxisAngle(Z,arm(m,s));arms.setMatrixAt(s<0?0:1,M.compose(P.set(rig.x+rig.ax,rig.ay,rig.z+s*rig.side),Q,S))}arms.instanceMatrix.needsUpdate=true;
     const a=game.who(0),q=a&&game.on[a],on=!!q&&q.stage==='on'&&m.rep>0&&!game.who(1);if(m.rep!==was){was=m.rep;pop=0}pop+=dt;show+=((on?1:0)-show)*(1-exp(-dt*7));
     bubble.visible=show>.03&&m.rep>0;
-    if(bubble.visible){write(m.rep);const b=a&&game.body(a);if(b)bubble.position.set(b.x+.02,b.y+(a==='girl'?1.90:1.12),b.z);const s=.36*show*(1+.35*exp(-pop*7)*cos(pop*16));bubble.scale.set(s,s,1)}
+    if(bubble.visible){write(m.rep);const b=a&&game.body(a);if(b)bubble.position.set(b.x+.02,b.y+(a==='girl'?1.90:1.12),b.z);const s=.36*show*(1+.6*exp(-pop*5)*cos(pop*14));bubble.scale.set(s,s,1)}
     // Heat goes away slowly, also on the way home.
     const girl=game.on.girl,hot=girl&&girl.stage==='on'?max(m.heat,.55*girl.kick*(girl.duel?1:0),girl.duel?.7:0):0;red+=(hot-red)*(1-exp(-dt*(hot>red?1.4:.35)));blush.opacity=.62*red;for(const c of cheeks)c.visible=red>.03;
     // Drops fly from the brow of whoever works hard.
@@ -43,7 +43,9 @@ export function gymParts({season='summer',models={}}){
     switch(what){
       case 'hop':k.play('hup',d,.4);break;
       case 'sit':k.play('gym-clank',d,.6,{n:0});if(own&&!told){told=1;k.say('Раз-два! Жми в зелёном!',3)}break;
-      case 'rep':k.play('gym-clank',d,.7,{n:d.n});if(d.n%4===0)k.play('gym-huff',d,.4+.4*d.heat);break;
+      case 'rep':k.play('gym-clank',d,.7,{n:d.n});if(d.n%4===0)k.play('gym-huff',d,.4+.4*d.heat);
+        // Right in the green one sees it: stars from under the feet, the more of them the longer the row.
+        if(d.exact){k.burst('stars',x,.35,z,.5+.05*min(10,d.row));if(d.row>=5)k.burst('stars',x,y+.45,z,.35+.05*min(10,d.row))}else k.burst('puffs',x,.12,z,.3);break;
       case 'miss':k.play('gym-slip',d,.8);if(who==='girl')k.play('giggle',d,.4,{voice:0});k.burst('puffs',x,.3,z,.5);break;
       case 'strong':k.play('spin-space',d,1);k.hearts(x,y+.4,z);k.burst('stars',x,y+.5,z,1.2);if(own)k.say(who==='girl'||who==='dog'?'Вот это силачка!':'Вот это силач!',2.4);break;
       case 'enough':k.play('swing-hooray',d,1);k.hearts(x,y+.4,z);k.burst('stars',x,y+.5,z,1);if(own)k.say('Уф! Тридцать шагов!',2.4);break;
