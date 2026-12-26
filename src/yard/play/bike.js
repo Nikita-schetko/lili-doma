@@ -572,13 +572,13 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     if(want&&want!==scene){
       // On which side is room for it? Lili waits on the other one.
       const room=a=>{const h=r.at.h+a;return nav.cameraSpace(want==='topple'?b:r.into,sin(h),cos(h),3.4,1.2)+(nav.rounds.some(c=>c.h>1.2&&hypot(c.x-b.x-sin(h)*2.4,c.z-b.z-cos(h)*2.4)<c.r+.7)?-1.5:0)};
-      const list=want==='topple'?[.72,-.72,1.1,-1.1]:[PI-.55,PI+.55,PI-1,PI+1];let best=list[0],most=-9;for(const a of list){const q=room(a);if(q>most+.05){most=q;best=a}}
+      const list=want==='topple'?[.46,-.46,.9,-.9]:[PI-.55,PI+.55,PI-1,PI+1];let best=list[0],most=-9;for(const a of list){const q=room(a);if(q>most+.05){most=q;best=a}}
       scene=want;eye=best;middle=null;racer.k=sin(eye)>0?-1:1;if(want!=='topple')r.face=(eye-PI)*(want==='slide'?.9:.65);cut.id='bike-'+want+(++shots)
     }
     if(!want&&scene){scene='';backFor=.16;cut.id='bike-back'+(++shots)}
     if(scene==='crash'||scene==='slide'){const k=F.go(r.t,.3,1.2),w=scene==='slide'?.86:.72;cut.x=mix(b.x,r.into.x,w);cut.z=mix(b.z,r.into.z,w);cut.yaw=-(r.at.h+eye);cut.far=mix(3.1,tall?2.1:2.45,k);cut.y=scene==='slide'?.62:.82;cut.high=scene==='slide'?1.05:1.28;view=cut;return}
     // Her face counts, the bicycle may leave the picture for a moment.
-    if(scene==='topple'){const d=-.30+.28*clamp((b.x-r.at.x)*sin(r.at.h)+(b.z-r.at.z)*cos(r.at.h)-.72,-1,tall?-.66:2.3);middle=middle===null?d:middle+(d-middle)*ease(dt,5);cut.x=r.at.x+sin(r.at.h)*middle;cut.z=r.at.z+cos(r.at.h)*middle;cut.yaw=-(r.at.h+eye);cut.far=(tall?2.5:3.1)+1.1*max(0,middle);cut.y=.55;cut.high=.92;view=cut;return}
+    if(scene==='topple'){const d=-.30+.28*clamp((b.x-r.at.x)*sin(r.at.h)+(b.z-r.at.z)*cos(r.at.h)-.72,-1,tall?-.66:1.35);middle=middle===null?d:middle+(d-middle)*ease(dt,5);cut.x=r.at.x+sin(r.at.h)*middle;cut.z=r.at.z+cos(r.at.h)*middle;cut.yaw=-(r.at.h+eye);cut.far=(tall?2.3:2.75)+1.0*max(0,middle);cut.y=.55;cut.high=.92;view=cut;return}
     if(backFor>0){backFor-=dt;cut.x=b.x+sin(b.h)*.4;cut.z=b.z+cos(b.h)*.4;cut.yaw=PI-b.h;cut.far=lens.far;cut.y=lens.y;cut.high=lens.high;view=cut;return}
     lens.far+=((tall?3.0:3.3)+.26*v+(r.air&&r.jump.big?1.1:0)-lens.far)*e;lens.y=.92;lens.x=b.x+sin(b.h)*(.25+.10*v);lens.z=b.z+cos(b.h)*(.25+.10*v);view=lens
   }
@@ -694,5 +694,5 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     busy:()=>!!my.on,jump(){if(!my.on)return false;return hop()},voice(){return !!my.on&&(bell(),true)},
     // The picture on the round button, see speech() in games.js.
     speech:()=>my.on?{icon:'bike-bell',label:'Дзынь!'}:null,
-    view:()=>view,loose:()=>!!run.ride,still:()=>!!my.on,nameless:a=>a===girl&&!!run.ride&&(run.ride.stage==='crash'||run.ride.stage==='topple'||run.ride.stage==='slide'),force(n){forced=n},ready}
+    view:()=>view,loose:()=>!!run.ride,still:()=>!!my.on,nameless:a=>a===girl&&!!run.ride&&(run.ride.stage==='crash'||run.ride.stage==='topple'||run.ride.stage==='slide'),force(n){forced=n},ready,topple,slipDown,crash}
 }

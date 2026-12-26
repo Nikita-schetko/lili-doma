@@ -233,7 +233,7 @@ export function makeStatue({walk,rounds,bodyOf,heroOf,emit=()=>{},tell=()=>{}}){
   function view(aspect=1.33){
     if(!playing())return null;
     const tall=aspect<=1;
-    if(now.key==='best'){photo.x=chief.x-.4;photo.z=chief.z;photo.far=(tall?5.6:4.0)-.12*now.r.t;return photo}
+    if(now.key==='best'){photo.x=chief.x-.4;photo.z=chief.z;const n=kids.filter(c=>c.on).length;photo.far=(tall?3.4+.16*n:3.3+.18*n)-.12*now.r.t;return photo}
     if(now.key==='run'&&now.stage===1&&now.t<1.75){shock.x=chief.x-.35;shock.z=chief.z;shock.far=tall?3.4:2.7;shock.id='statue-ah'+now.race;return shock}
     const b=own().body;lens.id='statue'+(now.stage?'-run'+now.race:now.race);
     // Running home they come towards the lens: it goes back before them.

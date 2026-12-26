@@ -188,7 +188,8 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
     shoot(q.h,q.arg,x,z)
   }
   function shoot(h,i,x,z){
-    const q=riders[h];if(h===me()){aim.x=x;aim.z=z}
+    // The lens stays with what he has thrown until one has seen whom it hit.
+    const q=riders[h];if(h===me()){aim.x=x;aim.z=z;aim.after=2.7}
     const p=ring(x,z)||free(clamp(x,yard.x0,yard.x1),clamp(z,yard.z0,yard.z1),.12),n=start(h,'throw',q.p,i);if(n){n.to=p;hand(items[i],h)}
   }
 
@@ -326,13 +327,13 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
   // ---- The lens. In front of the bed, all of it in the picture: whoever sits there looks into it.
   function lens(q){
     const tall=now.aspect<1,o=q.o,x=clamp(o.x,8.2,9.74);
-    switch(q.act){
+    switch(aim.after>0&&q.act==='up'?'throw':q.act){
       case 'climb':case 'leap':return tall?{x:8.75,y:1.60,z:-3.75,tx:cat(q.h)?9.15:9.45,ty:1.45,tz:-1.0,fov:62,time:.7}:{x:8.35,y:1.62,z:-3.45,tx:9.15,ty:1.42,tz:-1.0,fov:56,time:.7};
       case 'beg':return tall?{x:7.95,y:.95,z:-3.2,tx:9.68,ty:1.10,tz:-1.15,fov:64}:{x:8.12,y:.82,z:-2.08,tx:9.40,ty:1.16,tz:-1.18,fov:66};
       case 'ride':case 'pull':case 'over':return tall?{x:8.8,y:1.75,z:-4.0,tx:9.25,ty:1.45,tz:-1.1,fov:62}:{x:8.45,y:1.72,z:-3.7,tx:9.15,ty:1.42,tz:-1.0,fov:56};
       // From beside the bed: her face on the one side, those below and the toy basket on the other.
-      case 'aim':case 'throw':{const r=aim.on||act2(q)?aim:{x:8.4,z:-2.4},n=.5+.34*clamp(1.4-gap(r,crate)/.8,0,1);return tall?{x:7.0,y:2.05,z:-4.15,tx:mix2(o.x,r.x,n),ty:1.20,tz:mix2(o.z,r.z,n),fov:66,follow:6}:{x:6.64,y:2.0,z:-4.68,tx:9.02,ty:1.10,tz:-2.36,fov:now.aspect>1.7?50:57,follow:8}}
-      case 'slide':case 'hop':case 'loot':return tall?{x:7.75,y:1.55,z:-4.4,tx:mixed(o.x,8.9),ty:.95,tz:-1.7,fov:62}:{x:7.55,y:1.50,z:-3.95,tx:mixed(o.x,8.9),ty:.95,tz:-1.6,fov:58};
+      case 'aim':case 'throw':{const r=aim.on||aim.after>0||act2(q)?aim:{x:8.4,z:-2.4},n=.5+.34*clamp(1.4-gap(r,crate)/.8,0,1);return tall?{x:7.0,y:2.05,z:-4.15,tx:mix2(o.x,r.x,n),ty:1.02,tz:mix2(o.z,r.z,n),fov:70,follow:6}:{x:6.64,y:2.0,z:-4.68,tx:9.02,ty:1.10,tz:-2.36,fov:now.aspect>1.7?50:57,follow:8}}
+      case 'slide':case 'hop':case 'loot':return tall?{x:7.75,y:1.55,z:-4.4,tx:mixed(o.x,8.9),ty:low(o),tz:-1.7,fov:62}:{x:7.55,y:1.50,z:-3.95,tx:mixed(o.x,8.9),ty:low(o),tz:-1.6-.35*(1-clamp(o.y/1.8,0,1)),fov:58};
       // Close to the book, right before her nose.
       case 'read':case 'nod':case 'flop':return heroes.some(h=>riders[h]&&riders[h].act==='flop')?{x:8.18,y:2.34,z:tall?-2.5:-2.05,tx:8.48,ty:2.04,tz:-.45,fov:tall?62:52}:{x:8.03,y:tent.on?2.42:2.56,z:-.84,tx:8.60,ty:2.02,tz:-.36,fov:tall?84:70}
       case 'show':return tall?{x:8.5,y:1.90,z:-3.8,tx:8.53,ty:2.05,tz:-.8,fov:50}:{x:8.5,y:1.88,z:-3.3,tx:8.62,ty:1.98,tz:-.8,fov:46}
@@ -340,7 +341,7 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
     // The place where I am, and room below for those who look up.
     return tall?{x:8.8,y:1.95,z:-4.35,tx:.5*x+4.42,ty:2.04,tz:-1.1,fov:58}:{x:8.70+.2*(x-8.9),y:2.0,z:-3.65,tx:8.9+.55*(x-8.9),ty:now.aspect>1.7?1.98:2.03,tz:-1.0,fov:52}
   }
-  const mixed=(a,b)=>a+(b-a)*.55,mix2=(a,b,k)=>a+(b-a)*k,act2=q=>q.act==='throw'&&q.h===me();
+  const low=o=>.60+.35*clamp(o.y/1.8,0,1),mixed=(a,b)=>a+(b-a)*.55,mix2=(a,b,k)=>a+(b-a)*k,act2=q=>q.act==='throw'&&q.h===me();
 
   const icon=i=>'bunk-'+i.name,face={x:F.edge,z:-1.44},ladder={x:9.62,z:-1.62};
   const sleeper=()=>heroes.find(h=>riders[h]&&(riders[h].act==='read'||riders[h].act==='nod'))||'';
@@ -381,6 +382,7 @@ export function makeBunk({w,nav,random=Math.random,emit=()=>{},tell=()=>{},taken
     },
     gauge(){const q=my();return q&&lift.phase===2&&(q.act==='pull'||q.act==='ride'&&!riders[lift.puller])?{value:strength(lift.t),from:.58,to:1,icon:'bunk-lift'}:null},
     tick(dt,push,input){
+      if(aim.after>0)aim.after=push>.4?0:aim.after-dt;
       time+=dt;
       for(const h of heroes){const q=riders[h];if(!q)continue;if(!w.body(h)){delete riders[h];continue}
         // Not a word of him for so long: the last one was lost.

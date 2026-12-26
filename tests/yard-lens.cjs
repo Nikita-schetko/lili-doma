@@ -73,7 +73,8 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',season=process.env.SEASON|
     // ---- «Домой»: cream, before the door only
     const door=await p.evaluate(()=>{
       W.stop();const at=W.games.find('door').things().filter(q=>q.y<1)[0],l=W.lead(),o=l===W.girl?W.dog:W.girl,b=document.getElementById('yard-act'),out={};run(8);
-      const look=to=>{put(l,at.x+2.1,at.z,0);l.heading=Math.atan2(at.x-l.x,at.z-l.z)+to;put(o,at.x+5,at.z+2,0);run(.3);return shown('yard-act')&&/Домой/.test(b.textContent)};
+      // Whoever stands keeps the word on the button for a second and a half, see `lit` in walk.js.
+      const look=to=>{put(l,at.x+2.1,at.z,0);l.heading=Math.atan2(at.x-l.x,at.z-l.z)+to;put(o,at.x+5,at.z+2,0);run(2);return shown('yard-act')&&/Домой/.test(b.textContent)};
       out.away=look(Math.PI);out.at=look(0);const s=getComputedStyle(b);out.image=s.backgroundImage;out.cls=b.className;out.w=b.offsetHeight;return out
     });
     assert(!door.away,'asked home with her back to the door');assert(door.at,'not asked before the door');assert(/way/.test(door.cls)&&/255, 253, 246/.test(door.image),'the way home looks like a game: '+door.image);assert(door.w>=44);

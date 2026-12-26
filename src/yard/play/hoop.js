@@ -442,6 +442,11 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
       // «Мне!»
       on=1;const w=sin(time*9+heroes.indexOf(h));if(h==='girl'){f.right=f.left=1;f.rx=-.17-.03*w;f.lx=.17-.03*w;f.ry=f.ly=1.17;f.rz=f.lz=.10;f.laugh=.5;f.squash=-.35*abs(w);sink=-.05*abs(w)}else if(dogy){f.rear=.85;f.hx=-.2;f.mouth=.5;f.tongue=.5;f.wag=1}else{f.rear=.85;f.hands=.8;f.hh=.40+.04*w;f.hd=.17;f.wide=.6}
     }
+    else if(core.where==='air'&&core.kind==='shot'&&!core.done&&b.pace<.5&&joins(h)){
+      // Is it going in? Every nose follows the ball, she presses her hands together.
+      on=1;const up=clamp(atan2(core.y-(h==='girl'?1.15:dogy?.62:.42),max(.25,hypot(core.x-b.x,core.z-b.z))),0,1.35),w=sin(time*11);f.hx=-.56*up;f.wide=.7;f.squash=.05*w;
+      if(h==='girl'){f.right=f.left=1;f.rx=-.035;f.lx=.035;f.ry=f.ly=.99+.008*w;f.rz=f.lz=.17;f.mouth=.22;f.lean=-.05*up}else if(dogy){f.wag=1;f.neck=.25;f.mouth=.2}else{f.rear=.55;f.hands=.5;f.hh=.30;f.hd=.12;f.wag=.4}
+    }
     const t=q.moodT;
     if(q.mood&&!holds&&!ride&&out<.3){
       on=1;const e=hold(t,0,1.7);
@@ -631,11 +636,20 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
     if(m.phase==='fly'){
       if(out==='bonk')m.phase='face';
       else{
-        if(m.t<.26)return last.indexOf('aim')?'':'aim+';
+        // The throw is seen from behind him till the ball is nearly there: an empty ring is no picture.
+        const near=m.ride?.05:p?clamp(p.main-.62,.26,1.1):.26;if(m.t<near)return last.indexOf('aim')?'':'aim+';
         const until=m.ride?core.rider?99:0:p?max(p.ring[1],p.main)+.45:0;
         if(m.t>until||m.t>6)m.phase=m.quick?'end':m.ten&&m.push<.3?'board':(m.joy||m.push<.3)&&!my.seek?'face':'end';
         else{
           if(!m.at)m.at=p&&core.shot?{x:core.shot.x,z:core.shot.z}:{x:a.x,z:a.z};const q=below(o,m.at.x,m.at.z),uz=m.at.z-o.z;
+          // It dances up there: for a second one sees who blows, with cheeks like balloons, then how it ends.
+          const c=p&&(out==='dance'||out==='tease')?core.t-p.main:0,left=p?p.tip-core.t:0;
+          if(c>.5&&c<1.6&&left>.35){const side=m.side||(m.side=(a.z-o.z)*o.dir>0?-1:1);stand(m,'blow',a.x,a.z,a.heading+.5*side,(small?1.2:1.7)*(tall?1.2:1));eye.y=small?.34:.92;eye.tx=a.x;eye.tz=a.z;eye.ty=small?.52:1.22;return 'blow'}
+          // The cat on his ball: along with him from the side, all the way up.
+          if(m.ride&&core.rider&&core.rider.path&&core.rider.t<core.rider.path.main-.12){
+            const x=o.x-m.at.x,z=o.z-m.at.z,l=hypot(x,z)||1,e=m.over||(m.over=inside(a.x+z/l*2.2,a.z-x/l*2.2)?1:-1),w=tall?2.7:2.1;
+            eye.x=clamp(a.x+(z*e*.86+x*.5)/l*w,court.x0+.3,court.x1-.3);eye.z=clamp(a.z+(-x*e*.86+z*.5)/l*w,court.z0-.2,court.z1-.3);eye.y=.55+.55*a.y;eye.tx=a.x;eye.tz=a.z;eye.ty=.35+a.y;return 'ride'
+          }
           if(out==='over'){eye.x=o.x+o.dir*4.3;eye.z=o.z+1.3*(uz>0?1:-1);eye.y=1.35;eye.tx=o.x;eye.tz=o.z;eye.ty=2.15}
           else{stand(m,'ring',o.x,o.z,q,(m.ride?2.55:2.35)*(tall?1.25:1));eye.y=m.ride?1.05:1.25;eye.tx=o.x;eye.tz=o.z;eye.ty=m.ride?1.76:RIM-.12}
           return 'ring'
@@ -651,11 +665,11 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
       const bonk=out==='bonk';
       if((bonk?m.t>3.1:m.f>(m.ten?1.9:1.25))||m.push>.28||!(m.joy||bonk))m.phase='end';
       else{
-        const side=m.side||(m.side=(a.z-o.z)*o.dir>0?-1:1);stand(m,'face',a.x,a.z,a.heading+.42*side,(small?1.55:2.1)*(tall?1.2:1));eye.y=small?.86:1.34;eye.tx=a.x;eye.tz=a.z;eye.ty=bonk?small?.62:1.16:small?.62:1.24;return 'face'
+        const side=m.side||(m.side=(a.z-o.z)*o.dir>0?-1:1);stand(m,'face',a.x,a.z,m.ride?(o.dir>0?PI/2:-PI/2)+.3*side:a.heading+.42*side,(small?1.55:2.1)*(tall?1.2:1));eye.y=small?.86:1.34;eye.tx=a.x;eye.tz=a.z;eye.ty=bonk?small?.62:1.16:small?.62:1.24;return 'face'
       }
     }
     // Back behind him, so that forward is forward again.
-    if(m.e>.12||last===''||!last.indexOf('aim')){my.film=null;return ''}
+    if(m.e>.12||m.ride||last===''||!last.indexOf('aim')){my.film=null;return ''}
     stand(m,'back',a.x,a.z,a.heading+PI,small?2.3:3.2);eye.y=small?1.1:1.75;eye.tx=a.x;eye.tz=a.z;eye.ty=small?.5:1.05;return 'back'
   }
   function shoot_(dt){

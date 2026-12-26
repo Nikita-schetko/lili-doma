@@ -150,7 +150,9 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
     if(now.key==='ready'){giggle(.6);f.wag=1;f.hx=-.25*max(0,sin(time*2+k));on=1;if(c.mood==='hop'&&t<.4)f.squash=.8*sin(PI*t/.4)}
     else if(now.key==='best'){
       // Everybody balances a potato on his head, and bows for it.
-      const r=now.r.t;f.hz=.10*sin(time*2.3+k);f.wide=r<2.6?.7:0;f.puff=r<2.6?.6:0;if(girl){f.right=f.left=1;f.rx=-.44;f.lx=.44;f.ry=.93+.05*sin(time*2.3);f.ly=.93-.05*sin(time*2.3);f.rz=f.lz=.03;f.flat=1}else f.sit=1;if(r>2.7){giggle(1);if(girl)up(1)}on=1
+      // It rocks more and more, eyes up at it, breath held; he ducks, up it flies, and then they laugh.
+      const r=now.r.t,calm=1-smooth((r-2.55)/.12),sway=(.07+.11*smooth(r/2.3))*sin(2.3*r+.5*r*r+k*1.7);
+      f.hz=sway*(.35+.65*calm);f.hy=.12*sin(1.3*r+k)*calm;f.hx=-.17*calm;f.wide=.8*calm;f.puff=.7*calm;f.lean=-.5*sway*calm;f.tongue=girl?0:.55*calm;f.squash=.55*hold(r,2.38,2.62,.1)+.4*hold(r,0,.2,.05);if(girl){f.right=f.left=1;f.rx=-.44;f.lx=.44;f.ry=.93+.05*sin(time*2.3);f.ly=.93-.05*sin(time*2.3);f.rz=f.lz=.03;f.flat=1}else f.sit=1;if(r>2.7){const q=f.squash;giggle(1);f.squash=max(q,f.squash);if(girl)up(1)}on=1
     }else if(now.stage===1&&c.i===now.holder){
       const u=now.t,d=smooth((u-.7)/.2)*(1-smooth((u-3)/.2)),beat=sin(u*13);on=1;rate=20;
       f.wide=1-smooth((u-.6)/.2);f.squash=.9*hold(u,0,.3,.06)+.35*d*max(0,beat);f.shut=u<.12?1:.5*d;f.laugh=girl?d:0;f.tongue=d*(.6+.4*sin(u*9));f.mouth=girl?0:.7*d;
@@ -215,9 +217,10 @@ export function makePotato({walk,rounds,bodyOf,emit=()=>{},tell=()=>{}}){
   const lens={id:'potato',x:0,z:0,yaw:0,far:4.6,y:.55,high:4.1,free:false,own:true,sky:true},boom={id:'potato-boom',x:0,z:0,yaw:0,far:2.9,y:.75,high:1.5,free:false,own:true,sky:true},feast={id:'potato-best',x:mid.x,z:mid.z,yaw:0,far:3.9,y:.7,high:1.5,free:false,own:true,sky:true};
   function view(aspect=1.33){
     if(!playing())return null;const tall=aspect<=1;
-    if(now.key==='best'){feast.far=(tall?5.0:3.7)-.1*now.r.t;return feast}
+    if(now.key==='best'){// As near as so many of them allow, and nearer all the time.
+      const n=ons().length;feast.far=(tall?.8+1.02*n:2.0+.42*n)-.12*now.r.t;feast.high=1.18+.08*n;return feast}
     const h=kids[now.holder];
-    if(now.key==='run'&&now.stage===1&&h&&h.body&&now.t>.05){boom.id='potato-boom'+now.k;boom.x=h.body.x;boom.z=h.body.z;boom.y=h.i?.55:.78;boom.high=h.i?1.25:1.5;boom.far=tall?3.9:2.9;return boom}
+    if(now.key==='run'&&now.stage===1&&h&&h.body&&now.t>.05){boom.id='potato-boom'+now.k;boom.x=h.body.x;boom.z=h.body.z;boom.y=h.i?.55:.78;boom.high=h.i?1.15:1.35;boom.far=(tall?3.5:2.7)-.14*min(now.t,2.6);return boom}
     const b=own().body;lens.id='potato'+(now.key==='run'?now.k:0);
     // Held upright the phone looks along the court. Whoever has it is always in the picture as well.
     const q=h&&h.on&&h.body?h.body:b;

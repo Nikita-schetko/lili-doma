@@ -377,7 +377,9 @@ export function makeWorm({walk,season='summer',rounds,bodyOf,heroOf,emit=()=>{},
       const t=STUN-w.stun,in_=smooth(t/.13),out=smooth(w.stun/.28),d=in_*out;
       if(w.i===0){f.kneel=d;f.laugh=.75*smooth((t-.55)/.2)*out;f.right=smooth((t-.05)/.2)*out*(1-smooth((t-.8)/.2));f.rx=-.10;f.ry=1.0;f.rz=.12;f.flat=1}
       else{f.sit=d;f.tongue=smooth((t-.5)/.2)*out;f.mouth=.5*f.tongue;f.wag=f.tongue}
-      f.wide=smooth(t/.08)*(1-smooth((t-.35)/.2));f.shut=.8*smooth((t-.3)/.15)*(1-smooth((t-.7)/.15));f.hy=.42*sin(t*9)*d;f.hz=.22*cos(t*9)*d;f.squash=.6*smooth(t/.05)*(1-smooth((t-.05)/.2));f.droop=d
+      f.wide=smooth(t/.08)*(1-smooth((t-.35)/.2));f.shut=.8*smooth((t-.3)/.15)*(1-smooth((t-.7)/.15));f.hy=.42*sin(t*9)*d;f.hz=.22*cos(t*9)*d;f.squash=.6*smooth(t/.05)*(1-smooth((t-.05)/.2));f.droop=d;
+      // The lens hangs high over the court: she lifts her face up to it.
+      f.hx=-(w.i===0?.42:.30)*d
     }else if(s){f.shut=.9;f.squash=.35*sin(PI*w.stun/BOOP);f.neck=.6*sin(PI*w.stun/BOOP);f.wag=1;f.laugh=.6}
     else if(now.key==='ready'){f.wag=.8;f.squash=.22*max(0,sin(time*5.2+w.i));f.hy=.4*sin(time*1.6+w.i*1.9);if(w.i===0)f.laugh=.4;else{f.mouth=.35;f.tongue=.5}}
     else{
@@ -393,7 +395,8 @@ export function makeWorm({walk,season='summer',rounds,bodyOf,heroOf,emit=()=>{},
 
   // ---- «Самый длинный хвост»: he stands there and the small ones dance round him in one ring or two, the others
   // come running and are glad. Whoever pushes the stick may go.
-  const seats2=[1.25,-1.25,2.05,-2.05];
+  // Beside him and a little behind: nearer to the lens they would be cut off by the edge of the picture.
+  const seats2=[2.3,-2.3,2.85,-2.85];
   function dance(dt,push){
     const a=now.after,k=smooth(a.t/.8),top=a.top;a.t+=dt;a.push=push>.35?a.push+dt:0;if(a.push>.45&&a.t>1)a.seen=false;let n=0;
     for(const w of worms){
@@ -402,7 +405,7 @@ export function makeWorm({walk,season='summer',rounds,bodyOf,heroOf,emit=()=>{},
       else if(mineOf(w)&&(w!==own()||a.seen)){
         if(w===top){stand(b,dt);b.heading+=turn(b.heading,a.look)*(1-exp(-dt*8))}
         else{
-          const c=top.body,q=seats2[n%4],R=2.15,to={x:clamp(c.x+sin(a.look+q)*R,court.x0+.4,court.x1-.4),z:clamp(c.z+cos(a.look+q)*R,court.z0+.4,court.z1-.4)};
+          const c=top.body,q=seats2[n%4],R=1.9,to={x:clamp(c.x+sin(a.look+q)*R,court.x0+.4,court.x1-.4),z:clamp(c.z+cos(a.look+q)*R,court.z0+.4,court.z1-.4)};
           if(walk.kit.go(b,to,3.6,dt,.25)){walk.kit.rest(b,dt);walk.kit.face(b,c,dt,8)}
         }
       }
