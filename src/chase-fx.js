@@ -23,7 +23,7 @@ export function makeChaseFX(scene, reduced=false) {
   geometry.setAttribute('color',rgba);
   geometry.setIndex(index);
   const material = new T.MeshBasicMaterial({
-    vertexColors:true, transparent:true, depthWrite:false, side:T.DoubleSide
+    vertexColors:true, transparent:true, depthWrite:false, side:T.DoubleSide,forceSinglePass:true
   });
   material.forceSinglePass=true;
   const mesh = new T.Mesh(geometry,material);

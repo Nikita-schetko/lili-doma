@@ -240,7 +240,7 @@ export function makeGym(given){
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||jobs[h])};
   return {m,on,air,jobs,my,body,who,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,gauge,things,come,press,launch,jump,pose:shape,
-    busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on==='train')press();return true},
+    place:{x:rig.x,z:rig.z,r:15},busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on==='train')press();return true},
     loose:()=>['girl','dog'].some(h=>on[h]||air[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(up(h)||air[h])},
     post:b=>{const h=heroOf(b);return h&&up(h)?{x:rig.x-.2,z:rig.z+1.5}:null}}
 }

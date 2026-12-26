@@ -349,7 +349,7 @@ export function makeSpin(given){
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||knocks[h]||jobs[h])};
   return {disc,on,air,dizzy,knocks,jobs,my,body,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,gauge,things,sit,push,press,launch,jump,pose:shape,bonk,skill,
-    busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on!=='fly')press();return true},
+    place:{x:hub.x,z:hub.z,r:15},busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on!=='fly')press();return true},
     loose:()=>['girl','dog'].some(h=>on[h]||air[h]||knocks[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(on[h]&&on[h].stage==='on'||air[h])},
     post:b=>{const h=heroOf(b);return h&&on[h]&&on[h].stage==='on'?door({x:hub.x-1,z:hub.z+1.6},1.9):null}}
 }

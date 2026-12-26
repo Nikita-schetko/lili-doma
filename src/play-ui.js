@@ -31,7 +31,7 @@ const css=`
 #play-gauge i{position:absolute;top:50%;left:0;width:calc(var(--b)*.86);height:calc(var(--b)*.86);min-width:42px;min-height:42px;margin:calc(var(--b)*-.43) 0 0 calc(var(--b)*-.43);will-change:transform}
 #play-gauge i svg{width:100%;height:100%}
 #play-gauge.good i svg{animation:playBeat .5s ease-in-out infinite}
-#play-medal{position:absolute;left:0;right:0;top:20%;margin:0 auto;width:min(420px,84vw);width:-moz-fit-content;width:fit-content;max-width:86vw;display:flex;align-items:center;pointer-events:none;padding:8px 20px 8px 10px;border-radius:32px;background:#fff5dc;border:3px solid #a4603d;box-shadow:0 5px 0 #a4603d,0 10px 20px #4a1e1a40;color:#5f3a30;animation:playIn .45s cubic-bezier(.2,1.6,.5,1) both}
+#play-medal{position:absolute;left:0;right:0;top:20%;margin:0 auto;width:420px;width:min(420px,84vw);width:-moz-fit-content;width:fit-content;max-width:86vw;display:flex;align-items:center;pointer-events:none;padding:8px 20px 8px 10px;border-radius:32px;background:#fff5dc;border:3px solid #a4603d;box-shadow:0 5px 0 #a4603d,0 10px 20px #4a1e1a40;color:#5f3a30;animation:playIn .45s cubic-bezier(.2,1.6,.5,1) both}
 #play-medal[hidden]{display:none}
 #play-medal .coin{width:calc(var(--b)*1.5);height:calc(var(--b)*1.5);min-width:66px;min-height:66px;margin-right:12px}
 #play-medal b{display:block;font-size:calc(var(--b)*.44);line-height:1.15}#play-medal small{display:block;font-size:calc(var(--b)*.3);opacity:.85}

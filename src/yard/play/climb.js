@@ -381,7 +381,7 @@ export function makeClimb(given){
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||jobs[h])};
   return {on,air,jobs,my,shoe,body,offers,prompt,pink,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,gauge,things,come,press,launch,jump,callGirl,giveBack,pose:shape,time:()=>time,
-    flip:()=>over.tap(),busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on==='up'&&on[me()]&&on[me()].stage!=='go')press();return true},
+    flip:()=>over.tap(),place:{x:rig.x,z:rig.z,r:15},busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on==='up'&&on[me()]&&on[me()].stage!=='go')press();return true},
     loose:()=>!!shoe.by||['girl','dog'].some(h=>on[h]||air[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(air[h]||on[h]&&on[h].stage!=='go')},
     post:b=>{const h=heroOf(b);return h&&on[h]&&on[h].stage!=='go'&&h!=='dog'?{x:rig.x-.5,z:rig.z+1.35}:null}}
 }

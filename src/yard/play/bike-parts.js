@@ -79,7 +79,7 @@ export function bikeParts({season,lightDevice=false,reduced=false,models}){
   // Bubbles and notes: quads that look at the eye, all of them in one draw.
   const N=lightDevice?96:120,pos=new Float32Array(N*12),uvs=new Float32Array(N*8),cols=new Float32Array(N*16),idx=[];for(let i=0;i<N;i++){const n=i*4;idx.push(n,n+1,n+2,n,n+2,n+3)}
   const cg=own(new T.BufferGeometry()),ap=new T.BufferAttribute(pos,3),au=new T.BufferAttribute(uvs,2),ac=new T.BufferAttribute(cols,4);for(const a of [ap,au,ac])a.setUsage(T.DynamicDrawUsage);cg.setAttribute('position',ap);cg.setAttribute('uv',au);cg.setAttribute('color',ac);cg.setIndex(idx);
-  const cards=new T.Mesh(cg,own(new T.MeshBasicMaterial({map:own(cardMap()),vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide})));cards.frustumCulled=false;cards.renderOrder=6;cards.visible=false;root.add(cards);
+  const cards=new T.Mesh(cg,own(new T.MeshBasicMaterial({map:own(cardMap()),vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})));cards.frustumCulled=false;cards.renderOrder=6;cards.visible=false;root.add(cards);
   const right=new T.Vector3(),up=new T.Vector3(),M=new T.Matrix4(),Q=new T.Matrix4(),E=new T.Euler(0,0,0,'YXZ'),q0=new T.Quaternion(),v0=new T.Vector3(),v1=new T.Vector3();
   let used=0;
   function card(kind,x,y,z,size,turn,r,g,b,a,wide=1){

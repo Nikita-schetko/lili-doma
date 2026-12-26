@@ -13,6 +13,8 @@
 //                  that never ends by itself, its rank 0 is good for 70 seconds
 //   has(body)      I move this body: the stick, the leash and the others keep their hands off
 //   tick(dt,push,input)  every small step, after the walk
+//   place          {x,z,r}: it all happens here. While nobody is within `r` and nothing of it goes on, tick() comes in
+//                  every fourth step only, with the time of all four
 //   jump()         the arrow; true: it was mine
 //   voice(who)     the round voice button; true: it was mine
 //   speech()       another picture for that button as long as it is mine: {icon,label}, or null
@@ -132,6 +134,15 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   const first=(f,a,b)=>{const l=those(f);for(let i=0;i<l.length;i++){const q=l[i][f](a,b);if(q)return q}return null};
   const each=(f,a,b,c)=>{const l=those(f);for(let i=0;i<l.length;i++)l[i][f](a,b,c)};
   const any=(f,a,b)=>{const l=those(f);for(let i=0;i<l.length;i++)if(l[i][f](a,b))return true;return false};
+  // Whoever sleeps, see `place` above, wakes up a quarter of a second after somebody comes near, and at once by a word from
+  // another screen. The time he owes comes with the first step.
+  const doze=all.map((g,i)=>({look:0,far:false,late:0,n:i})),bodies=()=>[walk.girl,walk.dog,walk.tom&&walk.tom.out?walk.cat:null,walk.mate&&walk.mate.out?walk.mate:null].filter(Boolean);
+  function dozes(i,dt){
+    const g=all[i],q=doze[i];q.late+=dt;
+    if((q.look-=dt)<=0){q.look=.25;q.far=!(g.busy&&g.busy())&&!bodies().some(b=>hypot(b.x-g.place.x,b.z-g.place.z)<g.place.r||!!g.has&&g.has(b))}
+    if(q.far&&q.late<.12&&++q.n%4)return 0;
+    const n=q.late;q.late=0;return n
+  }
   // One list for everybody, filled anew: it is asked for in every frame.
   const heap=[];
   function lumps(){heap.length=0;const l=those('lumps');for(let i=0;i<l.length;i++)for(const q of l[i].lumps())heap.push(q);return heap}
@@ -229,6 +240,6 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
         if(nav&&nav.valid&&!nav.valid(p.x,p.z,.25)&&nav.valid(ox,oz,.25)){p.x=ox;p.z=oz}
       }
     },
-    tick(dt,push,input){clock+=dt;for(let i=0;i<all.length;i++)if(all[i].busy&&all[i].busy())played[i]=clock;each('tick',dt,push,input)},release:()=>each('release'),greet,
-    hear(h,v){const g=all[v[0]];if(g&&g.hear)g.hear(h,...v.slice(1))}}
+    tick(dt,push,input){clock+=dt;for(let i=0;i<all.length;i++){const g=all[i];if(g.busy&&g.busy())played[i]=clock;if(!g.tick)continue;const n=g.place?dozes(i,dt):dt;if(n>0)g.tick(n,push,input)}},release:()=>each('release'),greet,
+    hear(h,v){const g=all[v[0]];if(!g)return;doze[v[0]].look=0;if(g.hear)g.hear(h,...v.slice(1))}}
 }

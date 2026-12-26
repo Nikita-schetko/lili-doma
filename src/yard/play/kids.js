@@ -427,7 +427,12 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     said-=dt;if(said>0||!leads()||tag.on||!company())return;said=3;turnOf=(turnOf+1)%3;
     const k=kids[turnOf],q=k.code===HIDE?k.to:k;tell(STATE,k.i,k.code+16*k.arg,heroes.indexOf(k.who)+1,k.n,r2(q.x),r2(q.z),r2(min(99,k.t)))
   }
+  // Nobody anywhere near and nothing between them and anybody: then they live on in every second step, with the time of both.
+  let owed=0,odd=0,lonely=false,lookAt=0;
+  const remote=()=>!kids.some(k=>k.code!==LIFE||heroes.some(h=>{const b=out(h)&&body(h);return !!b&&gap(b,k)<15}));
   function tick(dt){
+    if((lookAt-=dt)<=0){lookAt=.4;lonely=!tag.on&&!lens&&remote()}
+    owed+=dt;if(lonely&&!tag.on&&!kids.some(k=>k.code!==LIFE)&&++odd%2)return;dt=owed;owed=0;
     // Nobody plays after all.
     if(rounds&&!tag.on&&tiny.code===CALL&&tiny.t>1.5&&!(rounds.now()&&rounds.now().name==='kids'))for(const k of kids)if(k.code===CALL)set(k,LIFE,'',k.life||0,k.n,k.x,k.z);
     if(!started)begin();core.time+=dt;core.fort.shake=max(0,core.fort.shake-dt*1.4);

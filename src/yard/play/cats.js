@@ -193,9 +193,9 @@ export function makeCats({walk,nav,season='summer',random=Math.random,rounds,emi
   function bowling(){
     if(!standing())return;
     for(const h of ids){
-      const a=there(h)&&body(h);if(!a||!mine(h)||a.y>.5||!loose(h)&&!(T.flop&&T.flop.h===h))continue;
+      const a=there(h)&&body(h);if(!a||!mine(h)||a.y>.5)continue;
       const dx=clamp(a.x,pieces[0].x,pieces[2].x)-a.x,dz=wall.z-a.z,d=hypot(dx,dz);
-      if(d>(h==='dog'?.44:.34))continue;
+      if(d>(h==='dog'?.44:.34)||!loose(h)&&!(T.flop&&T.flop.h===h))continue;
       const p=T.flop&&T.flop.h===h?T.flop:null,v=p?p.v:a.pace;
       // The ninja goes round it, and nothing so much as trembles. Friends without a player are careful as well.
       if(h==='cat'||!p&&(v<.7||!played(h)&&!T.run)){if(d>.01&&!(h==='cat'&&walk.busy())){a.floor=nav.move(a,-dx/d*.03,-dz/d*.03,a.radius)}continue}

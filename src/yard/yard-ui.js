@@ -110,14 +110,15 @@ const css=`
 #yard-fade svg{width:84px;height:84px;margin-bottom:14px;animation:nod .66s ease-in-out alternate infinite}
 #yard-over{position:absolute;top:0;left:0;width:100%;height:100%;z-index:3;display:flex;align-items:center;justify-content:center;background:#36223452;padding:15px}
 #yard-over.end{justify-content:flex-end;background:none;padding:15px 3.4vw}
-#yard-over.end #yard-card{width:min(430px,44vw)}
+#yard-over.end #yard-card{width:42vw;width:min(430px,44vw)}
 #hud.done>*:not(#wish),#hud.done #score{display:none}
 #yard-card{border-radius:30px;text-align:center;background:#fff5dc;padding:1.2em 1.4em;box-shadow:inset 0 0 0 5px #fffbe9,0 7px #b66639,0 12px 37px #42211e66;border:3px solid #944b30;width:520px;max-width:94vw;max-height:94vh;overflow:auto;touch-action:pan-y}
 #yard-card *{touch-action:pan-y}
 #yard-card h2{margin:0 0 .35em;font-size:1.5em;color:#b8363e}#yard-card p{margin:.5em 0;font-size:.92em}
-#yard-card .row{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.5em}
+#yard-card .row{display:flex;justify-content:center;align-items:center;flex-wrap:wrap}
+#yard-card .row>*{margin:.25em}
 #yard-card .stars svg{width:46px;height:46px}
-#yard-card .cta{margin:.7em .3em .3em;font-size:1.05em;padding:.5em 1.1em}
+#yard-card .cta{margin:.7em .5em .4em;font-size:1.05em;padding:.5em 1.1em}
 #yard-card .plain{background:transparent;color:#096c6b;font-size:21px;min-height:46px;padding:0 .7em}
 #yard-card .deeds{display:grid;grid-template-columns:auto 1fr;grid-gap:.3em .7em;text-align:left;font-size:.86em;align-items:center;margin:.6em auto;max-width:21em}
 #yard-card .deeds svg{width:36px;height:36px}
@@ -137,7 +138,7 @@ const css=`
  #hud.yard #room{top:calc(1.4 * var(--b));font-size:16px;height:33px}
  #hud.yard.chatting #tip{top:calc(1.4 * var(--b) + 40px)}
  #yard-card{font-size:18px;padding:1em}
- #yard-card .stars{flex-wrap:nowrap;gap:0}#yard-card .stars svg{width:38px;height:38px;margin:0 2px}
+ #yard-card .stars{flex-wrap:nowrap}#yard-card .stars svg{width:38px;height:38px;margin:0 2px}
  #yard-over.end #yard-card .cta{margin-top:.3em}
 }
 @media(max-height:580px) and (min-aspect-ratio:1/1){#hud button.taken small{max-width:calc(var(--b)*1.1);padding:0 4px;font-size:11px}}
