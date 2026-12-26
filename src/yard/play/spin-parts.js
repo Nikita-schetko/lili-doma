@@ -83,7 +83,8 @@ export function spinParts({season='summer'}){
   let hand=null,paw=null,seen=0;
   function pointer(t,game,camera){
     const want=!!game.hint&&game.hint();seen+=((want?1:0)-seen)*.12;if(!want&&seen<.03){if(hand&&!hand.hidden)hand.hidden=true;return}
-    if(!hand){hand=document.createElement('div');hand.id='spin-hand';hand.setAttribute('aria-hidden','true');hand.style.cssText='position:absolute;left:0;top:0;width:300px;height:220px;margin:-110px 0 0 -150px;pointer-events:none;z-index:1';hand.innerHTML=pointing;(document.getElementById('hud')||document.body).appendChild(hand);paw=hand.querySelector('.paw')}
+    // The first one in the row: words and buttons lie over it.
+    if(!hand){hand=document.createElement('div');hand.id='spin-hand';hand.setAttribute('aria-hidden','true');hand.style.cssText='position:absolute;left:0;top:0;width:300px;height:220px;margin:-110px 0 0 -150px;pointer-events:none;z-index:0';hand.innerHTML=pointing;const hud=document.getElementById('hud')||document.body;hud.insertBefore(hand,hud.firstChild);paw=hand.querySelector('.paw')}
     hand.hidden=false;W.set(hub.x,.36,hub.z).project(camera);const w=innerWidth,h=innerHeight,k=min(1.5,max(.72,min(w,h)/560)),a=t*3.6;
     hand.style.opacity=seen.toFixed(2);hand.style.transform='translate('+((W.x+1)/2*w).toFixed(1)+'px,'+((1-W.y)/2*h).toFixed(1)+'px) scale('+k.toFixed(3)+')';
     paw.setAttribute('transform','translate('+(150+104*cos(a)).toFixed(1)+' '+(104+66*sin(a)).toFixed(1)+')')
