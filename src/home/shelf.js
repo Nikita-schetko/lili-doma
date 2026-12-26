@@ -570,8 +570,8 @@ export function makeShelf({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     }
     if(e&&e.own){
       // When something has just fallen a look down after it.
-      const v=eye(h,e.i,wide),down=puss(h)&&live.since<1.5&&dropped>=0&&group(dropped)===group(e.i)?things[e.i].place==='shelf'?.14:.20:0;
-      return aim(v[0],v[1],v[2],v[3],v[4]-down,v[5],v[6])
+      const v=eye(h,e.i,wide),down=puss(h)&&live.since<1.5&&dropped>=0&&group(dropped)===group(e.i)?things[e.i].place==='shelf'?.07:.20:0;
+      return aim(v[0],v[1],v[2],v[3],v[4]-down,v[5],v[6]+(down&&down<.1?8:0))
     }
     const d=doing[h];
     if(d&&d.lens&&d.t<last[d.kind]-.2&&inside(b)&&b.y<.3){

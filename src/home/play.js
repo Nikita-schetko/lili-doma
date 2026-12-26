@@ -13,7 +13,7 @@ import {rooms,roomAt} from '../world.js';
 // a spectator. The rules are made anew for every stay, the models once.
 const css=`
 #hud.flat-play #yard-act:not([hidden]){display:flex}
-#hud.flat-first #play-object,#hud.flat-busy #go-out,#hud.flat-first #toss{display:none!important}
+#hud.flat-first #play-object,#hud.flat-busy #go-out,#hud.flat-busy #toybox,#hud.flat-first #toss{display:none!important}
 /* In the hall there is always something to play with: the way out stands above it and is never replaced by it. */
 @media not all and (max-width:540px) and (orientation:portrait){#hud.flat-play.flat-act #go-out{bottom:calc(6% + 3.25*var(--b) + 8px)}}
 #hud.flat-play #play-open{z-index:1}
