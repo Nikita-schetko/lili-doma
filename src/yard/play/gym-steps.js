@@ -46,7 +46,7 @@ export function makeSteps({random=Math.random,cue=()=>{}}={}){
     // Without a press the way on her is soon gone.
     if(s.since>.7)s.pace*=exp(-dt*1.3);
     if(s.late>=1&&s.trip>find)slip('late');
-    if(s.idle>=bored&&!s.tug){s.over=true;cue('bored',{n:s.n})}
+    if(s.idle>=bored){s.over=true;cue('bored',{n:s.n})}
   }
   // The rope begins, or it is over and the feet go on alone.
   function pull(on){if(s.tug===on)return;s.tug=on;s.clean=9;s.free=4;s.idle=0;s.since=0;s.last=on?s.last:-1}

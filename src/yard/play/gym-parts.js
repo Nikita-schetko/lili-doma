@@ -28,12 +28,19 @@ export function gymParts({season='summer',models={}}){
   const spots=models.girl&&models.girl.points&&models.girl.points.cheek;
   if(spots){const disc=new T.CircleGeometry(.021,14);spots.forEach((o,i)=>{const m=new T.Mesh(disc,blush);m.position.set(0,0,.004);m.rotation.y=(i?1:-1)*.55;m.visible=false;o.add(m);cheeks.push(m)})}
   // The plates and the glow: two meshes, and only while I am up there.
-  const plates=new T.InstancedMesh(new T.BoxGeometry(1,.016,.19),new T.MeshBasicMaterial(),2);plates.name='GymPlates';plates.visible=false;plates.frustumCulled=false;plates.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(plates);
+  const plates=new T.InstancedMesh(new T.BoxGeometry(1,winter?.05:.016,.20),new T.MeshBasicMaterial(),2);plates.name='GymPlates';plates.visible=false;plates.frustumCulled=false;plates.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(plates);
   const C=new T.Color(),light=new T.Color(0xffffff),spot=[0,0];for(const i of [0,1])plates.setColorAt(i,C.set(tint[i]));
-  const halo=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,opacity:.9}));halo.visible=false;halo.name='GymGlow';halo.renderOrder=5;root.add(halo);
+  const halo=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,opacity:.72}));halo.visible=false;halo.name='GymGlow';halo.renderOrder=5;root.add(halo);
   function glowMap(){const e=document.createElement('canvas');e.width=e.height=64;const c=e.getContext('2d'),g=c.createRadialGradient(32,32,4,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.3,'#ffe9a0');g.addColorStop(.62,'#ffb63a88');g.addColorStop(1,'#ffb63a00');c.fillStyle=g;c.fillRect(0,0,64,64);const m=new T.CanvasTexture(e);m.colorSpace=T.SRGBColorSpace;m.generateMipmaps=false;m.minFilter=T.LinearFilter;return m}
   // Which place on the arms belongs to foot i. The small ones stand on one arm: ahead is left, back is right.
-  function sole(m,i,girl){const s=girl?(i?-1:1):1;const a=arm(m,s),p=onArm(a,girl?.40:i?.60:.22,-1.340);spot[0]=p[0];spot[1]=p[1];return [a,rig.z+s*rig.side,girl?.44:.30]}
+  function sole(m,i,girl){const s=girl?(i?-1:1):1;const a=arm(m,s),p=onArm(a,girl?.40:i?.60:.22,winter?-1.318:-1.340);spot[0]=p[0];spot[1]=p[1];return [a,rig.z+s*rig.side,girl?.44:.30]}
+  // Really quick now, and for a while already: the wind draws lines past him.
+  const lines=new T.InstancedMesh(new T.BoxGeometry(1,.012,.012),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,fog:false}),9);lines.name='GymWind';lines.visible=false;lines.frustumCulled=false;lines.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(lines);let gust=0,blown=0;
+  function wind(dt,m,b,girl){
+    gust+=((b&&m.rep>=25&&m.pace>.62?min(1,(m.pace-.55)*3):0)-gust)*(1-exp(-dt*2.5));lines.visible=gust>.04;if(!lines.visible||!b)return;blown+=dt*(2.6+2.4*m.pace);lines.material.opacity=.62*gust;
+    const tall=girl?1.5:.95;for(let i=0;i<9;i++){const u=(blown*(.8+.05*i)+i*.37)%2.6-1.3,k=1-Math.abs(u)/1.3;Q.setFromAxisAngle(Z,0);lines.setMatrixAt(i,M.compose(P.set(rig.x-.1+u,.35+tall*((i*.381)%1)+(girl?0:.1),b.z+(i%2?.34:-.30)+.1*sin(i*5)),Q,S.set(.10+.42*k*gust,1,1)))}
+    S.set(1,1,1);lines.instanceMatrix.needsUpdate=true
+  }
   let next=-1,since=0;
   function feet(dt,t,game){
     const q=game.own&&game.own(),on=!!q&&!!game.pads();plates.visible=on;if(!on){halo.visible=false;next=-1;return}
@@ -58,10 +65,10 @@ export function gymParts({season='summer',models={}}){
   function update(dt,t,game,walk){
     if(!game||!game.m)return;const m=game.m;
     for(const s of [-1,1]){Q.setFromAxisAngle(Z,arm(m,s));arms.setMatrixAt(s<0?0:1,M.compose(P.set(rig.x+rig.ax,rig.ay,rig.z+s*rig.side),Q,S))}arms.instanceMatrix.needsUpdate=true;
-    const a=game.who(0),q=a&&game.on[a],on=!!q&&q.stage==='on'&&m.rep>0&&!game.who(1);if(m.rep!==was){was=m.rep;pop=0}pop+=dt;show+=((on?1:0)-show)*(1-exp(-dt*7));
+    const a=game.who(0),q=a&&game.on[a],on=!!q&&q.stage==='on'&&m.rep>0&&!game.who(1)&&q.glad<=0;if(m.rep!==was){was=m.rep;pop=0}pop+=dt;show+=((on?1:0)-show)*(1-exp(-dt*7));
     bubble.visible=show>.03&&m.rep>0;
-    if(bubble.visible){write(m.rep,game.beaten&&game.beaten());const b=a&&game.body(a);if(b)bubble.position.set(b.x+.02,b.y+(a==='girl'?1.90:1.12),b.z);const s=.36*show*(1+.6*exp(-pop*5)*cos(pop*14));bubble.scale.set(s,s,1)}
-    feet(dt,t,game);point(t,game.teach?game.teach():-1);
+    if(bubble.visible){write(m.rep,game.beaten&&game.beaten());const b=a&&game.body(a);if(b)bubble.position.set(b.x+.02,b.y+(a==='girl'?1.90:a==='dog'?1.27:1.14),b.z);const s=.36*show*(1+.6*exp(-pop*5)*cos(pop*14));bubble.scale.set(s,s,1)}
+    feet(dt,t,game);wind(dt,m,on?game.body(a):null,a==='girl');point(t,game.teach?game.teach():-1);
     // Heat goes away slowly, also on the way home.
     const girl=game.on.girl,hot=girl&&girl.stage==='on'?max(m.heat,.55*girl.kick*(girl.duel?1:0),girl.duel?.7:0):0;red+=(hot-red)*(1-exp(-dt*(hot>red?1.4:.35)));blush.opacity=.62*red;for(const c of cheeks)c.visible=red>.03;
     // Drops fly from the brow of whoever works hard.
@@ -76,9 +83,9 @@ export function gymParts({season='summer',models={}}){
       case 'rep':k.play('gym-clank',d,.7,{n:d.n,foot:d.foot});if(d.n%4===0)k.play('gym-huff',d,.4+.4*d.heat);
         // Stars from under the foot that has just stepped, the quicker the more. Every tenth step rings.
         k.burst('stars',x+(d.foot?.12:-.18),.32,z+(d.foot?-.2:.25),.4+.5*d.pace);if(d.n%10===0){k.play('spin-star',d,.8,{n:min(5,d.n/10)});k.burst('stars',x,y+.45,z,.9)}
-        if(d.best){k.play('spin-space',d,.7);k.burst('stars',x,y+.5,z,1.1);if(own)k.say('Рекорд!',1.6)}else if(d.twice&&own)k.play('gym-twice',d,.6);break;
+        if(d.best){k.play('spin-space',d,.7);k.burst('stars',x,y+.5,z,1.1)}else if(d.twice&&own)k.play('gym-twice',d,.6);break;
       case 'miss':k.play('gym-slip',d,.9);k.play(who==='girl'?'giggle':'slide-huh',d,.45,{voice:v});k.burst('puffs',x,.3,z,.6);break;
-      case 'strong':k.play('spin-space',d,1);k.hearts(x,y+.4,z);k.burst('stars',x,y+.5,z,1.2);if(own)k.say(who==='girl'||who==='dog'?'Вот это силачка!':'Вот это силач!',2);break;
+      case 'strong':k.play('spin-space',d,1);k.hearts(x,y+.4,z);k.burst('stars',x,y+.5,z,1.2);break;
       case 'done':if(own)k.say(d.record?'Рекорд: '+d.n+'!':many(d.n),2.8);if(d.record)k.play('spin-space',d,.7);break;
       case 'yawn':k.play('swing-yawn',d,.8,{voice:v});break;
       case 'asleep':if(own)k.say('Хр-р-р…',2);break;
@@ -96,8 +103,8 @@ export function gymParts({season='summer',models={}}){
         else film(d,k,x,y,z,v,winter)
     }
   }
-  return {root,update,event,clear(){bubble.visible=plates.visible=halo.visible=false;if(hand){hand.remove();hand=null}shown=-1;show=red=0;blush.opacity=0;for(const c of cheeks)c.visible=false;tools=null},
-    dispose(){if(hand)hand.remove();plates.geometry.dispose();plates.material.dispose();if(halo.material.map)halo.material.map.dispose();halo.material.dispose();arms.geometry.dispose();mat.dispose();bubble.material.dispose();if(map)map.dispose();for(const c of cheeks){c.geometry.dispose();c.removeFromParent()}blush.dispose()}}
+  return {root,update,event,clear(){bubble.visible=plates.visible=halo.visible=lines.visible=false;gust=0;if(hand){hand.remove();hand=null}shown=-1;show=red=0;blush.opacity=0;for(const c of cheeks)c.visible=false;tools=null},
+    dispose(){if(hand)hand.remove();lines.geometry.dispose();lines.material.dispose();plates.geometry.dispose();plates.material.dispose();if(halo.material.map)halo.material.map.dispose();halo.material.dispose();arms.geometry.dispose();mat.dispose();bubble.material.dispose();if(map)map.dispose();for(const c of cheeks){c.geometry.dispose();c.removeFromParent()}blush.dispose()}}
 }
 
 // ---- Sounds
