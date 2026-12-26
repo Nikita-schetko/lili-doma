@@ -36,44 +36,46 @@ export function seated(q,d,o){
   let R,Y,tau;
   if(rail){
     // On the ground beside the rail, running along, as long as his legs can follow.
-    const fly=aloft(q,d);R=mix(hub.run,hub.rail+(girl?1.18:.62),fly);Y=mix(0,girl?.42:.44,fly);tau=mix(0,PI*.46,fly)+.05*shake*fly;
+    const fly=aloft(q,d);R=mix(hub.run,hub.rail+(girl?1.18:.62),fly);{const p=spot(w,R);o.x=p.x;o.z=p.z}Y=mix(0,girl?.42:.44,fly);tau=mix(0,PI*.44,fly)+.05*shake*fly;o.y=Y;
     if(fly<.5){
       // He looks where he runs to, not at the pole.
       const side=d.dir<0?1:-1;o.h=inward(w)+side*PI/2*.62*(1-fly)*smooth((v-.15)/.5);o.pace=min(3.3,v*hub.run);
       f.lean=girl?.35*q.kick:0;f.bow=girl?0:.2*q.kick
     }
     o.tilt=tau;const [y,z]=handle(R,Y,tau,hub.rail,.66);
-    if(girl){const turned=fly<.5?o.h-inward(w):0,x=-z*sin(turned)*.6;f.right=f.left=1;f.rx=x-.08;f.lx=x+.08;f.ry=f.ly=y;f.rz=f.lz=max(.12,z*cos(turned));f.grip=1;f.dangle=smooth(fly*2-1);f.hx=-.55*fly}
-    else if(fly>.35){f.hands=1;f.hw=.07;f.hh=clamp(y,.12,.60);f.hd=clamp(z,.06,.34);f.splat=.75*fly;f.hx=-.3*fly;}
+    if(girl){const turned=fly<.5?o.h-inward(w):0,x=-z*sin(turned)*.6;f.right=f.left=1;f.rx=x-.08;f.lx=x+.08;f.ry=f.ly=y;f.rz=f.lz=max(.12,z*cos(turned));f.grip=1;f.dangle=smooth(fly*2-1);f.hx=-.85*fly}
+    else if(fly>.35){f.hands=1;f.hw=.07;f.hh=clamp(y,.12,.60);f.hd=clamp(z,.06,.34);f.splat=.75*fly;f.hx=-.75*fly;f.neck=.4*fly}
     else{const up=.9*(1-smooth((v-1.3)/.7));f.rear=f.hands=up;f.hh=.50;f.hd=.22+.06*q.kick;f.hw=.07;f.mouth=.5*joy}
-    slips(q,o,fly,t);sweet(q,d,o,joy,max(wild,fly),t);return o
+    slips(q,w,o,fly,t);sweet(q,d,o,joy,max(wild,fly),t);return o
   }
-  R=mix(hub.chair,hub.wheel+(girl?1.20:.62),u);Y=mix(girl?0:hub.seat,girl?.44:.52,u);tau=mix(0,PI*.47,u)+.06*shake*u;
+  R=mix(hub.chair,hub.wheel+(girl?1.20:.62),u);Y=mix(girl?0:hub.seat,girl?.56:.60,u);tau=mix(0,PI*.43,u)+.06*shake*u;
   const p=spot(w,R);o.x=p.x;o.z=p.z;o.y=Y+.03*u*sin(t*23);o.tilt=tau-(.10*joy+.24*wild)*out;
   const [y,z]=handle(R,Y,o.tilt,hub.wheel-.01,hub.top+.01);
   if(girl){
     // Knees up on the small chair, both hands on the wheel. One foot goes out to push.
     sit(f,{seat:hub.seat-.005,lean:-.10*joy-.12*wild});f.hip=out;hands(f,.085,y,z);f.dangle=max(u,.0);
     const k=q.kick*out;feet(f,.08,hub.deck+.02,.20,.05);f.feet=out;f.ux=mix(-.08,-.30,k);f.uy=mix(hub.deck+.02,.05,k);f.uz=mix(.20,-.02+.22*(1-q.foot),k);
-    f.hx=-.10-.60*u+.12*wild*out;f.bend+=.16*k
+    f.hx=-.10-.95*u+.12*wild*out;f.bend+=.16*k
   }else{
-    f.sit=out;f.hands=1;f.hw=mix(.075,.055,u);f.hh=clamp(y,.10,.60);f.hd=clamp(z,.06,.34);f.neck=.3*out-.2*u;f.splat=.8*u;f.hx=-.10-.25*u
+    f.sit=out;f.hands=1;f.hw=mix(.075,.055,u);f.hh=clamp(y,.10,.60);f.hd=clamp(z,.06,.34);f.neck=.3*out+.4*u;f.splat=.8*u;f.hx=-.10-.80*u
   }
   // Both feet on the ground behind the chair: that is how it is stopped.
   if(q.stop>.01){
     const k=q.stop*out,j=.025*sin(t*47)*min(1,v)*k;o.tilt-=.20*k;
     if(girl){f.feet=max(f.feet,k);f.ux=mix(f.ux,-.27,k);f.vx=mix(f.vx,.27,k);f.uy=f.vy=mix(f.uy,.05+j,k);f.uz=f.vz=mix(f.uz,-.16,k);f.toe=mix(f.toe,-.5,k)}else{f.squash+=.25*k;f.hz+=j*4}
   }
-  slips(q,o,u,t);sweet(q,d,o,joy,max(wild,u),t);return o
+  slips(q,w,o,u,t);sweet(q,d,o,joy,max(wild,u),t);return o
 }
 // Finger after finger, and at last one hand is off and waves in the wind. `u`: how much of a flag he is.
-function slips(q,o,u,t){
+function slips(q,w,o,u,t){
   const f=o.f,a=smooth(q.off),p=q.peel*(1-a),jerk=p*(.5+.5*sin(floor(q.peel*4.2)*2.1+t*3));
-  o.bank+=.20*a*sin(t*8.5)+.05*p*sin(t*19);
+  // Round the hand that still holds on the rest of him flaps to and fro: `g` is that place, on the wheel or on the rail.
+  const g=q.i>3?hub.rail:hub.wheel,from=spot(w,g),far=hypot(o.x-from.x,o.z-from.z);
+  o.bank+=.06*p*sin(t*19);o.h+=a*(.30+.34*sin(t*6.3))+.06*p*sin(t*9);if(u>.5){const k=clamp(u*2-1,0,1);o.x=mix(o.x,from.x-far*sin(o.h),k);o.z=mix(o.z,from.z-far*cos(o.h),k)}
   if(q.h==='girl'){
     f.ry+=.03*jerk;f.ly-=.02*p;f.flat=max(f.flat,.5*p);
-    f.lx=mix(f.lx,.40+.08*sin(t*17),a);f.ly=mix(f.ly,.80+.17*sin(t*13+1),a);f.lz=mix(f.lz,.08+.12*sin(t*15),a);f.grip=mix(f.grip,.35,p);if(a>.5)f.grip=0;
-  }else if(a>.02){f.paw=a;f.lefty=1;f.px=.24+.05*sin(t*15);f.py=.44+.13*sin(t*13);f.pz=.16+.08*sin(t*17)}
+    f.lx=mix(f.lx,.47+.05*sin(t*17),a);f.ly=mix(f.ly,.98+.20*sin(t*13+1),a);f.lz=mix(f.lz,.02+.16*sin(t*11),a);f.grip=mix(f.grip,.35,p);if(a>.5)f.grip=0;f.hy+=.35*a
+  }else if(a>.02){f.paw=a;f.lefty=1;f.px=.27+.05*sin(t*15);f.py=.50+.15*sin(t*13);f.pz=.16+.10*sin(t*11);f.hy+=.3*a}
 }
 // Where a thing at radius r and height y is for a body whose root is at radius R, height Y and which is
 // bent forward by tau: up and ahead of its root.

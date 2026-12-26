@@ -88,7 +88,7 @@ export function makeSpin(given){
   // All the fingers together. One alone turns it and turns it back; when there are more of them each helps the way it goes.
   function force(){
     let top=0,all=0,n=0;for(const h of heroes){const q=on[h];if(!q||q.stage!=='on'||abs(q.rate)<.2)continue;n++;all+=abs(q.rate);if(abs(q.rate)>abs(top))top=q.rate}
-    return n<2?top:all*(disc.w>.6?disc.dir:top<0?-1:1)
+    return n<2?top:all*(disc.w>.1?disc.dir:top<0?-1:1)
   }
   function whirl(dt){
     const n=riders(),mad=n.some(played);
@@ -198,8 +198,8 @@ export function makeSpin(given){
     emit('bonk',{x:(a.x+b.x)/2,y:.6,z:(a.z+b.z)/2,who:h,me:h===me()||o===me()})
   }
 
-  // ---- The friends whom nobody plays: one runs at a rail and pushes, the others sit down. He pushes as
-  // long as he can and a little longer. Whoever has flown off looks on and comes back when it is slow.
+  // ---- The friends whom nobody plays: one runs at a rail and gives it a shove now and then, the others sit down. Wild is
+  // only what my circles make it. Whoever has flown off looks on and comes back when it is slow.
   const handy=['cat','dog','girl','red'];
   function friends(dt){
     const mineOn=my.on==='ride'||my.on==='push';
@@ -220,7 +220,6 @@ export function makeSpin(given){
       }
       if(q.stage!=='on')return;
       if(q.rail){
-        // Now and then a shove, for a start and for fun. Wild is what my circles make it.
         j.at-=dt;if(j.at<0&&disc.w<1.35){j.at=1.6;shove(h,.7);tell(4,heroes.indexOf(h),0,1)}
       }else if(my.on==='push'&&(j.at-=dt)<0){j.at=6+4*random();if(disc.w>1.2)emit('cheer',mid(h))}
     })
@@ -238,11 +237,9 @@ export function makeSpin(given){
   function shape(h,o){
     const q=on[h];if(!air[h]&&!knocks[h]&&(!q||q.stage==='go'))return null;
     K.fresh(o);if(air[h])return F.flying(air[h],o,winter);if(knocks[h])return F.bonked(knocks[h],o);
-    F.seated(q,disc,o);if(q.i>3){const p=F.spot(F.angle(disc.a,q.i),q.R=railAt(q));o.x=p.x;o.z=p.z}
+    F.seated(q,disc,o);
     if(q.stage==='hop'&&q.from)F.hop(q,o);return o
   }
-  // How far from the pole he is at his rail: the longer he flies behind it the further.
-  const railAt=q=>F.mix(hub.run,hub.rail+(q.h==='girl'?1.18:.62),F.aloft(q,disc));
 
   // ---- Every step
   function tick(dt,push2=0,input=null){
@@ -340,9 +337,12 @@ export function makeSpin(given){
       const w=F.angle(disc.a,q.i),me2=q.i>3?-PI/2-w-1.05:PI/2-w,u=F.smooth((disc.w-.1)/.9);id='spin';
       if(!eye.id)yaw=me2;else if(disc.w<.3&&!my.finger)yaw=eye.yaw+clamp(turn(eye.yaw,me2)*min(1,dt*2),-1.2*dt,1.2*dt);
       // Closer to my own face as long as there is time to look into it.
-      const p=F.spot(w,(q.i>3?.55:.30)*(1-u));x=p.x;z=p.z;y=F.mix(.74,.90,u);far=F.mix(2.7,3.25,u)+(q.i>3?.4:0);high=F.mix(1.3,1.85,u)
+      const p=F.spot(w,(q.i>3?.55:.30)*(1-u));x=p.x;z=p.z;y=F.mix(.74,.92,u);far=F.mix(2.7,2.95,u)+(q.i>3?.35:0);high=F.mix(1.3,1.80,u)
     }else if(air[h]&&air[h].kind!==F.STEP){
-      const f=air[h],u=f.t/f.T,to=atan2(-sin(f.dir),cos(f.dir));id='spin';const l=to+.75,r=to-.75;yaw=eye.id?eye.yaw+clamp(turn(eye.yaw,abs(turn(eye.yaw,l))<abs(turn(eye.yaw,r))?l:r)*min(1,dt*2.4),-3*dt,3*dt):l;
+      const f=air[h],u=f.t/f.T,to=atan2(-sin(f.dir),cos(f.dir));id='spin';
+      // From the front and a little from the side, wherever no post and no bench stands between us.
+      if(f.look===undefined){let least=99;for(const k of [.75,-.75,1.15,-1.15,.35,-.35,1.7,-1.7]){const w=to+k,cost=(nav.clear({x:f.gx-sin(w)*4,z:f.gz+cos(w)*4},{x:f.gx,z:f.gz})?0:4)+abs(turn(eye.id?eye.yaw:w,w))*.5+abs(abs(k)-.75);if(cost<least){least=cost;f.look=w}}}
+      yaw=eye.id?eye.yaw+clamp(turn(eye.yaw,f.look)*min(1,dt*2.6),-3*dt,3*dt):f.look;
       x=b.x;z=b.z;y=u<1?.55:h==='girl'?.6:.38;far=u<.8?3.3:2.4;high=u<.8?1.4:1
     }
     if(!id){lens=null;eye.id='';return}
