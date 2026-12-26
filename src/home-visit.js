@@ -21,7 +21,7 @@ const css=`
 #hud.visit.nocat #toy-balloon,#hud.visit.nocat #toy-mouse,#hud.visit.nocat #toy-tower{display:none}
 #hud.visit.nocat #trick-choices #toy-paper{grid-row:1}#hud.visit.nocat #trick-choices #toy-wash{grid-row:2}`;
 
-export function makeHomeVisit({s,nav,world,sound,fun,face,noise,antics,say,run,sit,map,occupied}){
+export function makeHomeVisit({s,nav,world,sound,fun,face,noise,antics,say,run,sit,map,occupied,out=()=>false}){
   let house=null,time=0,key='',others=[],steps={},known={},sheet=false,announced=0,met=[],parted=-9999;
   const hud=$('hud'),mine=()=>house.body(house.hero);
   const called=h=>house.crew.name(h)||titles[h];
@@ -130,7 +130,8 @@ export function makeHomeVisit({s,nav,world,sound,fun,face,noise,antics,say,run,s
     if(!q||time-touched<.38)return;
     touched=time;
     if(!q.busy){sit(q.hero);return}
-    if(q.here)visit(q.hero);else say(called(q.hero)+(q.inside?' во дворе! Жми «Гулять!» у двери.':' сейчас придёт!'),2)
+    // Out in the yard: to him, through the door.
+    if(q.here)visit(q.hero);else if(q.inside&&out())say(called(q.hero)+' во дворе! Бежим!',2);else say(called(q.hero)+(q.inside?' во дворе! Жми «Гулять!» у двери.':' сейчас придёт!'),2)
   }
 
   // ---- Every frame

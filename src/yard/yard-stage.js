@@ -298,6 +298,20 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     else{parting.copy(camera.position);aimed.copy(look);glide=1}
     follow.reset();turning=0;view.heading=lead.heading;fresh=true
   }
+  // Into a yard where friends are already. The game may have left my hero with his nose to the door: then he turns
+  // to where there is something to see, a friend if there is one, and where the lens has room behind him.
+  function face(nav,lead,pals){
+    let best=-9,yaw=view.yaw;
+    for(let i=0;i<24;i++){
+      const y=view.yaw+i*Math.PI/12,x=Math.sin(y),z=-Math.cos(y);
+      const back=Math.min(space(nav,lead,-x,-z,3.7,1.78),hoods(nav,lead,-x,-z,3.7,1.78));
+      // With a wall right behind it the lens would look down on his back.
+      let q=1.6*back/3.7-(back<2.8?1.2:0)+1.4*space(nav,lead,x,z,16,1.2)/16-.1*Math.abs(turn(y,view.yaw));
+      for(const p of pals){const u=p.x-lead.x,v=p.z-lead.z,l=Math.hypot(u,v);if(l>.7&&l<14&&(u*x+v*z)/l>.86){q+=.5;break}}
+      if(q>best+1e-6){best=q;yaw=y}
+    }
+    aim(Math.PI-yaw);return Math.PI-yaw
+  }
   // After a jump cut nothing may swing over from the old place.
   function settle(){placed=true;company.settle();auto.settle()}
   // ---- In the car
@@ -1075,6 +1089,6 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
   }
   return {scene,camera,view,adopt,parts,shift,way,get toys(){return toys},
     // A place on somebody's model, for a star or a drop. Its y is over the ground, as everywhere.
-    spot(h,part,n=0){const m=friend(h),a=m&&m.points&&m.points[part],q=Array.isArray(a)?a[n]:a;if(!q)return null;v3.setFromMatrixPosition(q.matrixWorld);v3.y-=heightAt(v3.x,v3.z);return v3},catWindow:houses.catWindow,sill,follow,items,birds,greenery,company,street,rope,hand:girl.left,girl,mount,prepare,warm,unmount,aim,settle,arrive,arriving,skipIntro,snow:land.snow&&{at:snowAt,near:land.snow.near},render,project,groundPoint,dispose,
+    spot(h,part,n=0){const m=friend(h),a=m&&m.points&&m.points[part],q=Array.isArray(a)?a[n]:a;if(!q)return null;v3.setFromMatrixPosition(q.matrixWorld);v3.y-=heightAt(v3.x,v3.z);return v3},catWindow:houses.catWindow,sill,follow,items,birds,greenery,company,street,rope,face,hand:girl.left,girl,mount,prepare,warm,unmount,aim,settle,arrive,arriving,skipIntro,snow:land.snow&&{at:snowAt,near:land.snow.near},render,project,groundPoint,dispose,
     treeTop:()=>greenery.tree.top||{x:spruce.x,y:spruce.h,z:spruce.z}}
 }

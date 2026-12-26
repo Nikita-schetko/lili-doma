@@ -56,7 +56,8 @@ const css=`
 #lobby-ask input{flex:1 1 0;width:0;min-width:0;height:48px;margin:0 10px 0 14px;padding:0 16px;border:2.5px solid #b9774f;border-radius:99px;background:#fff;color:#63362c;font:900 20px/1.2 Nunito,'Arial Rounded MT Bold',system-ui,sans-serif;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:manipulation;touch-action:pan-y}
 #lobby-ask input:focus{outline:3px solid #21bcd0;outline-offset:1px}
 .lobby-yellow{border-radius:99px;border:2.5px solid #984925;background:linear-gradient(#ffe774,#ffb21a);box-shadow:0 3px #bf5824}
-#lobby-ask .lobby-yellow{height:48px;padding:0 20px;font-size:20px}
+/* The name can wait: what is yellow here are the heroes. */
+#lobby-ask .lobby-yellow{height:48px;padding:0 20px;font-size:20px;border-color:#3f8f80;background:#d9f1ea;box-shadow:0 3px #3f8f80;color:#0b5f56}
 .lobby-quiet{min-height:48px;padding:0 18px;border-radius:99px;background:transparent;color:#096c6b;font-size:19px}
 #lobby-tabs{display:flex;justify-content:center;margin:0 -4px 12px}
 #lobby-tabs button{height:50px;margin:0 4px;padding:0 13px;border-radius:99px;border:2.5px solid #dcab7c;background:#fbe6c0;color:#8a5a43;font-size:18px;white-space:nowrap}
@@ -98,6 +99,9 @@ const css=`
 #lobby-flat b,#lobby-flat small{display:block;line-height:1.12}#lobby-flat b{font-size:1.1em}#lobby-flat small{font-size:.7em;color:#7b3f20}#lobby-flat i svg{width:38px;height:38px}#lobby-flat i svg+svg{margin-left:-2px}
 #lobby-flat:not([data-who=""])>svg,#lobby-flat:not([data-who=""])>span{visibility:hidden}
 #lobby-flat[data-who=dog] i svg:first-child,#lobby-flat[data-who=cat] i svg+svg,#lobby-flat[data-who=near] i svg+svg{display:none}
+/* One way in: the heroes. The games for two and a yard of one's own are as quiet as «Играть одному»: only when
+   somebody waits there does the button come forward, in the same place. */
+#lobby-more #lobby-flat[data-who=""],#lobby-more #lobby-own{border-color:transparent;background:none;box-shadow:none;color:#096c6b}#lobby-more #lobby-flat[data-who=""] svg{opacity:.75}
 #lobby-flat[data-who=near],#lobby-flat[data-who=both]{border-color:#5aa899;background:#d9f1ea;box-shadow:0 3px #3f8f80}
 #lobby-flat[data-who=cat],#lobby-flat[data-who=dog]{border-color:#984925;background:linear-gradient(#ffe774,#ffb21a);box-shadow:0 3px #bf5824}
 #lobby-flat[data-who=cat] i svg,#lobby-flat[data-who=dog] i svg{animation:lobbyNod .9s ease-in-out alternate infinite}

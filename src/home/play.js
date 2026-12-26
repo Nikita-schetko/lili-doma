@@ -97,13 +97,19 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     else if(d.what==='off'){ui.awards(null);if(d.why==='few')say('Позови друзей: вместе веселее!',3)}
   }
 
+  // To the front door and through it, false: just now he is busy.
+  function out(){
+    if(!rules||paused()||quiet()||s.door.busy()||rules.busy()||rules.only()||ui.showing())return false;
+    if(nooks.busy())nooks.free();if(s.carry)toys.toss();rules.send({x:0,z:4.3},()=>s.door.out());return true
+  }
   // ---- The window: what can be played at home, the old toys, and the way out
   function open(){
     if(!rules||paused()||quiet()||s.door.busy()||rules.busy()||rules.only()||ui.showing())return;
     halt(true);const list=rules.menu(),toybox=!$('tricks').hidden&&!hud.classList.contains('kid');
     if(toybox)list.push({id:'flat:toys',title:'Шалости',icon:'tricks',go:shelf});
-    list.push({id:'flat:out',title:'Гулять во дворе',icon:'outdoors',at:{x:0,z:4.3},then:()=>s.door.out()});
-    ui.window(list,{tickets,medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick(id){
+    list.push({id:'flat:out',title:'Гулять во дворе',icon:'outdoors',out:true,at:{x:0,z:4.3},then:()=>s.door.out()});
+    const r=rules.rounds.now(),pals=r&&r.key!=='end'?r.players().filter(h=>h!==me()&&r.live(h)):[],card=pals.length&&list.find(c=>c.id==='round:'+r.name);if(card)card.mates=pals.map(h=>({hero:h,name:called(h)}));
+    ui.window(list,{tickets,place:'Дома',company:!!s.house&&['girl','dog','cat','red'].some(h=>h!==me()&&s.house.crew.here(h)),medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick(id){
       const g=list.find(q=>q.id===id);if(!g||!rules)return;
       if(g.off){say(reasons[g.off]||g.off,2.4);return}
       // The window is still open at this moment, and with it nothing is free.
@@ -144,7 +150,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     won=mine;shown=mine?o:null;face.act(shown);face.hop(shown&&shown.hop);
     flag('flat-first',mine||rules.busy()||!!name);flag('flat-busy',rules.busy()||!!name);flag('flat-act',mine);
     ui.button(!off&&!rules.busy()&&!name&&!s.carry&&!s.projecting&&!nooks.coming());
-    ui.round(rules.rounds.view(),rules.rounds.quit);ui.gauge(off&&!hush?null:rules.gauge())
+    ui.round(rules.rounds.view(),rules.rounds.quit);{const c=off||paused()?null:rules.rounds.encore();ui.again(c,c&&(()=>rules.rounds.start(c.name)))}ui.gauge(off&&!hush?null:rules.gauge())
   }
   // Every frame, before the steps of my own hero. In a pause the others go on, my stick does not.
   function frame(dt,a,f){
@@ -205,7 +211,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   }
   // A test puts a game of its own at the end of both lists: the numbers of the others stay.
   function plug(name,make,part){reset();games.push([name,make]);if(part){parts.push([name,part]);all=null}}
-  return {plug,frame,draw,reset,tap,click,key,keyup(code){if(rules&&(code==='KeyX'||code==='Enter'||!code))rules.grab(false)},window:open,
+  return {plug,frame,draw,reset,tap,click,key,out,keyup(code){if(rules&&(code==='KeyX'||code==='Enter'||!code))rules.grab(false)},window:open,
     // For main.js: my hero is led by a game, or a game wants the raw stick.
     steer:(a,f,dt)=>!!rules&&rules.steer(a,f,dt),drives:()=>!!rules&&rules.drives(),speed:()=>rules?rules.speed():1,
     busy:()=>!!rules&&rules.busy(),only:()=>rules?rules.only():'',full:()=>!!rules&&rules.full(),mute:()=>!!rules&&rules.mute(),
