@@ -36,14 +36,15 @@ const room=pos=>asin(clamp((rig.x+1.0-hangX(pos))/reach,.1,1));
 export const lean=q=>{const c=-cos(tau*q.u);return c*((c>0)===(q.a>0)?q.A:min(q.A,room(q.pos)))};
 const W={from:0,to:0};
 export function open(q){const w=span(q.n)/q.T;W.from=.5-.54*w;W.to=.5+.46*w;return W}
-// Can she catch it now? The rule and the eye ask the same.
-export const free=q=>q.stage==='hang'&&q.mv>=q.step&&!q.skip;
-export const near=q=>{const w=open(q);return free(q)&&q.u>=w.from&&q.u<=w.to};
+// Can she catch it now? The rule and the eye ask the same. One bar for every swing (`had`): what is left of the swing after a
+// catch would be a light that goes out before a child can answer it. `CALM`: so long she only holds on.
+export const CALM=.10,free=q=>q.stage==='hang'&&q.mv>=q.step&&!q.skip;
+export const near=q=>{const w=open(q);return free(q)&&!q.had&&!(q.since<CALM)&&q.u>=w.from&&q.u<=w.to};
 // At the very end of a big swing even the bar after it.
 export const far=q=>near(q)&&q.flow>=4&&abs(q.u-.5)*q.T<.075&&q.pos+2*q.a>=0&&q.pos+2*q.a<=last;
 // How far her free hand is on its way to the next bar: 0 on her own, 1 there. There exactly as long as it counts.
 export function stretch(q){
-  if(!free(q))return 0;const w=open(q),d=q.u<w.from?(w.from-q.u)*q.T/.34:q.u>w.to?(q.u-w.to)*q.T/.24:0;return max(0,1-d)
+  if(!free(q)||q.had||q.since<CALM)return 0;const w=open(q),d=q.u<w.from?(w.from-q.u)*q.T/.34:q.u>w.to?(q.u-w.to)*q.T/.24:0;return max(0,1-d)
 }
 // Where the shoe on her foot is, along the bars.
 export const shoeX=q=>hangX(q.pos)-q.a*reach*sin(lean(q));
@@ -73,10 +74,12 @@ function ladder(q,o,f,time){
 }
 function hand(f,side,p,w){if(side<0){f.right=w;f.rx=p[0];f.ry=p[1];f.rz=p[2]}else{f.left=w;f.lx=p[0];f.ly=p[1];f.lz=p[2]}}
 function hanging(q,o,f,time){
-  const a=lean(q),d=q.a,Y=rig.y-.035,e=q.turn<ROUND?smooth(line(q.turn,0,ROUND)):1,h1=-d*PI/2,slip=q.stage==='slip'?hold(q.t,0,SLIP,.10,.22):0,off=q.hand,on=-off;
+  const t0=q.t,a=lean(q),d=q.a,Y=rig.y-.035,e=q.turn<ROUND?smooth(line(q.turn,0,ROUND)):1,h1=-d*PI/2,slip=q.stage==='slip'?hold(q.t,0,SLIP,.10,.22):0,off=q.hand,on=-off;
   f.dangle=1;f.grip=1;
   // Round at the end of the bars, her face to whoever looks on.
-  o.h=e<1?-h1*cos(PI*e):h1;o.h+=d*.75*slip;const th=d*a*(1-.6*slip);o.tilt=th*sin(o.h);o.bank=-th*cos(o.h);
+  // On the last bars the lens cannot go ahead of her, the post is there: she turns to it a little instead.
+  const show=e*clamp(((d>0?q.pos:last-q.pos)-2.4)/2.2,0,1)*(q.stage==='bat'?1-smooth(line(q.back?FLIP-t0:t0,0,FLIP)):1);
+  o.h=e<1?-h1*cos(PI*e):h1;o.h+=d*(.75*slip+.50*show*(1-slip));const th=d*a*(1-.6*slip);o.tilt=th*sin(o.h);o.bank=-th*cos(o.h);
   const go1=q.mv<q.step,m=go1?q.mv/q.step:1,big=abs(q.go-q.at)>1,k=go1?smooth(big?line(m,.12,.86):m):1,X=go1?mix(hangX(q.at),hangX(q.go),k):hangX(q.pos),arc=go1?(big?.17:.035)*sin(PI*k):0;
   if(slip){
     // One hand is off: she turns about the other one, legs everywhere, and it tickles.
@@ -101,7 +104,7 @@ function hanging(q,o,f,time){
   const big_=min(1,q.A/.6),kick=-cos(tau*(q.u-.055))*big_,apart=.05*sin(time*2.3);f.feet=1-(e<1?.5*sin(PI*e):0);f.ux=-.08;f.vx=.08;f.uz=f.vz=.07+(kick>0?.34:.26)*kick;f.uy=f.vy=.205+(kick>0?.15:.10)*kick*kick;f.uz+=apart;f.vz-=apart;f.toe=.55-.35*kick;
   const rush=sin(tau*q.u)*q.A;
   f.whee=clamp(max(big&&go1?1:0,q.flow>5?.6*abs(rush):0),0,1);f.laugh=max(.30,q.glad>0?1:0,.8*q.kick,big&&go1?1:0)*(1-.5*f.whee);f.wide=.55*t*(1-q.kick)*(q.n<3?1:.5);
-  f.hx=-.22-.5*a*.5+.12*t;f.hy=d*(.52-.22*t)*(e<1?abs(2*e-1):1);f.puff=.35*line(q.idle,4,7);f.mouth=.25*t;f.squash=-.10*q.kick;return 0
+  f.hx=-.22-.5*a*.5+.12*t;f.hy=d*(.52-.22*t+.34*show)*(e<1?abs(2*e-1):1);f.puff=.35*line(q.idle,4,7);f.mouth=.25*t;f.squash=-.10*q.kick;return 0
 }
 const A={x:0,z:0,y:0,h:0,tilt:0,bank:0};
 function girl(q,o,f,t,time){
@@ -131,9 +134,9 @@ function cat(q,o,f,t,time){
     const w=line(t,0,POST),s=q.a;o.h=-s*PI/2;o.tilt=-PI/2*(1-go(w,.86,1));o.pace=3.2*(1-go(w,.85,1));o.x=rig.x+s*mix(rig.end+.01,rig.end-.18,go(w,.84,1));o.z=rig.z+q.b*mix(rig.half,.30,go(w,.84,1));o.y=rig.top*smooth(w)+.10*bump(w,.75,1);o.air=true;f.wide=.6;f.droop=.7;f.wag=.4;f.hx=-.2;return
   }
   if(q.stage==='dangle'){
-    // Too far over: two paws, ten claws, and two very big eyes.
+    // Too far over: two paws, ten claws, and two very big eyes, right below the rail and turned to the lens.
     if(q.rail){
-      const e=q.t,k=1-(q.saved<9?go(q.saved,0,.42):0),w=.10*sin(time*(4+3*e));o.h=q.rail>0?0:PI;o.bank=w*k;o.tilt=.16*sin(time*3.1)*k;o.x=q.x+.05*sin(time*4)*k;o.z=q.z-q.rail*.09*k;o.y=rig.top-.03-.60*k;f.held=k;f.hands=1;f.hh=.62*k+.1*(1-k);f.hd=.10;f.hw=.075;f.kick=sin(time*(11+9*e))*k;f.wide=1;f.mouth=.55*(1-go(e,.3,.6))+.35*go(e,.8,1.5);f.puff=.95;f.hy=.35*sin(time*5)*k;f.hx=-.15;o.air=true;return
+      const e=q.t,k=1-(q.saved<9?go(q.saved,0,.42):0),w=.10*sin(time*(4+3*e));o.h=q.rail>0?0:PI;o.bank=w*k;o.tilt=.16*sin(time*3.1)*k;o.x=q.x+.05*sin(time*4)*k;o.z=q.z-q.rail*.09*k;o.y=rig.top-.03-.72*k;f.held=k;f.hands=1;f.hh=.72*k+.1*(1-k);f.hd=.10;f.hw=.075;f.kick=sin(time*(11+9*e))*k;f.wide=1;f.mouth=.55*(1-go(e,.3,.6))+.35*go(e,.8,1.5);f.puff=.95;f.hy=(.28*sin(time*5)-(q.x>rig.x-.3?.30:0))*k;f.hx=.05*k;o.air=true;return
     }
     // His paws went between the bars. Nobody has seen that.
     const e=q.t,k=1-go(e,SCRAMBLE-.35,SCRAMBLE);o.h=q.head;o.bank=.14*sin(time*5)*k;o.x=q.x;o.z=q.z;o.y=rig.y-.56*k;f.held=k;f.hands=1;f.hh=.56*k+.1*(1-k);f.hd=.135;f.hw=.05;f.kick=sin(time*(e<.7?21:15));f.wide=1-go(e,.5,.8);f.mouth=.6*(1-go(e,.3,.6));f.puff=.8*(1-go(e,.6,1));f.shut=.9*bump(e,.7,1.2);o.air=true;return

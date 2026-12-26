@@ -20,13 +20,14 @@ const {rig,last}=F;
 export const climbMedals=[
   {id:'climb-across',name:'Обезьянка',hint:'Пройди по всем перекладинам за один раз: хватайся, когда рука у перекладины, и ни разу не сорвись.',icon:'climb-across'},
   {id:'climb-bat',name:'Летучая мышь',hint:'Повисни вниз головой и поздоровайся с тем, кто внизу.',icon:'climb-bat'},
-  {id:'climb-top',name:'Канатоходец',hint:'За кота: пробеги по самому верху туда и обратно и не свались.',icon:'climb-top'}
+  {id:'climb-top',name:'Канатоходец',hint:'За кота: пробеги по самому верху туда и обратно четыре раза и не свались.',icon:'climb-top'}
 ];
 // Numbers go over the network: new ones to the end.
 export const stages=['go','up','reach','hang','slip','bat','post','top','dangle','snap','leap','nose','pout'];
 const some=(n,a,b,c)=>n+' '+(n%10===1&&n%100!==11?a:n%10>1&&n%10<5&&(n%100<12||n%100>14)?b:c);
 export const barsOf=n=>some(n,'перекладина','перекладины','перекладин'),metresOf=n=>some(n,'метр','метра','метров');
-export const shoeFor=38,near=13,catchAt=1.45;
+// `ROUNDS`: so often there and back without falling over makes the medal of the cat.
+export const shoeFor=38,near=13,catchAt=1.45,ROUNDS=4;
 const {isCat}=F,idx=h=>heroes.indexOf(h);
 
 export function makeClimb(given){
@@ -42,7 +43,7 @@ export function makeClimb(given){
 
   // ---- Who does what up there
   function begin(h,stage='go'){
-    return on[h]={h,stage,t:0,in:9,from:null,way:0,kick:0,pos:0,at:0,go:0,mv:9,step:.4,hand:1,slips:0,glad:0,
+    return on[h]={h,stage,t:0,in:9,from:null,way:0,kick:0,pos:0,at:0,go:0,mv:9,step:.4,hand:1,had:false,slips:0,glad:0,
       u:.55,A:.12,T:1.6,flow:0,n:0,risk:0,turn:9,skip:true,passed:false,rail:0,lean:0,push:0,calm:1.2,gusts:0,run:0,fluster:0,saved:9,eye:undefined,misses:0,swing:0,spin:0,back:false,hello:9,idle:0,a:1,b:1,x:rig.x,z:rig.z,head:-PI/2,pace:0,wob:0,bat:9,look:0,falls:-99,end:0,legs:0,side:1,dx:0,got:false,lick:9,leaps:0,wait:0,bot:false}
   }
   // The next stage. `quiet`: it came from somebody else.
@@ -74,12 +75,12 @@ export function makeClimb(given){
 
   // ---- The girl
   // Both hands on a bar, not swinging yet: back first, then ahead, and there is the next one.
-  function hangOn(q){q.u=q.stage==='hang'&&q.slipped?.68:.56;q.A=.10;q.mv=9;q.skip=!q.slipped;q.slipped=false;q.passed=false;q.back=false;q.pos=q.at=q.go=Math.round(q.pos)}
+  function hangOn(q){q.u=q.stage==='hang'&&q.slipped?.68:.56;q.A=.10;q.mv=9;q.skip=!q.slipped;q.slipped=false;q.passed=q.had=false;q.back=false;q.pos=q.at=q.go=Math.round(q.pos)}
   // `d` bars on, with `hit`: 0 a hand has closed on nothing, 2 she has it, 3 she has flown over one.
   function reachOut(q,d,hit,quiet){
     q.pos=q.at=Math.round(q.pos);if(!quiet)tell(4,q.pos,q.a*max(1,d),hit,q.flow,q.hand);
     if(hit<=0){q.slips++;q.flow=floor(max(0,q.flow)/2);q.mv=9;q.go=q.pos;q.slipped=true;stage(q,'slip',true);return}
-    q.idle=0;q.go=clamp(q.pos+q.a*d,0,last);q.mv=0;q.step=d>1?.62:max(.16,.27-.004*max(0,q.flow));q.kick=hit>2?1.5:1;q.hit=hit;q.flow+=d;q.passed=true;q.turn=9;
+    q.idle=0;q.go=clamp(q.pos+q.a*d,0,last);q.mv=0;q.step=d>1?.62:max(.16,.27-.004*max(0,q.flow));q.kick=hit>2?1.5:1;q.hit=hit;q.flow+=d;q.passed=q.had=true;q.turn=9;
     emit('grab',Object.assign(spotOf('girl'),{x:F.hangX(q.go),n:q.flow,hit}))
   }
   function pressGirl(q){
@@ -87,7 +88,7 @@ export function makeClimb(given){
     if(q.stage==='slip'){if(q.t>.55)again(q);return}
     if(q.stage==='bat'){if(q.t>F.FLIP&&!q.back)hello(q);return}
     // A thumb that has just caught one and trembles is no mistake, and while she turns round there is nothing to catch.
-    if(!F.free(q)||q.t<.28||q.since<.30)return;
+    if(!F.near(q)&&(!F.free(q)||q.t<.28||q.since<.30))return;
     if(F.near(q)){const d=F.far(q)?2:1;q.n+=d;q.risk=max(0,q.risk-1);my.learnt.girl++;reachOut(q,d,d+1);return}
     miss(q)
   }
@@ -109,9 +110,10 @@ export function makeClimb(given){
       q.T+=(T-q.T)*min(1,dt*3);q.A+=(A-q.A)*(1-exp(-dt*(q.stage==='slip'?3.5:2.3)));q.u+=dt/q.T;
       // One she has let go by: the swing gets smaller.
       if(!q.passed&&q.stage==='hang'&&!q.skip&&q.u>F.open(q).to){q.passed=true;if(m&&q.flow>0)q.flow--}
-      if(q.u>=1){q.u-=1;q.skip=q.passed=false}
+      if(q.u>=1){q.u-=1;q.skip=q.passed=q.had=false}
     }
-    if(q.mv<q.step){q.mv+=dt;q.pos=q.at+(q.go-q.at)*F.smooth(min(1,q.mv/q.step));if(q.mv>=q.step){q.pos=q.at=q.go;q.hand=-q.hand;landed(q)}}
+    // Whoever lands when this swing is nearly over waits for the next one: no light that only blinks.
+    if(q.mv<q.step){q.mv+=dt;q.pos=q.at+(q.go-q.at)*F.smooth(min(1,q.mv/q.step));if(q.mv>=q.step){q.pos=q.at=q.go;q.hand=-q.hand;const w=F.open(q);if(q.u>w.from&&(w.to-q.u)*q.T<.36)q.had=true;landed(q)}}
     if(m&&q.stage==='slip'&&q.t>=F.SLIP)again(q);
     // Hands get tired.
     if(own&&F.free(q)&&q.idle>7)miss(q);
@@ -148,7 +150,7 @@ export function makeClimb(given){
     q.z=z;if(!q.way)q.way=q.x>rig.x?-1:1;
     const off=turn(q.head,q.way*PI/2);q.head+=clamp(off,-dt*9,dt*9);const go=abs(off)<.5;
     q.pace+=((go?min(2.3,.62+.024*q.run):.2)-q.pace)*min(1,dt*8);if(go){q.x+=q.way*q.pace*dt;q.run+=q.pace*dt}
-    if((q.x-rig.x)*q.way>.93){q.x=rig.x+.93*q.way;q.way=-q.way;q.legs++;if(q.legs===2){q.glad=1.6;emit('walker',spotOf(q.h));earn('climb-top')}}
+    if((q.x-rig.x)*q.way>.93){q.x=rig.x+.93*q.way;q.way=-q.way;q.legs++;if(q.legs%2===0&&q.legs<=ROUNDS*2){q.glad=1.1;emit('walker',Object.assign(spotOf(q.h),{n:q.legs/2}));if(q.legs===ROUNDS*2)earn('climb-top')}}
     if(!q.push&&(q.calm-=dt)<=0)gust(q,random()<.5?-1:1);
     pushed(q,dt);if(abs(q.lean)<1&&q.fluster<1.25)return;
     q.legs=0;if(q.risk>0){lose(q);return}
@@ -401,11 +403,11 @@ export function makeClimb(given){
         // Upside down she looks the other way. At the ends the lens stands on the inner side again.
         const X=F.hangX(Math.round(q.pos));yaw=-.42*q.a;if(abs(X-rig.x-rig.end*q.a)<.7)yaw=.12*q.a;y=1.45;far=2.8;high=1.45;x=X+.15*q.a}else{
         // From the side, so that one sees her swing and the next two bars; at the far end from the inner side of the post.
-        const pos=q.stage==='reach'?0:q.pos,ahead=q.a>0?pos:last-pos;x=F.hangX(pos)-q.a*.26;y=1.42;far=2.55;high=1.36;yaw=q.a*(.46-.70*clamp((ahead-2.4)/3,0,1))}}
+        const pos=q.stage==='reach'?0:q.pos,ahead=q.a>0?pos:last-pos;x=F.hangX(pos)-q.a*.26;y=1.42;far=2.55;high=1.36;yaw=q.a*(.46-.60*clamp((ahead-2.4)/2.6,0,1))}}
       else if(h==='dog'){x=q.stage==='nose'?b.x-.25:b.x;y=1.05;far=3.0;high=1.25;yaw=q.stage==='nose'?.35:.06}
       else{if(q.stage==='post'){x=b.x-q.a*.25;y=1.4;far=3.3;high=2.35;yaw=.6}else{
-        // Along the rail: so left is left and right is right when he leans over.
-        x=rig.x+(q.x-rig.x)*.75;z=rig.z+rig.half*.8;y=q.stage==='dangle'?1.80:2.20;far=q.stage==='dangle'?2.2:2.25;high=q.stage==='dangle'?1.55:2.55;yaw=q.stage==='dangle'?.72:1.12}}
+        // Along the rail: so left is left and right is right when he leans over. Hanging there he shows his face, and no post before it.
+        x=rig.x+(q.x-rig.x)*.75;z=rig.z+rig.half*.8;y=q.stage==='dangle'?1.80:2.20;far=q.stage==='dangle'?2.2:2.25;high=q.stage==='dangle'?1.50:2.55;yaw=q.stage==='dangle'?q.x>rig.x-.3?.38:-.14:1.12}}
     }else if(h==='dog'&&shoe.by==='dog'&&shoe.t<2.1&&!(my.look>.3)&&!walk.over){
       // The thief with her booty in her mouth, from before. The stick takes the lens away at once.
       if(eye.id&&!my.thief){my.thief=true;eye.id=''}id='climb';x=b.x+sin(b.heading)*.12;z=b.z+cos(b.heading)*.12;y=.44;far=1.75;high=.72;yaw=-b.heading-.45

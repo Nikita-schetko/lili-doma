@@ -47,13 +47,14 @@ export function climbParts({season='summer',models={}}){
   function point(on,down){
     if(!on){if(finger)finger.style.display='none';return}
     const b=document.getElementById('yard-act');if(!b||b.hidden){if(finger)finger.style.display='none';return}
-    if(!finger){finger=document.createElement('div');finger.setAttribute('aria-hidden','true');finger.style.cssText='position:fixed;left:0;top:0;width:74px;height:74px;pointer-events:none;z-index:40;-webkit-transition:-webkit-transform .12s;transition:transform .12s';finger.innerHTML='<svg viewBox="0 0 64 64" width="74" height="74"><use href="#climb-finger-icon" xlink:href="#climb-finger-icon"/></svg>';document.body.appendChild(finger)}
-    const q=b.getBoundingClientRect(),x=min(q.left+q.width*.62,window.innerWidth-66),y=q.top+q.height*(down?.42:-.55);finger.style.display='';finger.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) scale('+(down?.86:1)+')'
+    if(!finger){finger=document.createElement('div');finger.setAttribute('aria-hidden','true');finger.style.cssText='position:fixed;left:0;top:0;width:64px;height:64px;pointer-events:none;z-index:40';finger.innerHTML='<svg viewBox="0 0 64 64" width="64" height="64" style="display:block;-webkit-transition:-webkit-transform .12s;transition:transform .12s"><use href="#climb-finger-icon" xlink:href="#climb-finger-icon"/></svg>';document.body.appendChild(finger)}
+    // From above, its tip on the upper edge: so the word and the picture on the button stay free, and the arrow below it.
+    const q=b.getBoundingClientRect();finger.style.display='';finger.style.transform='translate('+Math.round(q.left+q.width/2-36)+'px,'+Math.round(q.top-49)+'px)';finger.firstChild.style.transform='rotate(180deg) translateY('+(down?0:20)+'px)'
   }
   function light(dt,t,game){
     const n=game.next&&game.next(),q=game.on.girl,on=!!n&&n.on;shine+=((on?1:n?.0:0)-shine)*(1-Math.exp(-dt*(on?40:12)));
     const show=!!n&&(n.k>.35||shine>.03)||shine>.03;bar.visible=print.visible=show;bar2.visible=!!n&&!!n.far&&on;
-    if(show&&n){bar.position.set(n.x,rig.y,rig.z);bar2.position.set(n.far||n.x,rig.y,rig.z);print.position.set(n.x,rig.y-.005,rig.z+.24)}
+    if(show&&n){bar.position.set(n.x,rig.y,rig.z);bar2.position.set(n.far||n.x,rig.y,rig.z);print.position.set(n.x,rig.y-.005,rig.z+.40)}
     glow.opacity=.85*shine;print.material.opacity=max(shine,n?.55*max(0,n.k-.35):0);const s=.17+.075*shine+(on?.015*sin(t*22):0);print.scale.set(s,s,1);
     point(!!n&&!!n.novice&&n.k>0,on);
     const d=game.on.dog,see=!!d&&game.my.on==='up'&&d.stage==='snap'&&!!q&&q.stage==='hang';spot.visible=see;
@@ -89,8 +90,8 @@ export function climbParts({season='summer',models={}}){
       case 'wrong':k.play('climb-slip',d,.6);break;
       case 'grip':k.play('climb-claws',d,.8);break;
       // What he has reached, when he is down again.
-      case 'score':{const n=d.n,words=who==='girl'?barsOf(n):metresOf(n);if(!n){if(d.fell)k.say('Ой! Рука мимо!',1.8);break}k.say((d.best?'Рекорд: ':'')+words+'!',2.6);if(d.best){k.play('swing-hooray',d,1);k.burst('stars',x,1.5,z,1.3)}else k.play('spin-star',d,.7,{n:min(5,1+Math.floor(n/5))});break}
-      case 'walker':k.play('spin-space',d,.8);k.burst('stars',x,y+.4,z,1);if(mine)k.say('Туда и обратно!',2);break;
+      case 'score':{const n=d.n,words=who==='girl'?barsOf(n):metresOf(n);if(!n){if(d.fell)k.say(who==='girl'?'Ой! Рука мимо!':'Ой! Лапы мимо!',1.8);break}k.say((d.best?'Рекорд: ':'')+words+'!',2.6);if(d.best){k.play('swing-hooray',d,1);k.burst('stars',x,1.5,z,1.3)}else k.play('spin-star',d,.7,{n:min(5,1+Math.floor(n/5))});break}
+      case 'walker':k.play('spin-space',d,.8);k.burst('stars',x,y+.4,z,1);if(mine)k.say(['Раз!','Два!','Три!','Четыре! Вот это кот!'][min(3,d.n-1)],1.6);break;
       case 'swat':k.play('climb-swat',d,.8);k.play('giggle',{x,y:1.6,z},.6,{voice:0});break;
       case 'hello':k.play('climb-hello',d,.9);k.play('giggle',d,.5,{voice:0});if(d.to){k.hearts(x+.35,1.3,z);if(d.to!=='girl')call(k,d.to,d)}break;
       case 'lick':k.play('smooch',d,.7);k.hearts(x-.3,1.2,z);break;
