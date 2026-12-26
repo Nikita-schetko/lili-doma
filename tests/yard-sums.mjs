@@ -29,9 +29,10 @@ for(const [who,season,clever] of [['girl','summer',true],['girl','winter',false]
   const first=y.t-t0;assert(first<SUMS*(THINK+SHOW)+3&&first>20,first);log.push(who+' '+season+' '+first.toFixed(0)+' s');
   y.each=null;y.run(9);assert(!R(a).now());clean(a,who+' '+season)
 }
-// ---- Four on a slow post, every fifth word is lost: the same sum, the same circles, the same praise
-{
-  reseed(31);const y=post({lag:[.05,.4]}),P=heroes.map((h,i)=>y.join(h,'ABCD'[i]));y.run(2);const sent=P.map(()=>0);P.forEach((p,i)=>{const tell=p.crew.tell;p.crew.tell=(n,...v)=>{if(n==='game'){sent[i]++;assert(v.length<=10&&v.every(Number.isFinite))}tell(n,...v)}});
+// ---- Four on a slow post, every fifth word is lost: the same sum, the same circles, the same praise. Eight throws of the
+// dice, or only SEED=31
+for(const seed of process.env.SEED?[+process.env.SEED]:[31,1,2,3,4,5,6,7]){
+  reseed(seed);const y=post({lag:[.05,.4]}),P=heroes.map((h,i)=>y.join(h,'ABCD'[i]));y.run(2);const sent=P.map(()=>0);P.forEach((p,i)=>{const tell=p.crew.tell;p.crew.tell=(n,...v)=>{if(n==='game'){sent[i]++;assert(v.length<=10&&v.every(Number.isFinite))}tell(n,...v)}});
   assert(R(P[0]).start('sums'));for(const p of P.slice(1)){for(let i=0;i<20&&!R(p).open();i++)y.run(.2);assert(R(p).join())}
   let k=0;for(const p of P){const take=p.crew.take;p.crew.take=(h,m)=>{if(++k%5===0&&m.e)m=Object.assign({},m,{e:undefined});take(h,m)}}
   let apart=0,all=0;y.each=()=>{const l=P.map(p=>G(p).now);if(l.every(n=>n.key&&n.key===l[0].key&&n.key.startsWith('ask')&&n.t>1.6)){all++;if(l.some(n=>n.code!==l[0].code))apart++}};

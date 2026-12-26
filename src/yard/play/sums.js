@@ -53,6 +53,10 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
     if(r.in(me())&&!late&&now.task){const p=now.at[me()];if(p>=0)pupil().ran(p===now.right);pay++}
     emit('judge',{right:now.right,x:pad(now.right).x,z:pad(now.right).z,mine:inside(),ok:now.at[me()]===now.right,pad:now.at[me()]})
   }
+  // How many each of them has, as one number: the boss lays it into his ordinary word when the round ends (r.extra),
+  // and says it again and again. No task has a number that high. So everybody praises the same one, whatever was lost.
+  const FINAL=900000,total=()=>FINAL+heroes.reduce((n,h,i)=>n+min(SUMS,count(h))*Math.pow(6,i),0);
+  const scored=(q,h)=>q.extra>=FINAL?floor((q.extra-FINAL)/Math.pow(6,heroes.indexOf(h)))%6:count(h);
   const mark=h=>{if(now.at[h]===now.right)now.got[h]=(now.got[h]||0)|1<<now.n-1};
   const say=h=>tell(1,heroes.indexOf(h),now.n,now.at[h]===undefined?-1:now.at[h],now.got[h]||0);
   function films(dt){
@@ -129,8 +133,11 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
       awards(q){
         // A ticket for whoever has been with it for most of the time, however it went.
         if(tickets&&q.in(me())&&pay>=3)tickets.earn(1);
+        if(q.boss())q.extra=total();
         const used={},titles=[['Лучший прыгун','Король батута','Летает выше всех','Бо-ойнг!'],['Весёлый бегун','Хитрый нос','Быстрые лапки','Мастер прыжка'],['Умная голова','Считает на бегу','Быстрый ум','Острый глаз'],['Почти профессор','Считает как ракета','Мастер счёта','Чемпион примеров'],['Профессор!','Академик!','Гений!','Звезда счёта!']];
-        return q.players().map(h=>{const n=count(h),k=max(0,n-1),i=used[k]=(used[k]||0)+1;return {hero:h,title:titles[k][i-1],icon:'sums',medal:n>=SUMS&&q.live(h)?'sums-all':undefined}})
+        const words={};for(const h of heroes)if(q.in(h)){const k=max(0,scored(q,h)-1),i=used[k]=(used[k]||0)+1;words[h]=titles[k][i-1]}
+        // The medal is for his own screen, and that one knows for sure.
+        return q.players().map(h=>({hero:h,title:words[h],icon:'sums',medal:(h===me()?count(h):scored(q,h))>=SUMS&&q.live(h)?'sums-all':undefined}))
       }},
     tick(dt,push){pushed=push||0;time+=dt},
     offers(a){if(!inside()||!asking()||!now.task||now.hint||now.t<5)return none;help.at=a;return [help]},
