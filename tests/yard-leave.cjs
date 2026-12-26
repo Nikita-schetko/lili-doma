@@ -41,7 +41,10 @@ if(winter)Object.assign(middles,{choice:{who:'girl',at:[-3.4,-10.2,3.1],go(){},i
       return {seen:seen.sort(),hud:document.getElementById('hud').className.split(' ').filter(Boolean).sort(),woof:document.getElementById('woof').className}});
     const leave=async way=>{
       await p.tap('#pause');await p.waitForTimeout(250);await p.tap(way==='menu'?'#home':'#yard-leave');
-      await p.waitForFunction(()=>!document.getElementById('hud').classList.contains('yard')&&!liliTest.outing.busy());await p.waitForTimeout(way==='menu'?900:1500);return page()
+      await p.waitForFunction(()=>!document.getElementById('hud').classList.contains('yard')&&!liliTest.outing.busy());
+      // The flat has buttons of its own, and they come when it has come to rest: later on a busy computer.
+      if(way==='home')await p.waitForFunction(()=>{const b=document.getElementById('play-open');return b&&!b.hidden&&b.offsetWidth>0},null,{timeout:14000});
+      await p.waitForTimeout(way==='menu'?900:1500);return page()
     };
     const calm={};for(const way of ['menu','home']){step='in peace, '+way;await enter('girl');calm[way]=await leave(way)}
     for(const name of Object.keys(middles)){
