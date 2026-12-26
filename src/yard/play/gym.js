@@ -204,11 +204,12 @@ export function makeGym(given){
   function gone(h){leave(h,false);if(air[h]){delete air[h];const b=body(h);bare(b);if(b&&mine(b))ground(b)}}
   function greet(){for(const h of crowd())if(mine(body(h))&&up(h))tell(1,heroes.indexOf(h),on[h].i,2);if(up(me()))state()}
 
-  // ---- The lens: from the side of the yellow arms, so that both faces are seen when two of them pull
+  // ---- The lens: from the side of the yellow arms, so that both faces are seen when two of them pull, and so high
+  // that the medal which drops in at the top does not lie on them
   const eye={x:0,z:0,y:1,far:3,high:1.3,yaw:0,id:''};
   function shoot(dt){
     const h=me(),q=on[h],b=lead();let x=0,z=0,y=.8,far=2.8,high=1.2,yaw=1.0,id='';
-    if(q&&q.stage!=='go'){const small=h!=='girl'&&who(0)!=='girl';id='gym';x=rig.x-.42;z=rig.z+.05;if(who(1)){x=rig.x-.62;yaw=.32;far=2.75;high=1.15}y=small?.68:.88;if(small)far-=.35}
+    if(q&&q.stage!=='go'){const small=h!=='girl'&&who(0)!=='girl';id='gym';x=rig.x-.42;z=rig.z+.05;if(who(1)){x=rig.x-.62;yaw=.32;far=2.75;high=1.15}y=small?.80:1.14;if(small)far-=.35}
     else if(air[h]&&air[h].kind!==F.STEP){id='gym';x=b.x;z=b.z;y=h==='girl'?.6:.4;far=2.8;high=1.15;yaw=eye.yaw||.3}
     if(!id){lens=null;eye.id='';return}
     if(!eye.id){eye.id='gym'+(++film);Object.assign(eye,{x,z,y,far,high,yaw});lens={id:eye.id,x,z,yaw,far,y,high,free:false,own:true,melt:true}}
