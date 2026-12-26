@@ -77,7 +77,7 @@ const css=`
 #play-cards button u{position:absolute;right:-6px;top:-10px;display:flex;text-decoration:none}#play-cards button u svg{width:40px;height:40px;margin-left:-13px;padding:3px;border-radius:50%;background:#eafff8;border:2.5px solid #2f8f80;box-sizing:border-box}
 /* Behind a door of the calendar: grey, with a lock and its day. */
 #play-cards button.later{width:112px;min-height:112px;font-size:14px;background:#ece8e2;border-color:#a9a29a;box-shadow:0 4px 0 #a9a29a;color:#6d6660}#play-cards button.later>svg{width:58px;height:58px;filter:grayscale(1);opacity:.55}
-#play-cards button.later small{display:block;margin:5px auto 0;padding:2px 4px 3px;border-radius:9px;background:#857d75;color:#fff;font-size:12px;line-height:15px}#play-cards button.later.next small{background:#c4600f}
+#play-cards button.later small{display:block;margin:5px auto 0;padding:2px 4px 3px;border-radius:9px;background:#6d6660;color:#fff;font-size:12px;line-height:15px}#play-cards button.later.next small{background:#b0540a}
 #play-cards button.later s{position:absolute;right:-6px;top:-8px;width:34px;height:34px}#play-cards button.later s svg{width:100%;height:100%}#play-cards button.later.no s{animation:playShake .12s linear 4}
 #play-cards h3.new{color:#b8363e}#play-cards button.fresh{border-color:#e0607a;box-shadow:0 4px 0 #c0455f;background:#fff0f2}#play-cards button.fresh:after{content:"Новое!";position:absolute;left:-7px;top:-9px;padding:0 8px;border-radius:10px;background:#d63c46;color:#fff;font-size:13px;line-height:21px;transform:rotate(-7deg)}
 #play-word{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);max-width:84vw;padding:12px 22px;border-radius:26px;background:#432c32ee;color:#fff9db;font-size:19px;line-height:1.2;text-align:center;pointer-events:none;box-shadow:0 4px 12px #541f2150}#play-word[hidden]{display:none}
@@ -128,16 +128,17 @@ const faces={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'
 // The cards in the order of the window: [[head,cards],…]. What a friend plays this very moment comes first: one tap
 // and one is with him. With friends the games for everybody follow, alone those one plays by oneself. In each part the
 // quick and easy ones stand before the others. What cannot be begun just now goes down, a «Профи» that is still
-// shut to the end. The way out (`out`) is the last one, always.
+// shut to the end. The way out (`out`) is the last one.
 const easy=['sleigh','bike','swing','spin','bells','hoop','hunt','cats','climb','gym','hunt-crumbs','slip',
   'bunk','shelf','cinema','hall-umbrella','blocks-tower','blocks-robot','hall-bed','strings','tunes','speaker','flat:toys','lessons',
   'round:hide','round:tag','round:seek','round:battle','round:kids','round:worm','round:potato','round:statue','round:marks','round:sums'];
-// What the calendar has just opened (`fresh`) stands above all that, what is still shut (`later`) below it, grey.
+// What the calendar has just opened (`fresh`) stands above all that, what is still shut (`later`) below it, grey,
+// also below the way out: that one can be pressed.
 export function arrange(cards,company=false,later=[]){
   const at=c=>{const i=easy.indexOf(c.id);return i<0?easy.length:i},put=list=>list.map((c,i)=>({c,i,n:(c.off?1e3:0)+at(c)})).sort((a,b)=>a.n-b.n||a.i-b.i).map(q=>q.c);
   const mates=cards.filter(c=>c.mates&&c.mates.length),fresh=cards.filter(c=>c.fresh&&mates.indexOf(c)<0),rest=cards.filter(c=>mates.indexOf(c)<0&&fresh.indexOf(c)<0&&!c.out),shut=rest.filter(c=>c.pro&&c.off),open=rest.filter(c=>shut.indexOf(c)<0);
   const all=['all',put(open.filter(c=>c.all))],own=['own',put(open.filter(c=>!c.all))];
-  return [['mates',mates],['new',put(fresh)]].concat(company?[all,own]:[own,all],[['shut',shut],['later',later],['out',cards.filter(c=>c.out&&mates.indexOf(c)<0)]]).filter(q=>q[1].length)
+  return [['mates',mates],['new',put(fresh)]].concat(company?[all,own]:[own,all],[['shut',shut],['out',cards.filter(c=>c.out&&mates.indexOf(c)<0)],['later',later]]).filter(q=>q[1].length)
 }
 // `hud` is where the buttons live, `tap()` the sound of a finger.
 export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
@@ -169,12 +170,13 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
   button.onclick=()=>{tap();open()};
   $('play-quit').onclick=()=>{tap();if(quit)quit()};
   let come=null;$('play-join').onclick=()=>{tap();if(come)come()};$('play-join').style.display='none';
-  window_.addEventListener('click',e=>{if(e.target===window_)hide()});
+  // Not the second one of two quick taps on «Игры»: it falls beside the window that the first one has opened.
+  let since=0;window_.addEventListener('click',e=>{if(e.target===window_&&Date.now()-since>600)hide()});
   function hide(){window_.hidden=true;hush()}
-  // A word over the window, for what lies in it and cannot be begun.
+  // A word over the window, for what lies in it and cannot be begun: below, or above if it would lie on that very card.
   const talk=make('div','play-word','',window_);talk.setAttribute('role','status');let silent=0;
   function hush(){clearTimeout(silent);talk.hidden=true}
-  function word(text){hush();talk.textContent=text;talk.hidden=false;silent=setTimeout(hush,3200)}
+  function word(text,by){hush();const low=by.getBoundingClientRect().bottom>window.innerHeight*.72;talk.style.top=low?'7%':'';talk.style.bottom=low?'auto':'';talk.textContent=text;talk.hidden=false;silent=setTimeout(hush,3200)}
   // One word at a time, a medal may have to wait for another one.
   function next(){
     clearTimeout(timer);const q=shown=queue.shift()||null;if(!q){medal.hidden=true;return}
@@ -279,7 +281,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
             for(const g of cards){
               const q=document.createElement('button');q.className='later'+(g.when==='завтра'?' next':'');q.innerHTML=use(known(g.icon))+'<s>'+use(known('lock'))+'</s><span></span><small></small>';
               q.children[2].textContent=g.title;q.lastChild.textContent=g.when;q.setAttribute('aria-label',g.title+'. Откроется: '+g.when);
-              q.onclick=()=>{tap();q.classList.remove('no');void q.offsetWidth;q.classList.add('no');word(sleeps(g.day))};box.appendChild(q)
+              q.onclick=()=>{tap();q.classList.remove('no');void q.offsetWidth;q.classList.add('no');word(sleeps(g.day),q)};box.appendChild(q)
             }
             continue
           }
@@ -292,7 +294,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
         }
       };
       // Shown first: what is not on the page cannot be scrolled back to its top.
-      window_.hidden=false;page(0);last.window=1;const c=$('play-close');if(c)c.focus({preventScroll:true})
+      window_.hidden=false;since=Date.now();page(0);last.window=1;const c=$('play-close');if(c)c.focus({preventScroll:true})
     },
     // A question with one picture: yes or no. No tickets left: «Решим пять примеров?»
     ask({title,text,icon,yes='Давай!',no='Потом',then=()=>{}}){
