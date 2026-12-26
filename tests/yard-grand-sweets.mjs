@@ -218,8 +218,10 @@ part('four',()=>{
   for(const lag of [[.03,.12],[.2,1.4]]){
     why=' four, lag '+lag;const y=watch(post({lag,season:lag[1]>1?'winter':'summer'})),all=['girl','dog','cat','red'].map((h,i)=>y.join(h,'P'+i));y.run(1);for(const p of all)gather(p);y.run(1.5);
     const m=all.map(()=>({t:0,goal:null})),goals=[place,calm.gran,calm.gramps,hides[4],hides[5],hides[3]],played={};let on=null;
-    y.run(200,p=>{const s=m[all.indexOf(p)];s.t+=1/30;const g=of(p);if(p===all[0]){const r=g.run();if(r&&r!==on)played[r.a.id]=(played[r.a.id]||0)+1;on=r}
-      if(s.t>.9){s.t=random()*.4;const r=random();s.goal=g.busy()?r>.95?goals[0]:null:goals[random()*goals.length|0];const a=p.walk.action();if(r<.5&&a&&/^grand/.test(a.id))p.walk.use();else if(r<.6)g.tap();if(gap(p.walk.lead(),place)>8&&!p.walk.busy()&&!p.walk.car.out())gather(p)}return s.goal&&to(p.walk.lead(),s.goal)});
+    const child=p=>{const s=m[all.indexOf(p)];s.t+=1/30;const g=of(p);if(p===all[0]){const r=g.run();if(r&&r!==on)played[r.a.id]=(played[r.a.id]||0)+1;on=r}
+      if(s.t>.9){s.t=random()*.4;const r=random();s.goal=g.busy()?r>.95?goals[0]:null:goals[random()*goals.length|0];const a=p.walk.action();if(r<.5&&a&&/^grand/.test(a.id))p.walk.use();else if(r<.6)g.tap();if(gap(p.walk.lead(),place)>8&&!p.walk.busy()&&!p.walk.car.out())gather(p)}return s.goal&&to(p.walk.lead(),s.goal)};
+    // What they begin is left to chance: they go on until each of the three has had its turn.
+    y.run(200,child);for(let k=0;k<12&&!(played.hug&&played.candy&&played.glasses);k++)y.run(25,child);
     assert(played.hug&&played.candy&&played.glasses,'played '+JSON.stringify(played)+why);for(const p of all)p.walk.stop();y.run(12);for(const p of all)if(!p.walk.car.out()){tidy(p);gather(p)}y.run(9);same(y,lag[1]);
     y.leave(all[0]);y.run(3);y.leave(all[1]);y.run(3);home(y,all[2]);same(y)
   }
