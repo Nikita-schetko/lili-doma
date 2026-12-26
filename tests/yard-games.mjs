@@ -83,6 +83,15 @@ for(const season of ['summer','winter'])for(const who of ['girl','dog','cat']){
     begin(g);y.run(4);w.stop();y.run(.2);assert.equal(mine().length,0,name+' is offered again at once');y.run(3.4);Object.assign(w.girl,{x:at.x,z:at.z,way:[],goal:null});y.run(.2);assert(mine().length,name+' is never offered again')
   }
 }
+// ---- Another portrait in the middle of her jump below the hoop: she comes down all the same
+for(const to of ['dog','cat'])for(const at of [.05,.2,.35,.5]){
+  reseed(6);const y=post({season:'summer'}),p=y.join('girl','A'),w=p.walk,h=w.games.find('hoop');y.run(1);Object.assign(w.girl,{x:h.home.x,z:h.home.z-1,way:[],goal:null});y.run(.2);w.games.offers(w.girl).find(o=>o.id==='hoop-go').tap();y.run(4);
+  assert(w.hop());y.run(at);assert(w.girl.y>.1||at<.1,'she does not jump');w.swap(to);assert.equal(w.who,to==='dog'?'dog':'cat');y.run(.8);assert(w.girl.y<.05&&!w.girl.air,'she hangs in the air at '+w.girl.y.toFixed(2)+' after '+at+' → '+to);assert(!w.games.has(w.girl)||w.games.find('hoop').has(w.girl))
+}
+// ---- «Замри!» pressed in the very first step of the statues: everybody is still somewhere, see check() in yard-post.mjs
+{
+  reseed(7);const y=post({season:'summer'}),p=y.join('dog','A'),w=p.walk;y.run(1);assert(w.games.rounds.start('statue'));for(let i=0;i<30*22;i++){y.run(1/30);w.use();w.hop()}assert(w.games.rounds.only()==='statue')
+}
 for(const k of kinds)if(k&&!length[k])assert.fail('no length for '+k);
 assert.equal(new Set(kinds).size,kinds.length);assert.equal(new Set(list.map(g=>g[0])).size,list.length);
 console.log('PASS · the socket for new games, what stays in the yard, pranks for one')
