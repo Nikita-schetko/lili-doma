@@ -839,7 +839,7 @@ export function makeSlide({walk,nav,season='winter',random=Math.random,keep,emit
     for(const h in game.acts)if(game.acts[h]&&body(h)===b)return below;
     return null
   }
-  return Object.assign(game,{body,entry,post,lumps:()=>mound,force(c){forced=c},offers,busy:()=>run.on||!!arms&&arms.mine&&walk.who==='girl'||walk.who==='dog'&&!!dog.part,prompt,wish,has,tick,jump,tap,things,release,hear,greet,start,press,run,
+  return Object.assign(game,{body,entry,post,lumps:()=>mound,force(c){forced=c},offers,busy:()=>run.on||!!arms&&arms.mine&&walk.who==='girl'||walk.who==='dog'&&!!dog.part,prompt,wish,has,tick,jump,tap,things,release,hear,greet,gone(h){if(!game.acts[h]||h===me())return;game.acts[h]=null;const b=body(h);bare(b);if(b&&mine(b)&&b.y>.5)ground(b,null)},start,press,run,
     voice(){if(run.on&&run.phase==='top'){run.idle=0;emit('answer',{x:girl.x,y:1.2,z:girl.z});if(led(girl))girl.wave=1.1}return false},
     view:()=>lens})
 }

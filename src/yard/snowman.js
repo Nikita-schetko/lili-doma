@@ -1217,6 +1217,7 @@ export function makeSnowman({walk,nav,season='winter',random=chance,keep,emit=()
       for(const h of heroes){const a=body(h);if(a&&a.fun===mimes[h].shown){a.fun=null;mimes[h].key=''}if(a&&a.seat)a.seat=null}
       pause=1;after=0;idle=0;on=false;haste=0
     },
+    gone(h){if(h===me())return;if(cats[h]&&body(h))drop(h);if(shoves[h]&&body(h))unshove(h);for(const q of balls)if(q.by===h)letGo(q,true)},
     greet(){for(const q of balls)if(missing(q.k)&&q.r>0&&(q.by?!away(q.by):host()))report(q);if(host()&&stolen)tell(ASK,4,1)},
     hear(h,what,...v){
       if(what===ROLL){

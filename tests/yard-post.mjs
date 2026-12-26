@@ -54,6 +54,9 @@ export function post({lag=[.03,.12],season='summer',games=list,given={}}={}){
       for(const q of players)q.crew.sit(seats);
       return p
     },
+    // His page has gone without a word: his name stands in the list until the server notices.
+    silence(p){players.splice(players.indexOf(p),1)},
+    forget(hero){seats[heroes.indexOf(hero)]=null;for(const q of players)q.crew.sit(seats)},
     leave(p){seats[heroes.indexOf(p.hero)]=null;players.splice(players.indexOf(p),1);for(const q of players)q.crew.sit(seats)},
     move(p,hero){
       const i=heroes.indexOf(hero);assert.equal(seats[i],null);seats[heroes.indexOf(p.hero)]=null;seats[i]=p.name;
@@ -66,7 +69,10 @@ export function post({lag=[.03,.12],season='summer',games=list,given={}}={}){
       for(let n=Math.round(seconds/dt);n--;){
         t+=dt;
         for(let i=0;i<mail.length;)if(mail[i].at<=t){const {to,h,m}=mail.splice(i,1)[0];if(players.includes(to))to.crew.take(h,m)}else i++;
-        for(const p of players){const q=input(p)||{x:0,z:0};for(let k=0;k<2;k++)p.walk.tick(dt/2,q);p.crew.flush();check(p)}
+        for(const p of players){
+          // The page of a tablet that sleeps draws nothing, but its line still hears the others.
+          if(p.asleep)continue;
+          const q=input(p)||{x:0,z:0};for(let k=0;k<2;k++)p.walk.tick(dt/2,q);p.crew.flush();check(p)}
         post.each&&post.each()
       }
     }};
