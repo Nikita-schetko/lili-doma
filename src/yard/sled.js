@@ -33,7 +33,7 @@ export function makeSled({walk,nav,season='winter',keep,emit=()=>{},tell=()=>{},
   const run={ride:null,tow:null},game={run,rings:things,now};
   const pose=F.pose(),spare=F.pose(),q0=F.ringPose(),spot={x:0,z:0},here={x:0,y:0,z:0};
   // What my own hero is doing: '', 'ride' (with all that belongs to it), 'after' or 'up'.
-  const my={on:'',t:0,want:false,tug:0,loose:true,push:{x:0,z:0},stick:0,lean:0};
+  const my={on:'',t:0,want:false,tug:0,loose:true,push:{x:0,z:0},stick:0,lean:0,owed:0};
   let deck=[],last=-1,forced=-1,time=0,film=0,lens=null,serial=0;
 
   const mine=a=>!!a&&!walk.away(a);
@@ -333,7 +333,9 @@ export function makeSled({walk,nav,season='winter',keep,emit=()=>{},tell=()=>{},
         if(gap(b,placeOf(things[BIG]))>1.5){if(h===me()||w.t<6)kit.go(b,placeOf(things[BIG]),3.2,dt,1.3);continue}
         w.cats[h]={t:0,s:sOf(b.x,b.z),u:uOf(b.x,b.z),h:turn(down,b.heading)};tell(7,heroes.indexOf(h),1);emit('hop',{who:h,x:b.x,y:b.y,z:b.z})
       }
-      if(w.cats[h])w.cats[h].t+=dt
+      const c=w.cats[h];if(!c)continue;c.t+=dt;
+      // His own screen says every two seconds that he sits there, see towing(). Silent for so long: he has jumped off.
+      c.dumb=mine(b)||things[BIG].s<=rest[BIG][0]+3?0:(c.dumb||0)+dt;if(c.dumb>7){delete w.cats[h];bare(b)}
     }
   }
   const throne=[0,winter?.27:.05,-.05,'king'];
@@ -388,6 +390,7 @@ export function makeSled({walk,nav,season='winter',keep,emit=()=>{},tell=()=>{},
   function tick(dt,push=0,input=null){
     if(!(dt>0))return;
     time+=dt;my.stick=push;my.push.x=input&&push>.02?input.x:0;my.push.z=input&&push>.02?input.z:0;if(push<.2)my.loose=true;
+    if(my.owed){tell(4,my.owed);my.owed=0}
     now.near=gap(lead(),top(BIG));const r=run.ride;
     // I play somebody now who sits there already or has the rope: from here on it is me who does it.
     if(!my.on&&mine(lead())){const h=me(),w=run.tow;my.on=r&&r.acts[h]?'ride':w&&(w.cats[h]||w.by===h&&w.auto)?'up':'';if(my.on){my.t=my.tug=0;my.loose=push<.2}}
@@ -422,7 +425,8 @@ export function makeSled({walk,nav,season='winter',keep,emit=()=>{},tell=()=>{},
   let hooked=-9;
   function hooking(){
     const t=things[BIG];if(run.tow||run.ride||t.where!=='low'||t.idle>30||my.on||time-hooked<1)return;
-    const a=lead(),s=sOf(a.x,a.z);if(!(s<t.s-1.0&&s>t.s-3.2&&a.pace>.6&&gap(a,placeOf(t))<3.4))return;
+    // He wants to go up, he does not only roll on: whoever has just let go would have it in his hand again.
+    const a=lead(),s=sOf(a.x,a.z);if(!(my.stick>.2||a.goal||a.way&&a.way.length)||!(s<t.s-1.0&&s>t.s-3.2&&a.pace>.6&&gap(a,placeOf(t))<3.4))return;
     const p=placeOf(t),h=pullers.find(h=>{const b=body(h);return b&&mine(b)&&there(h)&&!offHill(b)&&!b.perch&&sOf(b.x,b.z)<t.s&&!taken(b)&&(h===me()||led(h))&&gap(b,p)<3.6});
     if(h&&hitch(h,false)){hooked=time;tell(6,heroes.indexOf(h),0);emit('up',{x:p.x,z:p.z,who:h})}
   }
@@ -475,11 +479,14 @@ export function makeSled({walk,nav,season='winter',keep,emit=()=>{},tell=()=>{},
       const vehicle=v[0]%10,n=floor(v[0]/10),crew=crewOf(v[1]),card=v[2]%10,turn0=v[2]>=10?1:-1;
       if(r&&r.phase!=='call'&&r.n===n){
         // Only a reminder. Whoever has come off here is set on again by nobody.
-        if(boss(r)!==me()&&r.phase==='ride'){const d=v[3]-(r.t-.15);if(abs(d)>.9)r.t+=d*.5}return
+        if(boss(r)!==me()&&r.phase==='ride'){const d=v[3]-(r.t-.15);if(abs(d)>.9)r.t+=d*.5}
+        // But whoever has got off, and that word was lost, gets off with the next one.
+        if(!v[6]&&r.phase==='ride'&&r.t>r.wait+.8)for(const q of heroes)if(r.acts[q]&&crew.indexOf(q)<0&&!mine(body(q)))drop(q,false);
+        if(run.ride===r)amiss(crew,v);return
       }
       if(r&&r.phase!=='call')return;
       if(v[6]>0&&v[3]>F.PUSH+9)return;
-      if(!r){if(run.tow)unhitch();begin(h,vehicle,n)}
+      if(!r){if(run.tow)unhitch();begin(h,vehicle,n)}amiss(crew,v);
       run.ride.n=n;run.ride.pilot=h;const mineToo=crew.filter(q=>{const a=body(q);return a&&(!mine(a)||run.ride.acts[q])});
       if(mineToo.length)start(mineToo,card,turn0,v[6]>0?PUSH+F.endsAt(card)-v[5]-.05:v[3],v[5]);else{stopRide()}
       if(run.ride)run.ride.u=v[4];last=card
@@ -488,8 +495,10 @@ export function makeSled({walk,nav,season='winter',keep,emit=()=>{},tell=()=>{},
     else if(kind===6){const who=heroes[v[0]];if(v[1]===2){if(run.tow&&!mine(body(run.tow.by)))unhitch();return}if(!who||r)return;if(run.tow&&run.tow.by===who){run.tow.dumb=0;return}
       // Two have taken the rope at the same moment: the first in the row keeps it, the other one hears so.
       if(run.tow&&mine(body(run.tow.by))&&heroes.indexOf(run.tow.by)<v[0])return;if(run.tow){if(mine(body(run.tow.by))&&my.on==='up'&&run.tow.by===me())my.on='';unhitch()}const a=body(who);if(!a)return;const t=things[BIG];if(gap(a,placeOf(t))>8){t.s=sOf(a.x,a.z)+1.2;t.u=uOf(a.x,a.z)}hitch(who,!!v[1])}
-    else if(kind===7){const who=heroes[v[0]],w=run.tow,a=who&&body(who);if(!w||!a||mine(a))return;if(v[1]){if(!w.cats[who])w.cats[who]={t:0,s:sOf(a.x,a.z),u:uOf(a.x,a.z),h:turn(down,a.heading)}}else if(w.cats[who]){delete w.cats[who];bare(a)}}
+    else if(kind===7){const who=heroes[v[0]],w=run.tow,a=who&&body(who);if(!w||!a||mine(a))return;if(v[1]){if(w.cats[who])w.cats[who].dumb=0;else w.cats[who]={t:0,s:sOf(a.x,a.z),u:uOf(a.x,a.z),h:turn(down,a.heading)}}else if(w.cats[who]){delete w.cats[who];bare(a)}}
   }
+  // He believes that one of mine sits there, and he does not: said again with the next step, see tick().
+  function amiss(crew,v){if(!v[6]&&v[3]>PUSH+.8&&v[3]<PUSH+F.endsAt(v[2]%10)-1.5)for(const q of crew)if(mine(body(q))&&!run.ride.acts[q])my.owed|=1<<heroes.indexOf(q)}
   function hearOn(h,hopping){
     const r=run.ride,b=body(h);if(!r||r.phase!=='call'||!b||mine(b))return;
     const a=r.acts[h]||(r.acts[h]={stage:'run',t:0});if(hopping&&a.stage==='run')hop(h,b)
@@ -616,7 +625,7 @@ export function makeSled({walk,nav,season='winter',keep,emit=()=>{},tell=()=>{},
   function release(){
     if(my.on==='ride'&&run.ride){const r=run.ride;for(const h of heroes)if(r.acts[h]&&(h===me()||mine(body(h))))drop(h)}
     if(run.tow&&(my.on==='up'||mine(body(run.tow.by)))){tell(6,heroes.indexOf(run.tow.by),2);unhitch()}
-    my.on='';my.want=false;lens=null;eye.id='';for(const h of heroes){const b=body(h);if(b&&!riding(h)&&!(run.tow&&(run.tow.cats[h]||run.tow.by===h)))bare(b)}
+    hooked=time;my.on='';my.want=false;lens=null;eye.id='';for(const h of heroes){const b=body(h);if(b&&!riding(h)&&!(run.tow&&(run.tow.cats[h]||run.tow.by===h)))bare(b)}
   }
   const has=b=>{
     const r=run.ride,w=run.tow;

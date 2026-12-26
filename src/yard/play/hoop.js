@@ -266,7 +266,7 @@ export function makeHoop({walk,nav,season='winter',random=Math.random,emit=()=>{
       const moving=b.pace>.25,hz=moving?2.15:1.5,was=core.beat;core.beat+=dt*hz;core.calm=clamp(core.calm+(q.still>(h==='girl'?1.5:.45)?dt/.45:-dt/.22),0,1);
       const l=q.load>0?1:0;core.up+=(l-core.up)*ease(dt,l?12:16);
       const f=h==='girl'?mix(.36,.26,core.up):h==='dog'?.60:mix(0,.40,core.up),side=h==='girl'?-.23*(1-core.up):0,s=sin(b.heading),c=cos(b.heading);
-      core.x=b.x+s*f+c*side;core.z=b.z+c*f-s*side;core.y=low;
+      core.x=clamp(b.x+s*f+c*side,court.x0,court.x1);core.z=clamp(b.z+c*f-s*side,court.z0-1,court.z1);core.y=low;
       if(h==='girl'&&core.calm<.5&&core.up<.4&&floor(core.beat)!==floor(was))emit('dribble',{x:core.x,y:.1,z:core.z,fast:moving});
       if(pet(h)&&moving&&floor(core.beat*.5)!==floor(was*.5))emit('nudge',{x:core.x,y:.1,z:core.z,cat:puss(h)});
       if(!mine(b))return;
