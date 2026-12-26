@@ -1,6 +1,6 @@
 import {floorY} from '../layout.js';
 import {posts,count,wells,beside,row,stance} from './marks-posts.js';
-import {heroes,names,gap,smooth,hold,dicer,put,pace,mask,judge,verdict,clamp,turn,PI} from './party-kit.js';
+import {heroes,names,fetchCat,gap,smooth,hold,dicer,put,pace,mask,judge,verdict,clamp,turn,PI} from './party-kit.js';
 
 // Whose lamp post is it? Lili lifts a leg, a cat trembles with his tail up, the girl ties a bow: a flag with his face
 // stays there. One may do it anywhere on a walk, and a friend led by the game comes, sniffs at it and answers.
@@ -123,8 +123,8 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
     const c=kids[heroes.indexOf(h)],k=verdict(r.extra||judge(kids.filter(q=>q.on),tests,6),c.i),w=words[k]||words[6],n=score(c.i),t=k===1&&c.i<2?'Хозяйка двора':h==='girl'&&k!==1?['','','Полная корзинка','Ку-ку под руку','Чужое перевязала','Быстрые бантики','Бантик на память'][k]||w[0]:k===4&&c.i===1?'Чужое перекрасила':w[0];
     return {hero:h,title:t+': '+n,icon:h==='girl'&&k!==1&&k!==3?'marks-bow':w[1]}});
   function label(){
-    if(now.key==='ready')return 'Чьих флажков больше — тот хозяин!';const w=kids[now.winner];if(now.key==='best')return w?(w===own()?'Двор твой!':'Двор теперь: '+names[w.hero]+'!'):'Ничья!';
-    if(playing()&&own().water<=0)return me()==='girl'?'Бантики кончились! Беги к корзинке!':'Пусто! Беги пить!';if(now.gold>=0)return 'Золотой столб! Кто первый?';
+    if(now.key==='ready')return 'Ставь флажки на столбы!';const w=kids[now.winner];if(now.key==='best')return w?(w===own()?'Двор твой!':'Двор теперь: '+names[w.hero]+'!'):'Ничья!';
+    if(playing()&&own().water<=0)return me()==='girl'?'Пусто! К корзинке!':'Пусто! Беги пить!';if(now.gold>=0)return 'Золотой столб!';
     let a=null,b=0;for(const c of kids)if(c.on){const n=score(c.i);if(n>b){b=n;a=c}}return a?a===own()?'Впереди ты! Флажков: '+b:'Впереди: '+names[a.hero]+', '+b:'Ставь свои флажки!'
   }
 
@@ -287,7 +287,7 @@ export function makeMarks({walk,nav,rounds,random=Math.random,bodyOf,taken=()=>f
   const lens={id:'marks-row',x:row.x,z:row.z,yaw:0,far:4,y:.62,high:1.35,free:false,own:true,sky:true},close={id:'marks-close',x:0,z:0,yaw:0,far:2.1,y:.45,high:.75,free:false,soft:true};
   return {now,kids,score,posts,wells,mine:()=>playing()?own():null,boo:()=>boo(own()),press:()=>{const p=reach(lead());return p>=0&&lift(own(),p)},locked,answer:()=>answer,
     round:{title:'Чей двор?',icon:'marks',words:'Ставь флажки! Кончились — беги пить.',phases:[['ready',READY,true],['run',RUN],['best',BEST,true]],min:2,max:4,bots:true,late:true,pranks:false,
-      ok:()=>!walk.over&&!(walk.car&&walk.car.riding()),
+      call:()=>fetchCat(walk),ok:()=>!walk.over&&!(walk.car&&walk.car.riding()),
       begin:start,phase(r,name){now.key=name;if(name==='run'){told=time-.6;emit('go',{x:row.x,z:row.z,mine:r.in(me())})}else if(name==='best')praise(r)},join,part,end:finish,awards,label},
     offers,wish,prompt:()=>playing()&&(own().act==='drink'||own().act==='hic')?drink:null,busy:()=>!!own().act||playing()&&now.key!=='run',
     has:b=>kids.some(c=>c.body===b&&(!!c.act||now.on&&c.on&&(now.key!=='run'||c!==own())))||!!answer&&answer.go&&answer.c.body===b,

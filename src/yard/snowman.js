@@ -248,7 +248,7 @@ export function makeSnowman({walk,nav,season='winter',random=chance,keep,emit=()
   const old=has('done'),had={lili:has('lili')};
   const balls=[0,1].map(k=>({k,x:0,z:0,r:0,by:'',v:0,age:0,idle:0,kick:0,told:0,off:0,late:0,silent:0,goal:null,leg:0,moved:0,sneezed:0,rest:0}));
   // His face and body, see `him` in the films. `one`…`cone` hide a part until it is there.
-  const mood={yaw:0,pitch:0,roll:0,blink:0,wide:0,smile:0,oh:0,cross:0,squash:0,wave:0,slip:0,shiver:0,pop:0,sniff:0,one:1,two:1,left:1,right:1,hat:1,nose:1,cone:1,gx:0,gy:0};
+  const mood={yaw:0,pitch:0,roll:0,blink:0,wide:0,smile:0,oh:0,cross:0,squash:0,wave:0,slip:0,shiver:0,pop:0,sniff:0,leap:0,spin:0,one:1,two:1,left:1,right:1,hat:1,nose:1,cone:1,gx:0,gy:0};
   const cats={cat:null,red:null},mimes={},g={};
   // One cat to a ball. The other one runs beside it and pushes with his forehead: {k,t,s}.
   const shoves={cat:null,red:null};
@@ -841,7 +841,7 @@ export function makeSnowman({walk,nav,season='winter',random=chance,keep,emit=()
   }
 
   // ---- His face
-  const still0=['pitch','roll','wide','oh','cross','squash','wave','slip','shiver','pop','sniff'];
+  const still0=['pitch','roll','wide','oh','cross','squash','wave','slip','shiver','pop','sniff','leap','spin'];
   let wink=2;
   function feel(dt){
     const m=mood,f=film&&film.t>=0?film:null,S=f&&story[f.id];
@@ -860,6 +860,14 @@ export function makeSnowman({walk,nav,season='winter',random=chance,keep,emit=()
     const y=m.yaw;if(S&&S.him){S.him(f.t,m,f.x);if(m.yaw!==y){const to=m.yaw;m.yaw=y+(to-y)*ease(dt,9);m.gx+=(clamp(to*2.2,-1,1)-m.gx)*ease(dt,9)}}
     // Under a cat everybody shuts his eyes.
     for(const h of tabby){const c=cats[h];if(c&&c.on===2&&c.up){m.slip=max(m.slip,.8+.12*min(1,c.push-1));m.squash-=.05*max(0,c.push-1);m.oh=max(m.oh,min(1,max(0,c.push-1)));m.smile=1-m.oh}}
+    if(jolt&&(jolt.t+=dt)>2.7)jolt=null;
+    if(jolt){
+      // Off flies the head, once round, and it sits again. The hat is over his eyes, he shakes himself and laughs.
+      const t=jolt.t,s=Math.exp(-t*2.3),up=has('up');
+      if(up){m.leap=.62*bump(t,.02,.62)+.12*bump(t,.62,.9);m.spin=jolt.side*2*PI*smooth(t/.6)}
+      m.roll+=jolt.side*.42*s*sin(t*10);m.pitch+=.16*s*sin(t*8);m.squash-=.22*bump(t,0,.22)+.18*bump(t,.6,.86);
+      m.oh=max(m.oh,hold(t,.02,1.5,.06));m.slip=max(m.slip,hold(t,.62,1.75,.08,.2));m.wide=max(m.wide,hold(t,0,2,.05));m.shiver=max(m.shiver,hold(t,1.7,2.3,.1));m.smile=t>1.5?1.6:0
+    }
   }
 
   // ---- Nobody walks through him, the balls or his family
@@ -892,6 +900,13 @@ export function makeSnowman({walk,nav,season='winter',random=chance,keep,emit=()
     }
   }
 
+  // Ryzhik comes sliding on his belly and hits him: see flop() in play/cats.js. Every screen sees it by itself.
+  let jolt=null,joltAt=-9,struck=false;
+  function hits(){
+    const a=here('red')&&body('red'),near=!!a&&a.flop>.35&&a.y<.5&&gap(a,man)<man.base+.60;
+    if(near&&!struck&&has('base')&&!film&&time-joltAt>2.8&&!tabby.some(h=>cats[h])){joltAt=time;jolt={t:0,side:cos(a.heading)*(man.x-a.x)-sin(a.heading)*(man.z-a.z)>0?1:-1};emit('jolt',{x:man.x,y:has('up')?man.top:man.base,z:man.z,h:'red',own:me()==='red'})}
+    struck=near
+  }
   // ---- Every step
   function tick(dt,push=0,input=none){
     if(!(dt>0))return;
@@ -900,7 +915,7 @@ export function makeSnowman({walk,nav,season='winter',random=chance,keep,emit=()
     if(film)play(dt,leaving(push,input));
     if(stolen&&!away('dog')&&(again-=dt)<0){again=4;tell(ASK,4,1)}
     settleUp(dt);rolling(dt,push,input);circus(dt,push);shoulders(dt,push);
-    patience2(dt);helpers(dt);audience(dt);temptation(dt);bounce(dt);feel(dt);
+    patience2(dt);helpers(dt);audience(dt);temptation(dt);bounce(dt);hits();feel(dt);
     for(const h of heroes)pose(h,dt);
     // The strap lies on the ground meanwhile, nobody is pulled by it.
     if(g.loose())walk.length=max(walk.length,gap(walk.girl,walk.dog)+.5);
