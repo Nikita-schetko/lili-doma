@@ -6,7 +6,7 @@ import {navigation} from '../src/navigation.js';
 import {resetJump,settle,leapStep,driveScale,settleTimers} from '../src/leap.js';
 import {makeHousehold,paces} from '../src/home-crew.js';
 import {makeHomeGames} from '../src/home/games.js';
-import {makeCinema,cinemaMedals,cast,spot,star,shows,need,lamp,lens,wall,ask,beside,hook,reach,ears,huge,HOME,HELD,FLOOR} from '../src/home/cinema.js';
+import {makeCinema,cinemaMedals,cast,spot,star,shows,need,lamp,lens,wall,ask,beside,hook,reach,ears,huge,HOME,HELD,FLOOR,arrow,cell,titles} from '../src/home/cinema.js';
 import {films,paint} from '../src/home/cinema-shows.js';
 import {cinemaIcons} from '../src/home/cinema-icons.js';
 import {cinemaGaps,cinemaRecipes} from '../src/home/cinema-sounds.js';
@@ -84,11 +84,27 @@ function play1(p,run,limit=30){
 }
 const pull=(p,run,how)=>{const h=p.games.w.me();p.press();for(let i=0;i<200;i++){run(1/60);const q=p.c.pulls[h];if(!q)break;const to=how==='early'?Math.max(.1,q.from-.15):how==='late'?2:(q.from+q.to)/2;if(q.p>=to)break}p.let()};
 
+// ---- Another show: the arrows, the strip, a finger from the seat, and the same for everybody
+{
+  const p=alone(),c=p.c;p.go(.2);c.hear('red',1,900,FLOOR,lamp.x,lamp.z,3);c.hear('red',2,900,1,1);put(p,8.45,-2.7);p.s.room='playroom';p.go(2);assert(c.now.inn&&c.dark());assert.equal(c.film.n,0);
+  // A finger there: one metre on the wall is two hundred pixels.
+  const tap=(z,y)=>p.games.tap(null,q=>q.x>wall.x-.2?hypot(q.z-z,q.y-y)*200:999),at=i=>arrow(i,c.now.knob);
+  assert(tap(at(1).z,at(1).y));assert.equal(c.film.n,1);assert(!c.doing.dog,'the arrow is a paw as well');assert(!tap(at(1).z,at(1).y)||c.film.n===1);p.go(.6);assert(tap(at(0).z,at(0).y));assert.equal(c.film.n,0);p.go(.6);tap(at(0).z,at(0).y);assert.equal(c.film.n,8,'before the first comes the last');
+  p.go(.6);for(let i=0;i<9;i++){const q=cell(i,c.now.knob);assert(q.z>at(0).z+c.now.knob&&q.z<at(1).z-c.now.knob,'the strip lies under an arrow');tap(q.z+.05,q.y);assert.equal(c.film.n,i);p.go(.6)}
+  // After a while the strip is gone, and there one strikes again. The arrows stay.
+  p.go(6);assert.equal(c.now.strip,0);const n=c.film.n;tap(cell(2,c.now.knob).z,cell(2,c.now.knob).y);p.go(.3);assert.equal(c.film.n,n);tap(at(1).z,at(1).y);p.go(.6);assert.equal(c.film.n,(n+1)%9);assert(p.count('title')>=12);
+  // No star ever comes under an arrow, and by day there are none.
+  for(let n=0;n<9;n++)for(let k=0;k<need;k++)for(let t=0;t<20;t+=1/20){const s=star(n,k,t);if(s.on)for(const i of [0,1])for(const r of [.16,.21])assert(hypot(s.z-arrow(i,r).z,s.y-arrow(i,r).y)>r-.03,shows[n]+' hides behind an arrow')}
+  c.hear('red',2,2000,0,0);p.go(.2);assert.equal(c.knobs().length,0);assert.equal(titles.length,9)
+}
 // ---- Lili alone at home, from the shelf to the last finale and back
 {
   const p=alone(),b=p.solo,c=p.c,run=t=>p.go(t);p.go(.3);
   assert.equal(c.menu().length,1);put(p,0,-2);p.go(.1);assert.equal(p.games.action(),null,'in the lounge there is nothing of it');
   put(p,4.3,-4.1);p.go(.3);use(p,'cinema-take');p.go(4);assert.equal(c.proj.kind,HELD);assert.equal(p.count('wake'),1);assert(!p.games.busy()&&c.full(),'she cannot walk with it');
+  // She has had enough of it: down on the floor, wherever that is, and up again. Or straight back on the shelf.
+  const more=id=>p.games.extras().find(o=>o.id===id);assert.deepEqual(p.games.extras().map(o=>o.id),['cinema-put','cinema-home']);put(p,5.2,-1.6);p.go(.2);more('cinema-put').tap();p.go(1);assert.equal(c.proj.kind,FLOOR);assert(!c.set()&&!c.film.on&&!c.full()&&!p.games.busy()&&!p.games.extras().length,'she is not rid of it');assert(gap(c.proj,p.s.p)<.7&&nav.valid(c.proj.x,c.proj.z,.1));
+  p.go(1.2);use(p,'cinema-take');p.go(3);assert.equal(c.proj.kind,HELD);more('cinema-home').tap();p.go(9);assert.equal(c.proj.kind,HOME,'it does not go back on the shelf');put(p,4.3,-4.1);p.go(.3);use(p,'cinema-take');p.go(4);put(p,2,-1.5);p.go(.2);assert.deepEqual(p.games.extras().map(o=>o.id),['cinema-put']);
   use(p,'cinema-bring');p.go(13);assert.equal(c.proj.kind,FLOOR);assert(c.set()&&c.film.on,'it does not stand before the wardrobe '+c.proj.x+' '+c.proj.z);
   // By day hardly anything, and everybody shrugs.
   p.go(2);assert(p.count('act',d=>d.kind==='shrug')>=1);assert(!c.now.inn);put(p,8.5,-2.7);p.go(1);assert(!c.now.inn,'by day there is nothing to catch');

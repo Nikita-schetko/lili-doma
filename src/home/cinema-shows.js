@@ -117,6 +117,26 @@ export const films=[
 export function runaway(c,p,rude){c.clearRect(0,0,128,80);mouse(c,58,46,.98,{t:p*.1,mood:rude?'taunt':''},1,p,0)}
 const tints={girl:'#ff7fa8',dog:'#7fd6ff',cat:'#c9d2e6',red:'#ffb04d'};
 
+// What one chooses the show with: two round arrows, and between them the strip of film, `open` 0…1. The canvas is as
+// wide as the picture and `size` pixels to the metre, `where` says the middles of arrows and frames in metres.
+export function chooser(c,w,h,size,r,where,n,open,press){
+  c.clearRect(0,0,w,h);
+  if(open>.01){
+    const a=where(2),b=where(3),W0=(b.x-a.x)*size,H0=.235*size,x0=a.x*size-W0*.56,x1=where(10).x*size+W0*.56,y=h-a.y*size+(1-open)*H0*1.7;
+    slab(c,'#241a33',x0,y-H0*.68,x1-x0,H0*1.36);for(let i=0;i*W0*.25<x1-x0-6;i++)for(const s of [-1,1])slab(c,'#fff3dc',x0+i*W0*.25+W0*.07,y+s*H0*.59-H0*.04,W0*.12,H0*.08);
+    // The one that runs stands out: a yellow frame, and a little bigger.
+    for(const last of [0,1])films.forEach((f,i)=>{if((i===n)!==!!last)return;const x=where(i+2).x*size,k=last?1.16:.92,u=W0*k,v=H0*k;c.save();if(last)slab(c,'#ffc62e',x-u/2-4,y-v/2-4,u+8,v+8);c.beginPath();c.rect(x-u/2,y-v/2,u,v);c.clip();
+      const g=c.createLinearGradient(0,y-v/2,0,y+v/2);g.addColorStop(0,looks[i][0]);g.addColorStop(1,looks[i][1]);c.fillStyle=g;c.fillRect(x-u/2,y-v/2,u,v);at(c,x+looks[i][3]*u,y+looks[i][4]*v,looks[i][2]*u/100,0,()=>f.star(c,0,0,{t:.4,a:99,k:0,mood:'',dir:1,up:i===8?0:i===3?-.5:1}));c.restore()})
+  }
+  for(const i of [0,1]){
+    const p=where(i),x=p.x*size,y=h-p.y*size,s=i?1:-1,k=r*size*(1-.14*(press[i]||0));
+    oval(c,x,y+k*.09,k,k,'rgba(36,20,30,.45)');oval(c,x,y,k*.96,k*.96,'#a4603d');oval(c,x,y,k*.84,k*.84,press[i]>.3?'#ffe08a':'#fff6e2');
+    c.beginPath();c.moveTo(x+s*k*.50,y);c.lineTo(x-s*k*.30,y-k*.48);c.lineTo(x-s*k*.30,y+k*.48);c.closePath();c.fillStyle=c.strokeStyle='#ff8a3a';c.lineWidth=k*.16;c.lineJoin='round';c.stroke();c.fill()
+  }
+}
+// How each of them looks on the strip: two colours behind, how big the star, and how far from the middle of its frame.
+const looks=[['#39c3d6','#0e5f94',.92,0,.02],['#ffe3b8','#ffd09a',.88,-.03,.08],['#ffcf6b','#ff9a52',.74,0,.22],['#1b1f58','#5a3f92',.86,.05,0],['#5a2f86','#b03f83',.72,0,.02],['#2b1b5e','#7b2f98',.86,-.05,.16],['#f3dfba','#dcb98a',1.05,0,.04],['#2f6fc2','#152a66',.80,0,.10],['#23295f','#6a7fc0',.84,0,.08]];
+
 // One sheet. `g` is the game, see cinema.js.
 const q={t:0,a:99,k:0,mood:'',dir:1,up:1};
 export function paint(c,g,me){

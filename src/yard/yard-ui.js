@@ -317,7 +317,7 @@ export function makeYardUI(click,pickSeason){
   // While a thumb holds the stick the browser makes no click for the other hand,
   // so out in the yard the buttons listen to the fingers themselves.
   const held={};let fingers=0;
-  const pressed=e=>e.target.closest&&(hud.classList.contains('yard')?e.target.closest('#hud button'):hud.classList.contains('flat-play')&&e.target.closest('#yard-act'));
+  const pressed=e=>e.target.closest&&(hud.classList.contains('yard')?e.target.closest('#hud button'):hud.classList.contains('flat-play')&&e.target.closest('#yard-act,#flat-more button'));
   window.addEventListener('touchstart',e=>{
     fingers=e.touches.length;
     const b=pressed(e);

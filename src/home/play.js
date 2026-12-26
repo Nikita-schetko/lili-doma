@@ -17,6 +17,13 @@ const css=`
 /* In the hall there is always something to play with: the way out stands above it and is never replaced by it. */
 @media not all and (max-width:540px) and (orientation:portrait){#hud.flat-play.flat-act #go-out{bottom:calc(6% + 3.25*var(--b) + 8px)}}
 #hud.flat-play #play-open{z-index:1}
+/* What else one can do with it: small cream buttons over the yellow one, on a low screen to the left of it. */
+#flat-more{position:absolute;right:4.4%;bottom:calc(6% + 3.3*var(--b) + 6px);display:flex;flex-direction:column-reverse;align-items:flex-end;pointer-events:none}#flat-more[hidden]{display:none}
+#hud #flat-more button{position:relative;margin:0 0 8px;padding:.05em .8em .05em .35em;min-height:46px;font-size:calc(.33*var(--b));white-space:nowrap;pointer-events:auto;color:#69372a;background:linear-gradient(#fffdf6,#f4e8d3);border-color:#b98a6a;box-shadow:inset 0 -3px #e6d3b5,0 3px #a37456,0 6px 12px #5a241d2b;animation:yardPop .28s ease-out}
+#hud #flat-more button[hidden]{display:none}#flat-more svg{width:1.95em;height:1.95em;margin-right:.3em}
+#hud.flat-more #go-out{display:none!important}#hud:not(.flat-play) #flat-more,#hud.washing #flat-more,#hud.in-nook #flat-more{display:none}
+@media(max-height:520px) and (orientation:landscape){#flat-more{flex-direction:row-reverse;bottom:calc(6% + 2.28*var(--b))}#hud #flat-more button{margin:0 8px 0 0}}
+@media(max-width:590px) and (orientation:portrait){#flat-more{right:4%;bottom:calc(6% + 3.6*var(--b) + 8px)}#hud #flat-more button{font-size:16px}}
 #hud.flat-play.rounding #wash-join{display:none!important}
 #hud.flat-play.in-nook #play-open,#hud.flat-play.washing #yard-act,#hud.flat-play.washing #play-round,#hud.flat-play.washing #play-gauge{display:none}
 @media(max-width:590px) and (orientation:portrait){#hud.flat-first #tricks #toybox,#hud.flat-play.flat-act #tricks #toybox{display:none}#hud.flat-play #yard-act{max-width:62vw;overflow:hidden;text-overflow:ellipsis}}`;
@@ -28,6 +35,14 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   const $=id=>document.getElementById(id),hud=$('hud'),{play:ui,medals,face,pranks,tickets,pro}=outing,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
   const games=list.slice(),parts=shows.slice();
+  const more=document.createElement('div'),pills=[0,1].map(i=>{const b=document.createElement('button');b.type='button';b.id='flat-more-'+i;b.className='pill';b.hidden=true;b.onclick=()=>{const o=extra[i];if(o&&rules&&!paused()){sound.unlock();sound.play('tap');o.tap()}};more.appendChild(b);return b});more.id='flat-more';more.hidden=true;hud.appendChild(more);
+  let extra=[],written='';
+  function others(list){
+    extra=list;const act=$('yard-act'),low=innerHeight<=520&&innerWidth>innerHeight,sign=list.map(o=>o.id+o.label).join()+(low?'|'+(act.hidden?'':act.textContent)+innerWidth:'');if(sign===written)return;written=sign;
+    more.hidden=!list.length;hud.classList.toggle('flat-more',!!list.length);
+    pills.forEach((b,i)=>{const o=list[i];b.hidden=!o;if(o){b.innerHTML='<svg aria-hidden="true"><use href="#'+o.icon+'-icon" xlink:href="#'+o.icon+'-icon"/></svg><span></span>';b.lastChild.textContent=o.label;b.setAttribute('aria-label',o.label)}});
+    more.style.right=low&&list.length&&!act.hidden?Math.round(innerWidth*.044+act.offsetWidth+10)+'px':''
+  }
   let rules=null,stay=null,all=null,watching=[],auto=false,lent=false,still=0,moved=0,won=false,shown=null,clean=true,last={};
   // Alone in the flat there is only Lili, and she is the state of the game itself.
   const solo={hero:'dog',out:true,wave:0,cheer:0,perch:0,nook:0,
@@ -134,7 +149,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     if(all)for(const p of all)if(p.clear)p.clear();
     light.k=light.to=0;for(const n in dims)dims[n]=0;world.dim(0);shot.k=0;shot.on=false;pairing=null;
     if(lent){lent=false;if(!s.house)antics.close()}
-    if(!clean){clean=true;last={};ui.clear();face.act(null);face.hop(0);for(const c of ['flat-play','flat-first','flat-busy','flat-act'])hud.classList.remove(c)}
+    if(!clean){clean=true;last={};others([]);ui.clear();face.act(null);face.hop(0);for(const c of ['flat-play','flat-first','flat-busy','flat-act'])hud.classList.remove(c)}
   }
   const flag=(name,on)=>{if(last[name]!==on){last[name]=on;hud.classList.toggle(name,on)}};
   function come(){if(!rules||!rules.rounds.open())return;if(nooks.busy())nooks.free();if(s.carry)toys.toss();halt(true);rules.rounds.join()}
@@ -150,6 +165,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     let mine=!!o;if(o&&!rules.busy()&&!name&&!o.hop&&!o.soon)mine=hypot(o.at.x-s.p.x,o.at.z-s.p.z)<rival()+(won?.3:-.05);
     won=mine;shown=mine?o:null;face.act(shown);face.hop(shown&&shown.hop);
     flag('flat-first',mine||rules.busy()||!!name);flag('flat-busy',rules.busy()||!!name);flag('flat-act',mine);
+    others(off?[]:rules.extras());
     ui.button(!off&&!rules.busy()&&!name&&!s.carry&&!s.projecting&&!nooks.coming());
     // Somebody calls while he sits in a nook, has a toy in his mouth or lies in the bunk: then it is the banner that asks.
     // The strings and the xylophone cover all the other buttons, only the banner with class `ask` shows through.

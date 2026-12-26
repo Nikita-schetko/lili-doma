@@ -2,8 +2,8 @@ import * as T from 'three';
 import {group,box,ball,cyl,torus,rod,bake,texture} from '../kit.js';
 import {cinemaIcons} from './cinema-icons.js';
 import {cinemaGaps,cinemaRecipes} from './cinema-sounds.js';
-import {HOME,HELD,FLOOR,lamp,lens,wall,shelf,cord,huge} from './cinema.js';
-import {paint,films,runaway,W,H} from './cinema-shows.js';
+import {HOME,HELD,FLOOR,lamp,lens,wall,shelf,cord,huge,arrow,cell,titles} from './cinema.js';
+import {paint,films,runaway,chooser,W,H} from './cinema-shows.js';
 
 // The cinema in the nursery, see cinema.js: the projector that has come down from its shelf, the blinds and their
 // cord, the picture on the wall, the light in the air. The shadows on the picture are real ones: a second camera
@@ -64,6 +64,25 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(new Float32Array(specks*3),3));dust=glow(new T.Points(dg,new T.PointsMaterial({color:0xfff4d6,size:.022,map:eye.material.map,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.7,toneMapped:false})),61);root.add(dust);
     const n2=20,pg=new T.BufferGeometry(),pc=[];for(let i=0;i<n2;i++)pc.push(...[[1,.35,.65],[.3,.8,1],[1,.85,.3],[.55,1,.45]][i%4]);pg.setAttribute('position',new T.BufferAttribute(new Float32Array(n2*3),3));pg.setAttribute('color',new T.Float32BufferAttribute(pc,3));
     spots=glow(new T.Points(pg,new T.PointsMaterial({vertexColors:true,size:.44,map:eye.material.map,transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,opacity:0,toneMapped:false})),61);root.add(spots)
+  }
+  // The arrows and the strip of film, one plane before the lower edge of the picture. Drawn anew only when it changes.
+  let pick=null,open=0,wrote='',older=null,newer=null,slip=9,way=1,ran0=-1;const press=[0,0],size=lightDevice?210:360,band=.48,screenSize=new T.Vector2();
+  const spotOn=r=>i=>{const p=i<2?arrow(i,r):cell(i-2,r);return {x:p.z-wall.z0,y:p.y-wall.y0}};
+  function chooserOn(g,k,dt,camera){
+    if(!(k>.02)){if(pick)pick.visible=false;return}
+    if(!pick){const q=document.createElement('canvas'),w=wall.z1-wall.z0;q.width=Math.round(w*size);q.height=Math.round(band*size);const map=new T.CanvasTexture(q);map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter;
+      pick=glow(new T.Mesh(new T.PlaneGeometry(w,band),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false})),64);pick.can=q;pick.name='CinemaPick';pick.position.set(wall.x-.02,wall.y0+band/2,(wall.z0+wall.z1)/2);pick.rotation.y=-PI/2;root.add(pick)}
+    // Where a metre on the wall is only a few pixels the arrows are bigger: a finger has to hit them.
+    world.renderer.getSize(screenSize);g.now.knob=screenSize.y/(2*Math.tan(camera.fov*PI/360)*2.95)<175?.21:.16;
+    open+=((g.now.strip>.35?1:0)-open)*(1-exp(-dt*9));if(open<.01)open=0;for(const i of [0,1])press[i]=max(0,press[i]-dt*3.5);
+    pick.visible=true;pick.material.opacity=k;const now=[g.film.n,g.now.knob,open.toFixed(2),press[0].toFixed(1),press[1].toFixed(1)].join();if(now===wrote)return;wrote=now;
+    chooser(pick.can.getContext('2d'),pick.can.width,pick.can.height,size,g.now.knob,spotOn(g.now.knob),g.film.n,soft(open),press);pick.material.map.needsUpdate=true
+  }
+  // Another show comes: the film runs on by one picture, the old one goes out on one side, the new one comes in.
+  function runOn(n){if(!can||n===ran0)return;way=ran0<0||(n-ran0+9)%9<5?1:-1;ran0=n;if(!older){older=document.createElement('canvas');newer=document.createElement('canvas');for(const q of [older,newer]){q.width=W;q.height=H}}const c=older.getContext('2d');c.clearRect(0,0,W,H);c.drawImage(can,0,0);slip=0;press[way>0?1:0]=1}
+  function slide(){
+    const e=soft(slip/.42),gap=26,c=can.getContext('2d'),n=newer.getContext('2d');n.clearRect(0,0,W,H);n.drawImage(can,0,0);c.fillStyle='#17101f';c.fillRect(0,0,W,H);c.drawImage(older,-way*e*(W+gap),0);c.drawImage(newer,way*(1-e)*(W+gap),0);
+    c.fillStyle='#fff3dc';for(let i=0;i<11;i++)c.fillRect(way*(1-e)*(W+gap)-way*(way>0?gap*.68:-W-gap*.32),i*28+6,gap*.36,14)
   }
   // In the show of the mouse one of them has run out of the picture: it tears round it, on the wall.
   let mouse=null,ran=0,step=-1;
@@ -130,10 +149,11 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     if(want!==wasDim){wasDim=want;tools.dim(want,{seconds:want&&!face?.7:.35})}
     // From other rooms nobody sees it.
     const near=!!me&&me.x>5.2&&me.z<1.9,on=f.on&&near;if(!on&&!screen)return;if(!screen){if(!eye)return;unroll()}
-    bright+=((on?1:0)-bright)*(1-exp(-dt*7));const show=bright>.02&&near;screen.visible=beam.visible=dust.visible=show;if(!show){shade.visible=spots.visible=false;scamper(0,0);return}
+    bright+=((on?1:0)-bright)*(1-exp(-dt*7));const show=bright>.02&&near;screen.visible=beam.visible=dust.visible=show;if(!show){shade.visible=spots.visible=false;scamper(0,0);chooserOn(g,0);return}
     const night=soft(p*1.25-.25);
     screen.material.opacity=bright*(.13+.87*night);beam.material.opacity=bright*(.02+.055*night)*(1+.05*sin(clock*17));dust.material.opacity=face?0:.75*night*bright;
-    sheet+=dt;if(sheet-drawn>(lightDevice?.09:.045)||drawn<0){drawn=sheet;paint(can.getContext('2d'),g,tools.own());screen.material.map.needsUpdate=true}
+    sheet+=dt;slip+=dt;if(ran0<0)ran0=f.n;if(sheet-drawn>(lightDevice?.09:.045)||drawn<0||slip<.5){drawn=sheet;paint(can.getContext('2d'),g,tools.own());if(slip<.42&&older)slide();screen.material.map.needsUpdate=true}
+    chooserOn(g,inside&&!face&&night>.5?bright*soft(night*2-1):0,dt,camera);
     const a=dust.geometry.attributes.position.array;for(let i=0;i<specks;i++){const s=.12+.86*rand(i,1),u=((rand(i,2)+clock*.014*(1+rand(i,4))+.02*sin(clock*.6+i))%1),v=((rand(i,3)+clock*.010)%1);a[i*3]=lens.x+(wall.x-lens.x)*s;a[i*3+1]=lens.y+(wall.y0+(wall.y1-wall.y0)*v-lens.y)*s;a[i*3+2]=lens.z+(wall.z0+(wall.z1-wall.z0)*u-lens.z)*s}dust.geometry.attributes.position.needsUpdate=true;
     scamper(films[f.n].id==='mouse'?night*bright*.92:0,dt);whirl(films[f.n].id==='disco'?.55*night*bright:0);
     if(night>.25){shade.material.opacity=.66*night*bright;shadows(g)}else shade.visible=false
@@ -143,7 +163,8 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     if(what==='wake'){awake=.85;q.play('cinema-wake',d,1);if(d.h==='dog')q.woof(.5);else if(d.h!=='girl')q.meow(d.h,.6)}
     else if(what==='proj'){awake=0;q.play(d.kind===HELD?'cinema-hop':'cinema-down',d,1)}
     else if(what==='on')q.play('cinema-on',d,1);
-    else if(what==='next')q.play('cinema-on',d,.8);
+    else if(what==='next'){runOn(d.n);q.play('cinema-on',d,.8)}
+    else if(what==='title')q.say(titles[d.n],1.6);
     else if(what==='whip'||what==='open'){kick=1;q.play('cinema-roll',d,1)}
     else if(what==='shut'){kick=.5;q.play(d.how===2?'cinema-dust':'cinema-click',d,1);if(d.how===2)for(const x of [7.5,8.2,8.9])q.burst('puffs',x,.95,-5.1)}
     else if(what==='land')q.play('oof',d,.7);
@@ -157,7 +178,7 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     else if(what==='finale'){q.play('cinema-fin',d,1);for(const z of [-3.5,-2.6,-1.7])q.burst('stars',wall.x-.2,2.3,z)}
   }
   function clear(){
-    hide(false);awake=0;kick=0;wasDim=0;bright=0;roller(0);if(body)body.visible=books.visible=eye.visible=blot.visible=false;if(screen)screen.visible=shade.visible=beam.visible=dust.visible=false;scamper(0,0)
+    hide(false);awake=0;kick=0;wasDim=0;bright=0;roller(0);if(body)body.visible=books.visible=eye.visible=blot.visible=false;if(screen)screen.visible=shade.visible=beam.visible=dust.visible=false;if(pick)pick.visible=false;slip=9;ran0=-1;open=0;scamper(0,0)
   }
   return {root,update,event,clear,dispose(){clear();if(target)target.dispose()}}
 }

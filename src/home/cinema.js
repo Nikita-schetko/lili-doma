@@ -21,6 +21,10 @@ export const lamp={x:7.24,z:-3.0},lens={x:7.42,y:.36,z:-3.0},wall={x:9.985,z0:-3
 export const shelf={x:2.79,y:1.75,z:-3.51},ask={x:3.76,z:-3.88},cord={x:9.16,y:1.12,z:-5.21},hook={x:9.08,z:-4.86},beside={x:7.70,z:-2.96};
 // The place in this list goes over the network: new ones to the end.
 export const shows=['fish','mouse','rabbit','rocket','bones','disco','movie','octopus','ufo'],need=5;
+export const titles=['Рыбки!','Мышка и сыр!','Кролик из шляпы!','Ракета!','Косточки танцуют!','Дискотека!','Погоня с тортами!','Осьминог!','Летающая тарелка!'];
+// Another show: two round arrows in the lower corners of the picture, and between them, when one has just touched
+// them, a strip of film with all nine. `r` is how big the arrows are, on a small screen bigger. No star comes so low.
+export const arrow=(i,r)=>({z:i?wall.z1-r-.05:wall.z0+r+.05,y:wall.y0+r+.04}),cell=(i,r)=>({z:wall.z0+2*r+.13+(wall.z1-wall.z0-4*r-.26)*(i+.5)/shows.length,y:wall.y0+.17});
 // How high a paw comes, how high the ears are, and how big a shadow may get before the star is afraid of it.
 export const reach={girl:1.45,dog:.94,cat:.82,red:.82},ears={girl:1.30,dog:.74,cat:.52,red:.52},huge={girl:2.75,dog:4.6,cat:5,red:5};
 const puss=h=>h==='cat'||h==='red',gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),acts=['','swat','miss','laugh','shrug','squint','sneeze','whip','call','boo'];
@@ -60,7 +64,7 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   const film={ord:0,n:0,count:0,t:0,born:.8,since:99,by:'',z:0,y:0,on:false,taunt:99,fright:0,jump:99,at:-99};
   const pulls={},doing={},films={},wants={},guests={},still={},skill=makeSkill({wide:.20,from:.40,to:.92,random}),aimer=makeSkill({random});
   // What the page tells: how wide the picture is. The object of a game is copied once, so this lies one deeper.
-  const now={aspect:1.33,inn:false,dark:0,row:0,seen:{},glance:0};
+  const now={aspect:1.33,inn:false,dark:0,row:0,seen:{},glance:0,strip:0,knob:.16};
   let time=0,said=0,away=0,left=-9,eager=true,goal=null,cool=0,shrugged=0,side=1;
   const idx=h=>heroes.indexOf(h),me=()=>w.me(),body=h=>w.body(h),mine=h=>{const b=body(h);return !!b&&!w.away(b)},here=h=>!!body(h)&&w.here(h),live=h=>w.here(h)&&w.live(h);
   const nursery=p=>p.x>6.25&&p.z<-1.36&&p.z>-5.4&&p.x<10.05,first=()=>heroes.filter(live)[0];
@@ -92,6 +96,10 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   const rowBlind=()=>{blind.at=time;tell(2,blind.ord,blind.shut,blind.how)};
   const rowFilm=()=>{film.at=time;tell(4,film.ord,film.n,film.count,round(film.t*100)/100,round(film.born*100)/100,max(0,idx(film.by)))};
   function next(n=(film.n+1)%shows.length){film.ord=rank(film);film.n=n;film.count=0;film.born=film.t+1.0;film.since=99;film.taunt=99;rowFilm();emit('next',{n,x:lamp.x,z:lamp.z})}
+
+  // Somebody wants to see another one: with an arrow the next or the one before, on the strip any of them.
+  function change(n){if(cool>0||!film.on)return;cool=.45;now.strip=5;n=(n+shows.length)%shows.length;if(n!==film.n||film.count>=need)next(n);emit('title',{n,x:lamp.x,z:lamp.z})}
+  const knobs=()=>{const list=[];if(set()&&dark()){for(const i of [0,1])list.push({r:44,tap(){change(film.n+(i?1:-1))}});if(now.strip>.2)shows.forEach((s,i)=>list.push({r:30,tap(){change(i)}}));list.forEach((q,i)=>{const p=i<2?arrow(i,now.knob):cell(i-2,now.knob);q.x=wall.x-.08;q.y=p.y;q.z=p.z})}return list};
 
   // ---- The star, and the paw that wants it
   const S={},C={},T={};
@@ -162,13 +170,15 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   const shelving=function*(k){
     const b=w.lead(),h=me();yield* k.bring(b,ask,2.2,.10,12);if(proj.who!==h||gap(b,ask)>.8)return;yield* k.look(b,shelf,.2);if(proj.who!==h)return;put(HOME,shelf.x,shelf.z);yield* k.wait(.5)
   };
+  // Enough of it: down on the floor, right here. Whoever wants it picks it up again.
+  const dropping=function*(k){const h=me();if(!holds(h))return;w.kit.rest(w.lead(),0);lay(h);yield* k.wait(.55)};
   const play=(scene,name)=>w.play(scene,{soft:true,name});
   const holds=h=>proj.kind===HELD&&proj.who===h;
   // Somebody else has him, or he goes to bathe: it stays where he was.
   function lay(h){const b=body(h),p=b||proj;let x=p.x,z=p.z;if(b)for(const d of [.38,.2,0]){const u=b.x+sin(b.heading)*d,v=b.z+cos(b.heading)*d;if(nav.valid(u,v,.12)){x=u;z=v;break}}put(FLOOR,x,z)}
 
   // ---- In the light: the stick leads him before the wall, and out again
-  function enter(){now.inn=true;goal={t:0,x:8.4,z:[-2.25,-2.72,-3.15,-3.5][idx(me())]||-2.72};still[me()]=0;emit('enter',{})}
+  function enter(){now.inn=true;now.strip=max(now.strip,3.5);goal={t:0,x:8.4,z:[-2.25,-2.72,-3.15,-3.5][idx(me())]||-2.72};still[me()]=0;emit('enter',{})}
   function leave(){if(!now.inn)return;now.inn=false;left=time;eager=false;goal=null;const b=body(me());if(b&&!w.away(b)&&!b.air)b.y=b.floor=nav.move(b,0,0)}
   function walk(dt,input){
     const b=w.lead(),a=input&&input.a||0,f=input&&input.f||0,n=min(1,hypot(a,f)),h=me();
@@ -206,7 +216,7 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
 
   // ---- Every small step
   function tick(dt,push=0,input){
-    time+=dt;proj.t+=dt;blind.t+=dt;cool=max(0,cool-dt);now.glance=max(0,now.glance-dt);if(push<.2)eager=true;if(push>.5)now.glance=0;
+    time+=dt;proj.t+=dt;blind.t+=dt;cool=max(0,cool-dt);now.glance=max(0,now.glance-dt);now.strip=max(0,now.strip-dt);if(push<.2)eager=true;if(push>.5)now.glance=0;
     // The blinds follow the hand, or they roll.
     const pull=heroes.map(h=>pulls[h]?pulls[h].p:0).reduce((a,b)=>max(a,b),0),to=blind.shut?1:pull;blind.p+=(to-blind.p)*(1-Math.exp(-dt*(to>blind.p?16:9)));
     now.dark=blind.p;
@@ -305,7 +315,7 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
 
   // ---- What the yellow button says
   const pulling={id:'cinema-pull',label:'Держи!',icon:'cinema-cord',at:null,hold:{down(){const q=mine2();if(q&&!q.fly){q.hold=true;q.t=0;tell(3,idx(me()),2);emit('grip',{x:cord.x,z:cord.z})}},up(){letgo(me())}}};
-  const paw={id:'cinema-paw',label:'Лапой!',icon:'cinema-paw',at:null,tap(){if(cool>0)return;cool=.42;goal=null;swat(me())}},more={id:'cinema-next',label:'Дальше!',icon:'cinema-next',at:null,tap(){next()}};
+  const paw={id:'cinema-paw',label:'Лапой!',icon:'cinema-paw',at:null,tap(){if(cool>0)return;cool=.42;goal=null;swat(me())}},more={id:'cinema-next',label:'Дальше!',icon:'cinema-next',at:null,tap(){change(film.n+1)}};
   const bring=()=>{if(w.lead())w.send(beside,()=>play(setting,'cinema-set'))},take=()=>play(fetch,'cinema-take');
   function reachIt(){const p=proj.kind===HOME?ask:near();if(gap(w.lead(),p)<.6)take();else w.send(p,take)}
   function offers(b){
@@ -326,8 +336,13 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     }
     return list
   }
-  const g={bodyOf:body,skip:()=>next(),proj,blind,film,pulls,doing,guests,now,place,actor,out,mark,giant,area,set,dark,live,here,seats};
+  const g={bodyOf:body,skip:()=>next(),change,knobs,proj,blind,film,pulls,doing,guests,now,place,actor,out,mark,giant,area,set,dark,live,here,seats};
   return Object.assign(g,{tick,view,offers,
+    // With it in the hands there is more to choose than where the yellow button wants to go.
+    extras(b){
+      if(!holds(me())||proj.t<.6)return none;const list=[{id:'cinema-put',label:'Поставь тут!',icon:'cinema-down',tap(){play(dropping,'cinema-put')}}];
+      if(!proj.back&&w.roomOf(b)==='kitchen')list.push({id:'cinema-home',label:'На полку!',icon:'cinema-shelf',tap(){w.send(ask,()=>play(shelving,'cinema-shelve'))}});return list
+    },
     has:b=>{const h=heroOf(b);return !!h&&(!!pulls[h]&&(h!==me()||pulls[h].own)||h===me()&&now.inn||!!guests[h]&&h!==me())},
     busy:()=>!!mine2()||now.inn,steer:()=>!!mine2()||now.inn,
     speed:()=>holds(me())?.82:doing[me()]&&doing[me()].kind==='sneeze'?.3:1,
@@ -338,14 +353,15 @@ export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
     gauge(){const q=mine2();return q&&!q.fly?{value:q.p,from:q.from,to:q.to,warm:[max(0,q.from-.09),q.from],hot:[q.to,1],icon:'cinema-cord'}:null},
     things(){
       const r=w.room(),list=[];if(r!=='playroom')return list;
-      list.push({x:cord.x,y:cord.y,z:cord.z,r:44,tap(){closing()}});if(proj.kind===FLOOR)list.push({x:proj.x,y:.3,z:proj.z,r:40,tap(){reachIt()}});return list
+      list.push({x:cord.x,y:cord.y,z:cord.z,r:44,tap(){closing()}});if(proj.kind===FLOOR)list.push({x:proj.x,y:.3,z:proj.z,r:40,tap(){reachIt()}});return list.concat(knobs())
     },
     // A finger on the picture: my shadow goes there and strikes. On the floor: go there. Elsewhere: out of the light.
     tap(p,px){
       const h=me(),b=body(h);if(mine2()){loosen(h);return false}if(!now.inn||!b)return false;
-      const s=out()&&actor();if(s&&px(at3(s.z,s.y))<62){goal={t:0,swat:true,star:true,m:tall(h,s.y)};spot(s.z,goal.m,goal);still[h]=0;return true}
+      const s=out()&&actor(),far=s?px(at3(s.z,s.y)):99;let knob=null,by=1;for(const q of knobs()){const d=px(q);if(d<q.r&&d/q.r<by&&d<far){knob=q;by=d/q.r}}if(knob){knob.tap();return true}
+      if(far<62){goal={t:0,swat:true,star:true,m:tall(h,s.y)};spot(s.z,goal.m,goal);still[h]=0;return true}
       let best=null,least=46;for(let i=0;i<=12;i++)for(let j=0;j<=6;j++){const z=wall.z0+(wall.z1-wall.z0)*i/12,y=wall.y0+(wall.y1-wall.y0)*j/6,d=px(at3(z,y));if(d<least){least=d;best=[z,y]}}
-      if(proj.kind===FLOOR&&px({x:proj.x,y:.3,z:proj.z})<44){next();return true}
+      if(proj.kind===FLOOR&&px({x:proj.x,y:.3,z:proj.z})<44){change(film.n+1);return true}
       if(best){goal={t:0,swat:true,star:false,m:tall(h,best[1])};spot(best[0],goal.m,goal);still[h]=0;return true}
       if(p&&area(p)&&nav.valid(p.x,p.z,.252)){goal={t:0,x:p.x,z:p.z};still[h]=0;return true}
       return false

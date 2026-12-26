@@ -9,7 +9,7 @@ const note=(x,y,c)=>`<path d="M${x} ${y}V${y-15}l9-3v13" fill="none" ${line}/><c
 export const speakerIcons=[
   pic('speaker',can+note(22,18,'#ffd93d')+note(44,17,'#7fd06a')),
   pic('speaker-next',`<g transform="translate(-3 -8) scale(.84)">${can}</g><path d="M24 44l14 9-14 9zM40 44l14 9-14 9z" fill="#5fcf5a" ${line}/>`),
-  pic('speaker-off',can+`<path d="M12 10l40 46M52 10L12 56" stroke="#f0433f" stroke-width="7" stroke-linecap="round"/>`),
+  pic('speaker-home',`<path d="M3 47H61V55H3Z" fill="#e2a862" ${line}/><g transform="translate(9 6) scale(.80)">${can}</g><path d="M32 2L21 13H27V20H37V13H43Z" fill="#ffd93d" ${line}/>`),
   pic('speaker-dance',`<g ${line}><path d="M32 26c-7 0-11 8-9 17l-7 13M37 41c6 2 9 7 10 15" fill="none" stroke-width="6"/><path d="M27 30L12 20M39 29l13-13" fill="none" stroke-width="6"/><path d="M25 28h14l-1 16H26z" fill="#ff7fb8"/><circle cx="33" cy="15" r="9" fill="#ffd9bd"/></g><path d="M6 36l3 6M58 34l-3 6M54 48l5 4" stroke="#ffb52e" stroke-width="4" stroke-linecap="round"/>`)
 ].join('');
 export const speakerGaps={'speaker-knock':.2,'speaker-step':.12,'speaker-oops':.3,'speaker-party':.8,'speaker-click':.2};
@@ -25,7 +25,7 @@ export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
   const room=decor('kitchen'),root=new T.Group();root.name='Speaker';
   // Its corner of the shelf, in metres of the kitchen: everything that lies in this box hops.
   const here={x:place.x-4.425,y:place.y,z:place.z+2.45},m=loose('kitchen',[here.x-.095,here.y-.075,here.z-.182],[here.x+.095,here.y+.09,here.z+.182]);
-  let wire=null,box=null,asked=9,vol=-1,clock=0,hop=9,glow=0,lost=0;
+  let wire=null,box=null,asked=9,vol=-1,clock=0,hop=9,force=1,idle=2.5,glow=0,lost=0;
   function player(){
     const q=tools.wire&&tools.wire();if(!q){wire=null;return null}
     if(!box)box=tools.band.makeJukebox({context:()=>wire&&wire.ctx,out:()=>wire&&wire.out});
@@ -75,14 +75,20 @@ export function speakerParts({scene,lightDevice,reduced,loose,decor,tools}){
       }
       const p=g&&g.pulse&&g.pulse(),beat=p?exp(-p.k*p.each*5):0;
       // It hops to the beat, and jumps when somebody bangs from below.
-      if(seen){const k=exp(-hop*5),y=(live?.012*beat:0)+.07*k*abs(sin(hop*13)),r=(live?.05*sin(floor(p?p.x:0)*PI+PI/2)*beat:0)+.25*k*sin(hop*17);
-        if(y>1e-4||abs(r)>1e-4){M.makeTranslation(here.x,here.y+y,here.z);m.copy(M);m.multiply(M.makeRotationX(r));m.multiply(M.makeTranslation(-here.x,-here.y,-here.z))}else m.identity()}
-      if(p){const x=floor(p.x);if(x!==pulse&&x>=0){pulse=x;if(seen)fly(place.x+.08,place.y+.06,place.z+(x%2?.1:-.1))}}else pulse=-1;
+      const at=g&&g.box?g.box():null;
+      // Nobody has touched it for a while: it stirs by itself and lets a note go, so that one sees there is something in it.
+      if(at&&w&&!live&&!at.held&&seen&&!reduced){const b=w.lead();if(b&&w.roomOf(b)==='kitchen'&&(idle-=dt)<0){idle=4.6;hop=0;force=.55;fly(at.x+.08,at.y+.08,at.z);fly(at.x+.08,at.y+.06,at.z+.1)}}
+      if(seen){const k=force*exp(-hop*5),y=(live?.012*beat:0)+.07*k*abs(sin(hop*13)),r=(live?.05*sin(floor(p?p.x:0)*PI+PI/2)*beat:0)+.25*k*sin(hop*17),moved=at&&(at.held||at.yaw||at.spin||abs(at.y-place.y)>.01);
+        if(moved||y>1e-4||abs(r)>1e-4){m.makeTranslation(at?at.x-4.425:here.x,(at?at.y:here.y)+y,at?at.z+2.45:here.z);if(moved){m.multiply(M.makeRotationY(at.yaw));if(at.spin)m.multiply(M.makeRotationZ(at.spin))}m.multiply(M.makeRotationX(r));m.multiply(M.makeTranslation(-here.x,-here.y,-here.z))}else m.identity()}
+      if(p){const x=floor(p.x);if(x!==pulse&&x>=0){pulse=x;if(seen&&at)fly(at.x+(at.yaw?(x%2?.1:-.1):.08),at.y+.07,at.z+(at.yaw?.08:x%2?.1:-.1))}}else pulse=-1;
       spots.visible=glow>.01&&seen&&!reduced;if(spots.visible){spots.material.opacity=glow*(.34+.16*beat);lights(t,beat)}
       for(const n of flying){if(n.t>1.6){n.s.visible=false;continue}n.t+=dt;const k=n.t/1.6;n.s.visible=k<1&&seen;n.s.position.set(n.x+.35*k,n.y+.45*k,n.z+n.way*k+.05*sin(k*9));n.s.scale.setScalar(.15*min(1,k*6));n.s.material.opacity=min(1,(1-k)*2.4)}
     },
     event(what,d,q){
-      if(what==='knock'){hop=0;asked=9;q.play('speaker-knock',d,1)}
+      if(what==='knock'){hop=0;force=1;q.play('speaker-knock',d,1)}
+      else if(what==='grab')q.play('hup',d,.7);
+      else if(what==='laid'){hop=0;force=.7;q.play('speaker-knock',d,.6);q.burst('puffs',d.x,d.y-.05,d.z,.4)}
+      else if(what==='switch'||what==='next'){hop=0;force=1;asked=9;q.play('speaker-click',d,1);q.burst('stars',d.x,d.y+.12,d.z,.5);for(let i=0;i<3;i++)fly(d.x-.1+.1*i,d.y+.1,d.z+.05)}
       else if(what==='off')q.play('speaker-click',d,1);
       else if(what==='song')asked=9;
       else if(what==='step'){q.play('speaker-step',d,d.mine?.9:.4);fly(d.x,d.y+.5,d.z)}

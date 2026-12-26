@@ -15,7 +15,7 @@ import {steel,hertz,rate,tunesGaps,tunesRecipes} from '../src/home/tunes-sound.j
 import {speakerIcons,speakerGaps,speakerRecipes} from '../src/home/speaker-parts.js';
 import {tunesIcons} from '../src/home/tunes-icons.js';
 import {stringsIcons} from '../src/home/strings-icons.js';
-import {makeSpeaker,speakerMedals,list,fact,styleOf,spot,dancers,moves} from '../src/home/speaker.js';
+import {makeSpeaker,speakerMedals,list,fact,styleOf,spot,dancers,moves,table,put as putAt,place as speakerPlace} from '../src/home/speaker.js';
 import {tracks} from '../src/home/speaker-songs.js';
 import {check,arrange,STYLES} from '../src/jukebox.js';
 import {score,family} from '../build.mjs';
@@ -59,7 +59,7 @@ assert(new Set(tracks.map(t=>t.st)).size===4);
   assert.throws(()=>score([{bpm:9}]),/song 1/);assert.throws(()=>score([Object.assign({},tracks[0],{st:'opera'})]),/st has/);assert.throws(()=>score({}),/list/);
   const dir=mkdtempSync(join(tmpdir(),'lili-songs-')),here=process.env.MADE_UP;delete process.env.MADE_UP;mkdirSync(join(dir,'private/music'),{recursive:true});writeFileSync(join(dir,'.env.family'),'CHILD_NAME=Соня\n');
   try{assert.equal(family(join(dir,'.env.family')).songs,undefined);writeFileSync(join(dir,'private/music/songs.json'),JSON.stringify([Object.assign({title:'a secret'},tracks[4])]));const got=family(join(dir,'.env.family'));assert.equal(got.songs.length,1);assert(!/secret/.test(JSON.stringify(got)))}finally{rmSync(dir,{recursive:true,force:true});if(here!==undefined)process.env.MADE_UP=here}
-  for(const f of ['src/home/speaker-songs.js','src/home/speaker.js'])assert(!/title/.test(readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/title:'(Другая музыка|Выключить музыку|Музыка)'/g,'')),f)
+  for(const f of ['src/home/speaker-songs.js','src/home/speaker.js'])assert(!/title/.test(readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/title:'(Другая музыка|Убрать колонку|Музыка)'/g,'')),f)
 }
 for(let i=0;i<list.length;i++){const f=fact(i);assert(f.pulse>=.5&&f.pulse<=1.4,i+' has a pulse of '+f.pulse);assert(STYLES.includes(styleOf(i)))}
 for(const p of spots)assert(nav.valid(p.x,p.z,.252),'nobody can stand at '+p.x);for(const p of dancers.concat(spot))assert(nav.valid(p.x,p.z,.252),'nobody can dance at '+p.x+' '+p.z);assert.equal(moves.length,6);
@@ -147,11 +147,15 @@ const sits=(p,f=p.go)=>{put(p,8.9,-1.9);f(.1);use(p,'tunes-play');f(2.5);assert(
   // The bunk's ladder and the way through the room stay free.
   put(p,9.73,-1.44);p.go(.4);assert(hypot(s.p.x-9.73,s.p.z+1.44)<.05,'the toy pushes her off the ladder')
 }
-// ---- Lili alone in the kitchen: a bang, the next one, a long bang. Dancing in time, and out of it.
+// ---- Lili alone in the kitchen: a bang, it tumbles on the table and plays; another tune, back on the shelf. Dancing in time, and out of it.
 {
-  const p=alone(),g=p.sp,s=p.s;put(p,4.1,-4.5);p.go(.1);assert.equal(p.games.action().id,'speaker-on');p.games.use();p.go(3.4);assert.equal(p.count('knock'),1);assert.equal(g.now().n,0);assert(s.p.y<.03&&!g.acts.dog&&gap(s.p,spot)<.2,'she stays on the sofa');assert(s.fun&&s.fun.k>0,'she does not sway');
-  p.go(.3);assert.equal(p.games.action().id,'speaker-next');p.games.grab(true);p.go(.1);p.games.grab(false);p.go(3);assert.equal(g.now().n,1);p.games.grab(true);p.go(.9);assert(p.games.gauge());p.games.grab(false);p.go(3);assert.equal(g.now(),null,'a long one does not switch it off');assert.equal(p.count('off'),1);assert(!s.fun,'she sways without music');
-  assert.equal(p.games.action().id,'speaker-on');p.games.use();p.go(3.4);put(p,4.6,-1.6);p.go(.2);assert.equal(p.games.action().id,'speaker-dance');
+  const p=alone(),g=p.sp,s=p.s;put(p,4.1,-4.5);p.go(.1);assert.equal(p.games.action().id,'speaker-on');assert.equal(p.games.extras().length,0);const more=id=>p.games.extras().find(o=>o.id===id),lies=on=>{const q=g.box(),t=on?table:speakerPlace;return !q.held&&gap(q,t)<.01&&abs(q.y-t.y)<.01};assert(lies(false));
+  p.games.use();p.go(2.2);assert.equal(p.count('knock'),1);assert(!g.now(),'it plays before it stands on the table');p.go(2.4);assert.equal(g.now().n,0);assert(g.out()&&lies(true),'it does not stand on the table');assert(s.p.y<.03&&!g.acts.dog&&gap(s.p,putAt)<.2,'she stays on the sofa');assert(s.fun&&s.fun.k>0,'she does not sway');
+  p.go(.3);assert.equal(p.games.action().id,'speaker-dance');more('speaker-next').tap();assert.equal(g.now().n,1,'another tune comes at once');more('speaker-next').tap();assert.equal(g.now().n,1,'two fingers, two tunes');p.go(1.5);assert(s.p.y<.03);
+  more('speaker-home').tap();p.go(.4);assert.equal(p.games.extras().length,0,'buttons in the middle of the film');p.go(4);assert.equal(g.now(),null,'it plays on the shelf');assert(!g.out()&&lies(false),'it is not back on the shelf');assert.equal(p.count('off'),1);assert(!s.fun,'she sways without music');
+  // Called away with it in the air: it stands on the table, silent, and one press is enough.
+  put(p,4.1,-4.5);p.go(.3);p.games.use();for(let i=0;i<200&&!(g.acts.dog&&g.acts.dog.t>1.1);i++)p.go(1/30);p.games.stop();p.go(.2);assert(g.out()&&!g.now()&&lies(true)&&s.p.y<.03&&nav.valid(s.p.x,s.p.z,.2));put(p,4.4,-3.6);p.go(.3);assert.equal(p.games.action().id,'speaker-on');p.games.use();assert(g.now());p.go(1);more('speaker-home').tap();p.go(6);assert(!g.out());put(p,4.1,-4.5);p.go(.3);
+  assert.equal(p.games.action().id,'speaker-on');p.games.use();p.go(4.4);put(p,4.6,-1.6);p.go(.2);assert.equal(p.games.action().id,'speaker-dance');
   const until=(f,why)=>{for(let i=0;i<200;i++){if(f())return;p.go(1/60,1/60)}assert(0,why)};p.events.length=0;
   for(let i=0;i<9;i++){until(()=>g.pulse().off<.03&&!(g.acts.dog&&g.acts.dog.t<.45),'no pulse');p.games.use();assert(g.acts.dog&&g.acts.dog.good,'in time and not good');p.go(.2)}
   assert(g.combo()>=8);assert.equal(p.medal('speaker-star'),1);assert(p.count('party')>=2);p.go(1);until(()=>abs(g.pulse().k-.5)<.04,'no half');p.games.use();assert(!g.acts.dog.good&&g.combo()===0);assert.equal(p.count('oops'),1);
@@ -183,14 +187,14 @@ for(let n=0;n<4;n++){
 }
 // ---- One speaker for everybody: the same tune at the same place, also for him who comes later, and when the one who put it on has gone.
 {
-  const f=flats({lag:[.05,.35]}),a=f.join('girl','A'),b=f.join('red','B');f.run(2);put(a,4.1,-4.5);put(b,5.0,-1.2);f.run(.3);use(a,'speaker-on');f.run(3.5);assert(a.sp.now()&&b.sp.now());assert(b.count('knock')===1,'he does not see her bang');
+  const f=flats({lag:[.05,.35]}),a=f.join('girl','A'),b=f.join('red','B');f.run(2);put(a,4.1,-4.5);put(b,5.0,-1.2);f.run(.3);use(a,'speaker-on');f.run(1.7);assert(b.sp.box().held,'he does not see it in her hands');f.run(3);assert(a.sp.now()&&b.sp.now()&&a.sp.out()&&b.sp.out());assert(b.count('grab')===1&&b.count('laid')===1,'he does not see her take it');
   const same=(p,q,why)=>{assert(p.sp.now()&&q.sp.now(),why+': silence');assert.equal(p.sp.now().n,q.sp.now().n,why);assert(abs(p.sp.now().t-q.sp.now().t)<.5,why+' '+(p.sp.now().t-q.sp.now().t))};same(a,b,'two flats');
   put(a,4.4,-1.2);f.run(9);assert(a.events.filter(e=>e.what==='step'||e.what==='oops').some(e=>e.h==='dog'||e.h==='cat'),'the friends do not dance');assert(b.events.some(e=>(e.what==='step')&&(e.h==='dog'||e.h==='cat')),'he does not see them dance');
-  const c=f.join('cat','C');f.run(4);same(a,c,'who comes later');f.leave(a,true);f.run(12);same(b,c,'the DJ has gone');
+  const c=f.join('cat','C');f.run(4);same(a,c,'who comes later');assert(c.sp.out(),'who comes later sees it on the shelf');f.leave(a,true);f.run(12);same(b,c,'the DJ has gone');
   // Both bang in the same moment: one tune in the end.
   put(b,3.9,-4.1);put(c,4.1,-4.2);f.run(.3);b.sp.press('next');c.sp.press('next');f.run(3);same(b,c,'two at once');b.sp.press('next');f.run(1.5);same(b,c,'the next one');
-  assert(c.rounds.start('other'));f.run(8);same(b,c,'another game');c.sp.press('off');f.run(1);assert(!b.sp.now()&&!c.sp.now(),'it does not stop');
+  assert(c.rounds.start('other'));f.run(8);same(b,c,'another game');c.sp.press('off');f.run(1);assert(!b.sp.now()&&!c.sp.now(),'it does not stop');assert(b.sp.out()&&c.sp.out());c.sp.press('home');f.run(1);assert(!b.sp.out()&&!c.sp.out(),'it is not back for both');
   f.run(10);for(const p of [b,c]){assert.deepEqual(Object.keys(p.sp.acts),[]);for(const h of heroes)assert(!p.house.body(h).fun||p.house.body(h).fun.k===undefined||p.house.body(h).y<.7,h)}
-  f.lose=.3;b.sp.press('next');f.run(20);same(b,c,'lost words');for(const p of [b,c])assert(p.told<140,'too many words: '+p.told)
+  f.lose=.3;b.sp.press('next');f.run(20);same(b,c,'lost words');assert(b.sp.out()&&c.sp.out());for(const p of [b,c])assert(p.told<140,'too many words: '+p.told)
 }
 console.log('PASS · the glockenspiel: '+tunes.length+' songs, a round that comes again, the ear, the drops; the speaker: '+tracks.length+' tunes, one place for all, dancing')

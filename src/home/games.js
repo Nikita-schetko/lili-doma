@@ -294,6 +294,8 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     jump:()=>any('jump')||drives(),voice:()=>any('voice',me()),
     tap:(p,px)=>all.some(g=>g.tap&&(!g.busy||g.busy()||g.name===only())&&g.tap(p,px)),
     things(){let out=none;const name=only();for(const g of all)if(g.things&&sole(g,name)){const q=g.things();if(q&&q.length)out=out.concat(q)}return out},
+    // What else can be done with the thing in his hands or in this room: small buttons beside the yellow one, two at most.
+    extras(){if(!lead()||amid()||!host.free())return none;const b=lead(),name=only();let out=none;for(const g of all)if(g.extras&&sole(g,name)){const q=g.extras(b);if(q&&q.length)out=out.concat(q)}return out.slice(0,2)},
     whisper:()=>first('whisper'),view:()=>first('view'),gauge:()=>first('gauge'),nameless:b=>any('nameless',b),secret:b=>any('secret',b),full:()=>any('full'),nooks:()=>any('nooks'),keeps:h=>any('keeps',h),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
     menu(){
       const on=rounds.open()?rounds.now().name:'';

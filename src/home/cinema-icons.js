@@ -11,6 +11,7 @@ export const cinemaIcons=
   icon('cinema',shape('M34 30 60 6V46Z',sun,'stroke="none" opacity=".75"')+at(47,24,.62,fish)+at(24,42,.95,box))+
   icon('cinema-go',at(22,36,.86,box)+line('M12 22Q22 8 32 22',3,wood)+shape('M44 24V16L60 30 44 44V36H36V24Z',sun))+
   icon('cinema-shelf',shape('M4 44H60V51H4Z',wood)+line('M12 51V58M52 51V58',4,wood)+at(33,28,.92,box))+
+  icon('cinema-down',shape('M4 52H60V59H4Z',wood)+at(26,38,.86,box)+shape('M44 4H54V16H61L49 30 37 16H44Z',sun))+
   icon('cinema-cord',shape('M6 5H50V11H6Z',wood)+slats(3)+line('M55 8V42',3,wood)+`<circle cx="55" cy="46" r="6" fill="${pink}"/>`+shape('M28 40V52H22L32 62 42 52H36V40Z',sun))+
   icon('cinema-sun',shape('M8 8H50V56H8Z','#bfe9ff')+`<circle cx="29" cy="34" r="9" fill="${sun}"/>`+line('M29 18V21M29 47V50M13 34H16M42 34H45M18 23 20 25M40 23 38 25M18 45 20 43M40 45 38 43',3,sun)+shape('M6 5H52V12H6Z',pink)+line('M57 8V34',3,wood)+dot(57,38,4.5,pink))+
   icon('cinema-paw',`<circle cx="32" cy="32" r="28" fill="${sun}"/>`+at(30,36,1.35,paw(night))+at(46,17,.62,fish))+
