@@ -22,3 +22,5 @@
 **Посмотреть любой день** (только сборка `npm run debug`): `?calendar=28` — как 28 декабря, `?calendar` — как сегодня на сайте, без него открыто всё и подарков нет.
 
 Проверка: `tests/calendar.mjs`, `tests/calendar.cjs` (debug, вход по семейной ссылке; `PART=start,night,clock,offline,card,site,two`), `tests/gifts.cjs` (debug; `PART=menu,phone,flat,small,night,yard,pocket,twice,drag,drum,spot,half,summer,home,keys,thumb,last`).
+
+Остальным браузерным проверкам `tests/browser.cjs` кладёт подарки уже открытыми: иначе первый экран вставал бы перед «Кто играет?», и они зависели бы от числа. Кому нужны подарки, открывает страницу с `?calendar`.

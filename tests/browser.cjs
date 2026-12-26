@@ -13,6 +13,14 @@ function quietEngine(engine){
           for(const key of ['AudioContext','webkitAudioContext']){
             Object.defineProperty(window,key,{configurable:true,writable:true,value:undefined});
           }
+          // The gifts of the calendar put the first screen before «Кто играет?», see docs/calendar.md. Where they are not
+          // what is checked (`?calendar`), all of them lie there unwrapped and seen, on whatever day the check runs.
+          try{
+            if(!/[?&]calendar\b/.test(location.search)&&!localStorage.getItem('lili.3d.gifts')){
+              const d=new Date(),two=n=>(n<10?'0':'')+n;
+              localStorage.setItem('lili.3d.gifts',JSON.stringify({open:[27,28,29,30,31].map(n=>'2026-12-'+n),seen:[],looked:d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())}))
+            }
+          }catch(e){}
         });
         return context;
       }
