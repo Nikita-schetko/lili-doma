@@ -26,9 +26,10 @@ import {makeOuting} from './yard/outing.js';
 import {makeHomeDoor} from './home-door.js';
 import {makeMud} from './yard/mud.js';
 import {makeHomeMud} from './home-mud.js';
-import {calendar} from './calendar.js';
-// In a debug build every game is open, `?calendar` shows the doors as they are outside.
-if(DEBUG&&!/[?&]calendar\b/.test(location.search))calendar.all=true;
+import {calendar,begin} from './calendar.js';
+import {makeGifts} from './gifts.js';
+// In a debug build every game is open, `?calendar` shows the doors as they are outside, `?calendar=28` as on that day.
+const asked=DEBUG&&/[?&]calendar\b(?:=(\d\d))?/.exec(location.search);if(DEBUG&&!asked)calendar.all=true;
 const $=id=>document.getElementById(id);
 const sound=window.LiliAudio;
 let time=0,modal='',tipUntil=0,showTrailUntil=0,route=[],trail=[],trailExpiry=0,refresh=0;
@@ -241,7 +242,7 @@ function startGame(){
  }
  function menu(){
    spectatorInvite.close();spectator.close();outing.close();social.left();outing.atMenu();
-   remember();stopMoving();hide();chase.close();fun.reset();nooks.reset();games.reset();s.fun=s.slung=null;s.mode='menu';s.mud.reset();ball.reset();toys.reset(false);$('cover').hidden=false;$('hud').hidden=true;
+   remember();stopMoving();hide();chase.close();fun.reset();nooks.reset();games.reset();s.fun=s.slung=null;s.mode='menu';s.mud.reset();ball.reset();toys.reset(false);$('cover').hidden=false;$('hud').hidden=true;gifts.draw();
    document.body.classList.remove('in-game');
  }
  function guestDoor(){
@@ -471,6 +472,7 @@ function startGame(){
  }
  bind('play-object',()=>fun.use());
  bind('duo',()=>social.open());
+ const gifts=makeGifts({sound,play:()=>social.open(),book:outing.gifts,free:()=>s.mode==='menu'&&!modal&&!outing.busy()&&!social.showing()});
  bind('spectate',watchGame);bind('view-start',watchGame);
  bind('view-dog',()=>spectator.choose('dog'));bind('view-cat',()=>spectator.choose('cat'));
  bind('view-exit',exitScreen);
@@ -709,7 +711,8 @@ findHome().then(available=>{
    $('loading').innerHTML='<p>Не удалось открыть семейную комнату.</p><button class="cta" onclick="window.location.reload()">Обновить</button>';
    return
  }
- startGame()
+ // The day is that of the site, and stays the same as long as this page is open.
+ begin(asked&&asked[1]?'2026-12-'+asked[1]:'');startGame()
 }).catch(e=>{
  $('loading').innerHTML='<p>Не удалось открыть 3D. Проверь, включён ли WebGL.</p><button class="cta" onclick="window.location.reload()">Попробовать ещё</button>';
  console.error(e)

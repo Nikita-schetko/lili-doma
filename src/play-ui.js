@@ -2,10 +2,11 @@
 // with the window «Во что поиграем?», the banner of a round (rounds.js), the scale for the right
 // moment, a medal that flies in. Pictures first, few words. It knows nothing of any game.
 import {pointIcon} from './icon.js';
+import {sleeps} from './calendar.js';
 const css=`
 #play-open{position:absolute;left:var(--x);top:calc(var(--y) + 2.42 * var(--b));width:calc(var(--b)*1.06);height:calc(var(--b)*1.06);min-width:46px;min-height:46px;pointer-events:auto;background:linear-gradient(#ffeb89,#ffc34e)}
 #play-open svg{width:80%;height:80%}#play-open small{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);font-size:13px;line-height:18px;padding:0 8px;border-radius:9px;background:#a4603d;color:#fff;pointer-events:none}
-#play-open.new{animation:playHop 1.1s ease-in-out 3}
+#play-open.news small{background:#d63c46}#play-open.new{animation:playHop 1.1s ease-in-out 3}
 #hud.done #play-open,#hud.car-ride #play-open,#hud.rounding #play-open,#hud.washing #play-open{display:none}
 @keyframes playHop{0%,55%,100%{transform:none}28%{transform:translateY(-6px) scale(1.06)}}
 #play-round{position:absolute;left:50%;top:var(--y);transform:translateX(-50%);display:flex;align-items:center;pointer-events:none;background:#fff5dc;border:3px solid #a4603d;border-radius:26px;padding:4px 14px 4px 6px;box-shadow:0 4px 0 #a4603d,0 8px 14px #4a1e1a33;color:#5f3a30;white-space:nowrap;max-width:62vw}
@@ -74,6 +75,12 @@ const css=`
 /* Somebody plays this just now: his face, in the colour of the friends, and the card calls. */
 #play-cards button.mate{border-color:#2f8f80;background:#d9f1ea;box-shadow:0 4px 0 #1f6f63;animation:playHop 1.3s ease-in-out infinite}
 #play-cards button u{position:absolute;right:-6px;top:-10px;display:flex;text-decoration:none}#play-cards button u svg{width:40px;height:40px;margin-left:-13px;padding:3px;border-radius:50%;background:#eafff8;border:2.5px solid #2f8f80;box-sizing:border-box}
+/* Behind a door of the calendar: grey, with a lock and its day. */
+#play-cards button.later{width:112px;min-height:112px;font-size:14px;background:#ece8e2;border-color:#a9a29a;box-shadow:0 4px 0 #a9a29a;color:#6d6660}#play-cards button.later>svg{width:58px;height:58px;filter:grayscale(1);opacity:.55}
+#play-cards button.later small{display:block;margin:5px auto 0;padding:2px 4px 3px;border-radius:9px;background:#857d75;color:#fff;font-size:12px;line-height:15px}#play-cards button.later.next small{background:#c4600f}
+#play-cards button.later s{position:absolute;right:-6px;top:-8px;width:34px;height:34px}#play-cards button.later s svg{width:100%;height:100%}#play-cards button.later.no s{animation:playShake .12s linear 4}
+#play-cards h3.new{color:#b8363e}#play-cards button.fresh{border-color:#e0607a;box-shadow:0 4px 0 #c0455f;background:#fff0f2}#play-cards button.fresh:after{content:"Новое!";position:absolute;left:-7px;top:-9px;padding:0 8px;border-radius:10px;background:#d63c46;color:#fff;font-size:13px;line-height:21px;transform:rotate(-7deg)}
+#play-word{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);max-width:84vw;padding:12px 22px;border-radius:26px;background:#432c32ee;color:#fff9db;font-size:19px;line-height:1.2;text-align:center;pointer-events:none;box-shadow:0 4px 12px #541f2150}#play-word[hidden]{display:none}
 /* A «Профи» that is still shut: small, at the very end, with a lock. */
 #play-cards button.shut{width:96px;min-height:88px;font-size:13px;opacity:.75;background:#fbf0d2}#play-cards button.shut>svg{width:46px;height:46px;opacity:.6}#play-cards button.shut em{width:30px;height:30px}#play-cards button.shut s{position:absolute;right:-6px;top:-8px;width:32px;height:32px}#play-cards button.shut s svg{width:100%;height:100%}
 #play-cards button>svg{display:block;width:76px;height:76px;margin:0 auto 5px}
@@ -98,7 +105,7 @@ const css=`
  #play-sheet.paid h2{margin:50px 6px 8px}
  #play-awards{top:25%}#play-medal{top:28.5%}
  /* Three in a row on every phone. */
- #play-cards{margin:-4px}#play-cards button{width:calc(33.33% - 8px);max-width:112px;margin:4px;min-height:108px;font-size:14px}#play-cards button>svg{width:60px;height:60px}#play-cards button.shut{width:80px;min-height:78px;font-size:12px}#play-cards button.shut>svg{width:38px;height:38px}#play-cards h3{font-size:16px;margin-top:8px}#play-cards h3 svg{width:27px;height:27px}#play-sheet{padding:14px 8px}#play-sheet h2{font-size:23px}
+ #play-cards{margin:-4px}#play-cards button{width:calc(33.33% - 8px);max-width:112px;margin:4px;min-height:108px;font-size:14px}#play-cards button>svg{width:60px;height:60px}#play-cards button.later{width:calc(33.33% - 8px);min-height:100px;font-size:13px}#play-cards button.later>svg{width:46px;height:46px}#play-word{width:84vw;font-size:17px}#play-cards button.shut{width:80px;min-height:78px;font-size:12px}#play-cards button.shut>svg{width:38px;height:38px}#play-cards h3{font-size:16px;margin-top:8px}#play-cards h3 svg{width:27px;height:27px}#play-sheet{padding:14px 8px}#play-sheet h2{font-size:23px}
  #play-medals button{width:86px}#play-awards div{width:104px;font-size:14px}
 }
 @media(max-width:350px) and (orientation:portrait){#play-cards button{font-size:12.500px;padding-left:2px;padding-right:2px}#play-cards button>svg{width:52px;height:52px}#play-sheet h2{font-size:18px}}
@@ -106,7 +113,7 @@ const css=`
  #play-gauge{bottom:16px;width:34%;margin-left:-17%}
  #play-pads{bottom:14px}
  #play-round{max-width:44vw}#play-round span{white-space:normal;font-size:12px;line-height:1.05;max-height:2.1em}#play-round b{font-size:15px}#play-awards{top:calc(var(--y) + 1.12*var(--b))}#play-awards div{width:112px;margin:3px;padding:4px 6px;font-size:14px}#play-awards svg{width:44px;height:44px;margin-bottom:1px}
- #play-cards button{width:112px;min-height:100px;font-size:14px}#play-cards button>svg{width:52px;height:52px}#play-cards button.shut{width:84px;min-height:78px;font-size:12px}#play-cards button.shut>svg{width:38px;height:38px}#play-cards h3{font-size:16px;margin-top:6px}#play-cards h3 svg{width:26px;height:26px}#play-sheet h2{font-size:22px;margin-bottom:6px}
+ #play-cards button{width:112px;min-height:100px;font-size:14px}#play-cards button>svg{width:52px;height:52px}#play-cards button.later{width:100px;min-height:96px;font-size:13px}#play-cards button.later>svg{width:44px;height:44px}#play-cards button.shut{width:84px;min-height:78px;font-size:12px}#play-cards button.shut>svg{width:38px;height:38px}#play-cards h3{font-size:16px;margin-top:6px}#play-cards h3 svg{width:26px;height:26px}#play-sheet h2{font-size:22px;margin-bottom:6px}
  /* Low and wide: in the middle it would lie right over his face, just when one wants to see it. */
  #play-medal{top:23%;left:calc(var(--x) + .2 * var(--b));right:auto;margin:0;padding:5px 14px 5px 7px}#play-medal .coin{width:50px;height:50px;min-width:50px;min-height:50px;margin-right:9px}
 }
@@ -125,11 +132,12 @@ const faces={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'
 const easy=['sleigh','bike','swing','spin','bells','hoop','hunt','cats','climb','gym','hunt-crumbs','slip',
   'bunk','shelf','cinema','hall-umbrella','blocks-tower','blocks-robot','hall-bed','strings','tunes','speaker','flat:toys','lessons',
   'round:hide','round:tag','round:seek','round:battle','round:kids','round:worm','round:potato','round:statue','round:marks','round:sums'];
-export function arrange(cards,company=false){
+// What the calendar has just opened (`fresh`) stands above all that, what is still shut (`later`) below it, grey.
+export function arrange(cards,company=false,later=[]){
   const at=c=>{const i=easy.indexOf(c.id);return i<0?easy.length:i},put=list=>list.map((c,i)=>({c,i,n:(c.off?1e3:0)+at(c)})).sort((a,b)=>a.n-b.n||a.i-b.i).map(q=>q.c);
-  const mates=cards.filter(c=>c.mates&&c.mates.length),rest=cards.filter(c=>mates.indexOf(c)<0&&!c.out),shut=rest.filter(c=>c.pro&&c.off),open=rest.filter(c=>shut.indexOf(c)<0);
+  const mates=cards.filter(c=>c.mates&&c.mates.length),fresh=cards.filter(c=>c.fresh&&mates.indexOf(c)<0),rest=cards.filter(c=>mates.indexOf(c)<0&&fresh.indexOf(c)<0&&!c.out),shut=rest.filter(c=>c.pro&&c.off),open=rest.filter(c=>shut.indexOf(c)<0);
   const all=['all',put(open.filter(c=>c.all))],own=['own',put(open.filter(c=>!c.all))];
-  return [['mates',mates]].concat(company?[all,own]:[own,all],[['shut',shut],['out',cards.filter(c=>c.out&&mates.indexOf(c)<0)]]).filter(q=>q[1].length)
+  return [['mates',mates],['new',put(fresh)]].concat(company?[all,own]:[own,all],[['shut',shut],['later',later],['out',cards.filter(c=>c.out&&mates.indexOf(c)<0)]]).filter(q=>q[1].length)
 }
 // `hud` is where the buttons live, `tap()` the sound of a finger.
 export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
@@ -162,7 +170,11 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
   $('play-quit').onclick=()=>{tap();if(quit)quit()};
   let come=null;$('play-join').onclick=()=>{tap();if(come)come()};$('play-join').style.display='none';
   window_.addEventListener('click',e=>{if(e.target===window_)hide()});
-  function hide(){window_.hidden=true}
+  function hide(){window_.hidden=true;hush()}
+  // A word over the window, for what lies in it and cannot be begun.
+  const talk=make('div','play-word','',window_);talk.setAttribute('role','status');let silent=0;
+  function hush(){clearTimeout(silent);talk.hidden=true}
+  function word(text){hush();talk.textContent=text;talk.hidden=false;silent=setTimeout(hush,3200)}
   // One word at a time, a medal may have to wait for another one.
   function next(){
     clearTimeout(timer);const q=shown=queue.shift()||null;if(!q){medal.hidden=true;return}
@@ -173,6 +185,8 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
   return {
     use:(id)=>use(known(id)),
     button(show){set('button',!!show,v=>{button.hidden=!v})},
+    // A game that is new stands behind it.
+    news(on){set('news',!!on,v=>{button.classList.toggle('news',v);button.querySelector('small').textContent=v?'Новое!':'Игры';if(v)this.hint()})},
     hint(){button.classList.remove('new');void button.offsetWidth;button.classList.add('new')},
     // {value 0…1, from, to: the green part, icon?, fill?, warm?, hot?}; null: away with it. `warm` orange and
     // `hot` red: [a,b] or a list of such pairs; the green part lies over them.
@@ -245,7 +259,7 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
     medal(m){queue.push(m);if(queue.length>3)queue.shift();if(medal.hidden&&awards.hidden)next()},
     // list: [{id,title,icon,all,off,who,pro,ticket,mates:[{hero,name}]}], pick(id), medals: list() of medals.js,
     // told(hint), tickets: those of tickets.js. `company`: there are other players, `place`: where all this is, `me`: my hero.
-    window(list,{pick,medals,told,tickets,company=false,place='Во дворе',me=''}){
+    window(list,{pick,medals,told,tickets,later=[],company=false,place='Во дворе',me=''}){
       const sheet=$('play-sheet');
       const page=tab=>{
         sheet.innerHTML='<button id="play-close" aria-label="Закрыть">×</button><h2></h2><div id="play-tabs"><button class="'+(tab?'':'on')+'">Игры</button><button class="'+(tab?'on':'')+'">Медальки</button></div><div id="'+(tab?'play-medals':'play-cards')+'"></div>';
@@ -257,12 +271,20 @@ export function makePlayUI({hud,tap=()=>{},open=()=>{}}){
           // What one has got stands first.
           const all=medals(),got=all.filter(m=>m.count),n=got.length;if(n)sheet.querySelector('h2').textContent='Мои медальки: '+n;
           got.concat(all.filter(m=>!m.count)).forEach(m=>{const q=document.createElement('button');q.innerHTML='<span class="coin'+(m.count?'':' no')+'">'+use(known(m.icon))+(m.count>1?'<em>'+m.count+'</em>':'')+'</span><span></span>';q.lastChild.textContent=m.name;q.setAttribute('aria-label',m.name+'. '+m.hint);q.onclick=()=>{tap();told(m)};box.appendChild(q)})
-        }else for(const [part,cards] of arrange(list,company)){
-          const mate=part==='mates',shut=part==='shut',pals=mate?cards.reduce((l,c)=>l.concat(c.mates.filter(m=>!l.some(q=>q.hero===m.hero))),[]):[],head=document.createElement('h3');
-          head.innerHTML=(mate?pals.map(m=>faces[m.hero]):part==='all'?['girl','dog','cat','red'].map(h=>faces[h]):shut?['pro-icon']:['paw']).map(id=>use(id)).join('')+'<span></span>';
-          head.lastChild.textContent=mate?pals.map(m=>m.name).join(' и ')+(pals.length>1?' играют!':' играет!'):part==='all'?'Все вместе':shut?'Профи: пока закрыто':place;if(part!=='out')box.appendChild(head);
+        }else for(const [part,cards] of arrange(list,company,later)){
+          const mate=part==='mates',shut=part==='shut',soon=part==='later',pals=mate?cards.reduce((l,c)=>l.concat(c.mates.filter(m=>!l.some(q=>q.hero===m.hero))),[]):[],head=document.createElement('h3');
+          head.innerHTML=(mate?pals.map(m=>faces[m.hero]):part==='all'?['girl','dog','cat','red'].map(h=>faces[h]):shut?['pro-icon']:part==='new'?['gift-icon']:soon?['lock-icon']:['paw']).map(id=>use(id)).join('')+'<span></span>';
+          head.lastChild.textContent=mate?pals.map(m=>m.name).join(' и ')+(pals.length>1?' играют!':' играет!'):part==='all'?'Все вместе':shut?'Профи: пока закрыто':part==='new'?'Новое!':soon?'Скоро откроется':place;if(part==='new')head.className='new';if(part!=='out')box.appendChild(head);
+          if(soon){
+            for(const g of cards){
+              const q=document.createElement('button');q.className='later'+(g.when==='завтра'?' next':'');q.innerHTML=use(known(g.icon))+'<s>'+use(known('lock'))+'</s><span></span><small></small>';
+              q.children[2].textContent=g.title;q.lastChild.textContent=g.when;q.setAttribute('aria-label',g.title+'. Откроется: '+g.when);
+              q.onclick=()=>{tap();q.classList.remove('no');void q.offsetWidth;q.classList.add('no');word(sleeps(g.day))};box.appendChild(q)
+            }
+            continue
+          }
           for(const g of cards){
-            const q=document.createElement('button');q.className=(g.all?'all':'')+(g.pro?' pro':'')+(g.off?' off':'')+(mate?' mate':'')+(shut?' shut':'');
+            const q=document.createElement('button');q.className=(g.all?'all':'')+(g.pro?' pro':'')+(g.off?' off':'')+(mate?' mate':'')+(shut?' shut':'')+(g.fresh?' fresh':'');
             q.innerHTML=use(known(g.icon))+(mate?'<u>'+g.mates.map(m=>use(faces[m.hero])).join('')+'</u>':g.who&&g.who!==me&&!(g.who==='cat'&&me==='red')?'<i>'+use(faces[g.who])+'</i>':'')+(g.pro?'<em>'+use('pro-icon')+'</em>':'')+(shut?'<s>'+use(known('lock'))+'</s>':'')+(paid&&g.ticket&&tickets.asks(g.ticket)&&!tickets.trials(g.ticket)&&!tickets.left(g.ticket)?'<em class="ticket">'+use('ticket-icon')+'</em>':'')+'<span></span>';
             q.lastChild.textContent=g.title;q.setAttribute('aria-label',g.title+(mate?'. Тут '+g.mates.map(m=>m.name).join(' и '):''));
             q.onclick=()=>{tap();const top=sheet.firstChild;if(pick(g.id)!==false&&sheet.firstChild===top)hide()};box.appendChild(q)

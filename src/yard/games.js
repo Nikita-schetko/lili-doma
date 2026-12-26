@@ -100,7 +100,9 @@ export const list=[
   ['rounds',()=>({})]
 ].concat(rules);
 const none=[],{min,max,hypot,sin,cos}=Math;
-export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},tell=()=>{},games=list,tickets=freely,pro=amateur,shut=()=>false}){
+// What stands in the yard also while its game is still shut.
+const signs=['swing','spin','climb','gym','hoop'];
+export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},tell=()=>{},games=list,tickets=freely,pro=amateur,shut=()=>false,sign=()=>''}){
   // Two games may each want to know of the other whether it has her: whoever is asking is not asked back.
   const asking=games.map(()=>false);
   function taken(i,a){
@@ -122,7 +124,13 @@ export function makeGames({walk,nav,season,random=Math.random,keep,emit=()=>{},t
   // still drawn: show() gives it to its part, find() does not know it.
   const behind={},all=games.map(([name,make],i)=>closed(name,Object.assign({name},make({walk,nav,season,random,keep,rounds,tickets,pro,bodyOf,heroOf,taken:a=>taken(i,a),
     emit:(what,d)=>emit('game',Object.assign({},d,{game:name,what})),tell:(...v)=>tell(i,...v)}))));
-  function closed(name,g){if(!shut(name))return g;behind[name]=g;return {name,shut:true}}
+  // What stands there although its game is shut has a sign: the day it opens. The place is that of its card.
+  function closed(name,g){
+    if(!shut(name))return g;behind[name]=g;if(signs.indexOf(name)<0)return {name,shut:true};let list=null;
+    return {name,shut:true,offers(){
+      if(list===null){const day=sign(name),c=day&&(g.menu()||none).find(c=>c.at),at=c?c.at:null;list=at?[{id:'door-'+name,label:'Откроется '+day,icon:'lock',at,range:1.7,bias:2.5,tap:()=>emit('door',{day:sign(name,true),at})}]:none}
+      return list}}
+  }
   for(const g of all)if(g.round)rounds.add(g.name,g.round);
   // Whoever comes may have been here before, on a page that has been thrown away: then he sits on nothing any more. Or
   // his tablet has slept, he sits there still and does not know that nobody saw him: so he is asked (word 4).

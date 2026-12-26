@@ -35,7 +35,7 @@ import {makePro} from '../pro.js';
 import {makeStudy} from '../study.js';
 import {parentLink} from '../parent-link.js';
 import {medals as yardMedals,rules as yardRules} from './play/rules.js';
-import {shutters} from '../calendar.js';
+import {shutters,waiting,signOf,sleeps,giftBook,stale} from '../calendar.js';
 import {medals as flatMedals,rules as flatRules} from '../home/rules.js';
 import {huntMedals} from './hunt.js';
 
@@ -90,7 +90,7 @@ export function makeOuting({world,sound,s,ui}){
   const face=makeYardUI(click,pickSeason),circle=makeFriendsUI(click),dash=makeCarUI(click);
   // The window «Во что поиграем?», the banner of a round, medals: the flat uses the same ones, see play-ui.js.
   const play=makePlayUI({hud:$('hud'),tap:()=>{sound.unlock();sound.play('tap')},open:()=>{if(active)playroom();else ui.playroom&&ui.playroom()}});
-  const medals=makeMedals({all:yardMedals.filter(shutters('yard',yardRules).medal).concat(huntMedals,flatMedals.filter(shutters('flat',flatRules).medal)),show(m){play.medal(m);if(!$('sound').classList.contains('off'))noises.setEnabled(true);noises.play('friend')}});
+  const yardDoors=shutters('yard',yardRules),flatDoors=shutters('flat',flatRules),medals=makeMedals({all:yardMedals.concat(huntMedals,flatMedals),open:m=>flatMedals.indexOf(m)>=0?flatDoors.medal(m):huntMedals.indexOf(m)>=0||yardDoors.medal(m),show(m){play.medal(m);if(!$('sound').classList.contains('off'))noises.setEnabled(true);noises.play('friend')}});
   // Tickets for the games one could play for ever, the sums that earn them, «Профи»: one of each for the yard and the flat.
   const tickets=makeTickets(),study=makeStudy({hud:$('hud'),sound,noises,medals,tickets,say:(...v)=>say(...v)});
   const pro=makePro({show:q=>play.medal({name:q.title?q.title+': профи!':'Профи!',icon:q.icon||'pro',text:'Открылось! Ищи звёздочку'})});
@@ -120,7 +120,7 @@ export function makeOuting({world,sound,s,ui}){
     if(was)walk.swap('cat');
     if(crew)gather();
     walk.antics=makeAntics(yardPlace({walk,crew:crew||lonely(walk),nav,emit:event,winter:season==='winter'}));
-    walk.games=makeGames({walk,nav,season,shut:shutters('yard',yardRules).shut,keep,tickets,pro,emit:event,tell:(...n)=>{if(crew&&!echo)crew.tell('game',...n)}});
+    walk.games=makeGames({walk,nav,season,shut:yardDoors.shut,sign:(n,day)=>signOf('yard',n,day),keep,tickets,pro,emit:event,tell:(...n)=>{if(crew&&!echo)crew.tell('game',...n)}});
     alarm=makeAlarm(walk);
     // The way home, see door.js: what of it belongs to the page.
     doorway().hooks({say,leave:()=>event('leave'),home:()=>goHome(),trail:()=>show(60),run(){sound.play('hint');say('Бежим домой!',1.8)}});
@@ -545,6 +545,7 @@ export function makeOuting({world,sound,s,ui}){
     meow(h,k=1){const a=h===walk.skin?walk.cat:walk.mate,g=loud(a)*k;if(a===walk.cat){mewAge=0;mewIndex++}else{mateAge=0;mateIndex++}if(g>.05)sound.play('meow',a===walk.cat?mewIndex:mateIndex,g)},
     get winter(){return season==='winter'}};
   function event(name,d){
+    if(name==='door'){say('Тут будет новая игра! '+sleeps(d.day),2.6);return}
     if(crew&&!echo)tell(name,d);
     // On the way out the car is put in order without a sound.
     if(!active&&/^car-/.test(name))return;
@@ -714,6 +715,12 @@ export function makeOuting({world,sound,s,ui}){
       if(d.mine){play.awards(d.list,self());noises.play('fanfare');for(const q of d.list)if(q.hero===self()&&q.medal)medals.give(q.medal)}
     }else if(d.what==='off'){play.awards(null);if(d.why==='few')say('Позови друзей: вместе веселее!',3)}
   }
+  // What the calendar has just opened says so on its card, see calendar.js. The page is older than the new day: a new one.
+  const gifts=giftBook();
+  function novelties(place,list){
+    for(const c of list)c.fresh=!c.pro&&gifts.fresh(place,c.game);
+    if(stale())list.push({id:'gift-day',title:'Новый подарок!',icon:'gift',fresh:true,go:()=>location.reload()});return list
+  }
   // «Во что поиграем?»: every card starts a game or leads to it.
   const reasons={busy:'Сейчас уже играем!',few:'Нужны друзья! Позови их.',winter:'Это зимняя игра!',summer:'Это летняя игра!',girl:'Это для Девочки!',dog:'Это для Лили!',cat:'Это для кота!'};
   // Whom I would have to be for this card, and may be at once: nobody else plays him. Else ''.
@@ -721,11 +728,11 @@ export function makeOuting({world,sound,s,ui}){
   const turns=off=>off==='cat'?free('cat')?'cat':free('red')?'red':'':(off==='girl'||off==='dog')&&free(off)?off:'';
   function playroom(){
     if(busy||mode||!walk||walk.car.riding())return;
-    const list=walk.games.menu(),pals=together()?others.filter(q=>q.here&&!walk.games.secret(crew.body(q.hero))):none;
+    const list=novelties('yard',walk.games.menu()),pals=together()?others.filter(q=>q.here&&!walk.games.secret(crew.body(q.hero))):none;
     for(const c of list){c.mates=null;c.be=c.pro?'':turns(c.off);if(c.be)c.off=''}
     // Where a friend is this very moment. His ride may be full or may not be for me: then the card says so.
     for(const q of pals){const name=walk.games.plays(q.hero),c=name&&list.find(c=>c.game===name&&!c.pro);if(c)(c.mates=c.mates||[]).push({hero:q.hero,name:known(q.hero,q.name)})}
-    play.window(list,{tickets,me:self(),company:!!pals.length,medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick:id=>choose(list.find(q=>q.id===id))})
+    play.window(list,{tickets,me:self(),company:!!pals.length,medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),later:waiting('yard',season),pick(id){const g=list.find(q=>q.id===id);if(g)gifts.tried('yard',g.game);choose(g)}})
   }
   // `meant`: a card for another hero. I become him, and then the same card goes on, see frame().
   let meant=null;
@@ -1206,7 +1213,7 @@ export function makeOuting({world,sound,s,ui}){
     if(mode||walk.car.riding()||walk.antics&&walk.antics.view())offered.doing=null;else if(due)offered.doing=walk.button();
     const doing=offered.doing;face.act(doing);face.hop(doing&&doing.hop);
     const peep=mode?null:walk.hunt.peep();face.peep(peep,peep&&yard.project(peep.b.x,peep.b.y+.46,peep.b.z));
-    const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);{const c=mode||filming||still?null:walk.games.rounds.encore();play.again(c,c&&(()=>{dismount();walk.games.rounds.start(c.name)}))}play.gauge(mode||still?null:walk.games.gauge());play.pads(mode||still||filming?null:walk.games.pads());face.speech(mode?null:walk.games.speech());
+    const only=walk.games.only();play.button(!mode&&!filming&&!still&&!walk.car.riding()&&!only);play.news(gifts.news('yard'));play.round(mode?null:walk.games.rounds.view(),walk.games.rounds.quit);{const c=mode||filming||still?null:walk.games.rounds.encore();play.again(c,c&&(()=>{dismount();walk.games.rounds.start(c.name)}))}play.gauge(mode||still?null:walk.games.gauge());play.pads(mode||still||filming?null:walk.games.pads());face.speech(mode?null:walk.games.speech());
     if(walk.antics){if(mode||filming)offered.prank=null;else if(due)offered.prank=walk.antics.button();face.prank(offered.prank,walk.antics.waiting())}
     const w=walk.wish(),own=feline();
     face.calls(!!w&&!!w.voice&&!mode);
@@ -1316,7 +1323,7 @@ export function makeOuting({world,sound,s,ui}){
     if(mode!=='end')face.card('');
     return true
   }
-  return {showing:()=>play.showing()||study.showing()||active&&(face.showing()||circle.showing()||dash.showing()),play,medals,tickets,pro,study,keep,open,close,frame,click,key,keyup,tap,orbit,finger,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
+  return {novelties,gifts,showing:()=>play.showing()||study.showing()||active&&(face.showing()||circle.showing()||dash.showing()),play,medals,tickets,pro,study,keep,open,close,frame,click,key,keyup,tap,orbit,finger,center,map,door,tapDoor,escape,active:()=>active,season:()=>season,pickSeason,atMenu,weather,wished:wished.now,party:()=>!!party,crewButton:face.crewButton,
     // For social.js: news from the server while the yard is open.
     // The same button, sounds and flash for the pranks at home, see home-antics.js.
     // And the names and portraits of the friends for home-visit.js.

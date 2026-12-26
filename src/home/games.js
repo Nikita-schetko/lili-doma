@@ -300,8 +300,8 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     whisper:()=>first('whisper'),view:()=>first('view'),gauge:()=>first('gauge'),pads:()=>first('pads'),finger(phase,q){if(phase===0)touched=all.find(g=>g.finger&&(!g.busy||g.busy())&&g.finger(0,q))||null;else if(touched){const g=touched;if(phase===2)touched=null;return !!g.finger(phase,q)}return !!touched},nameless:b=>any('nameless',b),secret:b=>any('secret',b),full:()=>any('full'),nooks:()=>any('nooks'),keeps:h=>any('keeps',h),fit:(b,h)=>{for(const g of all)if(g.fit)g.fit(b,h)},
     menu(){
       const on=rounds.open()?rounds.now().name:'';
-      const out=rounds.cards.map(c=>({id:'round:'+c.name,title:c.title,icon:c.icon,all:true,ticket:c.name===on?'':c.ticket,off:c.name===on?'':rounds.why(c.name),go:()=>c.name===on?rounds.join():rounds.start(c.name)})).filter(c=>c.off!=='summer'&&c.off!=='winter');
-      for(const g of all)if(g.menu)for(const c of g.menu()||none)out.push(c);return out
+      const out=rounds.cards.map(c=>({id:'round:'+c.name,game:c.name,title:c.title,icon:c.icon,all:true,ticket:c.name===on?'':c.ticket,off:c.name===on?'':rounds.why(c.name),go:()=>c.name===on?rounds.join():rounds.start(c.name)})).filter(c=>c.off!=='summer'&&c.off!=='winter');
+      for(const g of all)if(g.menu)for(const c of g.menu()||none){c.game=g.name;out.push(c)}return out
     },
     greet,
     hear(h,v){const g=all[v[0]];if(g&&g.hear)g.hear(h,...v.slice(1))}}

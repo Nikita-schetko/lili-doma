@@ -7,7 +7,7 @@ import {heroes} from '../rounds.js';
 import {names as marks} from '../yard/keep.js';
 import {rooms,roomAt} from '../world.js';
 import {rules as made} from './rules.js';
-import {shutters} from '../calendar.js';
+import {shutters,waiting} from '../calendar.js';
 
 // The page around games.js: whose flat it is just now, the yellow button, the window «Во что поиграем?»,
 // the banner, the lens, the light, what one sees and hears of the games (shows.js). Two kinds of stay have
@@ -126,9 +126,9 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     if(toybox)list.push({id:'flat:toys',title:'Шалости',icon:'tricks',go:shelf});
     list.push({id:'flat:out',title:'Гулять во дворе',icon:'outdoors',out:true,at:{x:0,z:4.3},then:()=>s.door.out()});
     const r=rules.rounds.now(),pals=r&&r.key!=='end'?r.players().filter(h=>h!==me()&&r.live(h)):[],card=pals.length&&list.find(c=>c.id==='round:'+r.name);if(card)card.mates=pals.map(h=>({hero:h,name:called(h)}));
-    ui.window(list,{tickets,place:'Дома',company:!!s.house&&['girl','dog','cat','red'].some(h=>h!==me()&&s.house.crew.here(h)),medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick(id){
+    ui.window(outing.novelties('flat',list),{tickets,later:waiting('flat',outing.season()),place:'Дома',company:!!s.house&&['girl','dog','cat','red'].some(h=>h!==me()&&s.house.crew.here(h)),medals:medals.list,told:m=>say(medals.count(m.id)?m.name+'!':m.hint,3.2),pick(id){
       const g=list.find(q=>q.id===id);if(!g||!rules)return;
-      if(g.off){say(reasons[g.off]||g.off,2.4);return}
+      outing.gifts.tried('flat',g.game);if(g.off){say(reasons[g.off]||g.off,2.4);return}
       // The window is still open at this moment, and with it nothing is free.
       ui.hide();if(nooks.busy())nooks.free();
       // With a toy in the mouth no game would begin, and nobody would know why.
@@ -168,7 +168,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     won=mine;shown=mine?o:null;face.act(shown);face.hop(shown&&shown.hop);
     flag('flat-first',mine||rules.busy()||!!name);flag('flat-busy',rules.busy()||!!name);flag('flat-act',mine);
     others(off?[]:rules.extras());
-    ui.button(!off&&!rules.busy()&&!name&&!s.carry&&!s.projecting&&!nooks.coming());
+    ui.button(!off&&!rules.busy()&&!name&&!s.carry&&!s.projecting&&!nooks.coming());ui.news(outing.gifts.news('flat'));
     // Somebody calls while he sits in a nook, has a toy in his mouth or lies in the bunk: then it is the banner that asks.
     // The strings and the xylophone cover all the other buttons, only the banner with class `ask` shows through.
     const call=rules.rounds.view(),yes=!!call&&call.call&&(!(mine&&/^round-/.test(o.id))||/strings-on|tunes-on/.test(hud.className))&&!paused()&&!quiet()&&!s.door.busy()&&!s.activity&&!s.wash;ui.round(call,rules.rounds.quit,yes?come:null);{const c=off||paused()?null:rules.rounds.encore();ui.again(c,c&&(()=>rules.rounds.start(c.name)))}ui.gauge(off&&!hush?null:rules.gauge());ui.pads(off?null:rules.pads())

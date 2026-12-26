@@ -97,6 +97,7 @@ npm run test:yard # 1–2 минуты
 | **Общее для новых игр**: окно «Во что поиграем?», раунды, шкалу, медальки, билеты, «Профи» | `src/play-ui.js`, `rounds.js`, `skill.js`, `medals.js`, `tickets.js`, `pro.js`; гнёзда `src/yard/games.js` и `src/home/games.js`; `docs/base.md`, `homebase.md` | `play-base.mjs`, `rounds.mjs`, `yard-games.mjs`, `yard-together.mjs`, `home-games.mjs` |
 | Игру двора: `bike`, `sleigh`, `slip`, `swing`, `seek`, `worm`, `hoop`… | `src/yard/play/ИМЯ.js` правила, `ИМЯ-parts.js` вид и звук; `docs/ИМЯ.md`, список: `YARD.md`, 45 | `yard-ИМЯ.mjs`, `.cjs`; у `snow` `yard-snowball`, у `statue` и `potato` `yard-party` |
 | Игру дома: `bunk`, `cinema`, `shelf`, `hall`, `blocks`, `tag`, `hide`… | `src/home/ИМЯ.js`, `ИМЯ-parts.js`; страница `play.js`; `docs/ИМЯ.md` | `home-ИМЯ.mjs`, `.cjs`; у `hall` и `blocks` `home-mischief`, у `tag` и `hide` `home-inplace` |
+| Подарки на первом экране, какая игра в какой день, серые карточки | `src/calendar.js`, `src/gifts.js`, `later` в `play-ui.js`; `docs/calendar.md` | `calendar.mjs`, `gifts.cjs` |
 | Уроки и примеры | `src/study*.js`, `src/home/lessons.js`, `src/yard/play/sums.js`; `docs/lessons.md` | `study`, `home-lessons`, `yard-sums`, `lessons.cjs` |
 | Страницу для взрослых | `public/parent.*`, `src/parent*.js`, `api/parent.js`, `lib/base.js`; `docs/parent.md` | `parent.mjs`, `.cjs`, `access`, `login` |
 | Гитару, ксилофон, колонку и свои песни | `src/home/strings*`, `tunes*`, `speaker*`, `src/jukebox*.js`; `docs/strings.md`, `tunes.md`, `music-engine.md` | `home-strings`, `home-tunes`, `jukebox` |
@@ -133,7 +134,7 @@ npm run test:yard # 1–2 минуты
 
 **Оси.** Метры, Y вверх. `heading` 0 смотрит в +Z, вперёд = `(sin h, cos h)`. Камера: `yaw = PI − heading`. Пол для лап .018. Мебель задана от центра комнаты, `localPoint()` переводит в мир. Карта: `x' = 216+60x`, `y' = 452+60z`. У двора своя сцена и свои координаты.
 
-**Сохранение.** `localStorage`, ключи `lili.3d.*`: `save.1` (пишется только в режиме `play`), `muted`, `camera`; двор: `walks`, `friends`, `kadjar`, `season`, `keep`; новые игры: `medals`, `tickets`, `pro`, `lessons`, `lessons.rules`, `parent`, `device`, `bells`, `slip`, `strings`. Семейная комната: `lili.family.home`, `lili.hall.*`, в `sessionStorage` `lili.seat.*`: там код комнаты, не печатай и не стирай заодно.
+**Сохранение.** `localStorage`, ключи `lili.3d.*`: `save.1` (пишется только в режиме `play`), `muted`, `camera`; двор: `walks`, `friends`, `kadjar`, `season`, `keep`; новые игры: `medals`, `tickets`, `pro`, `lessons`, `lessons.rules`, `parent`, `device`, `bells`, `slip`, `strings`, `gifts`. Семейная комната: `lili.family.home`, `lili.hall.*`, в `sessionStorage` `lili.seat.*`: там код комнаты, не печатай и не стирай заодно.
 
 **Мокрая шерсть** живёт только в ванне, `dog.update()` её сушит: `YARD.md`, раздел 7.
 

@@ -369,7 +369,7 @@ export function makeYardUI(click,pickSeason){
       act.hidden=!a;if(!a)return;
       act.classList.toggle('waits',a.id==='snow-wait');
       point(act.querySelector('use'),own(a.face||iconId(seasonal(a.icon,snowy))));
-      act.classList.toggle('way',a.id==='leave');act.querySelector('span').textContent=a.label;act.setAttribute('aria-label',a.label);act.title=a.label+' (X)';
+      act.classList.toggle('way',a.id==='leave'||a.icon==='lock');act.querySelector('span').textContent=a.label;act.setAttribute('aria-label',a.label);act.title=a.label+' (X)';
       act.style.animation='none';void act.offsetWidth;act.style.animation=''
     }),
     // What we can do together with the friend next to me, see antics.js.

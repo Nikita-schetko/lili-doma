@@ -1,3 +1,4 @@
+import {setClock} from './calendar.js';
 import {token} from './duo-link.js';
 import {watchHall} from './hall-link.js';
 import {title} from './own.js';
@@ -28,7 +29,7 @@ async function home(){
   try{
     return await Promise.race([
       fetch('/api/home',{mode:'same-origin',credentials:'same-origin',cache:'no-store',redirect:'error'})
-        .then(r=>{if(!r.ok)throw Error();return r.json()}),
+        .then(r=>{if(!r.ok)throw Error();setClock(Date.parse(r.headers.get('date')));return r.json()}),
       new Promise((_,fail)=>{timer=setTimeout(fail,4500)})
     ])
   }finally{clearTimeout(timer)}
