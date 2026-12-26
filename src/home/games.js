@@ -208,6 +208,9 @@ export function makeHomeGames({host,season='winter',random=Math.random,keep,emit
     // Who waits for a round to begin is not sent to bed or after a slipper meanwhile.
     const name=only()||(rounds.now()&&!rounds.open()&&rounds.now().at===0&&rounds.now().in(me())?'rounds':''),room=host.room();
     for(const g of all)if(g.offers&&sole(g,name))for(const o of g.offers(b)||none){
+      // On the way to what the window has sent him to, the jokes along the road keep quiet: a child would press them.
+      // What he has in his hands or his part in a round has a very low `bias` and stays.
+      if(order&&!(o.bias<=-9))continue;
       const d=gap(b,o.at);if(d<=o.range&&(o.far||d<.9||host.roomOf(o.at)===room))stock.push(Object.assign({},o,{score:d+(o.bias||0)}))
     }
     return stock.sort((p,q)=>p.score-q.score)[0]||null
