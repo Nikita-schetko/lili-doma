@@ -219,7 +219,9 @@ export function makeRounds({w,tell=()=>{},emit=()=>{},tickets=freely}){
     if(r.host!==host){
       // Two of them. Everybody has to choose the same one: who has the others with him, then the first in the row.
       const own=r.boss(),theirs=own?band:r.band,alive=own||w.live(r.host)&&r.quiet<2*beat;
-      if(alive&&(his<theirs||his===theirs&&heroes.indexOf(r.host)<h)){if(own)hasty=true;return}
+      // Both have had the same company: then it is over for all of them if it is over for one, or it would end twice.
+      const ended=(at===steps(c).length-1)-(r.key==='end');
+      if(alive&&(his<theirs||his===theirs&&(ended<0||!ended&&heroes.indexOf(r.host)<h))){if(own)hasty=true;return}
       if(at<r.at&&(at+1<r.at||t<steps(c)[at][1]-2.5))again();
       r.host=host;r.missed=0
     }else if(at<r.at){if((r.ahead=(r.ahead||0)+1)<3)return;again()}
