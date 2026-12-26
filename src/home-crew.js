@@ -72,6 +72,7 @@ export function makeHousehold({s,nav,hero,seats,send,emit=()=>{},hear=()=>{},now
   Object.defineProperty(own,'pace',{get:()=>s.speed*paces[hero],set(v){s.speed=v/paces[hero]}});
   const minds={},voices={};for(const h of heroes)voices[h]={n:0,age:9};
   let time=0,closed=false,pal='',led=null;
+  const sight={};
   const walk={body:h=>bodies[h],get games(){return s.games||null},
     // It was his player's until now, or it is mine no more. He goes on from where he stands.
     handed(h,mine){
@@ -305,7 +306,10 @@ export function makeHousehold({s,nav,hero,seats,send,emit=()=>{},hear=()=>{},now
     time+=dt;
     own.wave=Math.max(0,own.wave-dt);own.cheer=Math.max(0,own.cheer-dt);own.swat=s.swat||0;
     for(const h of heroes)voices[h].age+=dt;
-    crew.pose(dt);lead(dt);part(dt);
+    crew.pose(dt);lead(dt);
+    // He was out of sight, and the games could not take off him what they had put on: he comes in as himself.
+    for(const h of heroes){const a=bodies[h];if(a!==own&&a.out!==!!sight[h]){sight[h]=a.out;a.fun=null;a.tilt=a.bank=a.tumble=a.sink=0}}
+    part(dt);
     s.other=bodies[partner()||'girl'];
     crew.flush()
   }

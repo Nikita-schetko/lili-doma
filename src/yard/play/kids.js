@@ -84,7 +84,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     if(code===JUMP||code===BOO){k.bother=min(6,k.bother+1);k.had=core.time+(k.i===2?9:0);if(k.i===1&&winter&&core.fort.k>.3){core.fort.k=max(.05,core.fort.k-.34);core.fort.shake=1;cue(k,'crash',{x:fort.x,z:fort.z})}}
     if(code===PEACE)k.bother=0;
     if(code===BOO||code===JUMP)for(const q of kids)if(q!==k&&gap(q,k)<7&&quiet(q))q.glee=2.6;
-    if(who&&body(who)&&t<.4&&(code===BOO||code===PET||code===LICK||code===FIVE||code===PEACE))core.films[who]={code,t:0,k};
+    if(who&&body(who)&&t<.4&&(code===BOO||code===PET||code===LICK||code===FIVE||code===PEACE))part(who,code,k);
     if(code===DOWN)k.puff=0
   }
   function act(k,code,who='',arg=0,x=k.x,z=k.z){
@@ -302,7 +302,7 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
   const packed=()=>tag.by[0]+5*tag.by[1]+25*tag.by[2];
   function pass(){tag.R.share(packed());if(tag.by.every(Boolean)){tag.full=1.4;tag.spare=tag.R.left}}
   function tickled(k,h){
-    tag.hits[h]=(tag.hits[h]||0)+1;k.win=1.5;k.puff=0;core.films[h]={code:TICKLE+90,t:0,k};cue(k,'tickle',{who:h,mine:h===me()})
+    tag.hits[h]=(tag.hits[h]||0)+1;k.win=1.5;k.puff=0;part(h,TICKLE+90,k);cue(k,'tickle',{who:h,mine:h===me()})
   }
   function chase(dt){
     const R=tag.R,h=me(),a=lead();tag.safe-=dt;tag.rest-=dt;tag.grab=max(0,tag.grab-dt);
@@ -361,9 +361,9 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
   const offers_=[],mk=(id,label,icon,tap)=>({id,label,icon,at:null,range:1.9,bias:-1,tap:()=>tap(kids[pick.i])}),pick={i:0};
   const oBoo=mk('kids-boo','Бу!','kids-boo',boo),oHi=mk('kids-hi','','kids-five',k=>{greet(k);watch(k,2)}),oPeace=mk('kids-peace','Мириться!','kids-heart',k=>{act(k,PEACE,me());watch(k,2.4)}),oTag=mk('kids-tag','Салки!','kids-tag',()=>rounds&&rounds.start('kids'));
   oBoo.bias=-2.3;oBoo.range=1.95;oBoo.hop=1;oBoo.soon=true;oPeace.range=2.4;oPeace.bias=-2;oPeace.hop=1;oTag.range=2.6;oTag.hop=1;oTag.bias=-1.4;
-  const oGrab={id:'kids-grab',label:'Хватай!',icon:'kids-grab',at:null,range:3,bias:-50,hop:3,soon:true,tap(){tag.grab=.34;tag.rest=1.3;const a=lead();core.films[me()]={code:TICKLE+91,t:0,k:kids[pick.i]};emit('grab',{x:a.x,z:a.z})}};
+  const oGrab={id:'kids-grab',label:'Хватай!',icon:'kids-grab',at:null,range:3,bias:-50,hop:3,soon:true,tap(){tag.grab=.34;tag.rest=1.3;const a=lead();part(me(),TICKLE+91,kids[pick.i]);emit('grab',{x:a.x,z:a.z})}};
   const oScare={id:'kids-scare',label:'Бу!',icon:'kids-boo',at:null,range:3,bias:-50,hop:1,soon:true,tap(){const k=kids[pick.i];tag.rest=4.5;tell(SCARE,k.i);scare(k,me())}};
-  function scare(k,h){k.puff=1.7;k.quick=0;k.t=0;core.films[h]={code:BOO,t:0,k};cue(k,'shriek');k.scared=core.time}
+  function scare(k,h){k.puff=1.7;k.quick=0;k.t=0;part(h,BOO,k);cue(k,'shriek');k.scared=core.time}
   function nearest(a,ok,far=3){let b=null,d=far;for(const k of kids)if(ok(k)){const l=gap(a,k);if(l<d){d=l;b=k}}return b}
   function offers(a){
     offers_.length=0;const h=me();if(!out(h)||a!==lead())return none;
@@ -436,6 +436,8 @@ export function makeKids({walk,nav,season='summer',random=Math.random,rounds=nul
     for(const k of kids){const t0=k.since===0?-1:k.t,c=k.code;run(k,dt);if(k.code===c)cues(k,t0)}
     acts(dt);report(dt);if(lens){lensFor-=dt;if(lensFor<=0||lensFor<1.4&&lead().pace>1)lens=null}
   }
+  // The pose of the film before goes first: a friend would keep it for good, nobody else knows of it.
+  function part(h,code,k){if(core.films[h])bare(h);core.films[h]={code,t:0,k}}
   function bare(h){const f=core.films[h],a=body(h);core.films[h]=null;if(!f||!a)return;if(a.fun===f.pose)a.fun=null;if(walk.mime&&f.pose)walk.mime(a,null)}
   function release(){for(const h in core.films)if(core.films[h])bare(h);lens=null;tag.grab=0}
   return {core,kids,names,round:roundCard,offers,tick,hear,things,release,cover,act,

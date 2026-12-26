@@ -131,8 +131,10 @@ export function makeKitten({walk,nav,season='summer',random=Math.random,keep,emi
     Object.assign(k,{x:q.x,z:q.z,y:floorY,heading:atan2(b.x-q.x,b.z-q.z),speed:0,air:false,vy:0,seat:null,on:0,dark:0});
     mode='run';way=null;trail=[];gag=flip=null;pi(1,.8)
   }
-  function toHome(){Object.assign(k,{x:home.x,z:home.z,y:floorY,heading:-1,speed:0,air:false,vy:0,seat:null,on:0,dark:0});mode='home';gag=flip=film=null;boss='';fear=0}
-  function toNest(){Object.assign(k,{x:nest.x,z:nest.z,y:floorY,heading:nest.heading,speed:0,air:false,vy:0,seat:null,on:0,dark:1});mode='hide';gag=flip=film=null;boss=''}
+  // Broken off by somebody who is gone: whoever had the pose of the film gets his own face back.
+  function bareAll(){stage.dogFun=null;if(dog.fun===hush)dog.fun=null;for(const h of ['girl','dog','cat','red']){const b=bodyOf(h);if(b&&b.fun===mime)b.fun=null}court=null}
+  function toHome(){bareAll();Object.assign(k,{x:home.x,z:home.z,y:floorY,heading:-1,speed:0,air:false,vy:0,seat:null,on:0,dark:0});mode='home';gag=flip=film=null;boss='';fear=0}
+  function toNest(){bareAll();Object.assign(k,{x:nest.x,z:nest.z,y:floorY,heading:nest.heading,speed:0,air:false,vy:0,seat:null,on:0,dark:1});mode='hide';gag=flip=film=null;boss=''}
 
   // ---- The little films. Every screen starts the same one from one message.
   function start(kind,h,extra=0,loud=true){
@@ -610,7 +612,7 @@ export function makeKitten({walk,nav,season='summer',random=Math.random,keep,emi
     if(!k.air&&k.speed>1)k.up=.026*abs(sin(time*13))
   }
   // Her cat has gone: a moment on her own, then back to where she lives.
-  function leave(){boss='';film=null;gag=null;const c=cats()[0]||['cat','red'].filter(about)[0];if(c){lead(c);mode='follow';return}mode='alone';out=0;k.on=0;k.seat=null;k.y=floorY}
+  function leave(){bareAll();boss='';film=null;gag=null;const c=cats()[0]||['cat','red'].filter(about)[0];if(c){lead(c);mode='follow';return}mode='alone';out=0;k.on=0;k.seat=null;k.y=floorY}
   function alone(dt){
     k.seen=true;out+=dt;k.pose='sit';calm(dt);k.look=1;k.turn=.8*sin(time*1.3);
     const c=cats()[0];if(c){lead(c);mode='follow';return}

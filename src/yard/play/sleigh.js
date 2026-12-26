@@ -512,7 +512,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
     if(n>=W.marks.length){l.n=n;home1();return}l.n=n;if(n>was)passed(n-1);if(n<W.CREST+1)run.crest=0
   }
   // Whoever comes sees it where it stands, and the ride in the middle of it.
-  function greet(){if(run.on){said=-9;if(speaker())sayLap()}else if(gap(team,S.home)>.05)late=.6}
+  function greet(){if(run.on){for(const h of heroes)if(on(h)&&mine(body(h)))who(h,2);said=-9;if(speaker())sayLap()}else if(gap(team,S.home)>.05)late=.6}
 
   // ---- The walk was stopped. Whoever only plays another one of us now rides on: resume() sees that in the next step.
   function release(){
@@ -635,7 +635,7 @@ export function makeSleigh({walk,nav:ground0,season='winter',emit=()=>{},tell=()
   function has(b){for(const h of heroes)if(act(h)&&body(h)===b)return true;return false}
   const card=()=>({id:'sleigh',title:'Санки с Лили',icon:'sleigh',ticket:'sleigh',at:door(me()),then:call,off:my.on||!lili()?'busy':''});
   const star=()=>({id:'sleigh-pro',title:'Санки: на время',icon:'sleigh-pro',pro:true,ticket:'sleigh',at:door(me()),then:callPro,off:!pro.open('sleigh')?'Сначала круг без падений!':my.on||run.on||!lili()?'busy':''});
-  return {run,my,time:()=>time,guide,rider,offers,prompt,pink,wish,has,tick,tap,hear,greet,release,fit,lumps,things,call,callPro,end,gauge,tip,dive:slide1,toss,
+  return {run,my,time:()=>time,guide,rider,offers,prompt,pink,wish,has,tick,tap,hear,greet,gone:h=>leave(h,true),release,fit,lumps,things,call,callPro,end,gauge,tip,dive:slide1,toss,
     busy:()=>!!my.on,jump,
     view:()=>lens,menu:()=>[card(),star()],loose:()=>run.on&&(!!act('dog')||!!act('girl')),still:()=>!!my.on,
     nameless:b=>run.on&&(run.go||!!run.tip)&&has(b),post:b=>run.on&&has(b)?run.start:null}

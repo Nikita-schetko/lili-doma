@@ -201,6 +201,7 @@ export function makeGym(given){
     else if(kind===5){const l=heroes[v[1]];if(on[h]&&l&&on[l])won(h,l,false);else if(l&&mine(body(l))&&up(l))launch(l,F.THROWN)}
     else if(kind===7&&theirs)leave(h,false)
   }
+  function gone(h){leave(h,false);if(air[h]){delete air[h];const b=body(h);bare(b);if(b&&mine(b))ground(b)}}
   function greet(){for(const h of crowd())if(mine(body(h))&&up(h))tell(1,heroes.indexOf(h),on[h].i,2);if(up(me()))state()}
 
   // ---- The lens: from the side of the yellow arms, so that both faces are seen when two of them pull
@@ -238,7 +239,7 @@ export function makeGym(given){
     for(const h in jobs)delete jobs[h];my.on='';lens=null;eye.id=''
   }
   const has=b=>{if(b===lead()&&my.on)return true;const h=heroOf(b);return !!h&&!!(on[h]||air[h]||jobs[h])};
-  return {m,on,air,jobs,my,body,who,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,release,fit,menu,gauge,things,come,press,launch,jump,pose:shape,
+  return {m,on,air,jobs,my,body,who,offers,prompt,wish,has,tick,hear:K.listen(heard),greet,gone,release,fit,menu,gauge,things,come,press,launch,jump,pose:shape,
     busy:()=>!!my.on,view:()=>lens,tap(){if(!my.on)return false;if(my.on==='train')press();return true},
     loose:()=>['girl','dog'].some(h=>on[h]||air[h]||jobs[h]),still:()=>!!my.on,nameless:b=>{const h=heroOf(b);return !!h&&!!(up(h)||air[h])},
     post:b=>{const h=heroOf(b);return h&&up(h)?{x:rig.x-.2,z:rig.z+1.5}:null}}
