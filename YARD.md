@@ -2024,7 +2024,7 @@ BASE=http://127.0.0.1:4175/ node tests/yard-antics.cjs     # сборка debug;
 | `swing` | Качели с песенкой | `swing.md` | `yard-swing.mjs`, `.cjs` |
 | `spin` | Карусель | `spin.md` | `yard-spin.mjs`, `.cjs` |
 | `climb` | Лесенка и перекладины | `climb.md` | `yard-climb.mjs`, `.cjs` |
-| `gym` | Жёлтый тренажёр | `spin.md` | `yard-spin.mjs` |
+| `gym` | Жёлтый тренажёр | `spin.md` | `yard-gym.mjs`, `.cjs` |
 | `seek` | Раунд «Прятки» на весь двор | `seek.md` | `yard-seek.mjs`, `.cjs`, `hide-senses.mjs` |
 | `marks` | Раунд «Чей двор?», флажки на столбах | `marks.md` | `yard-marks.mjs` |
 | `wash` | Коты умываются | `marks.md` | `yard-wash.mjs` |
@@ -2047,8 +2047,8 @@ BASE=http://127.0.0.1:4175/ node tests/yard-antics.cjs     # сборка debug;
 | --- | --- | --- | --- |
 | `bunk` | Верхняя кроватка | `bunk.md` | `home-bunk.mjs`, `.cjs` |
 | `lessons` | Парта: уроки и билеты | `lessons.md` | `home-lessons.mjs`, `study.mjs`, `lessons.cjs` |
-| `hall`, `blocks` | Сны, зонтик, тапки, свет; башня и робот | `mischief.md` | `home-mischief.mjs` |
-| `tunes`, `speaker` | Ксилофон; голубая колонка | `tunes.md`, `music-engine.md` | `home-tunes.mjs`, `.cjs`, `jukebox.mjs` |
+| `hall`, `blocks` | Сны, зонтик, тапки, свет; башня и робот | `mischief.md` | `home-mischief.mjs`, `home-tower.mjs`, `.cjs` |
+| `tunes`, `speaker` | Ксилофон; голубая колонка и танцы на память | `tunes.md`, `music-engine.md` | `home-tunes.mjs`, `.cjs`, `home-dance.mjs`, `.cjs`, `jukebox.mjs` |
 | `shelf` | «Плюх с полки!» на кухне | `shelf.md` | `home-shelf.mjs`, `.cjs` |
 | `cinema` | Кино на стене | `cinema.md` | `home-cinema.mjs`, `.cjs` |
 | `tag`, `hide` | Раунды «Догонялки» и «Прятки дома» | `inplace.md` | `home-inplace.mjs` |

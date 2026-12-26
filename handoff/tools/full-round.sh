@@ -12,9 +12,9 @@ mkdir -p "$R/log"; for c in normal debug; do mkdir -p "$R/$c/preview"; rsync -a 
 (cd "$R/normal" && HOST=127.0.0.1 PORT=4175 exec node server.mjs) > "$R/log/4175.txt" 2>&1 & P1=$!
 (cd "$R/debug" && HOST=127.0.0.1 PORT=4423 exec node server.mjs) > "$R/log/4423.txt" 2>&1 & P2=$!
 trap 'kill $P1 $P2 2>/dev/null' EXIT; sleep 1
-A="yard-wait.cjs yard-leave.cjs home-nooks.cjs yard-lens.cjs yard.cjs yard-front.cjs yard-winter.cjs yard-taps.cjs yard-bells.cjs yard-climb.cjs yard-hoop.cjs yard-kids.cjs yard-party.cjs yard-spin.cjs hardship.cjs"
+A="yard-wait.cjs yard-leave.cjs home-nooks.cjs yard-lens.cjs yard.cjs yard-front.cjs yard-winter.cjs yard-taps.cjs yard-bells.cjs yard-climb.cjs yard-hoop.cjs yard-kids.cjs yard-party.cjs yard-spin.cjs yard-gym.cjs hardship.cjs"
 B="home-guest.cjs yard-grand-all.cjs home-nooks-b.cjs yard-grand-sweets.cjs boxes.cjs yard-snow.cjs yard-return.cjs yard-kadjar.cjs yard-seek.cjs yard-sleigh.cjs yard-slip.cjs yard-swing.cjs yard-worm.cjs yard-storm.cjs"
-C="alone.cjs yard-crew.cjs home-four.cjs yard-season.cjs yard-paws.cjs yard-play.cjs yard-mud.cjs yard-touch.cjs yard-door.cjs yard-antics.cjs yard-roles.cjs yard-girl.cjs season.cjs street-view.cjs home-games.cjs home-bunk.cjs home-cinema.cjs home-shelf.cjs home-strings.cjs home-tunes.cjs lessons.cjs"
+C="alone.cjs yard-crew.cjs home-four.cjs yard-season.cjs yard-paws.cjs yard-play.cjs yard-mud.cjs yard-touch.cjs yard-door.cjs yard-antics.cjs yard-roles.cjs yard-girl.cjs season.cjs street-view.cjs home-games.cjs home-bunk.cjs home-cinema.cjs home-shelf.cjs home-strings.cjs home-tunes.cjs home-dance.cjs home-tower.cjs pads.cjs lessons.cjs"
 D="meet.cjs free.cjs fetch.cjs dance.cjs visit.cjs tablet.cjs child-tabs.cjs family-room.cjs walk-together.cjs invite.cjs wifi.cjs duo.cjs powers.cjs furniture.cjs guitar-duo.cjs wash-duo.cjs tricks-duo.cjs tricks-practice.cjs family-duo.cjs cross-duo.cjs spectator.cjs voice.cjs paw-audio.cjs guitar-practice.cjs parent.cjs"
 E="dog.cjs rooms.cjs walk.cjs follow.cjs rounds.cjs views.cjs plan.cjs"
 F="yard.cjs yard-play.cjs yard-front.cjs yard-kadjar.cjs yard-winter.cjs yard-crew.cjs yard-antics.cjs yard-taps.cjs"
