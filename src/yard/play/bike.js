@@ -154,7 +154,8 @@ export function makeBike({walk,nav,season='summer',random=Math.random,emit=()=>{
     r.soft=!P.paved(b.x,b.z);
     // One finger on the button and none on the stick: straight on, and no more than that.
     const lone=r.fast&&push<.08&&!r.air;if(lone){x=sin(b.h);z=cos(b.h);push=1}
-    const dash=r.fast&&!lone&&push>.3&&!r.air&&!r.skid&&r.o<.05&&r.hold<=0?1:0;r.sp+=(dash-r.sp)*ease(dt,dash?3:6);
+    // Against a wall nobody sprints, nor does she fall off there.
+    const dash=r.fast&&!lone&&push>.3&&r.v>1.2&&!r.air&&!r.skid&&r.o<.05&&r.hold<=0?1:0;r.sp+=(dash-r.sp)*ease(dt,dash?3:6);
     const top=mix(r.soft?GRASS:TOP,r.soft?ROUGH:SPRINT,r.sp)*(r.tour?r.tour.pace:1);let aim=0,want=b.h,err=0,dir=b.h;
     for(const k of ['hold','back','bump','land','veer'])r[k]=max(0,r[k]-dt);r.mirth*=exp(-dt*.9);
     if(r.hold>0)push=0;r.push=push>.08;
