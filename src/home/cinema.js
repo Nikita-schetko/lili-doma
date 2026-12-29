@@ -60,6 +60,8 @@ export function star(n,k,t,o={}){
 
 export function makeCinema({w,nav,random=Math.random,emit,tell,taken,heroOf}){
   const proj={ord:0,kind:HOME,x:shelf.x,z:shelf.z,who:'',t:9,from:null,back:false,at:-99};
+  // The sketchbook may borrow it for the wall only while it is still on the shelf.
+  w.projectorTaken=()=>proj.kind!==HOME;
   const blind={ord:0,shut:0,how:0,t:9,p:0,at:-99};
   const film={ord:0,n:0,count:0,t:0,born:.8,since:99,by:'',z:0,y:0,on:false,taunt:99,fright:0,jump:99,at:-99};
   const pulls={},doing={},films={},wants={},guests={},still={},skill=makeSkill({wide:.20,from:.40,to:.92,random}),aimer=makeSkill({random});

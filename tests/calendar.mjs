@@ -10,7 +10,7 @@ import {list as homeList,makeHomeGames} from '../src/home/games.js';
 const yard=shutters('yard',rules),home=shutters('flat',flat);begin('2026-12-26');
 for(const p of ['yard','flat'])for(const n of doors[p])assert((p==='yard'?rules:flat).some(r=>r[0]===n),'an open door without a game: '+n);
 assert(yard.shut('spin')&&yard.shut('kids')&&!yard.shut('bike')&&!yard.shut('worm')&&!yard.shut('slide')&&!yard.shut('rounds')&&home.shut('cinema')&&!home.shut('hall')&&!home.shut('lessons'));
-const left=medals.filter(yard.medal).map(m=>m.id).concat(flatMedals.filter(home.medal).map(m=>m.id));assert(left.length>4&&left.every(id=>/^(bike|sleigh|worm|snow|hunt|lessons|den|spa|hall)/.test(id)),left.join());
+const left=medals.filter(yard.medal).map(m=>m.id).concat(flatMedals.filter(home.medal).map(m=>m.id));assert(left.length>4&&left.every(id=>/^(bike|sleigh|worm|snow|hunt|lessons|den|spa|paint|hall)/.test(id)),left.join());
 calendar.all=true;assert(!yard.shut('spin')&&!home.shut('cinema')&&medals.every(yard.medal));calendar.all=false;
 
 const may=/^(round:worm|bike|sleigh)/;
