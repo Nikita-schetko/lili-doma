@@ -12,6 +12,7 @@ import {hideParts,hideIcons,hideGaps,hideRecipes} from './hide-parts.js';
 import {stringsParts,stringsIcons,stringsGaps,stringsRecipes} from './strings-parts.js';
 import {pancakesParts,pancakesIcons,pancakesGaps,pancakesRecipes} from './pancakes-parts.js';
 import {denParts,denIcons,denGaps,denRecipes} from './den-parts.js';
+import {spaParts,spaIcons,spaGaps,spaRecipes} from './spa-parts.js';
 export const shows=[
   ['bunk',bunkParts],
   ['lessons',lessonsParts],
@@ -25,8 +26,9 @@ export const shows=[
   ['hide',hideParts],
   ['strings',stringsParts],
   ['pancakes',pancakesParts],
-  ['den',denParts]
+  ['den',denParts],
+  ['spa',spaParts]
 ];
-export const icons=[bunkIcons,lessonsIcons,hallIcons,blocksIcons,tunesIcons,speakerIcons,shelfIcons,cinemaIcons,tagIcons,hideIcons,stringsIcons,pancakesIcons,denIcons].join('');
-export const gaps=Object.assign({},bunkGaps,lessonsGaps,hallGaps,blocksGaps,tunesGaps,speakerGaps,shelfGaps,cinemaGaps,tagGaps,hideGaps,stringsGaps,pancakesGaps,denGaps);
-export const recipes=kitchen=>Object.assign({},bunkRecipes(kitchen),lessonsRecipes(kitchen),hallRecipes(kitchen),blocksRecipes(kitchen),tunesRecipes(kitchen),speakerRecipes(kitchen),shelfRecipes(kitchen),cinemaRecipes(kitchen),tagRecipes(kitchen),hideRecipes(kitchen),stringsRecipes(kitchen),pancakesRecipes(kitchen),denRecipes(kitchen));
+export const icons=[bunkIcons,lessonsIcons,hallIcons,blocksIcons,tunesIcons,speakerIcons,shelfIcons,cinemaIcons,tagIcons,hideIcons,stringsIcons,pancakesIcons,denIcons,spaIcons].join('');
+export const gaps=Object.assign({},bunkGaps,lessonsGaps,hallGaps,blocksGaps,tunesGaps,speakerGaps,shelfGaps,cinemaGaps,tagGaps,hideGaps,stringsGaps,pancakesGaps,denGaps,spaGaps);
+export const recipes=kitchen=>Object.assign({},bunkRecipes(kitchen),lessonsRecipes(kitchen),hallRecipes(kitchen),blocksRecipes(kitchen),tunesRecipes(kitchen),speakerRecipes(kitchen),shelfRecipes(kitchen),cinemaRecipes(kitchen),tagRecipes(kitchen),hideRecipes(kitchen),stringsRecipes(kitchen),pancakesRecipes(kitchen),denRecipes(kitchen),spaRecipes(kitchen));

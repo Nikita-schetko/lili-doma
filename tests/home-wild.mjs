@@ -221,5 +221,5 @@ for(const name of ['tag','hide']){
 const began=Date.now();for(let n=first;n<first+runs;n++){try{play(n)}catch(e){console.error('seed '+n);throw e}if(loud)console.log('seed '+n+' '+((Date.now()-began)/1000).toFixed(0)+' s, faults '+faults.size)}
 if(loud)console.log('seconds in a game: '+Object.keys(played).map(k=>k+' '+played[k].toFixed(0)).join(', '));
 for(const [k,q] of faults)console.log('  · '+k+' ×'+q.n+'\n    '+q.text);
-assert.equal(faults.size,0,'the flat does not bear wild hands');assert.equal(list.length,14);
+assert.equal(faults.size,0,'the flat does not bear wild hands');assert.equal(list.length,15);
 console.log('PASS · wild hands in the flat: '+runs+' × '+seconds+' s, one to four players, all games at once')

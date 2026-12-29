@@ -13,6 +13,7 @@ import {makeHide,hideMedals} from './hide.js';
 import {makeStrings,stringsMedals} from './strings.js';
 import {makePancakes,pancakesMedals} from './pancakes.js';
 import {makeDen,denMedals} from './den.js';
+import {makeSpa,spaMedals} from './spa.js';
 export const rules=[
   ['bunk',makeBunk],
   ['lessons',makeLessons],
@@ -26,6 +27,7 @@ export const rules=[
   ['hide',makeHide],
   ['strings',makeStrings],
   ['pancakes',makePancakes],
-  ['den',makeDen]
+  ['den',makeDen],
+  ['spa',makeSpa]
 ];
-export const medals=[].concat(bunkMedals,lessonsMedals,hallMedals,blocksMedals,tunesMedals,speakerMedals,shelfMedals,cinemaMedals,tagMedals,hideMedals,stringsMedals,pancakesMedals,denMedals);
+export const medals=[].concat(bunkMedals,lessonsMedals,hallMedals,blocksMedals,tunesMedals,speakerMedals,shelfMedals,cinemaMedals,tagMedals,hideMedals,stringsMedals,pancakesMedals,denMedals,spaMedals);

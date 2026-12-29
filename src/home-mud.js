@@ -60,7 +60,9 @@ export function makeHomeMud({s,world,nav,fun,sound,noise=()=>{},season=()=>'summ
 
   // ---- In the tub: each paw where it is washed, the belly under the towel.
   function bathe(dt){
-    const w=s.wash;
+    const w=s.wash,salon=s.games&&s.games.salon;
+    // After a walk, rinsing all four spots also clears mud and footprints.
+    if(salon&&salon.id&&salon.rinsed===15&&mine()&&(mud.level||mud.body)){mud.clean();finish()}
     if(!w){
       // Out of the tub she looks at us, and between us the first prints vanish. Whoever runs back sees
       // the others go out right before her nose, one after another.
@@ -233,7 +235,7 @@ export function makeHomeMud({s,world,nav,fun,sound,noise=()=>{},season=()=>'summ
       const w=s.wash,b=w.paw>=0||w.aim||w.dry>0&&w.dry<.83?1:.25;tend.k=min(1,tend.k+dt*2.5);bent=nurse;
       tend.lean=(.30+.18*b)*(w.winter?.55:1);tend.right=tend.left=1;tend.lx=.24+.03*sin(time*9)*b;tend.ly=.62;tend.lz=w.winter?.36:.42;tend.rx=-.02;tend.ry=.60+.02*sin(time*11)*b;tend.rz=w.winter?.37:.44;tend.flat=1;tend.hx=.28;tend.hy=.35;tend.laugh=w.dry>.83?.8:.2;nurse.fun=tend
     }else if(tend.k&&((tend.k=max(0,tend.k-dt*3.5))===0||bent.fun!==tend||(bent.speed||0)>.3)){tend.k=0;if(bent.fun===tend)bent.fun=null}
-    const me=s.house?s.house.hero:'dog',calm=!still&&!busy()&&!s.wash&&!s.carry&&!s.projecting&&!s.activity&&!(s.door&&s.door.busy())&&!(s.antics&&s.antics.view())&&!(s.nooks&&(s.nooks.busy()||s.nooks.inside('dog')));
+    const me=s.house?s.house.hero:'dog',calm=!still&&!busy()&&!s.wash&&!(s.games&&s.games.salon&&s.games.salon.id)&&!s.carry&&!s.projecting&&!s.activity&&!(s.door&&s.door.busy())&&!(s.antics&&s.antics.view())&&!(s.nooks&&(s.nooks.busy()||s.nooks.inside('dog')));
     const on=calm&&lili&&mud.stage>1&&thinking()&&!fun.wash.waiting();
     if(on!==shown){shown=on;way=[];wayAt=0}
     if(on&&(wayAt-=dt)<=0){wayAt=.45;way=s.room==='bath'?[]:nav.path(s.p,[bath])}
