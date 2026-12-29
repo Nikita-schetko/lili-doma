@@ -55,7 +55,7 @@ function unpack(list){
 export function makeBook({w,tell,emit}){
   const n={open:false,page:0,mode:0,turn:0,fold:0,rev:0,clock:0,version:0,wall:false,rolls:artists.map(roll)};
   const mine=artists.indexOf(w.me()),peers={},helpers=[],later=[],repairs=[],without=[],own=()=>n.rolls[mine];
-  let pen=null,sent=0,speak=0,send=0,ask=0,sequence=0,missing=0,cheer=0;
+  let pen=null,sent=0,speak=0,send=0,ask=0,sequence=0,missing=0,cheer=0,offer=0;
   const other=i=>!!peers[i],inBook=i=>i===mine?n.open:other(i);
   const hands=()=>[0,1,2,3].filter(inBook);
   const owner=()=>inBook(floor(n.page/4)%4)?floor(n.page/4)%4:hands()[0];
@@ -68,18 +68,21 @@ export function makeBook({w,tell,emit}){
   const next=()=>{for(let j=1;j<=4;j++){const i=(mine+j)%4;if(inBook(i))return i}return mine};
   function page(id){
     Object.assign(n,{page:id,mode:id%4,turn:floor(id/4)%4,fold:0,rev:0,clock:0,wall:false,rolls:artists.map(roll)});
-    n.version++;missing=sent=0;repairs.length=0;pen=null;ask=send=0;
+    n.version++;missing=sent=0;repairs.length=0;pen=null;ask=send=offer=0;
     helpers.length=without.length=0;for(const i in peers)peers[i].wall=false
   }
   // A heartbeat includes the four contiguous lengths. A later word cannot hide a gap in the middle.
   function signal(leaving=false){
-    if(!n.open||!n.page||!n.mode)return;
+    if(!n.mode||!n.open&&!leaving)return;
     speak=w.time+1.65;
-    tell(leaving?3:n.wall?2:1,n.page,n.rev*16+n.fold*4+n.turn,++sequence,...n.rolls.map((r,i)=>i===mine?min(sent,r.n):r.n))
+    tell(leaving?3:n.wall?2:1,n.page,n.rev*16+n.fold*4+n.turn,++sequence,...n.rolls.map((r,i)=>i===mine&&!leaving?min(sent,r.n):r.n))
   }
   function begin(mode){
     if(!n.open||!int(mode,1,3)||n.mode&&owner()!==mine)return false;
-    page((floor(n.page/16)+1)*16+mine*4+mode);if(mode===PASS&&hands().length===1)squiggle();signal();return true
+    // A closed album normally lends us its last page number at the door. If the greeting
+    // was lost, avoid reusing the same first number every time someone takes this seat.
+    const generation=n.page?floor(n.page/16)+1:1+floor((w.random||Math.random)()*30000);
+    page(generation*16+mine*4+mode);if(mode===PASS&&hands().length===1)squiggle();signal();return true
   }
   function open(){
     if(n.open)return;
@@ -155,13 +158,20 @@ export function makeBook({w,tell,emit}){
       later[i]=serial;
       if(op===3)delete peers[i];
       if(id<n.page&&op!==3&&!n.open&&!hands().length)page(id);
-      if(id<n.page||op===3&&id!==n.page){if(n.open&&n.mode)speak=0;return}
+      // A closed copy can introduce the last sheet to a new arrival. It never takes
+      // over a different sheet somebody is using, or adds a hand to the table.
+      if(id<n.page||op===3&&n.page&&id!==n.page){if(n.open&&n.mode)speak=0;return}
       if(id>n.page){page(id);if(n.open){speak=0;emit('paper')}}
       if(op!==3){
         if(!peers[i]&&n.open)speak=0;
         peers[i]={seen:w.time,wall:op===2}
       }
-      helpers[i]={until:w.time+10,have};
+      helpers[i]={have};
+      // A peer may have missed the last words or the goodbye itself. Advertise missing
+      // ink only to a shorter open book. Two closed books never answer one another.
+      if(op!==3&&!n.open&&w.time>=offer&&have.some((v,k)=>v<n.rolls[k].n)){
+        signal(true);offer=w.time+3
+      }
       const rev=floor(v/16),step=floor(v/4)%4;
       if(v>n.rev*16+n.fold*4+n.turn&&(n.mode===BEAST?step>=n.fold:!step))change(rev,step,v%4);
       have.forEach((v,k)=>{const r=n.rolls[k];r.want=max(v,r.want)});
@@ -186,7 +196,9 @@ export function makeBook({w,tell,emit}){
     for(let k=0;k<4;k++){
       const r=n.rolls[k];
       if(r.want<=r.n){without[k]=0;continue}
-      const i=helpers.findIndex(a=>a&&a.until>w.time&&a.have[k]>r.n);
+      // Closing the album does not lose its ink. The copy is useful until the
+      // player goes away (gone), or turns the page, including after a long break.
+      const i=helpers.findIndex((a,h)=>a&&a.have[k]>r.n&&w.live(artists[h]));
       if(i>=0){
         without[k]=0;
         if((n.open||onWall())&&w.time>=ask){tell(4,n.page,i,k,r.n);ask=w.time+.78}
@@ -219,5 +231,5 @@ export function makeBook({w,tell,emit}){
     recover()
   }
   return {n,mine,open,begin,owner,hands,next,project,onWall,visible,ink,ready,wait,full,enabled,down,mark,up,undo,pass,heart,
-    close,gone,hear,tick,greet(){if(n.open&&n.mode)speak=0}}
+    close,gone,hear,tick,greet(){if(n.open)speak=0;else signal(true)}}
 }
