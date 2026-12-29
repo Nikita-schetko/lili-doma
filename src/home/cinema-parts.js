@@ -3,6 +3,7 @@ import {group,box,ball,cyl,torus,rod,bake,texture} from '../kit.js';
 import {cinemaIcons} from './cinema-icons.js';
 import {cinemaGaps,cinemaRecipes} from './cinema-sounds.js';
 import {HOME,HELD,FLOOR,lamp,lens,wall,shelf,cord,huge,arrow,cell,titles} from './cinema.js';
+import {drawWall} from './paint-paper.js';
 import {paint,films,runaway,chooser,W,H} from './cinema-shows.js';
 
 // The cinema in the nursery, see cinema.js: the projector that has come down from its shelf, the blinds and their
@@ -50,7 +51,7 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
   function unroll(){
     can=document.createElement('canvas');can.width=W;can.height=H;const map=new T.CanvasTexture(can);map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter;
     const w=wall.z1-wall.z0,h=wall.y1-wall.y0,geo=new T.PlaneGeometry(w,h),y=(wall.y0+wall.y1)/2,z=(wall.z0+wall.z1)/2;
-    screen=glow(new T.Mesh(geo,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false})),62);screen.position.set(wall.x,y,z);screen.rotation.y=-PI/2;root.add(screen);
+    screen=glow(new T.Mesh(geo,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false})),62);screen.name='CinemaWall';screen.position.set(wall.x,y,z);screen.rotation.y=-PI/2;root.add(screen);
     const n=lightDevice?192:384;target=new T.WebGLRenderTarget(n,Math.round(n*.6),{minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false});
     shade=glow(new T.Mesh(geo,new T.MeshBasicMaterial({color:0x1d1233,alphaMap:target.texture,transparent:true,depthWrite:false,opacity:.8,toneMapped:false})),63);shade.position.set(wall.x-.004,y,z);shade.rotation.y=-PI/2;root.add(shade);
     // Not in the middle before the wall: a skewed pyramid, as with a real lens that is shifted.
@@ -136,7 +137,15 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     const lit=g.film.on||awake>0;eye.visible=lit;if(lit){V.set(-.062,0,.19).applyEuler(body.rotation);eye.position.set(at.x+V.x,at.y+V.y,at.z+V.z);eye.scale.setScalar((g.film.on?.34:.22)+.02*sin(clock*23));eye.material.opacity=.85}
   }
 
+  // The album temporarily borrows just the lamp and its light. Never move the real cinema's
+  // projector or change its film, clock, scores, controls or blind when a child shows a picture.
+  let picture=null,version=-1;
+  const stand={proj:{kind:FLOOR,t:1},set:()=>true,place(p){p.x=lamp.x;p.z=lamp.z;p.y=.248},
+    film:{on:true,n:0,count:0},blind:{p:1,shut:1},now:{},pulls:{}};
   function update(dt,t,g,w,camera){
+    const paper=w.picture&&w.picture();
+    if(paper!==picture){if(!paper)bright=0;picture=paper;version=-1;drawn=-9;slip=9}
+    if(paper){stand.bodyOf=w.body;stand.here=w.here;g=stand}
     if(!g||!g.film)return;clock+=dt;awake=max(0,awake-dt);g.now.aspect=camera.aspect;const f=g.film,p=g.blind.p;
     carry(g,w,dt);roller(p);
     // The cord goes down with the hand and dances afterwards.
@@ -152,11 +161,14 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     bright+=((on?1:0)-bright)*(1-exp(-dt*7));const show=bright>.02&&near;screen.visible=beam.visible=dust.visible=show;if(!show){shade.visible=spots.visible=false;scamper(0,0);chooserOn(g,0);return}
     const night=soft(p*1.25-.25);
     screen.material.opacity=bright*(.13+.87*night);beam.material.opacity=bright*(.02+.055*night)*(1+.05*sin(clock*17));dust.material.opacity=face?0:.75*night*bright;
-    sheet+=dt;slip+=dt;if(ran0<0)ran0=f.n;if(sheet-drawn>(lightDevice?.09:.045)||drawn<0||slip<.5){drawn=sheet;paint(can.getContext('2d'),g,tools.own());if(slip<.42&&older)slide();screen.material.map.needsUpdate=true}
-    chooserOn(g,inside&&!face&&night>.5?bright*soft(night*2-1):0,dt,camera);
+    sheet+=dt;slip+=dt;if(ran0<0)ran0=f.n;
+    if(paper){
+      if(version!==paper.version){version=paper.version;drawWall(can.getContext('2d'),paper);screen.material.map.needsUpdate=true}
+    }else if(sheet-drawn>(lightDevice?.09:.045)||drawn<0||slip<.5){drawn=sheet;paint(can.getContext('2d'),g,tools.own());if(slip<.42&&older)slide();screen.material.map.needsUpdate=true}
+    chooserOn(g,!paper&&inside&&!face&&night>.5?bright*soft(night*2-1):0,dt,camera);
     const a=dust.geometry.attributes.position.array;for(let i=0;i<specks;i++){const s=.12+.86*rand(i,1),u=((rand(i,2)+clock*.014*(1+rand(i,4))+.02*sin(clock*.6+i))%1),v=((rand(i,3)+clock*.010)%1);a[i*3]=lens.x+(wall.x-lens.x)*s;a[i*3+1]=lens.y+(wall.y0+(wall.y1-wall.y0)*v-lens.y)*s;a[i*3+2]=lens.z+(wall.z0+(wall.z1-wall.z0)*u-lens.z)*s}dust.geometry.attributes.position.needsUpdate=true;
     scamper(films[f.n].id==='mouse'?night*bright*.92:0,dt);whirl(films[f.n].id==='disco'?.55*night*bright:0);
-    if(night>.25){shade.material.opacity=.66*night*bright;shadows(g)}else shade.visible=false
+    if(night>.25){shade.material.opacity=(paper?.44:.66)*night*bright;shadows(g)}else shade.visible=false
   }
   const giggles={girl:1,dog:.9,cat:1.1,red:.95};
   function event(what,d,q){
@@ -178,7 +190,7 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     else if(what==='finale'){q.play('cinema-fin',d,1);for(const z of [-3.5,-2.6,-1.7])q.burst('stars',wall.x-.2,2.3,z)}
   }
   function clear(){
-    hide(false);awake=0;kick=0;wasDim=0;bright=0;roller(0);if(body)body.visible=books.visible=eye.visible=blot.visible=false;if(screen)screen.visible=shade.visible=beam.visible=dust.visible=false;if(pick)pick.visible=false;slip=9;ran0=-1;open=0;scamper(0,0)
+    hide(false);picture=null;version=-1;drawn=-9;awake=0;kick=0;wasDim=0;bright=0;roller(0);if(body)body.visible=books.visible=eye.visible=blot.visible=false;if(screen)screen.visible=shade.visible=beam.visible=dust.visible=false;if(pick)pick.visible=false;slip=9;ran0=-1;open=0;scamper(0,0)
   }
   return {root,update,event,clear,dispose(){clear();if(target)target.dispose()}}
 }
