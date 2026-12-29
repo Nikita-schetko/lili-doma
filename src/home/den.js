@@ -105,6 +105,9 @@ export function makeDen({w,heroOf,taken=()=>false,emit=()=>{},tell=()=>{}}){
         const q=friend(h,bits(r));q.toy=r>>2;
         if(first()===h&&abs(clock-s.clock)>.35)s.clock=clock
       }else remove(h)
+      // A guest may have missed every repeat after I left. Correct only the
+      // shared state, at most once per reporting interval, even from outside.
+      if(now>=again&&(roof!==s.pins+4*s.secret||round!==s.round||count!==s.lights))report()
     }else if(epoch===s.epoch&&n===2){
       const q=guests[h],[side,k,u,y,ray,held]=a;
       if(!q||!valid(side+1,2)||![k,u,y,ray].every(Number.isFinite))return;
