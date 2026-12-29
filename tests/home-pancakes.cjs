@@ -11,6 +11,11 @@ const home=require('node:crypto').randomBytes(16).toString('hex'),wait=ms=>new P
  async function page(width,height,seat){
    const p=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});pages.push(p);
    p.setDefaultTimeout(50000);p.on('pageerror',e=>{errors.push(e.stack);console.log('game error',e.message)});p.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
+   if(process.env.LEGACY)await p.addInitScript(()=>{
+     Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>2});
+     const get=HTMLCanvasElement.prototype.getContext;
+     HTMLCanvasElement.prototype.getContext=function(name,...args){return name==='webgl2'?null:get.call(this,name,...args)}
+   });
    await p.goto(seat===undefined?base:base+'#yard='+home);
    await p.waitForFunction(()=>window.liliTest&&document.getElementById('loading').hidden);
    if(seat===undefined)await alone(p,'free');else{
