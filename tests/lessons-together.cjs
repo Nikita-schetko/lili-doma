@@ -27,7 +27,7 @@ const home=require('node:crypto').randomBytes(16).toString('hex'),wait=ms=>new P
     await wait(500); // steady.js accepts the previous offer while the button changes.
     await act.tap()
   }
-  const saved=p=>p.evaluate(()=>({history:liliTest.outing.study.history(),tickets:liliTest.outing.tickets.count(),medals:localStorage.getItem('lili.3d.medals')}));
+  const saved=p=>p.evaluate(()=>({pages:JSON.parse(localStorage.getItem('lili.3d.lessons')||'{}').pages,history:liliTest.outing.study.history(),tickets:liliTest.outing.tickets.count(),medals:localStorage.getItem('lili.3d.medals')}));
   const task=p=>p.evaluate(()=>{const t=liliTest.outing.study.task;return {answer:t.answer,index:t.options.indexOf(t.answer),options:t.options}});
   const book=p=>p.evaluate(()=>({ask:document.querySelector('#study-ask').textContent,sum:document.querySelector('#study-sum').textContent,
     replies:Array.from(document.querySelectorAll('#study-answers button'),b=>b.textContent)}));
@@ -96,13 +96,33 @@ const home=require('node:crypto').randomBytes(16).toString('hex'),wait=ms=>new P
     step='only the pupil earns tickets';await a.waitForSelector('#study-end');await b.waitForSelector(looking+' #study-end');
     assert.deepEqual(await saved(b),before);const result=await saved(a),done=result.history.topics.find(t=>t.id==='teens');
     assert.deepEqual([done.right,done.wrong,result.history.sets,result.tickets],[2,1,1,pupil.tickets+2]);
-    step='another lesson at the same desk';await a.tap('#study-answers .more');
-    await b.waitForSelector(looking+' #study-answers button');assert.deepEqual(await book(a),await book(b));
+    step='another lesson at the same desk';
+    const {decode}=await import('../src/study-topics.js');
+    const pages=[760043,850001].map(code=>({code,...decode(code)}));
+    await a.evaluate(pages=>{liliTest.outing.study.pupil.deal=()=>pages},pages);
+    await b.setViewportSize({width:1024,height:768});await a.tap('#study-answers .more');
+    const samePage=async t=>{
+      const ask=t.words||t.ask;
+      for(const p of [a,b])await p.waitForFunction(text=>document.querySelector('#study-ask')?.textContent===text,ask);
+      assert.deepEqual(await book(a),{ask,sum:'',replies:t.options});assert.deepEqual(await book(b),await book(a));
+      const picture=p=>p.locator('#study-pic').innerHTML();
+      assert(await picture(a));assert.equal(await picture(a),await picture(b));await visibleButtons(b)
+    };
+    await samePage(pages[0]);await wait(800);await shot(b,'clock');
+    await choice(a,(await task(a)).index).tap();
+    step='two-step picture story';await samePage(pages[1]);await wait(800);await shot(b,'story');
+    await b.setViewportSize({width:390,height:844});await visibleButtons(b);await wait(350);await shot(b,'story-phone');
+    await choice(a,((await task(a)).index+1)%pages[1].options.length).tap();await b.waitForSelector('#study-lines p');
+    assert.equal(await b.textContent('#study-ask'),'');await a.waitForSelector('#study-answers .go');
+    await a.tap('#study-answers .go');await b.waitForSelector(looking+' #study-answers button:nth-child(2)');
+    const retry=await book(a);assert.deepEqual(retry,await book(b));assert.notEqual((await task(a)).answer,pages[1].answer);
     await a.tap('#study-close');await b.waitForSelector('#study',{state:'hidden'});assert.deepEqual(await saved(b),before);
     assert(!await b.evaluate(()=>document.getElementById('hud').classList.contains('studying')||liliTest.games.busy()));
     step='resume the visitor’s own lesson';assert(await b.evaluate(()=>liliTest.outing.study.open({why:'more'})));
     assert.deepEqual(await book(b),own);await b.tap('#study-close');
-    assert.deepEqual(errors,[]);console.log('PASS · two at the desk, a hint, a slip, a bark and separate rewards')
+    step='the pupil resumes the replacement task';assert(await a.evaluate(()=>liliTest.outing.study.open({why:'more'})));
+    assert.deepEqual(await book(a),retry);await a.tap('#study-close');
+    assert.deepEqual(errors,[]);console.log('PASS · two at the desk, a hint, a slip, a bark, separate rewards, clocks, stories and retries')
   }catch(e){console.error('FAIL at '+step,String(e.stack||e).split(home).join('…'),errors.slice(0,3).join('\n').split(home).join('…'));process.exitCode=1}
   finally{await browser.close()}
 })().catch(e=>{console.error(String(e).split(home).join('…'));process.exitCode=1});

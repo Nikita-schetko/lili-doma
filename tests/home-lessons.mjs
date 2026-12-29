@@ -110,10 +110,16 @@ const last=(p,what)=>p.events.filter(e=>e.game==='lessons'&&e.what===what).pop()
   for(const p of [b,c,d])assert.equal(last(p,'page')?.page.stage,2,p.hero);
   assert.deepEqual(last(a,'readers').heroes.slice().sort(),['cat','dog','red']);
   for(const [x,y] of [[b,c],[b,d],[c,d]])assert(gap(x.s.p,y.s.p)>.45,'overlapping visitors');
+  // The same new clock, picture story and units on all three visitors' screens.
+  for(const code of [760043,850001,899399]){
+    write({...pageOf(),code});f.run(.8);
+    for(const p of [b,c,d])assert.deepEqual(last(p,'page').page.task,decode(code),p.hero)
+  }
+  const beforeClose=b.count('page');
   b.desk.pages.close();f.run(.7);assert(!b.games.busy()&&!b.games.view()&&!b.games.has(b.house.body('dog')),'closed my view');
   assert(a.desk.now.open&&c.desk.now.looking&&d.desk.now.looking);
   write(pageOf(0,-1,10));write(pageOf(0,-1,11));write(pageOf(0,-1,0));f.run(.9);
-  assert.equal(last(c,'page').page.barks,0);assert.equal(b.count('page'),count);
+  assert.equal(last(c,'page').page.barks,0);assert.equal(b.count('page'),beforeClose);
   f.leave(d,true);f.run(1);assert.deepEqual(last(a,'readers').heroes,['cat']);
   const n=c.count('shut');a.desk.leave();f.run(1.6);assert.equal(c.count('shut'),n+1);clean(c,'pupil got up');
   c.desk.hear('girl',1,0,3,id);assert(!c.desk.now.who,'old greeting opened the desk again');

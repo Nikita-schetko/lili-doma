@@ -99,7 +99,7 @@ npm run test:yard # 1–2 минуты
 | Игру дома: `bunk`, `cinema`, `shelf`, `hall`, `blocks`, `tag`, `hide`… | `src/home/ИМЯ.js`, `ИМЯ-parts.js`; страница `play.js`; `docs/ИМЯ.md` | `home-ИМЯ.mjs`, `.cjs`; у `hall` и `blocks` `home-mischief`, у `tag` и `hide` `home-inplace` |
 | Подарки на первом экране, какая игра в какой день, серые карточки | `src/calendar.js`, `src/gifts.js`, `later` в `play-ui.js`; `docs/calendar.md` | `calendar.mjs`, `gifts.cjs` |
 | Блинчики, домик, салон, рисунки | `src/home/pancakes*.js`, `den*.js`, `spa*.js`, `paint*.js`, одноимённые страницы в `docs/` | `home-pancakes`, `home-den`, `home-spa`, `home-paint` по два, `home-day.cjs` и `home-together.cjs` на обычной сборке |
-| Уроки и примеры | `src/study*.js`, `src/home/lessons.js`, `src/yard/play/sums.js`; `docs/lessons.md` | `study`, `home-lessons`, `yard-sums`, `lessons.cjs` |
+| Уроки и примеры | `src/study*.js`, `src/home/lessons.js`, `src/yard/play/sums.js`; `docs/lessons.md` | `study*.mjs`, `home-lessons`, `yard-sums`, `lessons.cjs`, `lessons-together.cjs` |
 | Страницу для взрослых | `public/parent.*`, `src/parent*.js`, `api/parent.js`, `lib/base.js`; `docs/parent.md` | `parent.mjs`, `.cjs`, `access`, `login` |
 | Гитару, ксилофон, колонку и свои песни | `src/home/strings*`, `tunes*`, `speaker*`, `src/jukebox*.js`; `docs/strings.md`, `tunes.md`, `music-engine.md` | `home-strings`, `home-tunes`, `jukebox` |
 | Позы: сидит, крутит педали, висит, бросает | `src/yard/poses.js`, `docs/poses.md` | `poses.mjs`, `.cjs` |
