@@ -7,7 +7,7 @@ const path=(d,c='none',s='#66362e',w=3)=>'<path d="'+d+'" fill="'+c+'" stroke="'
 const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
 const pink='#f36486',gold='#ffc355',cream='#fff3cd',blue='#8fddeb',jam='#bd184c',ink='#522a37';
 const berry=dot(32,32,23,'#34315f')+dot(29,29,18,'#606bb2')+dot(20,25,5,'#b9dcff')+path('M30 14L35 20L43 17L41 25L48 30L38 29L33 35L32 27L25 22L33 21Z',ink,ink,1);
-const eyes=dot(23,34,3,ink)+dot(41,34,3,ink);
+const faces={girl:'girl-icon',dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik'};
 const drawings={
   pancakes:path('M8 38Q4 52 31 54Q60 54 56 38Z','#db8029')+path('M7 32Q1 45 31 46Q62 45 57 32Z',gold)+path('M8 32C6 15 58 15 56 32C56 44 8 44 8 32',gold)+path('M18 23Q25 30 28 43Q34 50 36 30Q43 20 52 28Q52 17 18 23',jam)+dot(30,17,8,'#4d4c9c')+dot(42,18,6,pink),
   egg:path('M13 38C13 20 28 7 32 7C40 7 51 24 51 38C51 65 13 65 13 38Z','#f9c78f')+path('M22 29Q22 24 28 19','none',cream,5),
@@ -22,17 +22,13 @@ const drawings={
   jam:path('M9 50Q12 40 33 40T32 24T45 11','none',jam,13)+path('M11 47L22 42M41 12L36 14','none','#ff99af',3),
   heart:path('M32 56C-17 20 19 -4 32 19C45 -4 81 20 32 56Z',pink),berry,
   banana:dot(32,32,26,'#ecbb47')+dot(32,32,21,'#ffed97')+dot(27,27,3,'#c48246')+dot(39,30,3,'#c48246')+dot(30,39,3,'#c48246'),
-  cat:path('M10 29L9 9L26 17H38L55 9L54 29Q64 54 32 55Q2 54 10 29Z','#fce8bd')+eyes+dot(32,41,3,ink),
-  red:path('M10 29L9 9L26 17H38L55 9L54 29Q64 54 32 55Q2 54 10 29Z','#f0a24e')+eyes+dot(32,41,3,ink),
-  girl:dot(32,30,27,'#98532c')+dot(32,36,21,'#ffdcaf')+eyes+path('M26 43Q32 50 38 43'),
-  dog:path('M13 20Q4 12 5 40Q5 55 21 38M51 20Q60 12 59 40Q59 55 43 38','#936042')+dot(32,32,21,'#f8d1a2')+eyes+dot(32,42,6,ink),
   undo:path('M22 10L6 26L22 40V31Q46 26 47 53Q64 18 22 20Z',blue),
   done:path('M9 34L26 51L55 16','none','#287443',10),
   close:path('M17 17L47 47M17 47L47 17','none',ink,7),
   book:path('M5 10Q19 6 32 14Q45 6 59 10V52Q43 50 32 55Q18 49 5 52Z',cream)+path('M32 15V54M12 21L24 22M12 31L24 32M12 41L24 42')+dot(45,30,9,pink)
 };
 export const pancakesIcons=Object.keys(drawings).map(k=>'<symbol id="'+(k==='pancakes'?'pancakes':'cake-'+k)+'-icon" viewBox="0 0 64 64">'+drawings[k]+'</symbol>').join('');
-const svg=k=>'<svg viewBox="0 0 64 64" aria-hidden="true">'+drawings[k]+'</svg>';
+const svg=k=>faces[k]?'<svg aria-hidden="true"><use href="#'+faces[k]+'" xlink:href="#'+faces[k]+'"/></svg>':'<svg viewBox="0 0 64 64" aria-hidden="true">'+drawings[k]+'</svg>';
 const style=`
 body.cooking #tools{visibility:hidden!important}
 #hud.cake-on>*:not(.ask):not(#cake):not(#play-medal):not(#play-awards):not(#stats){visibility:hidden!important}
@@ -43,7 +39,7 @@ body.cooking #tools{visibility:hidden!important}
 #cake header{top:var(--y,10px);min-height:56px;padding:0 57px}
 #cake .row{bottom:var(--y,12px)}
 #cake button,#cake-title,#cake-pop{display:flex;align-items:center;justify-content:center;flex-direction:column;box-sizing:border-box;color:#502534;font-family:inherit;font-size:15px;font-weight:bold;background:#fff7da;border:3px solid #673249;border-radius:24px;box-shadow:0 4px 0 #632f48,0 7px 16px #36112042;padding:5px 11px;margin:4px}
-#cake button{pointer-events:auto;position:relative;cursor:pointer;min-width:56px;min-height:56px;touch-action:manipulation}
+#cake button{pointer-events:auto;position:relative;cursor:pointer;min-width:56px;min-height:56px;touch-action:manipulation;touch-action:none}
 #cake button>*{pointer-events:none}
 #cake button:active{transform:translateY(3px);box-shadow:0 1px 0 #632f48}
 #cake svg{width:50px;height:50px;display:block;flex:none}
@@ -53,6 +49,13 @@ body.cooking #tools{visibility:hidden!important}
 #cake button.used:after{position:absolute;content:'✓';color:#306636;background:#fff;border-radius:50%;top:-6px;right:-4px;width:23px;height:23px;text-align:center}
 #cake button.close{position:absolute;right:0;border-radius:50%;padding:1px;background:#ffcbbe}
 #cake .left{position:absolute;left:0;padding:1px;border-radius:50%}
+#cake-team{display:flex;position:absolute;left:2%;top:calc(var(--y,12px) + 80px);border-radius:32px;background:#fffbeb;border:3px solid #633047;box-shadow:0 3px 0 #633047;padding:3px;pointer-events:none}
+#cake-team svg{width:37px;height:37px;border-radius:50%;margin:1px}
+#cake-team .chef{background:#fbc94b}
+@media(max-width:610px),(max-height:510px){
+ #cake-team{top:58px}
+ #cake-team svg{width:25px;height:25px}
+}
 #cake-title{min-height:48px;flex-direction:row;padding:4px 17px 4px 9px;font-size:21px;line-height:1.1;text-align:center}
 #cake-title svg{width:40px;height:40px;margin-right:7px}
 #cake b{display:flex;max-width:80%;position:absolute;bottom:112%;background:#602e48;padding:4px 6px;border-radius:15px}
@@ -104,7 +107,7 @@ export function controls(tools){
     if(el)return;
     const st=document.createElement('style');st.textContent=style;document.head.appendChild(st);
     el=document.createElement('section');el.id='cake';el.hidden=true;
-    el.innerHTML='<div id="cake-touch"></div><header>'+btn('album','book','Книга блинов','left')+'<div id="cake-title"></div>'+btn('exit','close','Выйти','close')+'</header><div class="row"></div><div id="cake-pop" hidden></div><div id="cake-book" hidden></div><div id="cake-drag" hidden></div>';
+    el.innerHTML='<div id="cake-touch"></div><div id="cake-team" hidden></div><header>'+btn('album','book','Книга блинов','left')+'<div id="cake-title"></div>'+btn('exit','close','Выйти','close')+'</header><div class="row"></div><div id="cake-pop" hidden></div><div id="cake-book" hidden></div><div id="cake-drag" hidden></div>';
     hud.appendChild(el);area=el.firstElementChild;title=el.querySelector('#cake-title');row=el.querySelector('.row');pop=el.querySelector('#cake-pop');book=el.querySelector('#cake-book');item=el.querySelector('#cake-drag');
     // A child can tap each portion or slide it off the tray and tip it over the bowl.
     row.addEventListener('touchstart',e=>{
@@ -165,11 +168,11 @@ export function controls(tools){
     if(album){album=false;key='';return}
     const g=game,q=g.q,x=Number(b.slice(1));
     tools.play('cake-clink',null,.45);
-    if(b==='album')library();
+    if(b==='album'){cancel();library()}
     else if(b==='nose'){sniff=!sniff;g.search(sniff);key='';if(flat.me()==='dog')tools.woof(.4)}
-    else if(b==='sock'){g.fetch(4);sniff=false;key=''}
+    else if(b==='sock'){g.fetch(4);sniff=false;g.search(false);key=''}
     else if(b[0]==='i'){
-      if(sniff){g.fetch(x);sniff=false;key=''}
+      if(sniff){g.fetch(x);sniff=false;g.search(false);key=''}
       else g.act(0,x)
     }else if(b==='twirl'){c.spin+=2.4;g.act(1)}
     else if(b==='ready')g.act(2);
@@ -183,7 +186,7 @@ export function controls(tools){
     else if(b[0]==='t'){theme=x;key=''}
     else if(b[0]==='p')mark(x);
     else if(b==='save'){keep();library()}
-    else if(b==='bark'){if(/^(cat|red)$/.test(flat.me()))tools.meow(flat.me());else tools.woof();g.joke(1)}
+    else if(b==='bark'){if(/^(cat|red)$/.test(flat.me()))tools.meow(flat.me());else tools.woof()}
   }
   const v=new T.Vector3();
   function point(x,y){
@@ -238,10 +241,13 @@ export function controls(tools){
     if(clock>end)pop.hidden=true;
     const q=g.q,s=q.step,chef=q.cook===w.me(),artist=g.angle(),i=cooks.indexOf(w.me()),hand=q.receiver===i,sign=q.sid+'-'+s;
     if(sign!==stamp){stamp=sign;cancel();sniff=false;theme=2;key='';toolClock=0}
-    const friends=g.team(),a=[sign,artist,chef,hand,s===0?q.items.join(''):q.amount,q.secret,friends,theme,sniff,!!g.trips[w.me()],album,books.length].join('/');
+    const friends=g.team(),a=[sign,artist,chef,hand,q.cook,s===0?q.items.join(''):q.amount,q.secret,friends,theme,sniff,!!g.trips[w.me()],album,books.length].join('/');
     // Keep the original button alive until iOS delivers touchend, even
     // when a friend adds something to the same bowl in the meantime.
     if(carry||key===a)return;key=a;
+    const team=el.querySelector('#cake-team');
+    team.hidden=album||friends.length<2||s===FEAST;
+    if(!team.hidden)team.innerHTML=friends.map(h=>h===q.cook?svg(h).replace('<svg','<svg class="chef"'):svg(h)).join('');
     let name='',icon='',out='';
     function label(k,v){name=v;icon=k}
     if(album){label('book','Мои блинчики');out=btn('back','done','К игре','good')}

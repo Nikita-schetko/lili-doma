@@ -185,7 +185,7 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
     if(id!==q.sid)return;
     if(n===2){
       if(v[0]===0)gone(h);
-      else if(v[0]===1){const fresh=!q.crew[h];add(h);if(fresh)rebalance('');if(host()&&v[1]>art.count())art.check(v[1])}
+      else if(v[0]===1){const fresh=!q.crew[h];add(h);if(fresh)rebalance('');if(host()&&v[1]!==art.count())art.check(v[1])}
     }else if(n===3&&v[2]===q.step)apply(h,v[0],v[1]);
     else if(n===5&&q.crew[h]&&valid(v[0],4))emit('joke',{i:v[0],h});
     else if(n===9&&q.crew[h]&&valid(v[0],4)&&q.step===0)trips[h]={i:v[0],returning:false,age:0};

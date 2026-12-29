@@ -72,6 +72,11 @@ function mix(g){need.forEach((n,i)=>{while(n--)g.act(0,i)})}
   assert(!a.q.miss);assert.equal(b.q.step,6);
   b.art.mark(3,[[.3,0]]);a.art.mark(2,[[.1,.1],[.5,.7]]);k.go();
   b.art.mark(0,[[0,0]]);k.go();assert.deepEqual(a.art.marks(true),b.art.marks(true));assert.equal(a.art.marks(true).length,2);
+  k.loss((from,to,p)=>p[0]===6);
+  b.art.mark(3,[[-.3,0]]);a.art.mark(2,[[.1,.1],[.5,.7]]);k.go();
+  assert.notDeepEqual(a.art.marks(true),b.art.marks(true));
+  k.loss(null);k.go(8);
+  assert.deepEqual(a.art.marks(true),b.art.marks(true),'simultaneous opposite losses heal');assert.equal(a.art.marks(true).length,4);
   const d=k.join('red');k.go();d.open();c.open();k.go(5);
   for(const g of [a,b,c,d]){
     assert.equal(g.q.step,6);assert.equal(g.team().length,4);

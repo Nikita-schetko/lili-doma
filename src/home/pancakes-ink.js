@@ -22,7 +22,9 @@ export function cookbook({q,tell,w,host}){
   const slots=new Map(),queue=new Set(),totals=[0,0,0,0],own=()=>names.indexOf(w.me());
   let due=0,sent=0,dirty=0,lastAsk=-5;
   function clear(){slots.clear();queue.clear();totals.fill(0);due=sent=0;dirty++}
-  function count(){return totals.reduce((a,b)=>a+b,0)}
+  // Equal numbers of strokes do not imply equal layers. The sender may
+  // have lost my berry just as I lost their jam.
+  function count(){return totals.reduce((a,b)=>(a*65537+b)%999983,0)}
   function store(i,seq,type,data){
     const old=slots.get(i);if(old&&seq<=old.seq)return;
     slots.set(i,{i,seq,type,data});totals[Math.floor(i/per)]+=seq-(old?old.seq:0);dirty++
