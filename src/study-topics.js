@@ -1,3 +1,5 @@
+import {clockExtra,clockCount} from './study-clocks.js';
+import {storyExtra} from './study-stories.js';
 // The sums of the lessons: a list of topics and for each a maker of tasks. No page, no three, no
 // storage: Node tries every maker with hundreds of tasks, see tests/study.mjs.
 //
@@ -58,7 +60,7 @@ const put=(n,t)=>n+' '+many(n,t.w[0],t.w[1],t.w[2]),took=(n,t)=>n+' '+many(n,t.a
 
 // Four numbers in a row, small to big, the right one now first, now last. `slips` come before
 // the neighbours, and at least one wrong one ends with the same digit as the right one.
-function choose(r,answer,slips,{low=0,high=100,count=4,unit=''}={}){
+export function choose(r,answer,slips,{low=0,high=100,count=4,unit=''}={}){
   const good=n=>Number.isInteger(n)&&n>=low&&n<=high&&n!==answer,seen=[],add=n=>{if(good(n)&&seen.indexOf(n)<0)seen.push(n)};
   for(const n of slips)add(n);
   for(const d of [10,-10,1,-1,2,-2,3,-3,4,-4,5,-5,20,-20])add(answer+d);
@@ -223,4 +225,83 @@ export function make(id,level=2,random=Math.random){
 // the topic, the level and the seed of the dice. Below a million, see share() in rounds.js.
 export function dice(seed){let s=(seed+1)*2654435761>>>0;return ()=>{s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9>>>0;let x=s^s>>>13;x=Math.imul(x,3266489917);return ((x^x>>>16)>>>0)/4294967296}}
 export const codeOf=(id,level,seed)=>(topics.map(t=>t.id).indexOf(id)*3+level-1)*10000+seed%10000;
-export function decode(code){const k=floor(code/10000),t=topics[floor(k/3)];return t?make(t.id,k%3+1,dice(code%10000)):null}
+// Keep every original code unchanged, including those in the yard. 900000 and up
+// are reserved for the scores. The additional pages only appear in the notebook.
+const special=['clock','minutes','story','story2'];
+const arithmetic=['plus','minus','over','under','over2','under2','missing','times2','times3','times4','times5','times9','ten','length'];
+const width=700;
+const helpers={choose,plusSteps,minusSteps,many,dice};
+export function extras(id,l){
+  const i=special.indexOf(id),j=arithmetic.indexOf(id);
+  if(i>=0)return {start:750000+(3*i+l-1)*10000,count:i<2?clockCount(id,l):10000};
+  return j<0?null:{start:870000+(3*j+l-1)*width,count:width}
+}
+export function decode(code){
+  if(!Number.isInteger(code)||code<0)return null;
+  if(code<750000){
+    const k=floor(code/10000),t=topics[floor(k/3)];return t?make(t.id,k%3+1,dice(code%10000)):null
+  }
+  if(code<870000){
+    const k=floor((code-750000)/10000),id=special[floor(k/3)],l=k%3+1,seed=code%10000;
+    if(id==='clock'||id==='minutes')return seed<clockCount(id,l)?clockExtra(id,l,seed):null;
+    return storyExtra(id,l,seed,helpers)
+  }
+  if(code>=900000)return null;
+  const k=floor((code-870000)/width),id=arithmetic[floor(k/3)],l=k%3+1;
+  if(!id)return null;
+  const r=dice((code-870000)%width);
+  return id.startsWith('times')?groups(id,l,r):Object.assign({topic:id,level:l},moreSums(id,l,r))
+}
+
+// Filling the gaps in the original ranges. Keep the operation and the carry
+// promised by the selected topic, including at the boundary of 100.
+function moreSums(id,l,r){
+  const draw=(a,b)=>int(r,a,b);
+  if(id==='ten'){
+    const total=draw(11,l===1?13:18),b=draw(total-9,9);
+    return r()<.5?sum(r,total-b,b,1,{high:20}):sum(r,total,b,-1,{high:20})
+  }
+  if(id==='length'){
+    const d=draw(1,l===1?3:9),c=draw(1,9),n=d*10+c,ones=l===1||r()<.5,answer=ones?c:d;
+    const text=n+' см = '+(ones?d+' дм □ см':'□ дм '+c+' см');
+    return {kind:'length',ask:'Какого числа не хватает?',text,value:n,answer:String(answer),
+      options:choose(r,answer,[ones?d:c,answer-1,answer+1],{high:9}),
+      steps:[{text:'В одном дециметре 10 сантиметров',ruler:10},
+        {text:n+' = '+d*10+' + '+c,ruler:n},{text:n+' см = '+d+' дм '+c+' см',ruler:n}]}
+  }
+  if(id==='plus'||id==='minus'){
+    const t=draw(1,8),u=draw(1,9-t),ones=draw(1,9);
+    // Add or take away whole tens, or start on a multiple of ten.
+    const a=l===1||r()<.5?t*10+ones:t*10,b=a%10?u*10:u*10+ones;
+    return id==='plus'?sum(r,a,b,1):sum(r,a+b,b,-1)
+  }
+  if(id==='missing'){
+    const total=draw(l===1?10:21,l===1?20:l===2?49:100);
+    const a=draw(1,total-1),b=total-a;
+    const sub=l>1&&r()<.5;
+    return {kind:'missing',ask:'Какое число спряталось?',text:sub?total+' − □ = '+a:a+' + □ = '+total,
+      expr:sub?total+'-x='+a:a+'+x='+total,answer:String(b),options:choose(r,b,[a,b+1,b-1,total]),
+      steps:[{text:'Из целого убери известную часть',from:total}].concat(minusSteps(total,a))}
+  }
+  const two=id==='over2'||id==='under2',plus=id==='over'||id==='over2';
+  // Select two addends first. Reversing the calculation always borrows:
+  // the units of a sum with a carry are smaller than either units digit.
+  const u=draw(l===1?6:1,9),v=draw(10-u,l===1?Math.max(10-u,5):9);
+  const tens=draw(two?2:1,l===1?5:u+v===10?9:8);
+  const right=two?draw(1,tens-1):0,a=(tens-right)*10+u,b=right*10+v;
+  return plus?sum(r,a,b,1):sum(r,a+b,b,-1)
+}
+
+// The same allowed table in everyday groups. No table is opened by a story.
+function groups(id,level,r){
+  const n=id==='times9'?int(r,6,9):Number(id.slice(-1)),k=int(r,2,level===1?5:9),all=n*k;
+  const item=pick(r,things),packs=many(k,'пакет','пакета','пакетов'),name=pick(r,['Лили','Винтера','Рыжика']);
+  const divide=level>1&&r()<.5,answer=divide?k:all;
+  const words=divide?'Разложи '+took(all,item)+' по '+took(n,item)+' в пакет. Сколько пакетов получится?':
+    'У '+name+' '+k+' '+packs+'. В каждом по '+took(n,item)+'. Сколько всего '+item.w[2]+'?';
+  const steps=divide?[{text:'Сколько раз по '+n+' помещается в '+all+'?',from:all},{text:all+' : '+n+' = '+k}]:
+    [{text:'В каждом пакете одинаково. Возьми по '+n+' '+k+' '+many(k,'раз','раза','раз'),from:n},
+     {text:n+' · '+k+' = '+all,from:all}];
+  return {topic:id,level,kind:'story',ask:'',text:'',words,expr:divide?all+'/'+n:n+'*'+k,answer:String(answer),
+    options:choose(r,answer,[divide?n:n+k,answer-1,answer+1]),steps}
+}
