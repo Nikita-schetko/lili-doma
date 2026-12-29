@@ -68,17 +68,24 @@ export function lessonsParts({scene,models,tools}){
   }
   function open(){
     const s=studying();if(!s||!game){return}
-    const mine=game;if(!s.open({why:'desk',seat:true,on(what){if(mine!==game||what==='close')return;mine.now.low=what==='ask'?0:what==='right'?mine.now.low:1;mine.feel(what)},done(){if(mine===game)mine.leave()}}))mine.leave()
+    const mine=game;if(!s.open({why:'desk',seat:true,page:mine.pages.write,on(what){if(mine!==game||what==='close')return;mine.now.low=what==='ask'?0:what==='right'?mine.now.low:1;mine.feel(what)},done(){if(mine===game)mine.leave()}}))mine.leave()
   }
   const flat=()=>innerHeight<=520&&innerWidth>innerHeight?1:0;
-  const shut=()=>{const s=studying();if(s&&s.showing()&&s.seated())s.close()};
+  const shut=()=>{const s=studying();if(s&&s.seated())s.close(true)};
   return {root:null,
-    update(dt,t,g){game=g;const h=g?g.now.who:'';if(h&&!book)make();if(!book)return;book.visible=!!h;wear(h);if(trip)soar(dt,t);if(h&&h===tools.own()&&g.now.side!==flat())g.now.side=flat()},
+    update(dt,t,g){game=g;const h=g?g.now.who:'';if(h&&!book)make();if(!book)return;book.visible=!!h;wear(h);if(trip)soar(dt,t);if(h&&(h===tools.own()||g.now.looking)&&g.now.side!==flat())g.now.side=flat()},
     event(what,d,q){
       const s=studying();
-      if(what==='sit'){q.play('lessons-chair',d,.8);setTimeout(()=>{if(game&&game.now.who===d.h)q.play('lessons-sigh',d,d.h==='girl'?1:.7)},900);if(d.mine)q.say(d.h==='girl'?'Эх… Уроки!':'Я тоже учусь!',2);else q.say(({girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Рыжик'})[d.h]+' делает уроки. Тс-с!',2.4)}
+      if(what==='sit'){q.play('lessons-chair',d,.8);setTimeout(()=>{if(game&&game.now.who===d.h)q.play('lessons-sigh',d,d.h==='girl'?1:.7)},900);if(d.mine)q.say(d.h==='girl'?'Эх… Уроки!':'Я тоже учусь!',2);else q.say(q.called(d.h)+' делает уроки. Тс-с!',2.4)}
       else if(what==='up'){if(d.glad&&models[d.h]){lands();wings();bird.visible=true;trip={h:d.h,t:0,beat:0}}}
       else if(what==='open')open();
+      else if(what==='look'){
+        const pages=game.pages;
+        if(!s||!s.open({seat:true,look:d.h,name:q.called(d.h),point:pages.point,done:pages.close}))pages.close()
+      }
+      else if(what==='page'&&s)s.read(d.page);
+      else if(what==='readers'&&s)s.readers(d.heroes);
+      else if(what==='point'&&s)s.point(d.i);
       else if(what==='shut')shut();
       else if(what==='book'){if(s)s.open({why:'more'})}
       else if(what==='mood'){if(d.what==='right'){q.burst('stars',d.x,1.35,d.z,.6);q.play('lessons-write',d,.6)}else if(d.what==='wrong')q.play('lessons-bonk',d,.8);else if(d.what==='end')q.burst('hearts',d.x,1.35,d.z)}

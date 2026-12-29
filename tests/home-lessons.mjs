@@ -6,6 +6,8 @@ import {resetJump,settle,leapStep,driveScale,settleTimers} from '../src/leap.js'
 import {makeHousehold,paces} from '../src/home-crew.js';
 import {makeHomeGames} from '../src/home/games.js';
 import {seat,at,beside,page,SIGH,LIE,lessonsMedals} from '../src/home/lessons.js';
+import {readPage} from '../src/home/lesson-pages.js';
+import {decode,codeOf} from '../src/study-topics.js';
 import {roomAt} from '../src/world.js';
 import {heroes} from '../src/yard/crew.js';
 import {blocks} from './home-floor.mjs';
@@ -64,8 +66,9 @@ const clean=(p,why)=>{assert(!p.games.busy()&&!p.games.view(),why+': busy');for(
 }
 for(const lose of [0,.2]){ // ---- The girl, Lili led by the game sits beside her; then a cat and somebody who whispers
   const f=flats({lose}),a=f.join('girl','A');f.run(1.5);a.games.send(at);f.run(3);a.tap();f.run(8);assert.equal(a.desk.now.who,'girl');assert(a.count('open'));const d=a.house.body('dog');assert(gap(d,beside)<.5&&d.fun&&d.fun.sit===1,'Lili does not sit beside her '+gap(d,beside).toFixed(2));
-  a.desk.feel('right');f.run(1);const c=f.join('cat','C',{x:8.6,z:-3.3});f.run(2);if(!lose)assert.equal(c.desk.now.who,'girl','the late one does not see who sits there');else c.desk.hear('girl',1,0,3);
-  c.games.send(beside);f.run(3);assert.equal(c.games.action()&&c.games.action().id,'lessons-visit',JSON.stringify(c.games.action()));c.tap();f.run(2.5);assert.equal(c.desk.lie.who,'cat');assert(c.s.p.y>.7,'he does not lie on the desk '+c.s.p.y);if(!lose)assert.equal(a.count('lie'),1);
+  a.desk.feel('right');f.run(1);const c=f.join('cat','C',{x:8.6,z:-3.3});f.run(2);if(!lose)assert.equal(c.desk.now.who,'girl','the late one does not see who sits there');else c.desk.hear('girl',1,0,3,a.desk.now.session);
+  c.games.send(beside);f.run(3);assert.equal(c.games.action()&&c.games.action().id,'lessons-look',JSON.stringify(c.games.action()));
+  const prank=c.games.extras().find(o=>o.id==='lessons-visit');assert(prank,'the cat cannot lie on the page');prank.tap();f.run(2.5);assert.equal(c.desk.lie.who,'cat');assert(c.s.p.y>.7,'he does not lie on the desk '+c.s.p.y);if(!lose)assert.equal(a.count('lie'),1);
   f.run(LIE);assert(!c.desk.lie.who&&!c.games.busy()&&(!c.house.body('cat').fun||!c.house.body('cat').fun.k)&&nav.valid(c.s.p.x,c.s.p.z,.2)&&c.s.p.y<.1,'the cat stays on the desk');c.games.menu().find(q=>q.id==='lessons').go();f.run(.5);assert.equal(c.count('book'),1,'the chair is taken: the book opens where he is');
   a.desk.leave();f.run(1.5);if(!lose)assert(!c.desk.now.who);clean(a,'the girl');
 }
@@ -77,4 +80,49 @@ for(const lose of [0,.2]){ // ---- The girl, Lili led by the game sits beside he
   const f=flats(),a=f.join('girl','A',{x:8.1,z:-3.9}),c=f.join('cat','C',{x:8.1,z:-3.4});f.run(1.5);f.lose=1;a.games.send(at);f.run(2.5);a.tap();f.run(1.5);assert.equal(c.desk.now.who,'');f.lose=0;f.run(4);assert.equal(c.desk.now.who,'girl','nobody told him');
   f.lose=1;a.desk.leave();f.run(.5);f.lose=0;a.games.send({x:8.4,z:-3});f.run(4);assert.equal(c.desk.now.who,'','she sits there for ever');clean(c,'the lost good-bye');clean(a,'her own')
 }
-console.log('PASS · lessons at the desk: alone, with Lili beside, a cat on the page, a whisper, gone, two at once, stopped');
+// A page is just a few numbers. Reject impossible tasks, progress, choices and steps.
+const code=codeOf('over',2,674),pageOf=(stage=0,choice=-1,barks=-1)=>({code,total:5,at:2,stage,choice,barks,eaten:0,redo:false});
+for(const q of [[999999,500,0,-1,0],[code,505,0,-1,0],[code,500,1,4,0],[code,500,46,2,0],[code,500,0,110,0],[code,500,1,1,2],[code,500,1,1.5,0]])assert.equal(readPage(...q),null);
+assert.deepEqual(readPage(0,100,0,-1,0).task,decode(0));assert.equal(readPage(code,2019,0,109,16).barks,99);
+const last=(p,what)=>p.events.filter(e=>e.game==='lessons'&&e.what===what).pop();
+{
+  // Four players. The parent arrives mid-lesson, the others join during the explanation.
+  const f=flats(),a=f.join('girl','A',at);f.run(1.5);a.tap();f.run(4);assert(a.desk.now.open);
+  const id=a.desk.now.session,write=a.desk.pages.write;
+  write(pageOf());const b=f.join('dog','B',beside);f.run(2);
+  assert.equal(b.count('page'),0);assert.equal(b.tap(),'lessons-look');
+  f.lose=1;f.run(.8);f.lose=0;f.run(2);assert.equal(b.count('page'),1);
+  assert.deepEqual(last(b,'page').page.task,decode(code));assert.deepEqual(last(a,'readers').heroes,['dog']);
+  assert(b.games.busy()&&b.games.view()&&b.games.has(b.house.body('dog')));
+  const wrong=(decode(code).options.indexOf(decode(code).answer)+1)%4;
+  assert(b.desk.pages.point(wrong));f.run(1);assert.equal(last(a,'point').i,wrong);assert.equal(a.count('point'),1);
+  // A tap on the old question cannot become a hint on the next one.
+  write(pageOf(1,wrong));f.run(.9);assert.equal(last(b,'page').page.choice,wrong);
+  a.desk.hear('dog',7,id,1,wrong);assert.equal(a.count('point'),1);
+  f.lose=1;write(pageOf(2,wrong));f.run(.6);f.lose=0;f.run(4);
+  assert.equal(last(b,'page').page.stage,2,'a lost page was not recovered');
+  const count=b.count('page');
+  for(const [who,session,rev] of [['girl',id,1],['girl',id+1,4],['cat',id,4],['girl',id,3]])b.desk.hear(who,5,session,rev,code,502,0,-1,0);
+  assert.equal(b.count('page'),count,'stale or duplicate page');
+  const c=f.join('cat','C',beside),d=f.join('red','D',{x:3,z:-2});f.run(2);
+  assert.equal(c.tap(),'lessons-look');assert(!d.games.extras().some(o=>o.id==='lessons-visit'));
+  d.games.menu().find(o=>o.id==='lessons-look').go();f.run(9);
+  for(const p of [b,c,d])assert.equal(last(p,'page')?.page.stage,2,p.hero);
+  assert.deepEqual(last(a,'readers').heroes.slice().sort(),['cat','dog','red']);
+  for(const [x,y] of [[b,c],[b,d],[c,d]])assert(gap(x.s.p,y.s.p)>.45,'overlapping visitors');
+  b.desk.pages.close();f.run(.7);assert(!b.games.busy()&&!b.games.view()&&!b.games.has(b.house.body('dog')),'closed my view');
+  assert(a.desk.now.open&&c.desk.now.looking&&d.desk.now.looking);
+  write(pageOf(0,-1,10));write(pageOf(0,-1,11));write(pageOf(0,-1,0));f.run(.9);
+  assert.equal(last(c,'page').page.barks,0);assert.equal(b.count('page'),count);
+  f.leave(d,true);f.run(1);assert.deepEqual(last(a,'readers').heroes,['cat']);
+  const n=c.count('shut');a.desk.leave();f.run(1.6);assert.equal(c.count('shut'),n+1);clean(c,'pupil got up');
+  c.desk.hear('girl',1,0,3,id);assert(!c.desk.now.who,'old greeting opened the desk again');
+}
+{
+  // A cat is the pupil, a girl looks on. No one should be trapped after a silent departure.
+  const f=flats(),a=f.join('cat','C',at),b=f.join('girl','A',beside);
+  f.run(2);a.tap();f.run(4);a.desk.pages.write(pageOf());b.tap();f.run(3);assert(b.desk.now.looking&&b.count('page'));
+  b.desk.gone('cat');assert(!b.desk.now.looking);a.desk.greet();f.run(1.5);assert.equal(b.desk.now.who,'cat');
+  b.tap();f.run(3);assert(b.desk.now.looking);f.leave(a,true);f.run(2);clean(b,'silent departure');assert(!b.desk.now.who&&!b.desk.now.looking)
+}
+console.log('PASS · lessons at the desk: live pages, four friends, lost and stale messages, alone, with Lili beside, a cat on the page, a whisper, gone, two at once, stopped');

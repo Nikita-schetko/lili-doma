@@ -12,7 +12,7 @@ import {drawTickets} from './study-tickets.js';
 const css=`
 #study{position:fixed;left:0;top:0;width:100%;height:100%;z-index:4;display:flex;align-items:center;justify-content:center;background:#36223466;padding:10px;box-sizing:border-box;color:#5f3a30;-webkit-user-select:none;user-select:none;touch-action:manipulation;touch-action:pan-x pan-y}
 #study[hidden]{display:none}
-#study.seat{align-items:flex-end;background:none}#hud.studying>*:not(#play-medal){visibility:hidden}
+body.at-desk #tools{visibility:hidden}#study.seat{align-items:flex-end;background:none}#hud.studying>*:not(#play-medal){visibility:hidden}
 #study button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation;touch-action:pan-x pan-y}
 #study-book{position:relative;box-sizing:border-box;width:740px;max-width:100%;max-height:100%;margin-top:64px;padding:16px 22px 20px 50px;border-radius:14px 26px 26px 14px;border:3px solid #944b30;background-color:#fffdf4;background-image:linear-gradient(#a9d4ee55 1px,transparent 1px),linear-gradient(90deg,#a9d4ee55 1px,transparent 1px);background-size:24px 24px;box-shadow:0 7px #b66639,0 12px 37px #42211e66;text-align:center}
 #study-book:before{content:"";position:absolute;left:36px;top:0;bottom:0;width:2px;background:#f2a0a0}
@@ -86,6 +86,48 @@ const css=`
  #study.seat{justify-content:flex-end}#study.seat #study-book{width:58%;max-width:520px;padding:4px 10px 8px 40px;margin-top:46px}#study.seat #study-task,#study.seat #study-answers{flex:1 1 100%}#study.seat #study-answers button{flex:1 1 20%;min-width:0;height:60px;font-size:27px}#study.seat #study-answers.wide button{flex:1 1 40%;height:46px;font-size:18px}#study.seat #study-answers.bark button{padding:0 6px;font-size:16px}#study.seat #study-answers.bark svg{width:40px;height:40px}#study.seat #study-answers button.go,#study.seat #study-answers button.more{height:48px;min-width:140px;flex:0 1 auto;font-size:19px;padding:0 14px}
  #study.seat #study-pic svg.cookies{height:96px}#study.seat #study-pic svg.clock{width:128px;height:128px}#study.seat.told #study-lines{min-height:26px}#study.seat #study-say{max-width:calc(100% - 128px)}
 }
+/* Looking over a friend's shoulder. The violet paw is a suggestion, never a mark. */
+#study-progress{display:flex;align-items:center;justify-content:center;width:100%}
+#study-marks{align-items:center}#study-marks b{font-size:18px;color:#33507a}
+#study-readers{display:flex;align-items:center;border:2px solid #83c9c6;border-radius:20px;background:#e1faf6;margin-right:10px;padding:0 4px}
+#study-readers:empty{display:none}#study-readers svg{width:29px;height:29px}#study-readers svg:first-child{width:22px;margin-right:4px}
+#study.looking #study-book{border-color:#387d83;box-shadow:0 7px #509b9b,0 12px 37px #42211e66}
+#study.looking #study-say,#study-hint{display:flex;align-items:center;box-sizing:border-box;top:-58px;height:48px;padding:0 14px 0 8px;font-weight:bold;border-radius:24px;white-space:nowrap}
+#study.looking #study-say{border-color:#387d83;color:#255a65;background:#edfffc;max-width:calc(100% - 230px)}
+#study.looking #study-say span{overflow:hidden;text-overflow:ellipsis}
+#study.looking #study-say svg{flex-shrink:0;width:36px;height:36px;margin-right:6px}
+#study #study-hint{position:absolute;right:52px;background:#f4ebff;color:#583691;border:3px solid #7450a8;font-size:18px}
+#study-hint svg{width:26px;height:26px;margin-right:7px}
+#study #study-hint[aria-pressed=true]{color:white;background:#7450a8}
+#study #study-hint[hidden]{display:none}
+#study.looking #study-answers button:disabled{color:inherit;-webkit-text-fill-color:currentColor;cursor:default;pointer-events:none}
+#study.looking #study-answers button:not(:disabled){border-color:#7450a8;box-shadow:0 5px #7450a8}
+#study-answers button.point{position:relative;border-color:#7450a8;box-shadow:0 5px #7450a8}
+#study-answers button.point .pointer{position:absolute;right:-8px;top:-18px;padding:5px;width:29px!important;height:29px!important;border-radius:50%;background:#7450a8;color:#fff;box-shadow:0 2px 0 #4c277d;transform:rotate(18deg);animation:studyPop .35s ease-out;pointer-events:none}
+@media(max-width:600px),(max-height:520px){
+ #study.looking #study-say,#study #study-hint{height:42px;top:-52px;font-size:15px;padding:0 10px 0 6px}
+ #study.looking #study-say{max-width:calc(100% - 186px)}#study.looking #study-say svg{width:28px;height:28px;margin-right:4px}#study #study-hint{right:46px}#study-hint svg{width:20px;margin-right:4px}
+ #study-readers svg{width:24px;height:24px}
+}
+@media(max-width:365px){#study.looking #study-say{max-width:calc(100% - 102px)}#study #study-hint span{display:none}#study #study-hint{padding:0 10px}#study-hint svg{margin:0}}
+@media(max-width:600px){
+ #study.seat #study-sum{font-size:8.2vw}#study.seat #study-sum.long{font-size:5.6vw}
+ #study.seat #study-answers.wide button{font-size:19px}
+}
+@media(max-height:520px) and (min-aspect-ratio:1/1){
+ #study.looking #study-say,#study #study-hint{top:-46px}#study-progress #study-marks{width:auto}
+ #study.seat #study-sum{font-size:3.9vw}#study.seat #study-sum.long{font-size:2.7vw}
+ #study.seat #study-pic svg.figure{height:110px}
+ #study.seat #study-answers.bark button.undo,#study.seat #study-answers.bark button.go{flex:0 0 54px;min-width:0;padding:0 2px;height:60px;font-size:16px}
+}
+@media(max-height:520px) and (min-aspect-ratio:1/1) and (max-width:650px){
+ #study.seat #study-book{width:70%}
+ #study.seat #study-ask,#study.seat #study-ask.words{font-size:14px;min-height:0}
+ #study.seat #study-pic svg.clock,#study.seat #study-pic svg.cookies,#study.seat #study-pic svg.figure{height:80px}
+ #study.seat #study-lines,#study.seat #study-lines p.last{font-size:16px}
+ #study.seat #study-answers button,#study.seat #study-answers.bark button.undo,#study.seat #study-answers.bark button.go{height:48px}
+ #study.seat #study-answers.bark button{padding:0 2px}
+}
 @media(prefers-reduced-motion:reduce){#study *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}`;
 
 const praise=['Точно!','Гав! Верно!','Ух ты!','Молодец!','Есть!','Так и есть!','Супер!'],oops=['Почти! Разложу печенье…','Ой! Смотри, как я считаю.','Давай вместе посчитаем!'],start=['Поехали!','Я помогу!','Гав! Считаем?'];
@@ -118,46 +160,67 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
 
   // ---- The frame of the book: Lili looks over its edge
   function frame(){
-    root.innerHTML=`<div id="study-book"><button id="study-lili" class="think" aria-label="Лили">${use('lili-icon')}</button><svg id="study-paws" viewBox="0 0 84 18" aria-hidden="true"><g fill="#c4b9bd" stroke="#58444d" stroke-width="3"><rect x="4" y="2" width="26" height="14" rx="7"/><rect x="54" y="2" width="26" height="14" rx="7"/></g><path d="M13 9v6M21 9v6M63 9v6M71 9v6" stroke="#58444d" stroke-width="2.500"/></svg><div id="study-say"></div><div id="study-purse">${use('ticket-icon')}<span></span></div><button id="study-close" aria-label="Закрыть">×</button><div id="study-marks"></div><div id="study-task"><div id="study-ask"></div><div id="study-pic"></div><div id="study-sum"></div><div id="study-lines"></div></div><div id="study-answers"></div></div>`;
-    $('study-close').onclick=()=>{play('tap');close()};$('study-lili').onclick=()=>{play('bark',serial++,.7);mood('hop')};purse()
+    root.innerHTML=`<div id="study-book"><button id="study-lili" class="think" aria-label="Лили">${use('lili-icon')}</button><svg id="study-paws" viewBox="0 0 84 18" aria-hidden="true"><g fill="#c4b9bd" stroke="#58444d" stroke-width="3"><rect x="4" y="2" width="26" height="14" rx="7"/><rect x="54" y="2" width="26" height="14" rx="7"/></g><path d="M13 9v6M21 9v6M63 9v6M71 9v6" stroke="#58444d" stroke-width="2.500"/></svg><div id="study-say"></div><div id="study-purse">${use('ticket-icon')}<span></span></div><button id="study-close" aria-label="Закрыть">×</button><div id="study-progress"><div id="study-readers"></div><div id="study-marks"></div></div><div id="study-task"><div id="study-ask"></div><div id="study-pic"></div><div id="study-sum"></div><div id="study-lines"></div></div><div id="study-answers"></div></div>`;
+    $('study-close').onclick=()=>{play('tap');close()};$('study-lili').onclick=()=>{play('bark',serial++,.7);mood('hop')};purse();
+    if(opt.page)readers(pals)
   }
-  const marks=()=>{$('study-marks').innerHTML=list.map((t,i)=>use('study-cookie',i<at?'on':i===at?'now':'')).join('')};
+  function marks(n=list.length,done=at){
+    $('study-marks').innerHTML=n>7?use('study-cookie')+'<b>'+done+' / '+n+'</b>':Array.from({length:n},(_,i)=>use('study-cookie',i<done?'on':i===done?'now':'')).join('')
+  }
   const written=(t,n)=>String(t).replace('□',n===undefined?'<i>?</i>':'<i class="set">'+n+'</i>');
   function picture(t){
     const p=t.pic;if(!p)return '';if(p.clock)return clock(p.clock);if(p.sides)return figure(p.sides);
     return p.rows.map(r=>'<div>'+(r.sign?'<b>'+r.sign+'</b>':'')+(r.who?use(faces[r.who]):'')+(typeof r.n==='number'&&r.n<=10?'<span>'+Array.from({length:r.n},()=>use(itemOf[r.item])).join('')+'</span><b>'+r.n+'</b>':'<b>'+r.n+'</b>'+use(itemOf[r.item]))+(r.note?'<em>'+r.note+'</em>':'')+'</div>').join('')
   }
-  function show(t,again){
-    calm();task=t;redo=!!again;locked=false;marks();
+  let eaten=0,choice=-1;
+  function share(stage=0){
+    if(opt.page)opt.page({code:task?task.code:0,total:list?list.length:at,at:task?at:at-1,stage,choice,barks,eaten,redo})
+  }
+  function question(t){
     const ask=$('study-ask'),sum=$('study-sum'),box=$('study-answers');ask.className=t.words?'words':'';ask.textContent=t.words||t.ask;$('study-pic').innerHTML=picture(t);$('study-lines').innerHTML='';
     sum.innerHTML=written(t.text);sum.className=t.text.length>14?'long':'';box.className=t.options.some(o=>o.length>5)?'wide':'';box.innerHTML='';
+    root.classList.remove('told')
+  }
+  function options(t,select){
+    const box=$('study-answers');
+    t.options.forEach((o,i)=>{const b=document.createElement('button');b.innerHTML='<span></span>';b.firstChild.textContent=o;if(select)b.onclick=()=>select(i);box.appendChild(b)})
+  }
+  function show(t,again){
+    calm();task=t;redo=!!again;locked=false;marks();eaten=0;choice=-1;question(t);
     barks=-1;if(at===barkAt&&!again){barkAt=-1;bark(t);return}
-    t.options.forEach((o,i)=>{const b=document.createElement('button');b.innerHTML='<span></span>';b.firstChild.textContent=o;b.onclick=()=>answer(i);box.appendChild(b)});
-    root.classList.remove('told');speak(again?'Теперь похожий!':at?'':start[serial++%start.length]);mood('think');tell('ask',{text:t.text});if(row>1&&t.options.length>2)wait(munch,900);
+    options(t,answer);share();speak(again?'Теперь похожий!':at?'':start[serial++%start.length]);mood('think');tell('ask',{text:t.text});if(row>1&&t.options.length>2)wait(munch,900);
     // Once in a lesson a cat lies down on the page.
     if(at===catAt&&!again){catAt=-1;wait(cat,1500)}
   }
   // Two slips one after the other: the next time Lili eats up wrong answers until two are left. Funny, and easier.
   function munch(){
-    if(locked||!task||barks>=0)return;const b=$('study-answers').children,bad=task.options.map((o,i)=>i).filter(i=>task.options[i]!==task.answer);
-    while(bad.length>1)eat(b[bad.splice(Math.floor(Math.random()*bad.length),1)[0]],bad.length);speak('Ням! Эти лишние!')
+    if(locked||!task||barks>=0)return;const bad=task.options.map((o,i)=>i).filter(i=>task.options[i]!==task.answer);
+    while(bad.length>1)eat(bad.splice(Math.floor(Math.random()*bad.length),1)[0],bad.length);speak('Ням! Эти лишние!')
   }
-  function eat(b,k){if(b)wait(()=>{if(locked)return;b.disabled=true;b.className='eaten';b.insertAdjacentHTML('beforeend',use('lili-icon'));play('block',0,.6);wait(()=>play('block',1,.5),300);wait(()=>play('block',2,.4),600);mood('hop')},k*500-500)}
+  function eat(i,k){const b=$('study-answers').children[i];if(b)wait(()=>{if(locked)return;eaten|=1<<i;share();b.disabled=true;b.className='eaten';b.insertAdjacentHTML('beforeend',use('lili-icon'));play('block',0,.6);wait(()=>play('block',1,.5),300);wait(()=>play('block',2,.4),600);mood('hop')},k*500-500)}
   // Once in a lesson the answer is barked: a big «ГАВ» is a ten, a small one is a one. The cookies are laid out with it.
+  function drawBarks(t,n){
+    $('study-pic').innerHTML=cookies({from:n},innerWidth<600);$('study-sum').innerHTML=t.text.replace('□','<i class="'+(n?'set':'')+'">'+(n||'?')+'</i>')
+  }
+  function barkKeys(actions){
+    const box=$('study-answers');$('study-ask').textContent='Гавкни ответ! Большой «ГАВ» — это десять.';box.className='bark';box.innerHTML='';
+    const add=(cls,html)=>{const b=document.createElement('button');b.className=cls;b.innerHTML=html;box.appendChild(b)};
+    add('ten',use('lili-icon')+'<b>ГАВ! 10</b>');add('one',use('lili-icon')+'<b>гав 1</b>');add('undo','←');add('go','Вот!');
+    if(actions)actions.forEach((f,i)=>{const b=box.children[i];b.onclick=()=>{if(!locked)f(b)}})
+  }
   function bark(t){
-    const box=$('study-answers'),pic=$('study-pic'),draw=()=>{pic.innerHTML=cookies({from:barks},innerWidth<600);$('study-sum').innerHTML=t.text.replace('□','<i class="'+(barks?'set':'')+'">'+(barks||'?')+'</i>')};
-    barks=0;$('study-ask').textContent='Гавкни ответ! Большой «ГАВ» — это десять.';box.className='bark';box.innerHTML='';
-    const add=(cls,html,f)=>{const b=document.createElement('button');b.className=cls;b.innerHTML=html;b.onclick=()=>{if(!locked)f(b)};box.appendChild(b)};
+    barks=0;const draw=()=>{drawBarks(t,barks);share()};
     const more=n=>()=>{if(barks+n>99)return;barks+=n;play('bark',n>1?0:2,n>1?1:.45);mood('hop');draw()};
-    add('ten',use('lili-icon')+'<b>ГАВ! 10</b>',more(10));add('one',use('lili-icon')+'<b>гав 1</b>',more(1));add('undo','←',()=>{play('tap');barks=0;draw()});
-    add('go','Вот!',b=>{if(!barks){speak('Сначала гавкни!');return}locked=true;settle(barks===+t.answer,barks,b)});draw();speak('Гавкаем вместе!');mood('think');tell('ask',{text:t.text})
+    barkKeys([more(10),more(1),()=>{play('tap');barks=0;draw()},
+      b=>{if(!barks){speak('Сначала гавкни!');return}locked=true;settle(barks===+t.answer,barks,b)}]);
+    draw();speak('Гавкаем вместе!');mood('think');tell('ask',{text:t.text})
   }
   function answer(i){
-    if(locked||!task||barks>=0)return;const b=$('study-answers').children[i];if(!b||b.disabled)return;locked=true;settle(task.options[i]===task.answer,task.options[i],b)
+    if(locked||!task||barks>=0)return;const b=$('study-answers').children[i];if(!b||b.disabled)return;choice=i;locked=true;settle(task.options[i]===task.answer,task.options[i],b)
   }
   function settle(ok,said,b){
     const old=$('study-cat');if(old)old.remove();
-    const news=child.note(task,ok,said);$('study-answers').classList.add('set');
+    unpoint();share(1);const news=child.note(task,ok,said);$('study-answers').classList.add('set');
     if(news.learned)learned=news;
     if(ok){
       row=0;b.className='yes';if($('study-cat'))$('study-cat').remove();$('study-sum').innerHTML=written(task.text,task.answer);play('found',at,1);speak(praise[serial++%praise.length]);mood('hop');tell('right');
@@ -167,11 +230,12 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
   }
   let learned=null;
   // Lili lays it out, line after line. A tap shows the next one at once.
+  const example=s=>s.clock?clock(s.clock,s.hand):s.two?two(s.two):s.ruler?ruler(s.ruler):s.from!==undefined?cookies(s,innerWidth<600):'';
   function explain(t){
     calm();root.classList.add('told');const pic=$('study-pic'),box=$('study-answers'),rows=$('study-lines');let i=-1;box.className='';box.innerHTML='';$('study-ask').className='';$('study-ask').textContent=t.words?'':t.ask;$('study-sum').innerHTML=written(t.text);
     const next=()=>{
       clearTimeout(next.t);i++;const s=t.steps[i];if(!s)return;
-      pic.innerHTML=s.clock?clock(s.clock,s.hand):s.two?two(s.two):s.ruler?ruler(s.ruler):s.from!==undefined?cookies(s,innerWidth<600):pic.innerHTML;
+      share(i+2);pic.innerHTML=example(s)||pic.innerHTML;
       for(const q of Array.from(rows.children))q.className='';
       while(rows.children.length>(innerHeight<700?1:3))rows.removeChild(rows.firstChild);
       const q=document.createElement('p');q.textContent=s.text;q.className='last';rows.appendChild(q);
@@ -179,7 +243,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
       if(i<t.steps.length-1){next.t=setTimeout(next,s.from!==undefined||s.two?2300:1900);timers.push(next.t)}
       else wait(()=>{
         $('study-sum').innerHTML=written(t.text,t.answer);if(!t.text){const q=document.createElement('p');q.className='last';q.textContent=t.answer;rows.appendChild(q)}
-        const b=document.createElement('button');b.className='go';b.textContent='Понятно!';b.onclick=()=>{play('tap');lines=null;if(redo){at++;if(at<list.length)show(list[at]);else end()}else show(child.again(t),true)};box.innerHTML='';box.appendChild(b);b.focus({preventScroll:true});lines=null;tell('again')
+        const b=document.createElement('button');b.className='go';b.textContent='Понятно!';b.onclick=()=>{play('tap');lines=null;if(redo){at++;if(at<list.length)show(list[at]);else end()}else show(child.again(t),true)};box.innerHTML='';box.appendChild(b);b.focus({preventScroll:true});lines=null;share(-1);tell('again')
       },1100)
     };
     lines=()=>{if(i<t.steps.length-1)next()};speak(t.steps.some(s=>s.take)?'Лишнее я съем!':t.steps.some(s=>s.add)?'Раз, два, три…':'Смотри!');next()
@@ -189,11 +253,83 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     b.onclick=()=>{play('meow',serial++,.8);b.remove();mood('hop')};$('study-book').appendChild(b);play('meow',serial++,.6);wait(()=>b.remove(),4200)
   }
 
+  // ---- Beside the pupil. The visitor's own list and cursor stay put. Nothing here can
+  // advance a lesson, start a timer for an answer, or write to a pupil's book.
+  const names={girl:'Девочка',dog:'Лили',cat:'Винтер',red:'Рыжик'};
+  let pals=[];
+  function readers(heroes){
+    if(!opt.page)return;pals=heroes;
+    const e=$('study-readers');e.innerHTML=heroes.length?use('eye-icon')+heroes.map(h=>use(faces[h])).join(''):'';
+    e.setAttribute('aria-label',heroes.length?'У тетрадки '+heroes.map(h=>names[h]).join(', '):'')
+  }
+  function unpoint(){
+    const b=root.querySelector('.point');if(!b)return;
+    b.classList.remove('point');const tag=b.querySelector('.pointer');if(tag)tag.remove()
+  }
+  function point(i){
+    if(!opt.look&&(!opt.page||locked||!task))return;
+    const b=$('study-answers').children[i];if(!b||b.classList.contains('eaten'))return;
+    unpoint();b.classList.add('point');b.insertAdjacentHTML('beforeend',use('paw','pointer'));
+    const tag=b.lastChild;wait(()=>{if(tag.parentNode===b){b.classList.remove('point');tag.remove()}},1800)
+  }
+  function caption(text){
+    const e=$('study-say');if(e.textContent===text)return;e.innerHTML=use(faces[opt.look])+'<span></span>';e.lastChild.textContent=text
+  }
+  function looking(){
+    root.classList.add('looking');frame();$('study-purse').remove();
+    const hint=document.createElement('button');hint.id='study-hint';hint.hidden=true;
+    hint.innerHTML=use('paw')+'<span></span>';$('study-book').appendChild(hint);
+    $('study-say').setAttribute('aria-live','polite');caption((opt.name||names[opt.look])+' решает');
+    $('study-ask').textContent='Открываем тетрадку…'
+  }
+  function read(p){
+    if(!opt.look)return;
+    const {task:t,stage,total,at,choice,barks,eaten}=p,box=$('study-answers'),hint=$('study-hint');
+    const end=$('study-end');if(end)end.remove();
+    hint.hidden=stage!==0;hint.onclick=null;box.innerHTML='';
+    if(stage===-2){
+      marks(total,total);caption('Переменка!');
+      for(const id of ['ask','pic','sum','lines'])$('study-'+id).innerHTML='';
+      $('study-task').insertAdjacentHTML('beforeend','<div id="study-end"><h2>Все примеры решены!</h2><div class="won">'+use('study-icon')+'</div></div>');return
+    }
+    const bark=barks>=0,said=bark?String(barks):t.options[choice],right=stage===1&&said===t.answer;
+    marks(total,at+(right?1:0));question(t);
+    if(stage===0||stage===1){
+      if(bark){barkKeys();drawBarks(t,barks)}else options(t);
+      const buttons=Array.from(box.children);
+      buttons.forEach((b,i)=>{b.disabled=true;if(eaten&(1<<i))b.style.visibility='hidden'});
+      if(stage===1){
+        caption('Выбор · '+said);box.classList.add('set');buttons[bark?3:choice].className=right?'yes':'no';
+        if(right)$('study-sum').innerHTML=written(t.text,t.answer);
+        return
+      }
+      // Only an explicit tap on the paw enables pointing. The next page disarms it.
+      function arm(on){
+        hint.setAttribute('aria-pressed',String(on));hint.lastChild.textContent=on?'Отмена':'Подсказать';
+        hint.setAttribute('aria-label',hint.lastChild.textContent);
+        caption(on?'Куда показать?':p.redo?'Ещё пример':(opt.name||names[opt.look])+' решает');
+        buttons.forEach((b,i)=>{
+          b.disabled=!on||bark&&i>1||!!(eaten&(1<<i));
+          b.onclick=()=>{if(!b.disabled&&opt.point(i)){play('tap');point(i);arm(false)}}
+        })
+      }
+      arm(false);hint.onclick=()=>{play('tap');arm(hint.getAttribute('aria-pressed')!=='true')};
+      return
+    }
+    // Keep the attempted answer visible as long as the explanation, even on a late join.
+    caption('Выбор · '+said);root.classList.add('told');
+    const last=stage===-1?t.steps.length-1:stage-2,rows=$('study-lines');
+    for(let j=last;j>=0;j--){const pic=example(t.steps[j]);if(pic){$('study-pic').innerHTML=pic;break}}
+    const line=(text,final)=>{const e=document.createElement('p');e.textContent=text;if(final)e.className='last';rows.appendChild(e)};
+    for(let j=Math.max(0,last-(innerHeight<700?1:3));j<=last;j++)line(t.steps[j].text,j===last);
+    if(stage===-1){$('study-sum').innerHTML=written(t.text,t.answer);if(!t.text)line(t.answer,true)}
+  }
+
   // ---- Five are done: tickets, a joke, and a new topic opens «Профи»
   const perfect=[{id:'lessons-five',name:'Пять с плюсом'},{id:'lessons-topic',name:'Знаток'}];
   function end(){
     calm();task=null;finished=true;const n=child.finish(slips),clean=!slips,paid=child.rules.on&&n>0;earned+=1;list=null;
-    if(paid)tickets.earn(n,true);play('win');marks0();
+    if(paid)tickets.earn(n,true);play('win');marks(at,at);
     if(clean&&medals)medals.give(perfect[0].id);if(learned&&medals)medals.give(perfect[1].id);
     const what=learned?child.history().topics.filter(t=>t.id===learned.learned)[0]:null,shut=what&&api.pros?api.pros():[];
     $('study-task').innerHTML='<div id="study-end"><h2></h2><div class="won">'+(paid?Array.from({length:n},()=>use('ticket-icon')).join(''):'')+sticker(child.sets,'fresh')+'</div><p></p>'+album()+(what?'<p class="new"></p><div class="pro"></div>':'')+'<div id="study-joke"></div></div>';
@@ -201,7 +337,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     Array.from(q.querySelectorAll('.won svg')).forEach((e,i)=>{e.style.animationDelay=i*.18+'s'});
     if(what){q.querySelector('.new').textContent='Тема выучена: '+what.title+(shut.length?'. Выбери «Профи»!':'!');const box=q.querySelector('.pro');
       shut.forEach(g=>{const b=document.createElement('button');b.innerHTML=use('pro-icon');b.appendChild(document.createTextNode(g.title));b.onclick=()=>{play('tap');api.grant(g);box.innerHTML=''};box.appendChild(b)})}
-    learned=null;laugh();wait(()=>play('thump',0,1),1250);speak('Переменка! И наклейка!');mood('hop');purse();tell('end',{clean});if(api.ended)api.ended();
+    learned=null;laugh();wait(()=>play('thump',0,1),1250);speak('Переменка! И наклейка!');mood('hop');purse();share(-2);tell('end',{clean});if(api.ended)api.ended();
     const box=$('study-answers');box.className='';box.innerHTML='';const a=document.createElement('button'),b=document.createElement('button');a.className='more';a.textContent='Ещё примеры';b.className='go';b.textContent='Играть!';
     a.onclick=()=>{play('tap');begin()};b.onclick=()=>{play('tap');close()};box.appendChild(a);box.appendChild(b);b.focus({preventScroll:true})
   }
@@ -210,7 +346,6 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     const n=child.sets,k=(n-1)%stickers+1,first=n-k;let out='';for(let i=1;i<=k;i++)out+=sticker(first+i);
     return '<div id="study-album">'+out+(k<stickers?sticker(n+1,'wait'):'')+'</div>'
   }
-  const marks0=()=>{$('study-marks').innerHTML=Array.from({length:Math.min(12,at)},()=>use('study-cookie','on')).join('')};
   function laugh(){joke=(joke+1+(joke<0?Math.floor(Math.random()*jokes.length):0))%jokes.length;const j=jokes[joke],e=$('study-joke');e.innerHTML=j.parts.map(p=>use(p[0],p[1])).join('')+'<b></b>';e.lastChild.textContent=j.text;e.onclick=()=>{play('tap');laugh()};wait(()=>play(j.sound==='chew'?'block':j.sound,serial++,.7),500)}
 
   function begin(){
@@ -219,14 +354,14 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     show(list[0])
   }
   function open(o={}){
-    if(!root.hidden)return false;opt=o;earned=0;root.className=o.seat?'seat':'';root.hidden=false;if(hud)hud.classList.toggle('studying',!!o.seat);
+    if(!root.hidden)return false;opt=o;earned=0;root.className=o.seat?'seat':'';root.hidden=false;if(hud)hud.classList.toggle('studying',!!o.seat);document.body.classList.toggle('at-desk',!!o.seat);
     // Whoever has closed it in the middle goes on where he was.
-    if(list&&at<list.length){frame();show(list[at])}else begin();
+    if(o.look)looking();else if(list&&at<list.length){frame();show(list[at])}else begin();
     const f=document.activeElement;if(f&&f.blur)f.blur();return true
   }
   // `quiet`: the walk itself is over, nothing begins after it.
   function close(quiet){
-    if(root.hidden)return;calm();root.hidden=true;root.innerHTML='';if(hud)hud.classList.remove('studying');if(finished)list=null;task=null;const {done}=opt,ok=earned>0;tell('close',{ok});opt={};if(done&&quiet!==true)done(ok)
+    if(root.hidden)return;calm();pals=[];root.hidden=true;root.innerHTML='';if(hud)hud.classList.remove('studying');document.body.classList.remove('at-desk');if(finished)list=null;task=null;const {done}=opt,ok=earned>0;tell('close',{ok});opt={};if(done&&quiet!==true)done(ok)
   }
   root.addEventListener('click',e=>{if(lines&&!(e.target.closest&&e.target.closest('button')))lines()});
   // While the book is open the keys belong to it: 1…4 are the answers.
@@ -239,7 +374,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
   // The prices of tickets.js follow the settings.
   const priced=()=>{const r=child.rules;tickets.rules({on:r.on,trials:r.trials,hour:r.hour,most:r.most,games:r.games,sums:r.sums,reward:r.reward,perfect:r.perfect})};priced();
   tickets.more=()=>open({why:'more'});
-  api={ready:true,open,close,showing:()=>!root.hidden&&!opt.seat,seated:()=>!root.hidden&&!!opt.seat,
+  api={ready:true,open,close,read,readers,point,showing:()=>!root.hidden&&!opt.seat,seated:()=>!root.hidden&&!!opt.seat,
     // At the desk: a cat of another player lies down on the page, somebody whispers which one it is.
     prank:h=>cat(h),whisper(h){const i=task&&!locked&&barks<0?task.options.indexOf(task.answer):-1,b=i>=0&&$('study-answers').children[i];if(b){b.classList.add('tip');speak((h==='dog'?'Лили':'Друг')+' шепчет: вот этот!')}},pupil:child,games,
     // Settings of the grown up (study-rules.js): from the server, or from his page in this browser.

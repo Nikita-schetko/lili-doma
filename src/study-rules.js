@@ -1,4 +1,4 @@
-import {topics,topicOf,make,codeOf} from './study-topics.js';
+import {topics,topicOf,make,codeOf,decode} from './study-topics.js';
 import {defaults as law} from './tickets.js';
 // The pupil: which topics are open, what comes next, what has been solved and where the mistakes are.
 // Kept in this browser. No page: Node plays it, see tests/study.mjs. The page for the grown up uses
@@ -31,6 +31,13 @@ export const learn={right:8,of:10,days:2};
 const box=name=>({read(){try{return JSON.parse(localStorage.getItem(name))}catch(e){return null}},write(v){try{localStorage.setItem(name,JSON.stringify(v))}catch(e){}}});
 const today=()=>{const d=new Date();return floor((d.getTime()/60000-d.getTimezoneOffset())/1440)};
 
+// A book begun alone may be opened at the desk later. Make the task from its number
+// right away so a friend sees the same picture, steps and order of answers.
+function bookTask(id,level,random){
+  const code=codeOf(id,level,floor(random()*10000));
+  return Object.assign(decode(code),{code})
+}
+
 export function makePupil({book=box('lili.3d.lessons'),sheet=box('lili.3d.lessons.rules'),day=today,random=Math.random}={}){
   let rules=clean(sheet.read());
   const got=book.read()||{},have={topics:{},misses:[],sets:0,perfect:0,runs:[0,0]};
@@ -62,13 +69,13 @@ export function makePupil({book=box('lili.3d.lessons'),sheet=box('lili.3d.lesson
         const what=i%5===0?'easy':i%5===3?'hard':'mid';
         const id=what==='easy'?roll(easy,left,dice):what==='hard'?roll(hard,x=>left(x)*(recent(x)?2.5:1),dice):roll(ids,x=>left(x)*old(x)*(recent(x)?2:1)*(1.15-abs(skill(x)-.62)),dice);
         used[id]=(used[id]||0)+1;const l=what==='easy'?1:max(1,min(3,level(id)+(what==='hard'&&skill(id)>.5?1:0)));
-        let t=null;for(let k=0;k<12;k++){t=make(id,l,dice);if(texts.indexOf(t.text+(t.words||'')+t.answer)<0)break}
+        let t=null;for(let k=0;k<12;k++){t=run?make(id,l,dice):bookTask(id,l,dice);if(texts.indexOf(t.text+(t.words||'')+t.answer)<0)break}
         texts.push(t.text+(t.words||'')+t.answer);out.push(t)
       }
       return out
     },
     // Another one of the same sort after a mistake, not harder.
-    again(t){let q=null;for(let i=0;i<20;i++){q=make(t.topic,max(1,t.level-(i>9?1:0)),random);if(q.answer!==t.answer||q.kind==='compare')break}return q},
+    again(t){let q=null;for(let i=0;i<20;i++){q=bookTask(t.topic,max(1,t.level-(i>9?1:0)),random);if(q.answer!==t.answer||q.kind==='compare')break}return q},
     // The number of a task for the round in the yard, the same on every screen.
     code(dice=random){const t=p.deal(4,{run:true,dice}),q=t[floor(dice()*t.length)];return codeOf(q.topic,min(q.level,2),floor(dice()*10000))},
     // What was answered. Gives {learned,opened}: is this topic learned just now, and what has it opened.

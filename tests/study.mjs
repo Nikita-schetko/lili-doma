@@ -46,6 +46,16 @@ assert.equal(decode(999999),null);
 
 // ---- What is open
 const memory=()=>{let v=null;return {read:()=>v&&JSON.parse(v),write(x){v=JSON.stringify(x)}}};
+// The whole page is reproducible from its number, even the similar task after a slip.
+{
+  const pupil=makePupil({book:memory(),sheet:memory(),random:seeded(31)});
+  const same=({code,...task})=>{assert(Number.isInteger(code)&&code>=0&&code<1e6);assert.deepEqual(decode(code),task)};
+  for(const {id} of topics){
+    pupil.apply({topics:topics.reduce((o,t)=>(o[t.id]=t.id===id?'on':'off',o),{})});
+    for(const task of pupil.deal()){assert.equal(task.topic,id);same(task);same(pupil.again(task))}
+    if(id==='tiny')assert.equal(pupil.deal(1,{dice:()=>0})[0].code,0)
+  }
+}
 let now=100;const book=memory(),sheet=memory(),child=(n=3)=>makePupil({book,sheet,day:()=>now,random:seeded(n)});
 let p=child();const times=topics.filter(t=>t.times).map(t=>t.id);
 for(const g of [1,2,3,4])for(const t of topics)if(t.times)assert.equal(usual(t,g),'off','multiplication opens by itself');

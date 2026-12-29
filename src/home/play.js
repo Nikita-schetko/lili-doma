@@ -25,7 +25,8 @@ const css=`
 #hud #flat-more button[hidden]{display:none}#flat-more svg{width:1.95em;height:1.95em;margin-right:.3em}
 #hud.flat-more #go-out{display:none!important}#hud:not(.flat-play) #flat-more,#hud.washing #flat-more,#hud.in-nook #flat-more{display:none}
 @media(max-height:520px) and (orientation:landscape){#flat-more{flex-direction:row-reverse;bottom:calc(6% + 2.28*var(--b))}#hud #flat-more button{margin:0 8px 0 0}}
-@media(max-width:590px) and (orientation:portrait){#flat-more{right:4%;bottom:calc(6% + 3.6*var(--b) + 8px)}#hud #flat-more button{font-size:16px}}
+@media(max-width:590px) and (orientation:portrait){#flat-more{right:4%;bottom:calc(6% + 3.6*var(--b) + 8px)}#hud #flat-more button{font-size:16px}
+ #hud.flat-more #tricks~#tip{bottom:auto;top:calc(var(--y) + 2*var(--b));max-width:58%}}
 #hud.flat-play.rounding #wash-join{display:none!important}
 #hud.flat-play.in-nook #play-open,#hud.flat-play.washing #yard-act,#hud.flat-play.washing #play-round,#hud.flat-play.washing #play-gauge{display:none}
 @media(max-width:590px) and (orientation:portrait){#hud.flat-first #tricks #toybox,#hud.flat-play.flat-act #tricks #toybox{display:none}#hud.flat-play #yard-act{max-width:62vw;overflow:hidden;text-overflow:ellipsis}}`;
@@ -79,8 +80,9 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   // ---- What one sees and hears. The models are made with the first stay: the first picture comes sooner.
   const loud=p=>max(0,min(1,1.15-hypot(p.x-s.p.x,p.z-s.p.z)/9)),light={k:0,to:0,time:.8,windows:false,lamps:false},dims={};
   let barks=0,meows=0;
+  const called=h=>s.house&&s.house.crew.name(h)||titles[h];
   const tools={play(name,at,gain=1,more){const g=(at?loud(at):1)*gain;if(g>.03)pranks.play(name,g,more)},burst:(...v)=>antics.burst(...v),hearts:(x,y,z)=>antics.burst('hearts',x,y,z),
-    say,flash:pranks.flash,wire:()=>pranks.wire?pranks.wire():null,band:{makeJukebox,cat,dog},own:me,loud,medal:id=>medals.give(id),winter:false,
+    say,called,flash:pranks.flash,wire:()=>pranks.wire?pranks.wire():null,band:{makeJukebox,cat,dog},own:me,loud,medal:id=>medals.give(id),winter:false,
     woof(gain=1){sound.play('bark',barks++,gain);if(s.house)s.house.call('dog')},meow(h='cat',gain=1){sound.play('meow',meows++,gain);if(s.house)s.house.call(h)},
     // The whole flat goes dark, softly: k 0…1, `seconds`. `windows`, `lamps`: these stay bright. Whatever of a game
     // shall shine in the dark: a transparent material and renderOrder 62, see dim() in stage.js. Two games may want it
@@ -97,7 +99,6 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     all=parts.map(([name,make])=>Object.assign({name},make({get season(){return outing.season()},lightDevice:world.lightDevice,reduced,models,scene:world.scene,world,rooms,decor,loose,find:(id,name)=>decor(id).getObjectByName(name),tools})));
     for(const p of all)if(p.root)world.scene.add(p.root)
   }
-  const called=h=>s.house&&s.house.crew.name(h)||titles[h];
   function event(d){
     if(!rules)return;
     if(d.game==='rounds')party(d);
@@ -123,6 +124,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   function open(){
     if(!rules||paused()||quiet()||s.door.busy()||rules.busy()||rules.only()||ui.showing())return;
     halt(true);const list=rules.menu(),toybox=!$('tricks').hidden&&!hud.classList.contains('kid');
+    for(const c of list)if(c.mates)for(const m of c.mates)m.name=called(m.hero);
     if(toybox)list.push({id:'flat:toys',title:'Шалости',icon:'tricks',go:shelf});
     list.push({id:'flat:out',title:'Гулять во дворе',icon:'outdoors',out:true,at:{x:0,z:4.3},then:()=>s.door.out()});
     const r=rules.rounds.now(),pals=r&&r.key!=='end'?r.players().filter(h=>h!==me()&&r.live(h)):[],card=pals.length&&list.find(c=>c.id==='round:'+r.name);if(card)card.mates=pals.map(h=>({hero:h,name:called(h)}));
