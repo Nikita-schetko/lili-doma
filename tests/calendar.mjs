@@ -28,7 +28,7 @@ for(const season of ['summer','winter']){
 }
 {
   const b={x:0,y:.018,z:0,heading:0,speed:0,pace:0,floor:.018,air:false,v:0},host={me:()=>'dog',body:h=>h==='dog'?b:null,here:h=>h==='dog',live:h=>h==='dog',mine:h=>h==='dog',other:()=>false,free:()=>true,nav:{valid:()=>true,move:()=>.018,path:()=>[],blocks:[]},room:()=>'hall',roomOf:()=>'hall',go(){},halt(){},film:()=>false,nooks:null};
-  const G=makeHomeGames({host,shut:home.shut,keep:{watch(){},get:()=>0,has:()=>false,add(){}}});assert.equal(G.all.length,homeList.length);assert.deepEqual(G.menu().map(c=>c.id.replace(/[:-].*/,'')).filter(id=>id!=='lessons'&&id!=='hall'),[]);
+  const G=makeHomeGames({host,shut:home.shut,keep:{watch(){},get:()=>0,has:()=>false,add(){}}});assert.equal(G.all.length,homeList.length);assert.deepEqual(G.menu().map(c=>c.id.replace(/[:-].*/,'')).filter(id=>!doors.flat.includes(id)),[]);
   for(let i=0;i<200;i++)G.tick(1/30,{x:0,z:0,a:0,f:0});assert.equal(G.extras().length,0);assert.equal(G.find('speaker'),null);G.close()
 }
 

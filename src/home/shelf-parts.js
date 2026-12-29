@@ -283,8 +283,10 @@ export function shelfParts({models:cast,scene,lightDevice,reduced,decor,loose,wo
     let i=-1,s=null;for(const h of heroes)if(g.up[h]&&g.up[h].press&&g.now[g.up[h].i].kind===HOME&&!(h==='dog'&&things[g.up[h].i].place==='shelf')){i=g.up[h].i;s=g.now[i]}
     if(s&&(scrape-=dt)<=0){scrape=s.p>green[0]?.11:.17;tools.play(s.p>green[0]?'shelf-tick':'shelf-scrape',things[i],.8,{n:round(s.p*9)})}
     for(const h of heroes){
-      const b=w.body(h),q=g.ghost[h];if(!q&&!coats[h])continue;const m=cast[h];if(!m)continue;
-      const c=coats[h]||(coats[h]=flouring(m)),want=q&&b?1:0;c.v=(c.v||0)+clamp(want-(c.v||0),-dt*2.2,dt*9);c.set(c.v);
+      const b=w.body(h),q=g.ghost[h],dust=b&&b.fun&&b.fun.dust;
+      if(!q&&!dust&&!coats[h])continue;const m=cast[h];if(!m)continue;
+      if(dust&&!coats[h]&&!reduced)puffs.puff(b.x,b.y+.48,b.z,2,.32,.21,.18,1.3);
+      const c=coats[h]||(coats[h]=flouring(m)),want=dust||q&&b?1:0;c.v=(c.v||0)+clamp(want-(c.v||0),-dt*2.2,dt*9);c.set(c.v);
       // A white breath behind him as he runs.
       if(q&&b&&b.pace>1&&!reduced&&(q.puff=(q.puff||0)-dt)<=0){q.puff=.16;puffs.puff(b.x-sin(b.heading)*.12,b.y+.16,b.z-cos(b.heading)*.12,1,.10,.13,.12,.8)}
       if(!want&&!c.v)delete coats[h]

@@ -2,7 +2,7 @@
 // A shut game is a grey card with its day (play-ui.js) and lies in a gift on the first screen (gifts.js); no button of it
 // comes up, no medal of it is shown. Whatever was there before (the hunt, a snowball) is never shut.
 // The place of a game in the lists goes over the network, so a shut one keeps it: see `shut` in yard/games.js, home/games.js.
-export const doors={yard:['bike','sleigh','worm','snow','hunt'],flat:['lessons','hall']};
+export const doors={yard:['bike','sleigh','worm','snow','hunt'],flat:['lessons','hall','pancakes']};
 // What opens on which day, by the names of the lists. A game that is neither here nor in `doors` is shut and has no day.
 export const days=[
   {day:'2026-12-27',name:'Площадка',yard:['gym','spin','swing','cats'],flat:['blocks']},
