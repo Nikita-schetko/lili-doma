@@ -21,7 +21,7 @@ function flats(){
     join(hero){
       const s={mode:'chase',p:{x:rug.x,z:rug.z,y:.018},room:'playroom',heading:0,speed:0,activity:0,floor:.018,bark:0};
       resetJump(s);seats[heroes.indexOf(hero)]='A'+hero;
-      const p={hero,s,events:[],sent:0},send=m=>{
+      const p={hero,s,events:[],sent:0,inkMail:0},send=m=>{
         const wire=JSON.stringify({t:'m',...m});assert(wire.length<=512&&!wire.includes('null'),wire);f.max=Math.max(f.max,wire.length);
         for(const to of players)if(to!==p&&random()>=f.lose){
           const at=to.due=Math.max(to.due||0,t+.05+random()*.18),o={to,from:heroes.indexOf(hero),at,m:JSON.parse(wire)};
@@ -36,9 +36,9 @@ function flats(){
       const host={me:()=>hero,body:h=>house.here(h)?house.body(h):null,here:house.here,live:h=>h===hero||house.crew.here(h),
         mine:h=>h===hero||house.crew.mine(h),nav,other:()=>false,free:()=>true,room:()=>roomOf(s.p),roomOf,go(){},halt(){},film(){}};
       p.games=makeHomeGames({host,random,emit:d=>p.events.push(d),tell:(...v)=>{
-        assert(v.length<=9&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<1e6),v.join());p.sent++;house.tell('game',...v)
+        assert(v.length<=9&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<1e6),v.join());p.sent++;if(v[0]===p.penSlot)p.inkMail++;house.tell('game',...v)
       }});
-      s.games={holds:p.games.holds,fit:p.games.fit};p.g=p.games.find('paint');p.b=p.g.book;
+      s.games={holds:p.games.holds,fit:p.games.fit};p.g=p.games.find('paint');p.b=p.g.book;p.penSlot=p.games.all.indexOf(p.g);
       players.push(p);for(const q of players)q.house.seats(seats);return p
     },
     leave(p){
@@ -115,4 +115,29 @@ for(const lose of [0,.2]){
   assert(d.g.project(true));f.run(1);assert(g.games.rounds.start('tag'));f.run(.9);assert(d.games.rounds.join());
   assert(!d.b.n.open&&!g.b.n.open&&!d.g.view());f.run(1);assert(!d.b.onWall()&&!g.b.onWall())
 }
-console.log('PASS · common ink, late arrivals, a missing pencil, the three folds and the light')
+for(const lostGoodbye of [false,true]){
+  // Lili was elsewhere in the flat. Only her copy lacks the middle or the end of the drawing.
+  const f=flats(),a=f.join('girl'),d=f.join('dog');f.run(2);a.b.open();a.b.begin(FREE);f.run(1);
+  stroke(a,10);f.run(2);f.lose=1;stroke(a,4);f.run(.25);
+  if(!lostGoodbye)f.lose=0;
+  stroke(a,9);f.run(3);a.b.close();f.run(1);f.lose=0;f.run(22);
+  assert.equal(a.b.n.rolls[0].n,29);assert.equal(d.b.n.rolls[0].n,12);
+  const before=a.inkMail+d.inkMail;f.run(8);assert.equal(a.inkMail+d.inkMail,before,'closed albums are chatting');
+  d.b.open();assert(d.g.project(true));f.run(7);compare([a,d]);
+  assert(a.b.onWall()&&!a.b.n.open);assert.deepEqual(d.b.hands(),[1]);
+  const supplied=a.inkMail;f.run(6);assert.equal(a.inkMail,supplied,'closed album keeps advertising');
+  const c=f.join('cat');f.run(5);assert(c.b.onWall()&&!c.b.n.open);compare([a,d,c]);
+  assert(d.g.project(false));stroke(d,4);f.run(1);compare([a,d,c]);assert(!a.b.onWall()&&!c.b.onWall())
+}
+{
+  // A new window takes the same pencil, and the only remaining copy is in a closed album.
+  const f=flats(),a=f.join('girl'),d=f.join('dog');f.run(2);a.b.open();a.b.begin(FREE);f.run(1);
+  stroke(a,10);f.run(2);a.b.close();f.run(2);const old=d.b.n.page;
+  f.leave(a);f.run(3);const g=f.join('girl');f.run(3);assert.equal(g.b.n.page,old);
+  assert.deepEqual(g.b.hands(),[]);g.b.open();f.run(3);compare([d,g]);
+  assert(g.b.enabled()&&g.b.begin(FREE));assert(g.b.n.page>old);
+  f.run(1);assert(g.b.down(1,2,3));g.b.up();f.run(3);d.b.open();f.run(4);
+  compare([g,d]);assert.deepEqual(d.b.n.rolls[0].list,[-101,1201],'old line attached to a fresh dot');
+  assert(g.b.undo());f.run(2);compare([g,d]);assert(!d.b.ink())
+}
+console.log('PASS · common ink, late arrivals, a missing pencil, three folds, wall recovery and a returning artist')
