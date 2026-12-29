@@ -85,4 +85,27 @@ function mix(g){need.forEach((n,i)=>{while(n--)g.act(0,i)})}
   k.cut('red');k.go();for(let i=0;i<8;i++)b.act(1);assert(b.angle());
   b.release();assert(!b.mine())
 }
+{
+  const k=kitchen(),a=k.join('girl'),b=k.join('dog');
+  a.open();k.go();b.open();k.go();
+  // The old chef can still hear the new one. Their differing recipe
+  // revisions must not matter after one of them has taken over.
+  k.loss((from,to,p)=>from==='girl'&&to==='dog'&&p[0]===1);
+  a.act(0,0);a.act(0,0);k.go(11);assert(b.host());
+  b.act(0,1);k.loss(null);k.go(12);
+  assert(!a.host()&&b.host());assert.equal(a.q.owner,b.q.owner);
+  assert.deepEqual(a.q.items,b.q.items);assert.equal(a.q.items[1],1)
+}
+{
+  const k=kitchen(),a=k.join('girl'),b=k.join('dog'),c=k.join('cat');
+  k.loss((from,to,p)=>from==='dog'&&to==='cat'&&p[0]===2);
+  a.open();k.go();b.open();k.go();b.act(0,1);k.go();
+  assert(c.team().includes('dog'));a.leave();k.go(5);
+  assert.equal(c.q.sid,b.q.sid);assert.equal(c.q.owner,'dog');
+  c.open();c.act(0,0);k.go();assert.deepEqual(b.q.items,[1,1,0,0]);
+  // Missing both the join and the new roster also heals.
+  const d=k.join('red');k.go();k.loss((from,to,p)=>to==='red'&&p[0]!==2);
+  d.gone('cat');b.leave();k.go();k.loss(null);k.go(5);
+  assert.equal(d.q.sid,c.q.sid);assert.equal(d.q.owner,'cat')
+}
 console.log('PASS · four cooks, lost secret, guest arriving for breakfast, role swap and silent exits')

@@ -11,7 +11,7 @@ export const at={x:5.17,z:-2.82};
 export const MIX=1,SECRET=2,POUR=3,FRY=4,TOSS=5,TOP=6,FEAST=7;
 const {sin,min,max,round,floor,hypot}=Math,idx=h=>cooks.indexOf(h);
 const valid=(x,n=999999)=>Number.isInteger(x)&&x>=0&&x<=n;
-const fresh=()=>({step:0,items:[0,0,0,0],amount:0,receiver:0,secret:false,miss:false,age:0});
+const fresh=()=>({term:0,step:0,items:[0,0,0,0],amount:0,receiver:0,secret:false,miss:false,age:0});
 const spots=[at,{x:4.66,z:-3.27},{x:4.73,z:-2.49},{x:5.02,z:-3.75}];
 // Pick up the supplies at the fridge or by the pantry. The owner of
 // the hero walks, other screens animate the same parcel at the muzzle.
@@ -34,7 +34,7 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
   }
   function set(sid,owner){
     if(q.sid!==sid){
-      if(q.sid){retired.push(q.sid);if(retired.length>12)retired.shift()}
+      if(q.sid&&sid){retired.push(q.sid);if(retired.length>12)retired.shift()}
       for(const h of team())forget(h);
       Object.assign(q,fresh(),{sid,owner,cook:owner,artist:'',rev:0,offset:0,plate:0});
       art.clear();seen=w.time;beat=0;sniff=false;special=flour=0
@@ -44,9 +44,10 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
   }
   function sync(){
     if(!host())return;
-    const flags=q.step+8*idx(q.cook)+32*(idx(q.artist)+1)+160*q.receiver+640*(+q.secret)+1280*(+q.miss);
+    const mask=team().reduce((bits,h)=>bits|1<<idx(h),0);
+    const flags=2560*mask+q.step+8*idx(q.cook)+32*(idx(q.artist)+1)+160*q.receiver+640*(+q.secret)+1280*(+q.miss);
     const counts=q.items.reduce((a,n,i)=>a+(n<<(i*2)),0);
-    tell(1,q.sid,q.rev,flags,counts+256*q.amount,round((q.plate+1)*100)+256*round((q.offset+1)*100),min(99999,round(100*q.age)),art.count());
+    tell(1,q.sid,q.rev,flags,counts+256*q.amount+4096*q.term,round((q.plate+1)*100)+256*round((q.offset+1)*100),min(99999,round(100*q.age)),art.count());
     beat=w.time+2.1
   }
   function change(){q.rev++;sync()}
@@ -73,7 +74,9 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
     if(q.owner===h){
       q.owner=team()[0]||'';
       if(!q.owner){set(0,'');return}
-      seen=w.time;
+      // After a split, a later election wins even on the former owner's
+      // tablet. Simultaneous successors use the same seat order everywhere.
+      q.term=min(242,q.term+1);seen=w.time;
     }
     rebalance(h)
   }
@@ -134,7 +137,10 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
     shout=w.time+.5;tell(5,q.sid,i);emit('joke',{i,h:me()})
   }
   function read(h,id,rev,flags,counts,where,clock,marks){
-    if(![rev,flags,counts,where,clock,marks].every(x=>valid(x))||!rev||flags>=2560||counts>2303||where%256>200||floor(where/256)>200)return;
+    if(![rev,flags,counts,where,clock,marks].every(x=>valid(x))||!rev||flags>=40960||counts%4096>2303||where%256>200||floor(where/256)>200)return;
+    const mask=floor(flags/2560),term=floor(counts/4096);
+    flags%=2560;counts%=4096;
+    if(!(mask&(1<<idx(h)))||term>242)return;
     const items=need.map((n,i)=>counts>>(2*i)&3),n=flags&7;
     if(items.some((v,i)=>v>need[i]))return;
     if(q.sid!==id){
@@ -145,7 +151,16 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
       if(same)list.forEach(add);
       if(joined)tell(2,id,1)
     }
-    if(h!==q.owner||rev<q.rev)return;
+    if(term<q.term)return;
+    if(h!==q.owner||term>q.term){
+      if(term===q.term&&idx(h)>idx(q.owner))return;
+      q.owner=h;q.term=term;q.rev=0;
+      if(mine())hello()
+    }
+    if(rev<q.rev)return;
+    // An arrival can be missed by someone who is still just walking around.
+    // Include the whole group so they know which friend takes over the pan.
+    for(const guest of cooks)if(guest!==me()&&mask&(1<<idx(guest))&&w.live(guest))add(guest);
     add(h);seen=w.time;
     const before=q.step,given=q.receiver,old=q.items,oldAmount=q.amount;
     if(rev!==q.rev){
@@ -165,7 +180,7 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
     if(!id||!valid(id)||!w.live(h)||h===me()||!cooks.includes(h)||retired.includes(id))return;
     if(n===1){read(h,id,...v);return}
     if(n===4&&h===q.owner&&valid(v[0],3)&&valid(v[1],15)){
-      set(id,h);q.cook=cooks[v[0]];cooks.forEach((a,i)=>{if(v[1]&(1<<i))add(a)});return
+      set(id,h);q.cook=cooks[v[0]];cooks.forEach((a,i)=>{if((a!==me()||mine())&&v[1]&(1<<i))add(a)});return
     }
     if(id!==q.sid)return;
     if(n===2){

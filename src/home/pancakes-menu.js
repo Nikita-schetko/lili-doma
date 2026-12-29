@@ -239,7 +239,9 @@ export function controls(tools){
     const q=g.q,s=q.step,chef=q.cook===w.me(),artist=g.angle(),i=cooks.indexOf(w.me()),hand=q.receiver===i,sign=q.sid+'-'+s;
     if(sign!==stamp){stamp=sign;cancel();sniff=false;theme=2;key='';toolClock=0}
     const friends=g.team(),a=[sign,artist,chef,hand,s===0?q.items.join(''):q.amount,q.secret,friends,theme,sniff,!!g.trips[w.me()],album,books.length].join('/');
-    if(key===a)return;key=a;
+    // Keep the original button alive until iOS delivers touchend, even
+    // when a friend adds something to the same bowl in the meantime.
+    if(carry||key===a)return;key=a;
     let name='',icon='',out='';
     function label(k,v){name=v;icon=k}
     if(album){label('book','Мои блинчики');out=btn('back','done','К игре','good')}
