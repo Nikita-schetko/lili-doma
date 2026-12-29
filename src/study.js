@@ -150,7 +150,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
   document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+studyIcons+'</defs></svg>');
   root.id='study';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Уроки');document.body.appendChild(root);
   const use=(id,cls='')=>`<svg viewBox="0 0 64 64" aria-hidden="true"${cls?` class="${cls}"`:''}><use href="#${id}" xlink:href="#${id}"/></svg>`,faces={dog:'lili-icon',cat:'winter-icon',red:'cat-ryzhik',girl:'girl-icon'};
-  let list=null,at=0,task=null,slips=0,redo=false,locked=false,earned=0,opt={},timers=[],lines=null,joke=-1,serial=0,finished=false,catAt=-1,barkAt=-1,barks=-1,row=0;
+  let list=null,at=0,retry=null,task=null,slips=0,redo=false,locked=false,earned=0,opt={},timers=[],lines=null,joke=-1,serial=0,finished=false,catAt=-1,barkAt=-1,barks=-1,row=0;
   const flying=drawTickets({hud,tickets,use,sound,say});
   const wait=(f,ms)=>timers.push(setTimeout(f,ms)),calm=()=>{timers.forEach(clearTimeout);timers=[];lines=null};
   const play=(name,v,g)=>{sound.unlock&&sound.unlock();sound.play(name,v,g)};
@@ -186,7 +186,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     t.options.forEach((o,i)=>{const b=document.createElement('button');b.innerHTML='<span></span>';b.firstChild.textContent=o;if(select)b.onclick=()=>select(i);box.appendChild(b)})
   }
   function show(t,again){
-    calm();task=t;redo=!!again;locked=false;marks();eaten=0;choice=-1;question(t);
+    calm();task=t;retry=again?t:null;redo=!!again;locked=false;marks();eaten=0;choice=-1;question(t);
     barks=-1;if(at===barkAt&&!again){barkAt=-1;bark(t);return}
     options(t,answer);share();speak(again?'Теперь похожий!':at?'':start[serial++%start.length]);mood('think');tell('ask',{text:t.text});if(row>1&&t.options.length>2)wait(munch,900);
     // Once in a lesson a cat lies down on the page.
@@ -243,7 +243,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
       if(i<t.steps.length-1){next.t=setTimeout(next,s.from!==undefined||s.two?2300:1900);timers.push(next.t)}
       else wait(()=>{
         $('study-sum').innerHTML=written(t.text,t.answer);if(!t.text){const q=document.createElement('p');q.className='last';q.textContent=t.answer;rows.appendChild(q)}
-        const b=document.createElement('button');b.className='go';b.textContent='Понятно!';b.onclick=()=>{play('tap');lines=null;if(redo){at++;if(at<list.length)show(list[at]);else end()}else show(child.again(t),true)};box.innerHTML='';box.appendChild(b);b.focus({preventScroll:true});lines=null;share(-1);tell('again')
+        const b=document.createElement('button');b.className='go';b.textContent='Понятно!';b.onclick=()=>{play('tap');lines=null;if(redo){at++;if(at<list.length)show(list[at]);else end()}else{list[at]=child.again(t);show(list[at],true)}};box.innerHTML='';box.appendChild(b);b.focus({preventScroll:true});lines=null;share(-1);tell('again')
       },1100)
     };
     lines=()=>{if(i<t.steps.length-1)next()};speak(t.steps.some(s=>s.take)?'Лишнее я съем!':t.steps.some(s=>s.add)?'Раз, два, три…':'Смотри!');next()
@@ -318,6 +318,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
     }
     // Keep the attempted answer visible as long as the explanation, even on a late join.
     caption('Выбор · '+said);root.classList.add('told');
+    if(t.words){$('study-ask').className='';$('study-ask').textContent=''}
     const last=stage===-1?t.steps.length-1:stage-2,rows=$('study-lines');
     for(let j=last;j>=0;j--){const pic=example(t.steps[j]);if(pic){$('study-pic').innerHTML=pic;break}}
     const line=(text,final)=>{const e=document.createElement('p');e.textContent=text;if(final)e.className='last';rows.appendChild(e)};
@@ -356,7 +357,7 @@ export function makeStudy({hud,sound,noises,medals,tickets,say=()=>{}}={}){
   function open(o={}){
     if(!root.hidden)return false;opt=o;earned=0;root.className=o.seat?'seat':'';root.hidden=false;if(hud)hud.classList.toggle('studying',!!o.seat);document.body.classList.toggle('at-desk',!!o.seat);
     // Whoever has closed it in the middle goes on where he was.
-    if(o.look)looking();else if(list&&at<list.length){frame();show(list[at])}else begin();
+    if(o.look)looking();else if(list&&at<list.length){frame();show(list[at],list[at]===retry)}else begin();
     const f=document.activeElement;if(f&&f.blur)f.blur();return true
   }
   // `quiet`: the walk itself is over, nothing begins after it.

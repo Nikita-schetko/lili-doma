@@ -35,8 +35,10 @@ export function makeSums({walk,random=Math.random,rounds,emit=()=>{},tell=()=>{}
     now.code=r.extra;now.task=t;now.right=t.options.indexOf(t.answer);now.hint=null;brains={};emit('task',{n:now.n,mine:inside()})
   }
   function fresh(){
-    if(!r||!r.boss())return;let code=0;for(let i=0;i<9;i++){code=pupil().code(random);const t=decode(code);if(code!==now.code&&t.options.every(o=>o.length<12)&&(!now.task||t.text!==now.task.text||t.topic!==now.task.topic))break}
-    r.share(code);read()
+    if(!r||!r.boss())return;
+    const code=pupil().code(random);
+    // A new leader may have missed the previous draw.
+    r.share(code===now.code?pupil().code(random):code);read()
   }
   function put(b,q,heading=PI){
     const t=b===walk.cat?walk.tom:null;if(t){t.on=false;t.arc=null;t.den=null}

@@ -1,4 +1,5 @@
-import {topics,topicOf,make,codeOf,decode} from './study-topics.js';
+import {topics,topicOf} from './study-topics.js';
+import {makeDeck} from './study-deck.js';
 import {defaults as law} from './tickets.js';
 // The pupil: which topics are open, what comes next, what has been solved and where the mistakes are.
 // Kept in this browser. No page: Node plays it, see tests/study.mjs. The page for the grown up uses
@@ -31,11 +32,12 @@ export const learn={right:8,of:10,days:2};
 const box=name=>({read(){try{return JSON.parse(localStorage.getItem(name))}catch(e){return null}},write(v){try{localStorage.setItem(name,JSON.stringify(v))}catch(e){}}});
 const today=()=>{const d=new Date();return floor((d.getTime()/60000-d.getTimezoneOffset())/1440)};
 
-// A book begun alone may be opened at the desk later. Make the task from its number
-// right away so a friend sees the same picture, steps and order of answers.
-function bookTask(id,level,random){
-  const code=codeOf(id,level,floor(random()*10000));
-  return Object.assign(decode(code),{code})
+function description(t){
+  if(t.pic&&t.pic.clock){
+    const [h,m]=t.pic.clock;
+    return h+':'+(m<10?'0':'')+m+' · '+t.ask
+  }
+  return t.words||t.text
 }
 
 export function makePupil({book=box('lili.3d.lessons'),sheet=box('lili.3d.lessons.rules'),day=today,random=Math.random}={}){
@@ -44,7 +46,13 @@ export function makePupil({book=box('lili.3d.lessons'),sheet=box('lili.3d.lesson
   for(const t of topics){const q=got.topics&&got.topics[t.id];if(q&&Array.isArray(q.last))have.topics[t.id]={right:q.right|0,wrong:q.wrong|0,learned:q.learned?1:0,last:q.last.filter(x=>Array.isArray(x)&&x.length===2).slice(-learn.of).map(x=>[x[0]?1:0,+x[1]||0])}}
   if(Array.isArray(got.misses))have.misses=got.misses.filter(m=>m&&topicOf(m.id)).slice(-40);
   have.sets=got.sets|0;have.perfect=got.perfect|0;if(Array.isArray(got.runs))have.runs=[got.runs[0]|0,got.runs[1]|0];
-  const save=()=>book.write(have),note=id=>have.topics[id]||(have.topics[id]={right:0,wrong:0,learned:0,last:[]});
+  const notebook=makeDeck(got.pages),court=makeDeck([],true);
+  // A round in the yard can save progress before the notebook is opened.
+  have.pages=notebook.codes();
+  let lesson=[];
+  const save=()=>book.write(have);
+  const keepPages=()=>{have.pages=notebook.codes();save()};
+  const note=id=>have.topics[id]||(have.topics[id]={right:0,wrong:0,learned:0,last:[]});
   const learned=id=>!!(have.topics[id]&&have.topics[id].learned);
   const open=id=>{const t=topicOf(id),s=t&&rules.topics[id];return s==='on'||s==='later'&&learned(t.after)};
   const opened=()=>topics.filter(t=>open(t.id)).map(t=>t.id);
@@ -60,29 +68,57 @@ export function makePupil({book=box('lili.3d.lessons'),sheet=box('lili.3d.lesson
     get sets(){return have.sets},
     get rules(){return rules},day,skill,level,open,opened,learned,
     apply(v){rules=clean(v);sheet.write(rules);return rules},
-    // One lesson: one easy, three that nearly work, one hard. The hard one is not the last.
+    // One easy, three near the child's current level, one harder.
     deal(n=rules.sums,{run=false,dice=random}={}){
       let ids=opened().filter(id=>!run||topicOf(id).run);if(!ids.length)ids=['plus'];
-      const out=[],texts=[],used={},left=id=>1/(1+3*(used[id]||0)),old=id=>learned(id)&&!recent(id)?.35:1;
-      const by=ids.slice().sort((a,b)=>skill(b)-skill(a)),easy=by.slice(0,max(1,Math.ceil(by.length/3))),hard=by.slice(-max(1,Math.ceil(by.length/3)));
+      const out=[],deck=run?court:notebook,used={},left=id=>1/(1+3*(used[id]||0)),old=id=>learned(id)&&!recent(id)?.35:1;
+      const by=ids.slice().sort((a,b)=>skill(b)-skill(a)),third=Math.ceil(by.length/3);
       for(let i=0;i<n;i++){
-        const what=i%5===0?'easy':i%5===3?'hard':'mid';
-        const id=what==='easy'?roll(easy,left,dice):what==='hard'?roll(hard,x=>left(x)*(recent(x)?2.5:1),dice):roll(ids,x=>left(x)*old(x)*(recent(x)?2:1)*(1.15-abs(skill(x)-.62)),dice);
-        used[id]=(used[id]||0)+1;const l=what==='easy'?1:max(1,min(3,level(id)+(what==='hard'&&skill(id)>.5?1:0)));
-        let t=null;for(let k=0;k<12;k++){t=run?make(id,l,dice):bookTask(id,l,dice);if(texts.indexOf(t.text+(t.words||'')+t.answer)<0)break}
-        texts.push(t.text+(t.words||'')+t.answer);out.push(t)
+        const slot=run?floor(dice()*4):i%5,easy=slot===0,hard=slot===3;
+        const group=easy?by.slice(0,third):hard?by.slice(-third):ids;
+        const weight=x=>left(x)*(easy?1:hard?(recent(x)?2.5:1):old(x)*(recent(x)?2:1)*(1.15-abs(skill(x)-.62)));
+        const unused=group.filter(x=>!used[x]);
+        const first=roll(unused.length?unused:group,weight,dice);
+        const difficulty=x=>easy?1:min(run?2:3,level(x)+(hard&&skill(x)>.5?1:0));
+        let best=deck.pick(first,difficulty(first),dice,out);
+        // If a small topic is exhausted, look elsewhere among the open topics.
+        // Never unlock a new level or operation just to get a different question.
+        if(best.rank>=3&&ids.length===1){
+          // A lesson on just one topic can draw on the other familiar levels.
+          const top=min(run?2:3,level(first));
+          for(let l=1;l<=top&&best.rank>=3;l++)if(l!==difficulty(first)){
+            const q=deck.pick(first,l,dice,out);
+            if(q.rank<best.rank||q.rank===best.rank&&q.age<best.age)best=q
+          }
+        }
+        if(best.rank>=3){
+          const others=ids.filter(x=>x!==first);
+          while(others.length&&best.rank>=3){
+            const id=roll(others,weight,dice);others.splice(others.indexOf(id),1);
+            const q=deck.pick(id,difficulty(id),dice,out);
+            if(q.rank<best.rank||q.rank===best.rank&&q.age<best.age)best=q
+          }
+        }
+        const t=best.t;used[t.topic]=(used[t.topic]||0)+1;out.push(t);deck.keep(t)
       }
+      if(!run){lesson=out.slice();keepPages()}
       return out
     },
-    // Another one of the same sort after a mistake, not harder.
-    again(t){let q=null;for(let i=0;i<20;i++){q=bookTask(t.topic,max(1,t.level-(i>9?1:0)),random);if(q.answer!==t.answer||q.kind==='compare')break}return q},
-    // The number of a task for the round in the yard, the same on every screen.
-    code(dice=random){const t=p.deal(4,{run:true,dice}),q=t[floor(dice()*t.length)];return codeOf(q.topic,min(q.level,2),floor(dice()*10000))},
+    again(t){
+      let best=notebook.pick(t.topic,t.level,random,lesson,t);
+      if((!best||best.rank>=3)&&t.level>1){
+        const lower=notebook.pick(t.topic,t.level-1,random,lesson,t);
+        if(lower&&(!best||lower.rank<best.rank))best=lower
+      }
+      const q=best.t;notebook.keep(q);lesson.push(q);keepPages();return q
+    },
+    // Draw just the one task that is actually sent to the court.
+    code(dice=random){return p.deal(1,{run:true,dice})[0].code},
     // What was answered. Gives {learned,opened}: is this topic learned just now, and what has it opened.
     note(t,ok,said=''){
       const q=note(t.topic),before=opened();q[ok?'right':'wrong']++;q.last.push([ok?1:0,day()]);if(q.last.length>learn.of)q.last.shift();
       if(ok){const m=have.misses.filter(m=>m.id===t.topic&&!m.done)[0];if(m)m.done=1}
-      else{have.misses.push({id:t.topic,text:t.words||t.text||(t.pic&&t.pic.clock?'Часы':''),said:String(said),right:t.answer,day:day()});if(have.misses.length>40)have.misses.shift()}
+      else{have.misses.push({id:t.topic,text:description(t),said:String(said),right:t.answer,day:day()});if(have.misses.length>40)have.misses.shift()}
       let now='';if(!q.learned&&q.last.length>=learn.right&&q.last.filter(x=>x[0]).length>=learn.right&&q.last.map(x=>x[1]).filter((d,i,l)=>l.indexOf(d)===i).length>=learn.days){q.learned=1;now=t.topic}
       save();return {learned:now,opened:opened().filter(id=>before.indexOf(id)<0)}
     },
