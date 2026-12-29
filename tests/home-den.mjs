@@ -120,4 +120,28 @@ for(const lose of [0,.25]){
   assert(a.rounds.start('tag'));f.run(.7);assert(!a.den.mine()&&!a.games.view());
   b.games.close();assert(!b.den.mine());assert.equal(a.den.s.pins,3)
 }
+// She leaves the fort, not the flat. Only her game messages are lost, long
+// enough to miss all the repeats. His older snapshot must elicit a correction.
+for(const roof of [false,true]){
+  const f=flats(),a=f.join('girl','A'),b=f.join('dog','B');
+  f.run(1.5);start(a);start(b);f.run(2.5);
+  pull(a,0);if(roof){pull(a,1);pad(a,1)}f.run(2);
+  const tell=a.house.tell,seat=a.games.all.indexOf(a.den);
+  let muted=true,replies=0;
+  a.house.tell=(...v)=>{
+    if(v[0]==='game'&&v[1]===seat){if(muted)return;replies++}
+    tell(...v)
+  };
+  if(!roof){pull(a,1);pad(a,1)}
+  catchBug(a);a.games.stop();f.run(12);
+  assert(!a.den.mine()&&b.den.mine()&&!b.den.guests.girl);
+  assert.equal(a.den.s.lights,1);assert.equal(b.den.s.lights,0);
+  assert.equal(b.den.s.pins,roof?3:1);
+  muted=false;
+  f.run(6);
+  assert.equal(b.den.s.pins,3);assert.equal(b.den.s.secret,2);
+  assert.equal(b.den.s.lights,1,'missed a light when the other player left');
+  assert(!b.den.guests.girl&&b.den.mine().mode===1);
+  f.run(6);assert.equal(replies,1,'stop answering once the fort agrees')
+}
 console.log('PASS · a blanket fort, real fingers in space, a password, toys, lights, rest, four screens, lag, loss, latecomers, a different round')
