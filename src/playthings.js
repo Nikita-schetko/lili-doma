@@ -42,6 +42,7 @@ export function receiveAction(e,packet){
 export function makePlaythings(world,s,{sound,go,stop,frame,announce,burst,send,practice}){
   const roll=makePaper(world.scene),bath=makeBubbles(world.scene);
   const paper=action('paper','wc',roll.point,7+hitAt);
+  const duckHome=bath.duck.position.clone();let floating=false;
   const foam=action('foam','bath',{x:2.518,y:.66,z:3.43},18+hitAt);
   const guitar=guitarFX(world.scene);
   const strings=guitar.samples();
@@ -265,9 +266,15 @@ export function makePlaythings(world,s,{sound,go,stop,frame,announce,burst,send,
       }
       if(complete>0&&(complete-=dt)<=0)foam.t=foam.length;
     }
-    wash.update(dt,enabled);
+    // Quick paw wash keeps its own controls and protocol. The two games share one tub.
+    const salon=s.games&&s.games.salon,inTub=!!(salon&&salon.id);
+    if(inTub||salon&&salon.waiting)wash.cancel();
+    wash.update(dt,enabled&&!inTub&&!(salon&&salon.waiting));
     bath.duck.visible=!s.wash;
     bath.update(alive(foam)&&!s.wash?foam.t-hitAt:-1,foam.mask,dt);
+    if(inTub){
+      bath.duck.position.set(3.152,.522+.011*Math.sin(salon.t*3.4),3.763);floating=true
+    }else if(floating){bath.duck.position.copy(duckHome);floating=false}
     s.roomGame=s.room==='bath'&&alive(foam)?'bath':s.room==='wc'&&alive(paper)?'wc':null;
     tricks.update(dt,enabled&&!wash.busy(),!tricks.selected()&&(pending?.music||alive(bass)||alive(treble))&&s.room==='lounge');
     show(enabled&&!tricks.selected()&&!wash.waiting()&&!(s.wash&&nearby()===foam))

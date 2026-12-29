@@ -46,7 +46,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     pills.forEach((b,i)=>{const o=list[i];b.hidden=!o;if(o){b.innerHTML='<svg aria-hidden="true"><use href="#'+o.icon+'-icon" xlink:href="#'+o.icon+'-icon"/></svg><span></span>';b.lastChild.textContent=o.label;b.setAttribute('aria-label',o.label)}});
     more.style.right=low&&list.length&&!act.hidden?Math.round(innerWidth*.044+act.offsetWidth+10)+'px':''
   }
-  let rules=null,stay=null,all=null,watching=[],auto=false,lent=false,still=0,moved=0,won=false,shown=null,clean=true,last={};
+  let rules=null,salon=null,stay=null,all=null,watching=[],auto=false,lent=false,still=0,moved=0,won=false,shown=null,clean=true,last={};
   // Alone in the flat there is only Lili, and she is the state of the game itself.
   const solo={hero:'dog',out:true,wave:0,cheer:0,perch:0,nook:0,
     get x(){return s.p.x},set x(v){s.p.x=v},get y(){return s.p.y},set y(v){s.p.y=v},get z(){return s.p.z},set z(v){s.p.z=v},get pace(){return s.speed*2.42},set pace(v){s.speed=v/2.42}};
@@ -81,7 +81,7 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
   const loud=p=>max(0,min(1,1.15-hypot(p.x-s.p.x,p.z-s.p.z)/9)),light={k:0,to:0,time:.8,windows:false,lamps:false},dims={};
   let barks=0,meows=0;
   const called=h=>s.house&&s.house.crew.name(h)||titles[h];
-  const tools={play(name,at,gain=1,more){const g=(at?loud(at):1)*gain;if(g>.03)pranks.play(name,g,more)},burst:(...v)=>antics.burst(...v),hearts:(x,y,z)=>antics.burst('hearts',x,y,z),
+  const tools={unlock:()=>sound.unlock(),play(name,at,gain=1,more){const g=(at?loud(at):1)*gain;if(g>.03)pranks.play(name,g,more)},burst:(...v)=>antics.burst(...v),hearts:(x,y,z)=>antics.burst('hearts',x,y,z),
     say,called,flash:pranks.flash,wire:()=>pranks.wire?pranks.wire():null,band:{makeJukebox,cat,dog},own:me,loud,medal:id=>medals.give(id),winter:false,
     woof(gain=1){sound.play('bark',barks++,gain);if(s.house)s.house.call('dog')},meow(h='cat',gain=1){sound.play('meow',meows++,gain);if(s.house)s.house.call(h)},
     // The whole flat goes dark, softly: k 0…1, `seconds`. `windows`, `lamps`: these stay bright. Whatever of a game
@@ -145,11 +145,11 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     build();watching=[];const h=s.house;
     if(!h){for(const k in slant)slant[k]=0;s.slung=slant}
     rules=makeHomeGames({host,shut:doors.shut,season:outing.season(),keep,tickets,pro,emit:event,tell:(...v)=>{if(h&&s.house===h)h.tell('game',...v)},games});
-    clean=false;hud.classList.add('flat-play')
+    salon=rules.find('spa');clean=false;hud.classList.add('flat-play')
   }
   function reset(){
     if(!rules&&clean)return;
-    const r=rules;if(r)r.close();rules=stay=null;watching=[];shown=null;won=false;
+    const r=rules;if(r)r.close();rules=salon=stay=null;watching=[];shown=null;won=false;
     if(all)for(const p of all)if(p.clear)p.clear();
     light.k=light.to=0;for(const n in dims)dims[n]=0;world.dim(0);shot.k=0;shot.on=false;pairing=null;
     if(lent){lent=false;if(!s.house)antics.close()}
@@ -246,5 +246,5 @@ export function makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say
     secret:b=>!!rules&&rules.secret(b),nooks:()=>!!rules&&rules.nooks(),keeps:h=>!!rules&&rules.keeps(h),fit(b,h){if(rules)rules.fit(b,h)},
     pair:()=>pairing,close:()=>shot.k>.5,view:()=>!!rules&&(shot.k>.02||!!pairing),
     greet(h){if(rules)rules.greet(h);if(s.house)marks.forEach((n,i)=>{const v=outing.keep.get(n);if(v)s.house.tell('keep',i,v)})},hear(h,v){if(rules)rules.hear(h,v)},hearKeep,
-    get rules(){return rules},parts:()=>all,tools,shot,light}
+    get rules(){return rules},get salon(){return salon&&salon.now},parts:()=>all,tools,shot,light}
 }
