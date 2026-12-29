@@ -142,4 +142,38 @@ function home(p){
   b.games.stop();f.run(2);home(a);home(b);assert(!a.n.id);
   assert(a.house.body('dog').y<.1)
 }
+{
+  // A helper's page times out, but Lili and her bath are still there. The
+  // first touch after coming back must count even after a long brushing.
+  const f=flats(),a=f.join('dog'),b=f.join('girl');
+  f.run(2);a.go();f.run(1.5);b.go();f.run(2);
+  const id=a.n.id;
+  for(let i=0;i<20;i++){b.spa.touch(BRUSH,0);f.run(.18)}
+  f.run(1);assert.equal(a.n.brushed,1);
+  f.drop=(from,to,m)=>from===a&&to===b&&m.e&&m.e.some(e=>e[2]===4);
+  f.run(9.5);home(b);assert.equal(a.n.id,id);
+  f.drop=()=>false;f.run(3);b.go();f.run(2);assert(b.n.inside&&b.n.id===id);
+  b.spa.touch(SOAP,3);f.run(2);
+  for(const p of [a,b])assert.equal(p.n.foam,8,'the very first stroke after the timeout')
+}
+{
+  // Lose the first of two quick touches, before the usual repeat. The second
+  // word carries the first one too. A friend who got both applies each only once.
+  const f=flats(),a=f.join('dog'),b=f.join('girl'),c=f.join('cat');
+  f.run(2);a.go();f.run(1.5);b.go();c.go();f.run(2);
+  let lost=false;
+  f.drop=(from,to,m)=>{if(lost||from!==b||to!==a||!m.e||!m.e.some(e=>e[2]===3))return false;lost=true;return true};
+  b.spa.touch(SOAP,0,2,15);f.run(.2);b.spa.touch(SOAP,3);f.run(2);
+  assert(lost);
+  for(const p of [a,b,c]){
+    assert.deepEqual([p.n.foam,p.n.style,p.n.size],[9,2,15],'a crown lost in the middle of a stroke');
+    assert.equal(p.events.filter(e=>e.what==='stroke'&&e.h==='girl').length,2,'each local or remote touch is heard once')
+  }
+  // A delayed copy must not put foam back on a head just rinsed by somebody else.
+  b.spa.touch(SOAP,0,1,7);f.run(.53);a.spa.touch(SHOWER,0);b.spa.touch(BRUSH,3);f.run(2);
+  for(const p of [a,b,c])assert.deepEqual([p.n.foam,p.n.style,p.n.brushed],[8,0,8]);
+  // Another gap, across a change of tools, with the same recovery order.
+  lost=false;b.spa.touch(SHOWER,3);f.run(.2);b.spa.touch(TOWEL,3);f.run(2);assert(lost);
+  for(const p of [a,b,c])assert.deepEqual([p.n.rinsed,p.n.foam,p.n.wet,p.n.brushed],[9,0,1,0])
+}
 console.log('PASS · salon · Lili alone, a free dog, four friends, spare hands, late join, lost strokes, one shake and a silent exit');

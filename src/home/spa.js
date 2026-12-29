@@ -17,6 +17,8 @@ export function makeSpa({w,taken,emit,tell}){
   const now=Object.assign(fresh(),{aspect:1.33,inside:false,waiting:false}),me=()=>w.me(),dog=()=>w.body('dog');
   const owns=()=>!!dog()&&!w.away(dog()),host=()=>now.host===me(),canPose=()=>!w.live('dog')||me()==='dog';
   let serial=floor(Math.random()*999999),rev=0,time=0,next=0,heard=0,reportAt=0,dirty=false,joinAt=0,arrived=0;
+  // A guest can time out and come back to the very same bath. The host still
+  // remembers the last stroke, so seq belongs to this stay at home, not to begin().
   let origin=null,asked='',pending=null,repeat=null,seq=0,sendAt=0,again=0;
   const goneIds=[],invites={},helpers={},seen={};
   function clear(o){for(const k in o)delete o[k]}
@@ -31,7 +33,7 @@ export function makeSpa({w,taken,emit,tell}){
       if(told){tell(5,id);retire(id)}
       if(owns()&&(host()||near(dog())&&dog().y>.13))stand(dog(),mat)
     }
-    pending=repeat=null;rev=seq=0;origin=null;asked='';clear(helpers);clear(invites);clear(seen);
+    pending=repeat=null;rev=0;origin=null;asked='';clear(helpers);clear(invites);clear(seen);
     Object.assign(now,fresh(),{inside:false,waiting:false});emit('close')
   }
   function release(){
@@ -51,7 +53,7 @@ export function makeSpa({w,taken,emit,tell}){
   }
   function begin(h,id){
     Object.assign(now,fresh(),{id,host:h,inside:now.waiting,waiting:false});
-    rev=seq=0;next=sendAt=joinAt=heard=time;pending=repeat=null;asked='';
+    rev=0;next=sendAt=joinAt=heard=time;pending=repeat=null;asked='';
     if(host()){origin={x:dog().x,z:dog().z};arrived=time;report()}
   }
   function climb(){
@@ -104,9 +106,16 @@ export function makeSpa({w,taken,emit,tell}){
     }
     dirty=true
   }
+  // A fresh stroke replaces the scheduled repeat. Carry that previous stroke
+  // in the high bits of size until it has had its second chance. 3 + 4 + 2 + 2
+  // + 4 bits, and 4 for the new size: the whole word still fits in 524287.
+  function previous([,,,tool,mask,target,style,size]){
+    return (tool-1)|(mask<<3)|(target<<7)|(style<<9)|((size&15)<<11)
+  }
   function flush(){
     if(!pending||!now.inside)return;
-    repeat=[3,now.id,++seq,pending.tool,pending.mask,pending.target,pending.style,pending.size];
+    const backup=repeat?previous(repeat):0;
+    repeat=[3,now.id,++seq,pending.tool,pending.mask,pending.target,pending.style,pending.size+(backup<<4)];
     tell(...repeat);pending=null;sendAt=time+.135;again=time+.42
   }
   function touch(tool,target=0,style=0,size=0){
@@ -118,6 +127,12 @@ export function makeSpa({w,taken,emit,tell}){
     if(style){pending.style=style;pending.size=size}
     apply(me(),tool,1<<target,target,style,size);
     if(time>=sendAt)flush()
+  }
+  function stroke(h,v,tool,mask,target,style,size){
+    if(v<=(seen[h]||0)||!(mask&(1<<target))||tool>BRUSH&&w.live('dog')&&h!=='dog')return;
+    seen[h]=v;
+    if(host())helpers[h]=time+7;
+    apply(h,tool,mask,target,style,size)
   }
   function hear(h,n,id,v,a,b,c,d,e){
     if(h===me()||heroes.indexOf(h)<0||!w.live(h))return;
@@ -153,11 +168,11 @@ export function makeSpa({w,taken,emit,tell}){
       if(v===0){delete helpers[h];delete now.working[h];dirty=true}
       else if(v===1&&near(w.body(h))){helpers[h]=time+7;dirty=true}
     }
-    if(n!==3||!int(v,1,1e6)||v<=(seen[h]||0)||!int(a,1,8)||!int(b,1,15)||!int(c,0,3)||!(b&(1<<c))||!int(d,0,3)||!int(e,0,15))return;
-    if(a>BRUSH&&w.live('dog')&&h!=='dog'||h!==now.host&&!near(w.body(h)))return;
-    seen[h]=v;
-    if(host())helpers[h]=time+7;
-    apply(h,a,b,c,d,e);
+    if(n!==3||!int(v,1,1e6)||!int(a,1,8)||!int(b,1,15)||!int(c,0,3)||!(b&(1<<c))||!int(d,0,3)||!int(e,0,524287))return;
+    if(h!==now.host&&!near(w.body(h)))return;
+    const prev=e>>4;
+    if(prev)stroke(h,v-1,1+(prev&7),(prev>>3)&15,(prev>>7)&3,(prev>>9)&3,prev>>11);
+    stroke(h,v,a,b,c,d,e&15);
   }
   function tick(dt,push){
     time+=dt;
