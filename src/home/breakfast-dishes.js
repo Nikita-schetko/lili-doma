@@ -49,13 +49,16 @@ function fruit(p,type){
     for(let i=0;i<6;i++)ball(p,0xbb8235,.009*sin(i*PI/3),.032,.009*cos(i*PI/3),.002)
   }
 }
-// The little folded pancake has a jam seam and a piece of fresh fruit on top.
+// The slice rolls into a bite with a sliver of jam inside each end.
 function crepe(p,type){
+  const jam=type===1?0x743273:0xd93047;
+  cyl(p,0xffb34e,0,0,0,.024,.024,.093,20).rotation.z=PI/2;
   for(const k of [-1,1]){
-    box(p,0xffbb58,0,.009*k,0,.096,.016,.058,.008);
-    ball(p,0xb36838,-.025*k,.009*k,.028,.006,.002,.0015)
+    cyl(p,jam,k*.047,0,0,.020,.020,.002,20).rotation.z=PI/2;
+    torus(p,0xffd679,k*.048,0,0,.014,.003).rotation.y=PI/2;
+    ball(p,0xbc6528,-.025*k,-.005,.023,.006,.003,.0015)
   }
-  box(p,type===1?0x743273:0xd93047,0,0,0,.091,.008,.059,.004);
+  box(p,0xf4ce77,0,-.012,.019,.092,.008,.007,.003);
   fruit(p,type)
 }
 function heart(p,color){
@@ -120,10 +123,11 @@ export function breakfastDishes(parent,cake,models){
       slice.position.set(cos(a)*d,.007+.066*lift,-sin(a)*d);
       slice.scale.setScalar(1-lift);slice.rotation.z=.24*lift
     }
+    const diners=g.diners&&g.diners();
     for(let i=0;i<cooks.length;i++){
       const h=cooks[i],model=models[h],b=w.body(h),seat=1<<i;
       const {morsel,joy,crumbs}=servings[i];
-      const selected=!!((busy?m.mask:phase==='pick'?m.ready:0)&seat)&&!!model&&!!b;
+      const selected=!!((busy?m.mask:phase==='pick'?m.ready:0)&seat)&&!!model&&!!b&&(!diners||diners.includes(h));
       const active=selected&&busy,chew=active&&t>=1.5&&t<2.04;
       morsel.visible=selected&&(!busy||t<1.75);
       joy.visible=active&&t>=2.36&&t<3.21;
@@ -132,10 +136,10 @@ export function breakfastDishes(parent,cake,models){
       const angle=Math.atan2(b.x-table.x,b.z-table.z),pet=i!==0;
       model.root.updateMatrixWorld(true);
       if(!pet){
-        point(model.points.palm[0].getWorldPosition(v),hand);hand.y+=.035;
+        point(model.points.palm[0].getWorldPosition(v),hand);hand.y+=.03;
         point(model.points.mouth.getWorldPosition(v),mouth)
       }else{
-        if(i===1)model.grip.getWorldPosition(v);
+        if(i===1)model.grip.localToWorld(v.set(0,.004,-.031*ease(t,1.32,1.57)));
         else model.points.nose.localToWorld(v.set(0,-.026,-.010));
         point(v,mouth)
       }
@@ -144,14 +148,16 @@ export function breakfastDishes(parent,cake,models){
         for(let j=0;j<3;j++)morsel.children[j].visible=j===flavour;
         const a=pet||gift?angle:first+third*round;
         const radius=pet||gift?.182:.084;
-        start.set(table.z+radius*cos(a),table.y+(pet||gift?.056:.073),-table.x-radius*sin(a));
-        const fly=active?ease(t,pet?.55:.21,pet?1.43:.70):0;
+        start.set(table.z+radius*cos(a),table.y+(pet||gift?.056:.058),-table.x-radius*sin(a));
+        // The biscuit turns on a short ballistic toss. It arrives while
+        // the jaw is open and then rides the muzzle during the bite.
+        const fly=!active?0:pet?max(0,min(1,(t-.96)/.42)):ease(t,.19,.56);
         const biteIn=active?ease(t,1.47,1.75):0;
         morsel.position.copy(start).lerp(pet?mouth:hand,fly);
-        morsel.position.y+=(pet?.125:.062)*sin(PI*fly);
-        if(!pet&&active)morsel.position.lerp(mouth,.81*ease(t,1.06,1.47)+.19*biteIn);
-        const squeeze=active?ease(t,1.14,1.47):0;
-        morsel.rotation.set(pet?-.45*(1-fly):.64+.32*fly,-.38,(pet?.25:.13)*sin(PI*fly));
+        morsel.position.y+=pet?(i===1?.11:.085)*4*fly*(1-fly):.046*sin(PI*fly);
+        if(!pet&&active)morsel.position.lerp(mouth,.59*ease(t,1.16,1.47)+.41*biteIn);
+        const squeeze=active?ease(t,1.24,1.5):0;
+        morsel.rotation.set(pet?-.45*(1-fly):.64+.32*fly,-.38,pet?(i===2?-1:1)*(.83*sin(PI*fly)-.22*fly):.13*sin(PI*fly));
         morsel.scale.setScalar((1-biteIn)*(1-squeeze*(pet?.4:.46)))
       }
       if(chew){
