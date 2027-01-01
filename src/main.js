@@ -2,7 +2,8 @@ import './audio.js';
 import {holdSize} from './hold-size.js';
 import {makeSpectator} from './spectator.js';
 import {viewerInvite} from './share.js';
-import {viewer,findHome,yard,interrupted} from './family-room.js';
+import {initOutfit} from './home/art-outfit.js';
+import {viewer,findHome,yard,interrupted,artFamily} from './family-room.js';
 import {hooray} from './own.js';
 import {makeSocial} from './social.js';
 import {askTwins} from './yard-link.js';
@@ -130,7 +131,7 @@ function startGame(){
  // The prints of dirty paws and the way to the bath, see home-mud.js.
  const muddy=makeHomeMud({s,world,nav,fun,sound,noise:outing.pranks.play,season:outing.season,busy:()=>!!modal||fun.busy()});
  // The later games of the flat, a file for each, see home/games.js and home/play.js.
- const games=s.games=makeHomePlay({s,world,nav,outing,sound,fun,toys,nooks,antics,say:announce,go:navigate,locate:location,shelf:()=>fun.shelf(true),
+ const games=s.games=makeHomePlay({s,world,nav,outing,artFamily:()=>artFamily,sound,fun,toys,nooks,antics,say:announce,go:navigate,locate:location,shelf:()=>fun.shelf(true),
    halt(all){if(all)stopMoving();else{route=[];walkingTo='';s.speed=0}},paused:()=>!!modal||outing.showing()||!$('trick-list').hidden,quiet:()=>outing.busy()});
  let pursuitUntil=0,pursuitRefresh=0,quarry=null;
  function seekWinter(){
@@ -713,6 +714,7 @@ findHome().then(available=>{
    $('loading').innerHTML='<p>Не удалось открыть семейную комнату.</p><button class="cta" onclick="window.location.reload()">Обновить</button>';
    return
  }
+ if(!viewer)initOutfit(artFamily);
  // The day is that of the site, and stays the same as long as this page is open.
  begin(asked&&asked[1]?'2026-12-'+asked[1]:'');startGame()
 }).catch(e=>{

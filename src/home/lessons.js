@@ -1,11 +1,14 @@
 import {plain} from '../yard/antics.js';
 import * as P from '../yard/poses.js';
+import {makeArtWire} from './art-wire.js';
+import {makeExhibit} from './art-walk.js';
 import {lessonPages} from './lesson-pages.js';
 // Homework at the desk in the nursery. Whoever sits down there sighs, the exercise book opens (study.js) and he
 // does his sums; Lili sits beside him and is glad with him. The others may whisper the answer, and a cat lies
 // down right on the page. Whoever sits is `now.who`, the same on every screen; his owner moves him.
 // Rules only: no three, no page, no sound, Node plays them. See rules.js beside it.
 //
+// Art uses the same chair. 8…12 are the drawing controls and 100+ ink offsets.
 // Words: 1 who sits down, 2 he gets up, 3 mood, 4 whisper or cat. 5…7: see lesson-pages.js.
 export const lessonsMedals=[
   {id:'lessons-five',name:'Пять с плюсом',hint:'Реши пять примеров без единой ошибки!',icon:'lessons-five'},
@@ -19,27 +22,27 @@ export const FLY=2.5,lens={x:9.22,y:1.12,z:-3.55};
 export const moods=['','right','wrong','eat','again','end'],SIGH=2.1,LIE=5.2;
 const ground=.018,soft=x=>{x=x<0?0:x>1?1:x;return x*x*(3-2*x)},turn=(a,b)=>atan2(sin(b-a),cos(b-a)),puss=h=>h==='cat'||h==='red';
 export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>false}){
-  const now={who:'',session:0,looking:false,t:0,mood:'',mt:9,open:false,from:null,f:Object.assign({},plain),k:0,far:0,say:0,n:0,low:0,side:0,cheer:0},lie={who:'',t:9,from:null,f:Object.assign({},plain)};
+  const now={art:false,who:'',session:0,looking:false,t:0,mood:'',mt:9,open:false,from:null,f:Object.assign({},plain),k:0,far:0,say:0,n:0,low:0,side:0,cheer:0},lie={who:'',t:9,from:null,f:Object.assign({},plain)};
   let asked=0,called=false,time=0,quiet=0,serial=Math.floor(Math.random()*999999);
   const near=b=>!!b&&hypot(b.x-beside.x,b.z-beside.z)<=1.5,retired={};
-  const pages=lessonPages({w,now,emit,tell,near});
+  const link={w,now,emit,tell,near},pages=lessonPages(link),art=makeArtWire(link),exhibit=makeExhibit(link);
   const me=()=>w.me(),mine=()=>!!now.who&&now.who===me(),own=h=>{const b=w.body(h);return !!b&&!w.away(b)},idx=h=>heroes.indexOf(h);
   const wipe=f=>{for(const n in f)f[n]=0;return f};
   function drop(b,f){if(b&&b.fun===f)b.fun=null}
   function stand(b,p=at){if(!b||w.away(b))return;b.x=p.x;b.z=p.z;b.y=b.floor=ground;b.air=false;b.pace=b.speed=0}
-  function sit(h,t=0,session=0){
+  function sit(h,t=0,session=0,drawing=false){
     const b=w.body(h);if(!b)return;if(now.who&&now.who!==h)off(now.who);
-    now.session=session;now.looking=false;
-    Object.assign(now,{who:h,t,mood:'',mt:9,open:false,from:{x:b.x,z:b.z,y:b.y,heading:b.heading},f:Object.assign({},plain),k:0,far:0,say:3,n:0,low:0});emit('sit',{h,x:seat.x,z:seat.z,mine:h===me()})
+    now.session=session;now.looking=false;now.art=drawing;art.reset();
+    Object.assign(now,{who:h,t,mood:'',mt:9,open:false,from:{x:b.x,z:b.z,y:b.y,heading:b.heading},f:Object.assign({},plain),k:0,far:0,say:3,n:0,low:0});emit('sit',{h,drawing,x:seat.x,z:seat.z,mine:h===me()})
   }
   // Up and beside the chair, whenever it is and whoever says so.
   function off(h){
     if(!now.who||now.who!==h)return;const b=w.body(h),was=now.open;
-    pages.reset();now.session=0;now.who='';now.open=false;drop(b,now.f);stand(b);
-    if(h===me()&&was)emit('shut');if(now.mood==='end'&&h!==me()&&b&&w.away(b)){ungle();glee={h,t:0,f:Object.assign({},plain)}}emit('up',{h,x:at.x,z:at.z,glad:now.mood==='end'})
+    if(now.art)art.close();pages.reset();now.art=false;now.session=0;now.who='';now.open=false;drop(b,now.f);stand(b);
+    if(h===me()&&was)emit('shut');art.reset();if(now.mood==='end'&&h!==me()&&b&&w.away(b)){ungle();glee={h,t:0,f:Object.assign({},plain)}}emit('up',{h,x:at.x,z:at.z,glad:now.mood==='end'})
   }
   function leave(){if(!mine())return;const h=now.who,glad=now.mood==='end';tell(2,idx(h),now.session);off(h);if(glad)w.play(cheer,{soft:true,name:'lessons-break'})}
-  function greet(){if(mine())tell(1,idx(now.who),min(99,now.t),now.session)}
+  function greet(){exhibit.greet();if(mine())tell(1,idx(now.who),min(99,now.t),now.session,now.art?1:0)}
   const GLEE=FLY+1.9;
   function gleeful(f,t,h){
     wipe(f);const on=t>FLY?1:0,u=t-FLY;f.k=min(1,t*4)*min(1,(GLEE-t)*4);f.hx=on?-.05:-.42*soft(t*2);f.hz=on?.10*sin(t*7):.22*sin(t*3.8);f.mouth=on?.7:.35;f.wide=on?0:.6;f.wag=1;f.laugh=on;f.whee=h==='girl'&&on?sin(PI*min(1,u/1.7)):0;f.squash=on?.35*max(0,1-u*4):0;
@@ -73,14 +76,16 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
     else emit('tip',{h,x:beside.x,z:beside.z,mine:mine()})
   }
   function rise(){const h=lie.who;if(!h)return;lie.who='';const b=w.body(h);drop(b,lie.f);stand(b,beside)}
-  function* go(k){yield* k.bring(w.lead(),at,2.3);yield* k.look(w.lead(),seat,.15);if(now.who)return;serial=serial%999999+1;sit(me(),0,serial);greet()}
+  function* go(k,drawing=false){yield* k.bring(w.lead(),at,2.3);yield* k.look(w.lead(),seat,.15);if(now.who)return;serial=serial%999999+1;sit(me(),0,serial,drawing===true);greet()}
+  const draw=()=>w.play(function* (k){yield* go(k,true)},{soft:true,name:'art-go'});
+  const drawCard={id:'art-go',title:'Рисовать за столом',icon:'paint',go:draw};
   function* look(k){
     const h=now.who,session=now.session,b=w.lead();
     // Leave Lili her usual spot, and room between friends even if they arrive together.
     const spot=me()==='dog'?beside:me()==='cat'?{x:7.86,z:-4.58}:me()==='red'?{x:8.47,z:-3.84}:{x:8.35,z:-4.53};
     if(!h||!session||!(yield* k.bring(b,spot,2.3,.1)))return;
     yield* k.look(b,seat,.2);
-    if(h===now.who&&session===now.session)pages.look()
+    if(h===now.who&&session===now.session)(now.art?art:pages).look()
   }
   function* come(k){const b=w.lead();yield* k.bring(b,beside,2.3,.14);yield* k.look(b,seat,.2);if(!now.who)return;visit(me());tell(4,idx(me()));quiet=time+6}
   // Lili, if nobody plays her, sits beside him until he is ready.
@@ -114,13 +119,13 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
         if(own(h)){
           const u=soft(now.t/.5),q=now.from,up=h==='girl'?ground:seat.y,hop=now.mt<1.1&&now.mood!=='wrong'&&(now.mood==='right'||now.mood==='end')?.07*abs(sin(now.mt*PI*2)):0;
           b.x=q.x+(seat.x-q.x)*u;b.z=q.z+(seat.z-q.z)*u;b.y=q.y+(up-q.y)*u+.30*sin(PI*min(1,now.t/.5))+hop;b.heading+=turn(b.heading,seat.heading)*(1-exp(-dt*12));b.floor=b.y;b.air=false;b.pace=b.speed=0;
-          if(h===me()&&now.t>SIGH&&!now.open){now.open=true;emit('open');pages.faces()}
+          if(h===me()&&now.t>SIGH&&!now.open){now.open=true;if(now.art)emit('art-open');else{emit('open');pages.faces()}}
           // His word may be lost: once more after a while.
           if(h===me()&&now.t>now.say){now.say=now.t+12;greet()}
         }else{now.far=now.t>1.5&&hypot(b.x-seat.x,b.z-seat.z)>.6?now.far+dt:0;if(now.far>.8)off(h)}
       }
     }
-    if(now.who)pages.tick();
+    if(now.who)(now.art?art:pages).tick();
     if(lie.who){
       const b=w.body(lie.who),f=lie.f;lie.t+=dt;if(!b||!now.who||lie.t>LIE)rise();
       else{
@@ -136,31 +141,36 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
   const start={id:'lessons-go',label:'Уроки!',icon:'study',at,range:1.15,bias:.1,soft:true,scene:go},pro={id:'lessons-visit',at:beside,range:1.5,bias:-.2,soft:true,scene:come};
   const peek={id:'lessons-look',label:'Заглянуть',icon:'eye',at:beside,look:seat,range:1.5,bias:-.95,soft:true,soon:true,scene:look};
   function prank(){pro.label=puss(me())?'Лечь на тетрадку!':'Шепнуть ответ';pro.icon=puss(me())?'lessons-lie':'lessons-tip';return pro}
-  return {now,lie,feel,leave,visit,pages,
+  return {now,lie,feel,leave,visit,pages,art,exhibit,
     offers(b){
       if(!now.who)return [start];
       if(mine())return none;
       return now.session?[peek]:time<quiet?none:[prank()]
     },
     extras(b){
-      if(!now.session||mine()||time<quiet||!near(b)||w.ordered())return none;
+      if(w.ordered())return none;
+      const more=exhibit.extras(b);
+      if(!now.who&&hypot(b.x-at.x,b.z-at.z)<=1.15)more.unshift({id:'art-go',label:'Рисовать',icon:'paint',tap:draw});
+      if(now.art||!now.session||mine()||time<quiet||!near(b))return more;
       const o=prank();return [{id:o.id,label:o.label,icon:o.icon,tap:()=>w.play(come,{soft:true,name:o.id})}]
     },
     prompt:()=>mine()&&!now.open?{id:'lessons-up',label:'Встать',icon:'study',at:seat,tap:leave}:null,
-    busy:()=>mine()||now.looking||!!lie.who&&lie.who===me(),has(b){const h=heroOf(b);return !!h&&(h===now.who||h===lie.who||now.looking&&h===me())},
-    tick,jump(){if(now.looking){pages.close();return true}if(lie.who&&lie.who===me()){rise();return true}if(!mine())return false;leave();return true},
-    release(){ungle();pages.close();if(mine())leave();if(lie.who&&own(lie.who))rise()},
-    gone(h){pages.gone(h);if(glee&&glee.h===h)ungle();if(h===now.who)off(h);if(h===lie.who)rise()},
+    busy:()=>exhibit.e.watching||mine()||now.looking||!!lie.who&&lie.who===me(),has(b){const h=heroOf(b);return !!h&&(h===now.who||h===lie.who||now.looking&&h===me())},
+    tick,jump(){if(now.looking){(now.art?art:pages).close();return true}if(lie.who&&lie.who===me()){rise();return true}if(!mine())return false;leave();return true},
+    release(){ungle();exhibit.release();(now.art?art:pages).close();if(mine())leave();if(lie.who&&own(lie.who))rise()},
+    gone(h){exhibit.gone(h);art.gone(h);pages.gone(h);if(glee&&glee.h===h)ungle();if(h===now.who)off(h);if(h===lie.who)rise()},
     greet,
     hear(from,n,i,v=0,...rest){
-      if(n>=5){pages.hear(from,n,i,v,...rest);return}
+      if(n===11||n===12){exhibit.hear(from,n,i);return}
+      if(n>=8){if(now.art)art.hear(from,n,i,v,...rest);return}
+      if(n>=5){if(!now.art)pages.hear(from,n,i,v,...rest);return}
       const h=heroes[i];if(!h||h!==from||h===me())return;
       // Two sat down at the same moment: the first in the row stays.
       if(n===1){
         const session=rest[0]||0;
         if(!w.live(h)||!Number.isInteger(session)||session<0||session>999999||session&&session===retired[h])return;
         if(now.who===h){if(now.session===session)return;retired[h]=now.session;off(h)}
-        if(mine()){if(idx(me())<i)return;off(me())}sit(h,v,session)
+        if(mine()){if(idx(me())<i)return;off(me())}sit(h,v,session,rest[1]===1)
       }else if(n===2){
         // A lost connection may resume the very same lesson. Only an explicit goodbye retires it.
         if(v)retired[h]=v;if(v===now.session)off(h)
@@ -168,6 +178,7 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
       else if(n===3){if(now.who===h&&(!rest[0]||rest[0]===now.session))feel(v===0?'ask':moods[v],false)}else if(n===4)visit(h)},
     nameless:b=>(mine()||now.looking)&&b===w.body(now.who),
     view(){
+      if(exhibit.e.lens)return exhibit.e.lens;
       if(now.cheer){const tall=me()==='girl';return {x:lens.x,y:tall?1.32:lens.y,z:lens.z,tx:7.72,ty:tall?1.08:.80,tz:-4.05,fov:tall?70:58,time:.55,follow:5}}
       if(!mine()&&!now.looking)return null;const u=min(1,now.t/1.2),tall=now.who==='girl';
       // In the gap between the desk and the wardrobe. When the cookies lie in it the book is high: the lens looks
@@ -177,9 +188,9 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
     },
     menu(){
       // As a scene and not with `at`: on her way she would pick up a toy and forget the lessons.
-      if(!now.who||mine())return [{id:'lessons',title:'Уроки',icon:'study',go:()=>{if(!w.play(go,{soft:true,name:'lessons-go'}))emit('book')}}];
+      if(!now.who||mine())return [{id:'lessons',title:'Уроки',icon:'study',go:()=>{if(!w.play(go,{soft:true,name:'lessons-go'}))emit('book')}},drawCard];
       const cards=[{id:'lessons',title:'Уроки',icon:'study',go:()=>emit('book')}];
-      if(now.session)cards.push({id:peek.id,title:'Заглянуть в тетрадку',icon:peek.icon,mates:[{hero:now.who}],go:()=>w.play(look,{soft:true,name:peek.id})});
+      if(now.session)cards.push({id:peek.id,title:now.art?'Заглянуть в альбом':'Заглянуть в тетрадку',icon:peek.icon,mates:[{hero:now.who}],go:()=>w.play(look,{soft:true,name:peek.id})});
       return cards
     }}
 }

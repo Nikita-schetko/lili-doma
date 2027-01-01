@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {group,box,torus,rod,bake,texture} from '../kit.js';
 import {page,FLY} from './lessons.js';
+import {makeStudio} from './art-studio.js';
 import {studying} from '../study.js';
 // Homework at the desk: what one sees and hears of it, its pictures and sounds. See shows.js beside it. The desk and
 // the chair are those of the room (playroom.js). Of its own there are an open exercise book with a pencil and a pair
@@ -23,13 +24,15 @@ export const lessonsRecipes=({tone,puff,throat})=>({
   'lessons-write'(t,g){for(let i=0;i<5;i++)puff(t+i*.09,2600+i%2*700,.06,.07*g,{to:1900,q:2,attack:.008})},
   'lessons-chair'(t,g){tone(t,240,.12,.10*g,{to:310,type:'triangle',attack:.03,trill:27});puff(t+.05,420,.1,.24*g,{to:200,attack:.006})}
 });
-export function lessonsParts({scene,models,tools}){
+export function lessonsParts(ctx){
+  const {scene,models,tools}=ctx,studio=makeStudio(ctx);
+  let paper,math,picture;
   let book=null,glasses=null,worn='',game=null,told='',bird=null,trip=null;const seat={x:7.1,z:-4.06};
   function make(){
     if(book)return;
     const sheet=texture(256,160,g=>{g.fillStyle='#fffdf4';g.fillRect(0,0,256,160);g.strokeStyle='#a9d4ee';g.lineWidth=1.5;for(let i=0;i<256;i+=13){g.beginPath();g.moveTo(i,0);g.lineTo(i,160);g.stroke()}for(let i=0;i<160;i+=13){g.beginPath();g.moveTo(0,i);g.lineTo(256,i);g.stroke()}
       g.fillStyle='#33507a';g.font='bold 26px sans-serif';g.fillText('8 + 5 = 13',12,40);g.fillText('9 − 4 = 5',12,79);g.fillText('7 + 6 =',12,118);g.fillStyle='#d3434a';g.font='bold 40px sans-serif';g.fillText('5+',188,60);g.strokeStyle='#c98a55';g.lineWidth=4;g.beginPath();g.moveTo(133,0);g.lineTo(133,160);g.stroke()});
-    book=new T.Group();const leaf=new T.Mesh(new T.PlaneGeometry(.42,.27).rotateX(-PI/2),new T.MeshLambertMaterial({map:sheet}));leaf.position.y=.012;leaf.userData.keep=true;
+    book=new T.Group();const leaf=new T.Mesh(new T.PlaneGeometry(.42,.27).rotateX(-PI/2),new T.MeshLambertMaterial({map:sheet}));leaf.position.y=.012;leaf.userData.keep=true;paper=leaf.material;math=sheet;
     const hard=group(book);box(hard,0x3f86c4,0,.004,0,.45,.012,.30,.003);rod(hard,0xffc62e,[.10,.022,.06],[.24,.022,.11],.006);rod(hard,0xe6535a,[.24,.022,.11],[.262,.022,.118],.0065);bake(hard);book.add(leaf);
     // Upright for whoever sits there and looks towards the wall.
     book.position.set(page.x+.09,.806,page.z);book.rotation.y=PI/2+.06;book.visible=false;scene.add(book);
@@ -73,10 +76,19 @@ export function lessonsParts({scene,models,tools}){
   const flat=()=>innerHeight<=520&&innerWidth>innerHeight?1:0;
   const shut=()=>{const s=studying();if(s&&s.seated())s.close(true)};
   return {root:null,
-    update(dt,t,g){game=g;const h=g?g.now.who:'';if(h&&!book)make();if(!book)return;book.visible=!!h;wear(h);if(trip)soar(dt,t);if(h&&(h===tools.own()||g.now.looking)&&g.now.side!==flat())g.now.side=flat()},
+    update(dt,t,g){
+      game=g;studio.update(dt,g);const h=g?g.now.who:'';if(h&&!book)make();if(!book)return;
+      if(h&&g.now.art){
+        if(!picture)picture=texture(256,192,c=>{c.fillStyle='#fffdf6';c.fillRect(0,0,256,192)});
+        if(studio.paint(picture.image))picture.needsUpdate=true;
+        paper.map=picture
+      }else paper.map=math;
+      book.visible=!!h;wear(h);if(trip)soar(dt,t);if(h&&(h===tools.own()||g.now.looking)&&g.now.side!==flat())g.now.side=flat()},
     event(what,d,q){
       const s=studying();
-      if(what==='sit'){q.play('lessons-chair',d,.8);setTimeout(()=>{if(game&&game.now.who===d.h)q.play('lessons-sigh',d,d.h==='girl'?1:.7)},900);if(d.mine)q.say(d.h==='girl'?'Эх… Уроки!':'Я тоже учусь!',2);else q.say(q.called(d.h)+' делает уроки. Тс-с!',2.4)}
+      if(what.indexOf('art-')===0){studio.event(what,d);return}
+      if(what==='sit'&&d.drawing){q.play('lessons-chair',d,.8);q.say(d.mine?'Что нарисуем?':q.called(d.h)+' рисует!',2)}
+      else if(what==='sit'){q.play('lessons-chair',d,.8);setTimeout(()=>{if(game&&game.now.who===d.h)q.play('lessons-sigh',d,d.h==='girl'?1:.7)},900);if(d.mine)q.say(d.h==='girl'?'Эх… Уроки!':'Я тоже учусь!',2);else q.say(q.called(d.h)+' делает уроки. Тс-с!',2.4)}
       else if(what==='up'){if(d.glad&&models[d.h]){lands();wings();bird.visible=true;trip={h:d.h,t:0,beat:0}}}
       else if(what==='open')open();
       else if(what==='look'){
@@ -86,14 +98,14 @@ export function lessonsParts({scene,models,tools}){
       else if(what==='page'&&s)s.read(d.page);
       else if(what==='readers'&&s)s.readers(d.heroes);
       else if(what==='point'&&s)s.point(d.i);
-      else if(what==='shut')shut();
+      else if(what==='shut'){studio.shut();shut()}
       else if(what==='book'){if(s)s.open({why:'more'})}
       else if(what==='mood'){if(d.what==='right'){q.burst('stars',d.x,1.35,d.z,.6);q.play('lessons-write',d,.6)}else if(d.what==='wrong')q.play('lessons-bonk',d,.8);else if(d.what==='end')q.burst('hearts',d.x,1.35,d.z)}
       else if(what==='lie'){q.meow(d.h,.8);if(d.mine&&s)s.prank(d.h)}
       else if(what==='tip'){if(d.h==='dog')q.woof(.7);else q.play('giggle',d,.7,{voice:0});if(d.mine&&s)s.whisper(d.h)}
       else if(what==='call'){q.woof(.7);q.say('Гав! Решим примеры? За них билетики!',3)}
     },
-    clear(){shut();wearOff();lands();if(book)book.visible=false;game=null}
+    clear(){studio.clear();shut();wearOff();lands();if(book)book.visible=false;game=null}
   };
   function wearOff(){if(glasses){worn='';glasses.removeFromParent();glasses.visible=false}}
 }
