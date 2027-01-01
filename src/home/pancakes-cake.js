@@ -64,7 +64,7 @@ export function makeCake(parent){
   disc.rotation.x=-PI/2;disc.position.y=.007;root.add(disc);
   const base=cyl(root,0xd78c3a,0,0,0,.149,.147,.012,48);
   let last='';
-  return {root,canvas,update(g,preview,secret,hide){
+  return {root,canvas,skin,update(g,preview,secret,hide){
     const stamp=[g.q.sid,g.art.dirty,secret,hide].join(':');
     if(preview||stamp!==last){
       last=preview?'':stamp;

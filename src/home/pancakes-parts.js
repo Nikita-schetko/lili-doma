@@ -3,6 +3,7 @@ import {joint,fresh} from '../nook-things.js';
 import {ball,cyl,box,group,torus,rod,bake} from '../kit.js';
 import {cooks,bowl,table,stove,MIX,SECRET,POUR,FRY,TOSS,TOP,FEAST} from './pancakes.js';
 import {makeCake,platter,fryingPan} from './pancakes-cake.js';
+import {breakfastDishes} from './breakfast-dishes.js';
 import {controls} from './pancakes-menu.js';
 export {pancakesIcons} from './pancakes-menu.js';
 export const pancakesGaps={'cake-clink':.06,'cake-whip':.10,'cake-flip':.15,'cake-sizzle':.38};
@@ -78,6 +79,7 @@ function makeStation(tools,models){
   const plate=platter(shelf);bake(plate);
   const pan=fryingPan(place(stove));bake(pan);
   const bowlSet=prep(place(bowl)),cake=makeCake(root);
+  let dishes=null;
   const spoon=group(root);
   ball(spoon,0x8297a4,0,0,0,.043,.03,.048);
   rod(spoon,0xe1e6e2,[.03,0,0],[.21,.086,0],.009);
@@ -115,9 +117,10 @@ function makeStation(tools,models){
   });
   function draw(g,w,controller,state,time){
     const q=g.q,s=q.step,t=q.age,fly=s===TOSS,ending=s===FEAST,drawSecret=g.angle();
+    const diners=ending&&g.diners?g.diners():null;
     for(let j=0;j<cooks.length;j++){
       const h=cooks[j],job=g.trips[h],{bundle,packets,smell}=gifts[j],b=w.body(h);
-      const stool=stools[j];stool.visible=!!(ending&&h!=='girl'&&q.crew[h]&&b&&b.y>.1);
+      const stool=stools[j];stool.visible=!!(ending&&h!=='girl'&&(diners?diners.includes(h):q.crew[h])&&b&&b.y>.1);
       if(stool.visible){stool.position.set(b.z,0,-b.x);stool.scale.y=min(1,b.y/.68)}
       bundle.visible=!!(job&&b&&job.returning);
       for(const orb of smell)orb.visible=!!(b&&job&&!job.returning);
@@ -176,12 +179,13 @@ function makeStation(tools,models){
       spoon.position.set(stove.z+.022+.025*cos(q.amount*1.8),stove.y+.181,-stove.x);spoon.rotation.z=.31*q.amount;
       pour.position.x=spoon.position.x-.025
     }
-    saucer.visible=ending&&cooks[q.receiver]==='dog';
+    saucer.visible=ending&&(!g.meal||g.meal.phase==='idle')&&cooks[q.receiver]==='dog';
     if(saucer.visible)saucer.position.set(table.z+.10,.811,-table.x+.25);
-    if(ending)pancake.position.y+=.008*sin(time*2.1);
+    if(ending&&g.meal&&g.meal.phase!=='idle'&&!dishes)dishes=breakfastDishes(root,cake,models);
+    if(dishes)dishes.update(g,w,ending);
     controller.surface=pancake
   }
-  return {root,draw,dispose:cake.dispose}
+  return {root,draw,dispose(){cake.dispose();if(dishes)dishes.dispose()}}
 }
 export function pancakesParts({scene,tools,models}){
   let station=null;
