@@ -14,6 +14,7 @@ const symbols={
   zoom:'<circle cx="15" cy="15" r="11" fill="#a8e6ff"/><path d="m24 24 7 7" stroke-width="5"/><path d="M10 15h10m-5-5v10"/>',
   less:'<circle cx="15" cy="15" r="11" fill="#a8e6ff"/><path d="m24 24 7 7" stroke-width="5"/><path d="M10 15h10"/>',
   add:'<path fill="#fff" d="M4 3h16l6 7v22H4Z"/><circle cx="24" cy="22" r="10" fill="#8cdb9e"/><path d="M19 22h10m-5-5v10"/>',
+  download:'<path d="M10 3h11l6 7v12H10Z" fill="#fffced"/><path d="M21 3v7h6" fill="#fee295"/><path d="M4 21v10h28V21h-7v4H11v-4Z" fill="#58beba"/><path d="M15 10h6v7h4l-7 7-7-7h4Z" fill="#ffc645"/>',
   take:'<path fill="#fff" d="M4 3h16l6 7v22H4Z"/><circle cx="24" cy="22" r="10" fill="#ff938d"/><path d="M19 22h10"/>',
   film:'<rect x="3" y="11" width="30" height="20" rx="3" fill="#756490"/><path fill="#fff7d6" d="m2 8 30-6 1 5-30 6Z"/><path d="M7 8l3 3m5-5 3 3m5-5 3 3"/><path fill="#ffdf7f" stroke="none" d="M15 16v11l9-6Z"/>'
 };
