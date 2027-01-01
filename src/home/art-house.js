@@ -110,7 +110,7 @@ function bunny(g,ink){
   surface(g,ink,28,24,(u,v)=>{
     const a=u-.5,b=v-.5;
     const x=a*sqrt(1-1.14*b*b),y=b*sqrt(1-1.14*a*a);
-    return [x*.308,.248+y*.223,.126*sqrt(1-x*x*2.76-y*y*2.38)]
+    return [x*.281,.26+y*.182,.128*sqrt(1-x*x*2.38-(y+.07)*(y+.07)*1.62)]
   })
 }
 function badge(g,ink){
@@ -181,14 +181,19 @@ function coat(g,ink){
 
 // A square power-of-two backing makes the artwork mipmapped even on WebGL 1.
 // The panel itself restores the 4:3 proportions. Cloth includes decorative seams.
-function stamp(canvas,cloth,side){
+function stamp(canvas,key,side){
   return texture(side,side,(c,w)=>{
     c.scale(w/512,w/512);
-    if(cloth){
+    if(key!=='print'){
       c.fillStyle='#fff1cf';c.fillRect(0,0,512,512);
       c.strokeStyle='#30877e';c.lineWidth=14;c.strokeRect(0,0,512,512);
       c.lineWidth=5;c.strokeStyle='#ea9061';c.setLineDash([14,10]);c.strokeRect(17,17,478,478);
-      c.drawImage(canvas,29,29,454,454)
+      c.drawImage(canvas,29,29,454,454);
+      // UVs outside the middle of the duvet should show its original fabric.
+      if(key==='quilt'){
+        c.clearRect(0,0,512,6);c.clearRect(0,506,512,6);
+        c.clearRect(0,0,6,512);c.clearRect(506,0,6,512)
+      }
     }else c.drawImage(canvas,0,0,512,512)
   })
 }
@@ -211,21 +216,22 @@ export function makeArtHouse({scene,models,decor,reduced,lightDevice},canvasForS
     p.g.traverse(m=>{if(m.isMesh){materials.add(m.material);m.geometry.dispose()}});
     for(const m of materials)m.dispose();
     if(!--p.tile.count){
-      p.tile.map.dispose();
+      const can=p.tile.map.image;p.tile.map.dispose();can.width=can.height=1;
       const entry=pool.get(p.canvas);
       entry[p.key]=null;
-      if(!entry.print&&!entry.sewn)pool.delete(p.canvas)
+      if(!entry.print&&!entry.sewn&&!entry.quilt)pool.delete(p.canvas)
     }
     delete mounted[slot]
   }
   function mount(slot,canvas,build,angle,parent,wear){
     const g=group(parent);g.name='Art '+slot;
-    const key=fabric(slot)?'sewn':'print';
+    const key=slot==='bed'?'quilt':fabric(slot)?'sewn':'print';
     if(!pool.has(canvas))pool.set(canvas,{});
     const entry=pool.get(canvas);
-    if(!entry[key])entry[key]={count:0,map:stamp(canvas,fabric(slot),lightDevice?256:512)};
+    if(!entry[key])entry[key]={count:0,map:stamp(canvas,key,lightDevice?256:512)};
     const tile=entry[key];tile.count++;
     const ink=new T.MeshLambertMaterial({map:tile.map,emissiveMap:tile.map,emissive:0x646464,color:0xe7e7e7});
+    if(key==='quilt'){ink.alphaTest=.72;tile.map.minFilter=T.LinearFilter;tile.map.generateMipmaps=false}
     if(!wear){
       const view=artPlaces[slot].view;
       at.set(view.tx,slot==='toy'?.018:view.ty,view.tz);g.userData.target=at.clone();
@@ -251,7 +257,7 @@ export function makeArtHouse({scene,models,decor,reduced,lightDevice},canvasForS
     point.getWorldPosition(at);
     const dir=m.root.rotation.y;
     g.position.set(at.x+.047*sin(dir),max(.017,at.y-size*.47),at.z+.047*cos(dir));
-    g.scale.setScalar(size);g.rotation.set(-.18,dir,reduced?0:.1*sin(clock*6),'YXZ')
+    g.scale.setScalar(size);g.rotation.set(-.18,dir+(h==='girl'?0:1.12),reduced?0:.1*sin(clock*6),'YXZ')
   }
   function update(dt,holder=''){
     clock+=dt;
