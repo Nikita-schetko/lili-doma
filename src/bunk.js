@@ -116,7 +116,7 @@ export function quilt(to,x,z,u,y,upper){
   to[0]=mid+x*end+.03*sin(z*6);to[1]=y+.173+.08*u+wave+loft*(.54+.45*u);to[2]=(upper?-.03:0)+z*.437+.014*sin(x*15+z*2);return to
 }
 export const quiltTint=[0x8d7c79,0x918083],lowBed=.357;
-function duvet(b,y,upper){
+export function duvetGeometry(y,upper){
   const geo=new T.SphereGeometry(1,54,23),p=geo.attributes.position,to=[0,0,0];
   for(let i=0;i<p.count;i++){
     const a=p.getX(i),h=p.getY(i),v=p.getZ(i);
@@ -125,8 +125,10 @@ function duvet(b,y,upper){
     const u=Math.sign(h)*abs(h)**.44;
     quilt(to,x,z,u,y,upper);p.setXYZ(i,to[0],to[1],to[2]);
   }
-  geo.computeVertexNormals();
-  const m=new T.Mesh(geo,new T.MeshLambertMaterial({color:quiltTint[upper?1:0]}));b.add(m)
+  geo.computeVertexNormals();return geo
+}
+function duvet(b,y,upper){
+  const m=new T.Mesh(duvetGeometry(y,upper),new T.MeshLambertMaterial({color:quiltTint[upper?1:0]}));b.add(m)
 }
 
 function deck(b,y,upper,cloth){
