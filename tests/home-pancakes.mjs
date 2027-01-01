@@ -114,3 +114,83 @@ function mix(g){need.forEach((n,i)=>{while(n--)g.act(0,i)})}
   assert.equal(d.q.sid,c.q.sid);assert.equal(d.q.owner,'cat')
 }
 console.log('PASS · four cooks, lost secret, guest arriving for breakfast, role swap and silent exits')
+
+// The same kitchen after serving. Lost taps, simultaneous choices and a
+// change of host while chewing must not cost a second piece.
+function breakfast(k,...p){
+  const [a,b=a]=p;
+  for(const child of p){child.open();k.go(.6)}
+  mix(a);k.go();
+  for(let j=0;j<8;j++)a.act(1);
+  k.go();b.act(2);k.go();
+  for(let j=0;j<4;j++)a.act(3);
+  k.go();a.act(4);k.go();b.act(5,100+Math.round(a.q.offset*100));k.go(2);
+  a.art.mark(3,[[.42,.27]]);k.go();a.act(6);k.go(2);
+  for(const child of p)assert.equal(child.q.step,7)
+}
+{
+  const k=kitchen(),players=cooks.map(k.join),[a,b,c,d]=players;
+  breakfast(k,...players);
+  const checks=phase=>{for(const g of players){
+    assert.equal(g.meal.phase,phase);
+    for(const key of ['ready','round','mask','series'])assert.equal(g.meal[key],a.meal[key]);
+    assert(Math.abs(g.meal.t-a.meal.t)<.35)
+  }};
+  b.act(7,2);k.go(.45);checks('gift');assert.equal(a.meal.mask,4);
+  k.go(3.8);checks('idle');
+  let losses=0;k.loss((from,to,p)=>p[0]===12&&to==='girl'&&losses++<1);
+  d.dine();k.go(1.3);checks('pick');assert.equal(a.meal.mask,15);
+  const requests=players.map(()=>new Set());
+  const saved=a.art.marks(true);
+  for(let n=0;n<3;n++){
+    checks('pick');assert.equal(a.meal.round,n);assert.equal(a.meal.ready,0);
+    const packet=k.sent.find(([h,p])=>h==='red'&&p[0]===12)[1];
+    a.hear('red',...packet);assert.equal(a.meal.phase,'pick');
+    a.act(8);assert.equal(a.q.step,7);
+    let sent=0;
+    k.loss((from,to,p)=>from==='cat'&&to==='girl'&&p[0]===12&&sent++===0);
+    for(const [i,g] of players.entries()){
+      const h=cooks[i],food=g.wish(h);requests[i].add(food);
+      assert.equal(g.target(),h);assert(!g.choose(h,(food+1)%3));assert(g.choose(h,food))
+    }
+    k.go(1.6);checks('bite');assert.equal(a.meal.ready,15);
+    const tap=k.sent.filter(([h,p])=>h==='cat'&&p[0]===12).pop()[1];
+    a.hear('cat',...tap);a.act(7,0);assert.equal(a.meal.phase,'bite');
+    k.go(3.5);a.hear('cat',...tap);assert(!a.meal.ready||a.meal.phase==='done')
+  }
+  checks('done');assert.deepEqual(saved,a.art.marks(true));
+  for(const set of requests)assert.equal(set.size,3);
+  k.loss(null);b.dine();k.go();checks('pick');assert.equal(b.meal.round,0);
+  for(const g of players.slice(1))g.leave();k.go(1);
+  assert.equal(a.meal.mask,1);assert(a.choose('girl',a.wish('girl')));k.go();assert.equal(a.meal.phase,'bite')
+}
+{
+  const k=kitchen(),a=k.join('girl'),b=k.join('dog');
+  breakfast(k,a,b);a.dine();k.go();
+  assert(a.choose('girl',a.wish('girl')));assert.equal(a.target(),'');assert(!a.choose('dog',a.wish('dog')));
+  k.go(4.3);assert.equal(a.target(),'dog');a.choose('dog',a.wish('dog'));k.go(.75);
+  assert.equal(b.meal.phase,'bite');k.cut('girl');k.go(3.5);
+  assert(b.host());assert.equal(b.target(),'dog');assert.equal(b.meal.round,1);
+  const c=k.join('cat');k.go(.6);c.open();k.go(1.2);
+  assert.equal(c.meal.phase,'pick');assert.equal(c.meal.mask,6);assert.equal(c.meal.round,1);
+  c.choose('cat',c.wish('cat'));b.choose('dog',b.wish('dog'));k.go(1);assert.equal(b.meal.phase,'bite');
+  c.leave();k.go(3.4);assert.equal(b.meal.mask,2);assert.equal(b.meal.round,2);
+  b.choose('dog',b.wish('dog'));k.go(4.2);assert.equal(b.meal.phase,'done');
+  b.act(8);assert.equal(b.q.step,0);assert.equal(b.meal.phase,'idle');assert.equal(b.meal.ready,0)
+}
+{
+  const k=kitchen(),a=k.join('girl'),b=k.join('dog'),c=k.join('cat');
+  breakfast(k,a,b,c);a.dine();k.go();
+  // Lost goodbye: the last diner must elect herself without a timeout.
+  k.loss((h,t,p)=>h==='dog'&&t==='cat'&&p[0]===2&&p[2]===0);
+  b.leave();k.go(.6);assert.deepEqual(c.team(),['girl','cat']);
+  a.leave();k.go(.5);assert(c.host());
+  assert(c.choose('cat',c.wish('cat')));k.go();assert.equal(c.meal.phase,'bite')
+}
+{
+  const k=kitchen(),a=k.join('girl'),b=k.join('dog');
+  breakfast(k,a,b);k.loss((h,t,p)=>p[0]===12);
+  b.dine();b.leave();k.go(2);k.loss(null);b.open();k.go(1.5);
+  assert.equal(a.meal.phase,'idle','returning does not repeat an old tap')
+}
+console.log('PASS · three shared courses, loss, duplicate choices, helping, rejoining, role swap mid-bite and fresh dishes')

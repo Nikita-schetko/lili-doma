@@ -253,7 +253,7 @@ export function controls(tools){
     if(clock>end)pop.hidden=true;
     const q=g.q,s=q.step,chef=q.cook===w.me(),artist=g.angle(),i=cooks.indexOf(w.me()),hand=q.receiver===i,sign=q.sid+'-'+s;
     if(sign!==stamp){stamp=sign;cancel();sniff=false;theme=2;key='';toolClock=0;tray=null}
-    const dining=s===FEAST&&!album,friends=g.team(),a=[sign,dining?breakfastKey(g):'',artist,chef,hand,q.cook,s===0?q.items.join(''):q.amount,q.secret,friends,theme,sniff,!!g.trips[w.me()],album,books.length].join('/');
+    const dining=s===FEAST&&!album,friends=g.team(),a=[sign,dining?breakfastKey(g)+g.diners().join() :'',artist,chef,hand,q.cook,s===0?q.items.join(''):q.amount,q.secret,friends,theme,sniff,!!g.trips[w.me()],album,books.length].join('/');
     // Keep the original button alive until iOS delivers touchend, even
     // when a friend adds something to the same bowl in the meantime.
     if(carry||key===a)return;key=a;

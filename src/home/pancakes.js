@@ -1,5 +1,7 @@
 // One kitchen per flat. The owner publishes a complete recipe, the guests ask for
 // changes to one particular step. Only those who walked over take part.
+import {makeBreakfast,readBreakfast,biteDuration} from './breakfast.js';
+import {breakfastPose} from './breakfast-poses.js';
 import {plain} from '../yard/antics.js';
 import {cookbook} from './pancakes-ink.js';
 export const pancakesMedals=[];
@@ -16,25 +18,41 @@ const spots=[at,{x:4.66,z:-3.27},{x:4.73,z:-2.49},{x:5.02,z:-3.75}];
 // Pick up the supplies at the fridge or by the pantry. The owner of
 // the hero walks, other screens animate the same parcel at the muzzle.
 const pantry=[{x:3.59,z:-1.99},{x:3.62,z:-2.12},{x:5.18,z:-1.62},{x:5.18,z:-1.32},{x:4.05,z:-1.23}];
-const visit=[{x:4.44,z:-3.31},{x:4.45,z:-2.65},{x:3.88,z:-3.89},{x:4.14,z:-2.36}];
-export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.random}){
+const visit=[{x:4.44,z:-3.31},{x:4.45,z:-2.65},{x:4.12,z:-3.89},{x:4.14,z:-2.36}];
+export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,taken=()=>false,random=Math.random}){
   const q=Object.assign(fresh(),{sid:0,rev:0,owner:'',joined:false,crew:{},cook:'',artist:'',plate:0,offset:0});
   const me=w.me,mine=()=>q.joined,host=()=>q.owner===me()&&mine();
   const art=cookbook({q,tell,w,host});
   let beat=0,seen=0,serial=1+floor(random()*990000),shout=0,aspect=1,sniff=false,special=0,flour=0;
   const retired=[],poses={},trips={},seats={};
   const team=()=>cooks.filter(h=>!!q.crew[h]);
+  let buddy=false;
+  const diners=()=>buddy?team().concat('dog'):team();
+  const breakfast=makeBreakfast({q,cooks,w,team,diners,mine,host,change,emit,tell}),{meal}=breakfast;
+  // A free Lili may pull up a stool. Never take control of a second player.
+  function company(){
+    const b=w.body('dog');
+    const want=q.step===FEAST&&host()&&team().length===1&&me()!=='dog'&&b&&w.alone&&
+      w.alone(b)&&!w.live('dog')&&!taken(b)&&!b.air&&!w.other(b);
+    if(buddy&&!want)releaseBuddy();
+    if(want)buddy=true
+  }
+  function releaseBuddy(){
+    if(!buddy)return;
+    buddy=false;forget('dog')
+  }
   const next=h=>{const list=team();return list[(list.indexOf(h)+1)%list.length]||h};
   const helper=()=>next(q.cook);
-  function add(h){q.crew[h]=w.time+.001}
+  function add(h){if(h==='dog')releaseBuddy();q.crew[h]=w.time+.001}
   function forget(h){
     delete q.crew[h];const b=w.body(h);if(b&&poses[h]&&b.fun===poses[h])b.fun=null;
-    if(b&&h===me()&&seats[h]){b.y=b.floor=.018;b.v=0;b.air=false}
+    if(b&&seats[h]&&(h===me()||h==='dog'&&w.alone&&w.alone(b))){b.y=b.floor=.018;b.v=0;b.air=false}
     delete poses[h];delete trips[h];delete seats[h]
   }
   function set(sid,owner){
     if(q.sid!==sid){
       if(q.sid&&sid){retired.push(q.sid);if(retired.length>12)retired.shift()}
+      releaseBuddy();breakfast.reset();
       for(const h of team())forget(h);
       Object.assign(q,fresh(),{sid,owner,cook:owner,artist:'',rev:0,offset:0,plate:0});
       art.clear();seen=w.time;beat=0;sniff=false;special=flour=0
@@ -47,8 +65,10 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
     const mask=team().reduce((bits,h)=>bits|1<<idx(h),0);
     const flags=2560*mask+q.step+8*idx(q.cook)+32*(idx(q.artist)+1)+160*q.receiver+640*(+q.secret)+1280*(+q.miss);
     const counts=q.items.reduce((a,n,i)=>a+(n<<(i*2)),0);
-    tell(1,q.sid,q.rev,flags,counts+256*q.amount+4096*q.term,round((q.plate+1)*100)+256*round((q.offset+1)*100),min(99999,round(100*q.age)),art.count());
-    beat=w.time+2.1
+    const seated=q.step===FEAST;
+    const where=seated?breakfast.pack():round((q.plate+1)*100)+256*round((q.offset+1)*100);
+    tell(1,q.sid,q.rev,flags,counts+256*q.amount+4096*q.term,where,min(99999,round(100*(seated?meal.t:q.age))),art.count());
+    beat=w.time+(seated&&(meal.phase==='bite'||meal.phase==='gift')?.51:2.1)
   }
   function change(){q.rev++;sync()}
   function step(n){
@@ -82,7 +102,7 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
   }
   function leave(){
     if(!mine())return;
-    tell(2,q.sid,0);sniff=false;special=0;q.joined=false;gone(me());emit('close')
+    releaseBuddy();breakfast.cancelPending();tell(2,q.sid,0);sniff=false;special=0;q.joined=false;gone(me());emit('close')
   }
   function open(){
     if(mine())return;
@@ -116,8 +136,7 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
     else if(n===5&&q.step===TOSS&&idx(h)===q.receiver&&v<=200){
       q.plate=(v-100)/100;change()
     }else if(n===6&&q.step===TOP&&chef){step(FEAST)}
-    else if(n===7&&q.step===FEAST&&v<4&&q.crew[cooks[v]]){q.receiver=v;emit('give',{h:cooks[v]});change()}
-    else if(n===8&&q.step===FEAST&&chef){
+    else if(n===8&&q.step===FEAST&&chef&&!breakfast.active()){
       const crew=team(),who=next(h);
       serial=serial%999999+1;set(serial,me());crew.forEach(add);q.cook=who;q.rev=1;
       tell(4,q.sid,idx(who),crew.reduce((a,x)=>a|(1<<idx(x)),0));sync()
@@ -125,6 +144,7 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
   }
   function act(n,v=0){
     if(!mine())return;
+    if(n===7&&q.step===FEAST){breakfast.treat(v);return}
     if(host())apply(me(),n,v);else tell(3,q.sid,n,v,q.step)
   }
   function search(on){if(q.step===0)sniff=!!on}
@@ -137,12 +157,14 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
     shout=w.time+.5;tell(5,q.sid,i);emit('joke',{i,h:me()})
   }
   function read(h,id,rev,flags,counts,where,clock,marks){
-    if(![rev,flags,counts,where,clock,marks].every(x=>valid(x))||!rev||flags>=40960||counts%4096>2303||where%256>200||floor(where/256)>200)return;
+    if(![rev,flags,counts,where,clock,marks].every(x=>valid(x))||!rev||flags>=40960||counts%4096>2303)return;
     const mask=floor(flags/2560),term=floor(counts/4096);
     flags%=2560;counts%=4096;
     if(!(mask&(1<<idx(h)))||term>242)return;
     const items=need.map((n,i)=>counts>>(2*i)&3),n=flags&7;
     if(items.some((v,i)=>v>need[i]))return;
+    const serving=n===FEAST&&readBreakfast(where);
+    if(n===FEAST?!serving:where%256>200||floor(where/256)>200)return;
     if(q.sid!==id){
       // A collision on entering the kitchen: the older recipe wins, then seat order.
       if(q.sid&&q.owner!==h&&w.live(q.owner)&&(q.rev>rev||q.rev===rev&&idx(q.owner)<idx(h)))return;
@@ -160,19 +182,22 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
     if(rev<q.rev)return;
     // An arrival can be missed by someone who is still just walking around.
     // Include the whole group so they know which friend takes over the pan.
-    for(const guest of cooks)if(guest!==me()&&mask&(1<<idx(guest))&&w.live(guest))add(guest);
+    for(const guest of cooks)if(guest!==me()){
+      if(mask&(1<<idx(guest))){if(w.live(guest))add(guest)}
+      else if(n===FEAST&&rev>q.rev&&q.crew[guest])forget(guest)
+    }
     add(h);seen=w.time;
-    const before=q.step,given=q.receiver,old=q.items,oldAmount=q.amount;
+    const before=q.step,old=q.items,oldAmount=q.amount;
+    if(n===FEAST)breakfast.unpack(serving,clock/100);
     if(rev!==q.rev){
       Object.assign(q,{rev,items,step:n,cook:cooks[flags>>3&3],artist:cooks[floor(flags/32)%5-1]||'',
         receiver:floor(flags/160)%4,secret:floor(flags/640)%2===1,miss:flags>=1280,
-        amount:floor(counts/256),plate:where%256/100-1,offset:floor(where/256)/100-1});
-      q.age=n===before?max(q.age,clock/100):clock/100;
+        amount:floor(counts/256),plate:n===FEAST?0:where%256/100-1,offset:n===FEAST?0:floor(where/256)/100-1});
+      q.age=n===FEAST?(before===n?q.age:0):n===before?max(q.age,clock/100):clock/100;
       if(before===0&&items[2]===2&&old[2]!==2)flour=w.time+1.65;
       if(before===0)items.forEach((v,i)=>{if(v>old[i])emit('add',{i})});
       if(n!==before){sniff=false;emit('phase',{n})}
-      else if(n===MIX&&q.amount!==oldAmount)emit('mix');
-      else if(n===FEAST&&given!==q.receiver)emit('give',{h:cooks[q.receiver]})
+      else if(n===MIX&&q.amount!==oldAmount)emit('mix')
     }
     art.check(marks)
   }
@@ -191,16 +216,18 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
     else if(n===9&&q.crew[h]&&valid(v[0],4)&&q.step===0)trips[h]={i:v[0],returning:false,age:0};
     else if(n===10&&trips[h])trips[h].returning=true;
     else if(n===11)delete trips[h];
+    else if(n===12&&q.step===FEAST)breakfast.answer(h,v[0],v[1]);
     else if(n>=6)art.hear(h,n,...v)
   }
   function tick(dt){
     if(!q.sid)return;
     q.age+=dt;
     if(!host()&&w.time-seen>9){gone(q.owner);if(!q.sid)return}
-    for(const h of team()){
+    if(q.step===FEAST){company();breakfast.tick(dt)}
+    for(const h of diners()){
       const b=w.body(h);
       if(!b||h!==me()&&h!==q.owner&&w.time-q.crew[h]>9){gone(h);continue}
-      const i=h===q.cook?0:1+team().filter(k=>k!==q.cook).indexOf(h);
+      const i=h===q.cook?0:1+diners().filter(k=>k!==q.cook).indexOf(h);
       const p=(q.step===FEAST?visit:spots)[i]||at,job=trips[h];
       if(job){
         job.age+=dt;
@@ -217,7 +244,7 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
           continue
         }
       }
-      if(h===me()){
+      if(h===me()||buddy&&h==='dog'){
         const aim=q.step>=TOSS?table:stove;
         if(q.step!==FEAST&&seats[h]){b.y=b.floor=.018;delete seats[h]}
         if(hypot(b.x-p.x,b.z-p.z)>.1)w.kit.go(b,p,2.3,dt,.08);else w.kit.rest(b,dt);
@@ -238,6 +265,7 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
       if(h==='girl'){
         f.right=f.left=q.step===FEAST?.94:.65;f.rx=-.17;f.lx=.17;f.ry=.84+(happy?.1*sin(w.time*5):0);f.ly=.82;f.rz=.32;f.lz=.29
       }
+      if(q.step===FEAST)breakfastPose(f,h,meal,w.time);
       b.fun=f
     }
     if(!mine())return;
@@ -257,7 +285,18 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
     if(!s&&(sniff||trips[me()]||special>w.time)){
       const b=w.lead();return {x:4.39,y:2.26,z:-4.15,tx:b.x,ty:.48,tz:b.z+.15,fov:min(81,56*f),time:.48}
     }
-    if(s===FEAST)return {x:3.02,y:1.48,z:-3.47,tx:4.13,ty:.95,tz:-3.06,fov:min(102,62*f),time:.55};
+    if(s===FEAST){
+      const count=diners().length,wide=count>=3;
+      const bite=meal.phase==='bite'||meal.phase==='gift';
+      const lean=bite?sin(Math.PI*min(1,meal.t/biteDuration))**2:0;
+      if(wide){
+        return {x:2.83,y:1.53+.09*min(1,f-1),z:-3.12,tx:4.13,ty:1.05,tz:-3.12,
+          fov:min(114,75*Math.pow(f,.6)),time:.55,follow:8}
+      }
+      return {x:3.02+.09*lean,y:1.53-.12*lean,z:-3.47+.09*lean,
+        tx:4.13,ty:1.05+.12*lean,tz:-3.06,
+        fov:min(105,(57-6*lean)*Math.pow(f,.7)),time:.55,follow:8}
+    }
     if(s===TOP&&q.miss&&q.age<1.12){
       const b=w.body(cooks[q.receiver]);if(b)return {x:b.x-.7,y:1.23,z:b.z+.57,tx:b.x,ty:cooks[q.receiver]==='girl'?1.2:.49,tz:b.z,fov:61,cut:true}
     }
@@ -268,10 +307,11 @@ export function makePancakes({w,emit=()=>{},tell=()=>{},heroOf,random=Math.rando
       fov:Math.min(96,(land?50:48)*Math.pow(f,.78)),time:.64,follow:s===TOSS?13:7,cut:s===TOSS&&land}
   }
   const offer={id:'pancakes-start',icon:'pancakes',at,range:.87,bias:-.16,look:stove,scene:approach,soft:true};
-  return {q,art,team,search,fetch,trips,seats,mine,host,angle,act,joke,leave,view,open,hear,tick,greet,gone,helper,
+  return {q,art,team,diners,meal,wish:breakfast.wish,target:breakfast.target,
+    dine(){if(q.step===FEAST)breakfast.dine()},choose:breakfast.choose,search,fetch,trips,seats,mine,host,angle,act,joke,leave,view,open,hear,tick,greet,gone,helper,
     resize(a){aspect=a},
     menu(){return [{id:'pancakes',title:q.sid?'Помочь с блинами':'Лови блин!',icon:offer.icon,mates:team().map(hero=>({hero})),go:()=>w.play(approach,{soft:true,name:offer.id})}]},
     offers(){offer.label=q.sid?'Помочь!':'Блинчики!';return [offer]},
-    has:b=>!!q.crew[heroOf(b)],busy:mine,nameless:b=>!!q.crew[heroOf(b)],
+    has:b=>!!q.crew[heroOf(b)]||buddy&&heroOf(b)==='dog',busy:mine,nameless:b=>!!q.crew[heroOf(b)],
     release:leave,jump(){if(!mine())return false;leave();return true},tap:mine}
 }

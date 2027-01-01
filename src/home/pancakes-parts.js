@@ -6,10 +6,18 @@ import {makeCake,platter,fryingPan} from './pancakes-cake.js';
 import {breakfastDishes} from './breakfast-dishes.js';
 import {controls} from './pancakes-menu.js';
 export {pancakesIcons} from './pancakes-menu.js';
-export const pancakesGaps={'cake-clink':.06,'cake-whip':.10,'cake-flip':.15,'cake-sizzle':.38};
+export const pancakesGaps={'cake-clink':.06,'cake-whip':.10,'cake-flip':.15,'cake-sizzle':.38,'cake-crunch':.45,'cake-pick':.14,'cake-wobble':.2};
 export function pancakesRecipes({tone,puff}){
   return {
     'cake-clink'(t,g){tone(t,810,.087,.11*g,{to:730});tone(t+.016,1860,.09,.05*g);puff(t,4300,.08,.07*g)},
+    'cake-crunch'(t,g){
+      // A soft bite, then a few small irregular snaps of the crust.
+      tone(t,240,.096,.075*g,{to:108});
+      for(const [d,h,v] of [[0,1250,.21],[.025,3100,.105],[.069,2080,.14],[.093,1500,.11],[.342,1130,.086],[.389,2350,.055],[.68,1410,.06]])
+        puff(t+d,h,.071,v*g,{q:1.3,to:h*.63,attack:.004})
+    },
+    'cake-pick'(t,g){tone(t,470,.15,.12*g,{to:975});puff(t,2400,.044,.051*g)},
+    'cake-wobble'(t,g){tone(t,330,.18,.083*g,{to:212,trill:30})},
     'cake-whip'(t,g){puff(t,1100,.21,.16*g,{to:360,attack:.02});tone(t+.12,190,.11,.045*g,{to:290})},
     'cake-flip'(t,g){puff(t,2300,.27,.11*g,{to:580,attack:.14});tone(t,240,.245,.09*g,{to:678})},
     'cake-sizzle'(t,g){puff(t,7200,.59,.043*g,{attack:.085});puff(t+.28,4800,.28,.058*g)}
@@ -209,7 +217,9 @@ export function pancakesParts({scene,tools,models}){
         if(d.n===FRY)tools.play('cake-sizzle',stove);
         if(d.n===TOP||d.n===FEAST){tools.play('cake-clink',table);tools.hearts(table.x,table.y+.09,table.z)}
       }
-      if(n==='give'){tools.hearts(table.x,table.y+.09,table.z);tools.play('cake-clink',table)}
+      if(n==='bite')tools.play('cake-crunch',table,.86);
+      if(n==='choice')tools.play(d.right?'cake-pick':'cake-wobble',null,.72);
+      if(n==='full'){tools.hearts(table.x,table.y+.09,table.z);tools.play('cake-clink',table)}
       if(n==='joke'){ui.surprise(d.i);tools.play('cake-flip',bowl,.57)}
     },
     clear,dispose(){clear();if(station)station.dispose()}

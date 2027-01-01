@@ -45,22 +45,24 @@ export function breakfastTray(g,me,chef,btn,svg){
     if(h){
       const icons=h==='girl'?fruit:treat,wish=g.wish(h);
       top=svg(h)+'<span>'+(h===me?'Найди пару':'Помоги другу')+'</span><div class="sample">'+svg(icons[wish])+'</div>';
-      const start=(g.q.sid+m.round*2+m.series)%3;
+      // The matching button moves each course, in a different order from
+      // the requests themselves, so repeating a tap cannot solve all three.
+      const start=(Math.floor(g.q.sid/7)+m.round*((g.q.sid+m.series)%2?2:1)+m.series)%3;
       for(let n=0;n<3;n++){
         const k=(start+(g.q.sid%2?1:2)*n)%3;
         out+='<button class="morsel" type="button" data-for="'+h+'" data-bake="food'+k+'" aria-label="'+captions[k+(h==='girl'?0:3)]+'">'+svg(icons[k])+'</button>'
       }
-    }else top=svg('done')+'Ждём друзей';
+    }else top=svg('done')+(team.length>1?'Ждём друзей':'Готово!');
     top+='<div class="course">'+[0,1,2].map(i=>'<i class="'+(i<=m.round?'full':'')+'"></i>').join('')+'</div>'
   }else if(m.phase==='bite'){
     top=svg(cue(m)<2?'feast':'heart')+words[cue(m)]
   }else{
     const done=m.phase==='done',gift=m.phase==='gift';
     top=done?svg('heart')+'Как вкусно!':gift?svg('heart')+'Ам!':svg('pancakes')+'Завтрак готов!';
-    if(!gift)out=btn('eat','feast',done?'Ещё раз!':team.length>1?'Есть вместе!':'Ам-ам!','dine');
+    if(!gift)out=btn('eat','feast',done?'Ещё раз!':g.diners().length>1?'Есть вместе!':'Ам-ам!','dine');
     if(!gift&&!done){
       out+='<div class="treats"><strong>Угостить</strong>';
-      for(const h of team){
+      for(const h of g.diners()){
         const i=cooks.indexOf(h);
         out+=btn('h'+i,h,'Угостить '+['девочку','Лили','Винтера','Рыжика'][i],'treat')
       }
