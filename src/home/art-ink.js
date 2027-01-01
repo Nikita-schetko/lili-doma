@@ -46,13 +46,13 @@ function stroke(c,l,end,secret){
   }
   c.restore()
 }
-// Erasers only rub out marks on their own sheet. Preserve the order of
-// interleaved strokes on ordinary pages; isolate authors when there is a rubber.
-const separate=lines=>lines.some(l=>l[1]===3)&&lines.some(l=>l[0]!==lines[0][0]);
-export function draw(c,item,{paper=true,secret=false,limit=Infinity,grouped=false}={}){
+// From the first shared stroke, the order of the sheets is stable. Using
+// a rubber off in a corner must not change the colour of an intersection.
+const separate=lines=>lines.some(l=>l[0]!==lines[0][0]);
+export function draw(c,item,{paper=true,secret=false,limit=Infinity}={}){
   const w=c.canvas.width,h=c.canvas.height,lines=item.lines;
   c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
-  const split=grouped||separate(lines);
+  const split=separate(lines);
   const layers=new Map();
   if(!split)c.scale(w/960,h/720);
   for(const l of lines){
@@ -92,7 +92,7 @@ export function deskInk(canvas){
       if(split){
         if(!above){above=sheet(canvas.width);below=sheet(canvas.width)}
         const authors=Array.from(new Set(lines.map(q=>q[0]))),i=authors.indexOf(l[0]);
-        const side=(target,ids)=>draw(target.getContext('2d'),{lines:prior.filter(q=>ids.includes(q[0]))},{secret,paper:false,grouped:true});
+        const side=(target,ids)=>draw(target.getContext('2d'),{lines:prior.filter(q=>ids.includes(q[0]))},{secret,paper:false});
         side(below,authors.slice(0,i));side(above,authors.slice(i+1))
       }
       draw(base.getContext('2d'),{lines:split?prior.filter(q=>q[0]===l[0]):prior},{secret,paper:false})

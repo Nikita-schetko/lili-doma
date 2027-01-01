@@ -33,6 +33,21 @@ for(const v of [null,{},drawing('a b'),drawing('!'),drawing('a'.repeat(49)),draw
   assert.deepEqual(next.pins(),{frame:'one'});assert.deepEqual(next.resume(),one);
   assert(next.draft(null));assert.equal(next.resume(),null);next.close()
 }
+{
+  // Both a localStorage quota error and an offline save. On reload the
+  // original must be uploaded once, even with an older failed request ahead.
+  const device=memory(),received=[];
+  device.storage.setItem=()=>{throw Error('quota')};
+  const off=makeArchive({...device,shared:true,request:async()=>{throw Error('offline')}});
+  assert(off.save(one));assert.equal(await off.flush(),false);
+  assert(off.save(two));assert.equal(await off.flush(),false);assert.equal(off.status(),'local');off.close();
+  const reopen=()=>makeArchive({...device,shared:true,request:async body=>{
+    if(body){received.push(body.save);return null}
+    return {ids:received.map(p=>p.id),pins:{}}
+  }});
+  const on=reopen();assert(await on.load());assert.deepEqual(received,[one,two]);assert.equal(on.status(),'saved');on.close();
+  const last=reopen();assert(await last.load());assert.deepEqual(received,[one,two]);last.close()
+}
 if(!process.env.PATH.split(':').some(d=>existsSync(d+'/redis-server'))){console.log('SKIP: no redis-server');process.exit(0)}
 const probe=createServer();probe.listen(0,'127.0.0.1');await once(probe,'listening');const {port}=probe.address();await new Promise(r=>probe.close(r));
 const redis=spawn('redis-server',['--port',String(port),'--bind','127.0.0.1','--dir',tmpdir(),'--save','','--appendonly','no'],{env:{PATH:process.env.PATH},stdio:['ignore','pipe','ignore']});

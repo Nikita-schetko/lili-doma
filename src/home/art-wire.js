@@ -95,11 +95,16 @@ export function makeArtWire({w,now,emit,tell,near}){
   }
   function clearLayer(i){
     if(!mine()||i===me()||!int(i,0,3))return;
-    replace(book.lines.filter(l=>l[0]!==i&&l.length>=7),a.mask&~(1<<i))
+    // Leave every other pencil's sequence numbers and live tip intact.
+    // A new revision here would join their next point to an older line.
+    const mask=a.mask&~(1<<i);
+    if(!append(-12005-i)){replace(book.lines.filter(l=>l[0]!==i&&l.length>=7),mask);return}
+    a.mask=mask;helpers[i].gaps=[];announce()
   }
   function gone(h){
     if(!a.visitors[h])return;
-    delete a.visitors[h];delete offsets[h];a.mask&=~(1<<painters.indexOf(h));a.stamp++;pulse=0
+    const i=painters.indexOf(h);
+    delete a.visitors[h];delete offsets[h];a.mask&=~(1<<i);helpers[i].gaps=[];a.stamp++;pulse=0
   }
   function tip(x,y,heart=false){
     if(!now.looking||!a.rev||w.time<tipAt)return;

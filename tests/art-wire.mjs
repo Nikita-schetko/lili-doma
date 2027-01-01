@@ -76,3 +76,12 @@ for(const f of friends)assert(!f.wire.waiting());
 for(const f of friends.slice(1))assert(f.wire.revert());
 run(5);equal();assert.deepEqual(A.show().map(l=>l[0]),[0]);
 console.log('PASS · four painters at once, three simultaneous undos and a surviving original')
+
+assert(cat.wire.begin(0,2,9,99,99,50));run(2);
+mark(dog.wire,2);run(2);equal();
+assert(cat.wire.begin(1,5,15,777,666,50));A.clearLayer(1);run(1);
+assert(cat.wire.move(777,678,50));run(4);equal();
+assert(!dog.wire.can());assert.equal(A.show().length,3);
+const drawn=A.show()[2];assert.deepEqual(drawn.slice(0,6),[2,1,5,15,777,666]);
+assert.deepEqual(drawn.slice(7,9),[777,678]);
+console.log('PASS · clearing one guest leaves another guest’s in-flight line unbroken')

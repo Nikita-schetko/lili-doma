@@ -63,7 +63,7 @@ export function makeArchive({shared=false,change=()=>{},request=ask,storage,cach
   let state='local',closed=false,dirty=false,pull=false,work=null;
   const notify=()=>{if(!closed)change()};
   const status=s=>{if(s!==state){state=s;notify()}};
-  const pages=new Map(),outbox=new Map(),moves=new Map(),placed={};
+  const pages=new Map(),outbox=new Map(),durable=new Set(),moves=new Map(),placed={};
   const index=read('index')||{};
   const ids=Array.isArray(index.ids)?index.ids.filter(artId).slice(0,artLimit):[];
   for(const s of artSlots){
@@ -95,7 +95,11 @@ export function makeArchive({shared=false,change=()=>{},request=ask,storage,cach
     if(closed||!list)return;
     for(const row of list){
       const page=artPage(row);
-      if(!page||pages.has(page.id))continue;
+      if(!page)continue;
+      if(shared&&row.pending===true){
+        durable.add(page.id);if(!outbox.has(page.id))outbox.set(page.id,page)
+      }
+      if(pages.has(page.id))continue;
       pages.set(page.id,page);
       if(!ids.includes(page.id))ids.push(page.id)
     }
@@ -127,8 +131,13 @@ export function makeArchive({shared=false,change=()=>{},request=ask,storage,cach
   }
   async function apply(){
     let answer=shared?'saved':'local';
-    for(const [id,page] of Array.from(outbox)){
-      const stored=await cache.write(page);
+    // Persist every new drawing before trying the first network operation.
+    // Safari may still have IndexedDB space when the small sync queue is full.
+    const queue=Array.from(outbox);
+    for(const [id,page] of queue){
+      if(!durable.has(id)&&await cache.write(shared?Object.assign({pending:true},page):page))durable.add(id)
+    }
+    for(const [id,page] of queue){
       if(shared){
         try{await request({save:page})}
         catch(e){
@@ -136,11 +145,12 @@ export function makeArchive({shared=false,change=()=>{},request=ask,storage,cach
           throw e
         }
       }
-      if(!stored&&!shared){
+      if(!durable.has(id)&&!shared){
         if(!read('out.'+id))answer='error';
         continue
       }
-      outbox.delete(id);remember();write('out.'+id,null)
+      if(shared&&durable.has(id))await cache.write(page);
+      durable.delete(id);outbox.delete(id);remember();write('out.'+id,null)
     }
     for(const [slot,q] of Array.from(moves)){
       if(shared&&outbox.has(q.id))continue;
@@ -172,7 +182,7 @@ export function makeArchive({shared=false,change=()=>{},request=ask,storage,cach
         result=await apply();
         if(shared&&pull){pull=false;await refresh()}
       }catch(e){
-        const safe=Array.from(outbox.keys()).every(id=>read('out.'+id));
+        const safe=Array.from(outbox.keys()).every(id=>durable.has(id)||read('out.'+id));
         result=safe?'local':'error'
       }
     }while(dirty&&!closed);

@@ -29,12 +29,13 @@ const code=require('esbuild').buildSync({stdin:{contents:"export * from './src/h
    const pad=arch.sheet(),saved=arch.sheet(),paint=arch.deskInk(pad),lines=[];
    const dot=(who,kind,hue,x)=>[who,kind,hue,21,x,100,50];
    const pixel=(canvas,x)=>Array.from(canvas.getContext('2d').getImageData(x,100,1,1).data);
-   const matches=[];
-   for(const l of [dot(0,0,1,100),dot(1,0,6,100),dot(0,3,2,100),dot(0,0,3,100),
+   const matches=[],overlap=[];
+   for(const l of [dot(0,0,1,100),dot(1,0,6,100),dot(0,0,3,100),dot(0,3,2,400),
                    dot(1,3,2,100),dot(1,4,5,180),dot(0,1,1,180)]){
      lines.push(l);
      for(const secret of [false,true]){
        paint(lines,secret);arch.draw(saved.getContext('2d'),{lines},{secret});
+       if(!secret&&[3,4].includes(lines.length))overlap.push(pixel(pad,100));
        for(const x of [100,180])matches.push(pixel(pad,x).every((n,i)=>Math.abs(n-pixel(saved,x)[i])<2))
      }
    }
@@ -44,7 +45,7 @@ const code=require('esbuild').buildSync({stdin:{contents:"export * from './src/h
    let filename='';
    host.addEventListener('click',e=>{if(e.target.tagName==='A'){filename=e.target.download;e.preventDefault()}});
    document.querySelector('#art-download').click();
-   return [matches.every(Boolean),pixel(pad,100).slice(0,3),!document.querySelector('#art-place')&&filename==='Lili-unsaved.png']
+   return [matches.every(Boolean)&&String(overlap[0])===String(overlap[1]),pixel(pad,100).slice(0,3),!document.querySelector('#art-place')&&filename==='Lili-unsaved.png']
  });
  assert.deepEqual(checks,[true,[249,195,40],true]);
  await a.route('**/api/art',route=>route.abort());
