@@ -1,5 +1,19 @@
 import {artId,artLimit,artPage,artPin,artSlots} from './art-format.js';
 
+// Test sessions on one localhost server use independent galleries. The local
+// server gets only a namespace, never the link that opened the room.
+let group='';
+export async function localGallery(room){
+  group='';
+  if(!room)return true;
+  try{
+    const bytes=new TextEncoder().encode('local studio '+room);
+    const hash=await window.crypto.subtle.digest('SHA-256',bytes);
+    for(const n of new Uint8Array(hash,0,8))group+=('0'+n.toString(16)).slice(-2);
+    return true
+  }catch(e){return false}
+}
+
 // A draft and pending changes fit small synchronous writes. Keep the full album
 // in IndexedDB so a large picture won't use up the game's settings and tickets.
 function gallery(name){
@@ -26,15 +40,16 @@ function gallery(name){
 }
 
 async function ask(body){
-  const opt={credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error'};
+  const opt={credentials:'same-origin',mode:'same-origin',referrerPolicy:'origin',cache:'no-store',redirect:'error'};
   if(body)Object.assign(opt,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(group)opt.headers=Object.assign({},opt.headers,{'X-Art-Group':group});
   const r=await fetch('/api/art',opt);
   if(!r.ok)throw Object.assign(new Error('Archive unavailable'),{status:r.status});
   return r.status===204?null:r.json()
 }
 
 export function makeArchive({shared=false,change=()=>{},request=ask,storage,cache}={}){
-  const prefix='lili.3d.art.'+(shared?'family.':'device.');
+  const prefix='lili.3d.art.'+(shared?'family.'+(group?group+'.':''):'device.');
   if(storage===undefined)try{storage=localStorage}catch(e){}
   if(!cache)cache=gallery(prefix+'v1');
   const read=k=>{try{return JSON.parse(storage.getItem(prefix+k))}catch(e){return null}};

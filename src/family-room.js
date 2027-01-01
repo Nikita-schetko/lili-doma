@@ -1,4 +1,5 @@
 import {setClock} from './calendar.js';
+import {localGallery} from './home/art-archive.js';
 import {token} from './duo-link.js';
 import {watchHall} from './hall-link.js';
 import {title} from './own.js';
@@ -30,7 +31,11 @@ async function home(){
   try{
     return await Promise.race([
       fetch('/api/home',{mode:'same-origin',credentials:'same-origin',cache:'no-store',redirect:'error'})
-        .then(r=>{if(!r.ok)throw Error();setClock(Date.parse(r.headers.get('date')));return r.json().then(data=>({data,canDraw:r.headers.get('X-Lili-Art')==='1'}))}),
+        .then(async r=>{
+          if(!r.ok)throw Error();
+          setClock(Date.parse(r.headers.get('date')));
+          return {data:await r.json(),canDraw:r.headers.get('X-Lili-Art')==='1'}
+        }),
       new Promise((_,fail)=>{timer=setTimeout(fail,4500)})
     ])
   }finally{clearTimeout(timer)}
@@ -59,6 +64,7 @@ export async function findHome(){
   // Never mix private drafts with the cache of a spectator, a trial or a different invitation.
   artFamily=canDraw&&!viewer&&!query.has('watch')&&!invitation&&
     (location.protocol!=='https:'||(!shared||shared[1]===room)&&(!family||family[2]===room));
+  if(artFamily&&location.protocol==='http:')artFamily=await localGallery(shared?shared[1]:family&&family[2]);
   if(signed&&!shared)clean();
   // Whoever plays on the same site is in the same yard. A computer at home that
   // serves the game has one for everybody, a site without a room one per link.
