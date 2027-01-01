@@ -48,6 +48,26 @@ const code=require('esbuild').buildSync({stdin:{contents:"export * from './src/h
    return [matches.every(Boolean)&&String(overlap[0])===String(overlap[1]),pixel(pad,100).slice(0,3),!document.querySelector('#art-place')&&filename==='Lili-unsaved.png']
  });
  assert.deepEqual(checks,[true,[249,195,40],true]);
+ // A finger already on the page gives way to a pen. A stylus without
+ // pressure keeps a usable width. A cancellation cannot leave the pen down.
+ const events=await c.evaluate(()=>{
+   const pad=arch.sheet();pad.setPointerCapture=()=>{};
+   document.body.appendChild(pad);const log=[];
+   const pen={only:false,detect(){log.push('pen')},cancel(){log.push('cancel')},
+     begin(x,y,f){log.push(this.input+' '+f);return true},move(){log.push('move')},end(){log.push('end')}};
+   arch.bindPaper(pad,pen);
+   const hit=(type,id,pointerType,pressure=0)=>pad.dispatchEvent(new PointerEvent('pointer'+type,{pointerId:id,pointerType,pressure,clientX:40,clientY:60}));
+   hit('down',1,'touch');hit('down',2,'pen');hit('up',1,'touch');hit('cancel',2,'pen');
+   hit('down',3,'touch');hit('up',3,'touch');hit('down',4,'pen',.75);hit('up',4,'pen',.75);
+   // Safari versions using Touch events and touchType instead of Pointer Events.
+   const prior=window.PointerEvent;window.PointerEvent=undefined;
+   arch.bindPaper(pad,pen);window.PointerEvent=prior;
+   const touch={identifier:6,touchType:'stylus',clientX:45,clientY:45,force:.38};
+   const evt={changedTouches:[touch],preventDefault(){}};
+   pad.ontouchstart(evt);pad.ontouchend(evt);
+   return log
+ });
+ assert.deepEqual(events,['touch 50','cancel','pen','pen 50','end','pen 75','end','pen 38','end']);
  await a.route('**/api/art',route=>route.abort());
  assert.deepEqual(await start(a,'first'),[true,false,1,'page']);assert.deepEqual(errors,[]);console.log('PASS WebKit, three clients, room isolation, offline IndexedDB, eraser layers and unsaved PNG')
  }finally{await b.close()}
