@@ -19,7 +19,7 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS;
  }
  async function exit(selector){
    await p.tap(selector);await p.waitForSelector('#play-open:visible');await wait(420);
-   for(const sel of ['#cake','#spa-panel','#paint','#hud.den-on'])assert(!await p.isVisible(sel),'stuck in '+sel)
+   for(const sel of ['#cake','#spa-panel','#paint','#art-studio','#art-magic','#hud.den-on'])assert(!await p.isVisible(sel),'stuck in '+sel)
  }
  const act='#hud.den-on #yard-act',pad=i=>p.locator('#play-pads button').nth(i).tap();
  try{
@@ -31,8 +31,13 @@ const base=process.env.BASE||'http://127.0.0.1:4175/',shots=process.env.SHOTS;
    const r=await p.locator('#paint-sheet').boundingBox();await p.touchscreen.tap(r.x+r.width*.41,r.y+r.height*.36);
    await p.tap('#paint-lamp');await p.waitForSelector('#paint-jump');await wait(1200);await shot('show');
    await p.tap('#paint-pencil');await exit('#paint-close');
+   await choose('Рисовать за столом','#art-pad');
+   await p.tap('#art-tool-2');await p.tap('#art-wax-3');await p.tap('#art-pad');
+   await p.waitForSelector('#art-save:enabled');await shot('studio');await exit('#art-close');
+   await choose('Рисовать за столом','#art-pad');await p.waitForSelector('#art-save:enabled');
+   await p.tap('#art-undo');await p.waitForSelector('#art-save:disabled');await exit('#art-close');
    await choose('Лови блин!','#cake');await exit('[data-bake="exit"]');
-   assert.deepEqual(errors,[]);console.log('PASS · all four games and back to the kitchen on one page, '+width+'×'+height)
+   assert.deepEqual(errors,[]);console.log('PASS · all four games, studio draft and back to the kitchen on one page, '+width+'×'+height)
  }catch(e){await shot('failure');console.error(e.message,errors.slice(0,3));process.exitCode=1}
  finally{await browser.close()}
 })()
