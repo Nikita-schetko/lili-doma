@@ -19,7 +19,7 @@ for(const [h,m] of [['girl',makeWalker('summer')],['dog',makeLili()],['cat',make
   };
   for(let i=0;i<20;i++)sample(0);
   const home=sample(0),idle={...f};
-  let last=home,palm=null,low=1,high=0;
+  let last=home,palm=null,low=1,high=0,peak=0;
   for(let j=1;j<=108;j++){
     const t=j*dt,mouth=sample(t);
     assert(mouth.distanceTo(last)<.05,h+' sudden head motion at '+t);last=mouth;
@@ -29,9 +29,10 @@ for(const [h,m] of [['girl',makeWalker('summer')],['dog',makeLili()],['cat',make
       if(j===17)assert(hand.distanceTo(new Vector3(-.15,.985,.396))<.022,'reach for piece');
       if(j===44){const gap=mouth.distanceTo(hand);assert(gap>.045&&gap<.115,'piece between fingers and lips')}
     }
+    if(j===34)peak=mouth.y;
     if(j===44){
       assert(f.mouth>.95);
-      if(!girl)assert(mouth.y<home.y-.026,h+' bows to take a bite');
+      if(!girl)assert(mouth.y<Math.min(peak,home.y)-.026,h+' tracks the arc before taking a bite');
       if(dog)assert(m.root.getObjectByName('Tongue').scale.z<.36)
     }
     if(j>=55&&j<=73){const chew=girl?Math.abs(f.cheek):f.mouth;low=Math.min(low,chew);high=Math.max(high,chew)}
