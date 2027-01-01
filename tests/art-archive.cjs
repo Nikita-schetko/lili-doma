@@ -17,6 +17,11 @@ const code=require('esbuild').buildSync({entryPoints:['src/home/art-archive.js']
  const q=await a.evaluate(async()=>{const page={id:'page',lines:[[1,3,5,6,100,100,50]]};return [book.save(page),book.draft(page),book.pin('shirt',page.id),await book.flush(),book.status()]});
  assert.deepEqual(q,[true,true,true,true,'saved']);
  assert.deepEqual(await start(c,'first'),[true,true,1,'page']);assert.deepEqual(await start(d,'second'),[true,true,0,'']);
+ assert(await a.evaluate(()=>book.publish(922,[1,23,-12008,90000000])));
+ assert.deepEqual(await c.evaluate(()=>book.snapshot(922)),[1,23,-12008,90000000]);
+ assert.equal(await d.evaluate(()=>book.snapshot(922)),null);
+ assert(await a.evaluate(()=>book.publish(923,[1])));
+ assert.equal(await c.evaluate(()=>book.snapshot(922)),null);
  assert.deepEqual(await start(a,'second'),[true,true,0,'']);assert.equal(await a.evaluate(()=>book.resume()),null);
  assert.deepEqual(await start(a,'first'),[true,true,1,'page']);assert.equal(await a.evaluate(()=>book.resume().id),'page');
  await a.route('**/api/art',route=>route.abort());

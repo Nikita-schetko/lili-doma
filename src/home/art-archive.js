@@ -1,4 +1,4 @@
-import {artId,artLimit,artPage,artPin,artSlots} from './art-format.js';
+import {artId,artLimit,artPage,artPin,artSlots,artTag,artWords} from './art-format.js';
 
 // Test sessions on one localhost server use independent galleries. The local
 // server gets only a namespace, never the link that opened the room.
@@ -206,6 +206,20 @@ export function makeArchive({shared=false,change=()=>{},request=ask,storage,cach
     if(closed||item!==null&&!page)return false;
     return write('draft',page)
   }
+  // A short-lived copy for a late visitor. Never cache it or put it in the
+  // retry queue. The live channel can always recover the original by offset.
+  async function publish(tag,words){
+    if(!shared||closed||!artTag(tag)||!artWords(words))return false;
+    try{await request({publish:{tag,words:words.slice()}});return !closed}catch(e){return false}
+  }
+  async function snapshot(tag){
+    if(!shared||closed||!artTag(tag))return null;
+    try{
+      const copy=await request({snapshot:tag});
+      if(!closed&&copy&&copy.tag===tag&&artWords(copy.words))return copy.words
+    }catch(e){}
+    return null
+  }
   const listen=event=>{if(shared&&typeof window!=='undefined'){
     window[event]('online',load);window[event]('focus',load)
   }};
@@ -214,5 +228,5 @@ export function makeArchive({shared=false,change=()=>{},request=ask,storage,cach
     closed=true;listen('removeEventListener');
     (work||ready).then(()=>cache.close())
   }
-  return {load,flush,close,pin,pins,items,draft,save,resume:()=>artPage(read('draft')),status:()=>state}
+  return {load,flush,close,pin,pins,items,draft,save,publish,snapshot,resume:()=>artPage(read('draft')),status:()=>state}
 }

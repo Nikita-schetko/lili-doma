@@ -1,6 +1,6 @@
 import {authorized,configured,loginError,privateHeaders,resident,trial} from '../lib/access.js';
 import {withBase} from '../lib/base.js';
-import {archiveRequest} from '../lib/art.js';
+import {archiveRequest,liveSeconds} from '../lib/art.js';
 import {artLimit,artSlots} from '../src/home/art-format.js';
 
 // Same family gate as parent.js, with the stronger resident check for reads too.
@@ -25,7 +25,14 @@ const hang=`
   redis.call('HSET', KEYS[1], key, ARGV[2])
   return 204
 `;
+// One expiring projection for this family's desk. A newer sheet replaces it.
+const live='family:{art}:live:v1';
 const store={
+  publish(copy){return withBase(db=>db.set(live,JSON.stringify(copy),'EX',liveSeconds))},
+  async snapshot(){
+    const text=await withBase(db=>db.get(live));
+    return text?JSON.parse(text):null
+  },
   async list(){
     const fields=await withBase(db=>db.hgetall(index)),pins={};
     const ids=Object.keys(fields).filter(k=>k.startsWith('i:')).sort((a,b)=>fields[b]-fields[a]).map(k=>k.slice(2));
