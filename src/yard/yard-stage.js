@@ -19,6 +19,8 @@ import {makeGreenery} from './greenery.js';
 import {makeHill} from './hill.js';
 import {heightAt,gradeAt,hidden,crest} from './terrain.js';
 import {makeWalker} from './walker.js';
+import {makeArtHouse} from '../home/art-house.js';
+import {outfit} from '../home/art-outfit.js';
 import {makeRope,makeLeashMesh,makeCollar} from './leash.js';
 import {makeItems} from './items.js';
 import {makePigeons,makePlume} from './pigeons.js';
@@ -157,6 +159,8 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     try{renderer.render(scene,camera)}finally{scene.matrixWorldAutoUpdate=true;for(const m of unseen)m.visible=true;unseen.length=0}
   }
   const girl=makeWalker(season);plain(girl.root);scene.add(girl.root);yield;
+  // Just the clothes. Neither the album nor the furniture travels to the yard.
+  const clothes=makeArtHouse({scene,models:{girl,dog},lightDevice,winter,wardrobe:true},outfit);
   const rope=overSill(makeRope()),leash=makeLeashMesh(),collar=makeCollar();scene.add(leash.root);
   const items=makeItems(scene,season),birds=makePigeons(scene,spots,season),company=makeCompany(scene,season);yield;
   // The family car, and everything funny around it.
@@ -232,6 +236,7 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     try{
       while(company.next(lead))yield;
       if(ready)return;
+      clothes.clear(); // The warm-up below would shrink their canvases.
       scene.updateMatrixWorld();
       const list=new Set(),kept=new Set(),shapes=[];
       pictures(scene,list);if(dog.root.parent)pictures(dog.root,kept);for(const q of [tom,red])if(q)pictures(q.root,kept);
@@ -292,6 +297,7 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     dog.root.scale.setScalar(1);renderer.shadowMap.needsUpdate=true;fresh=true
   }
   function unmount(){
+    clothes.clear();
     if(!mounted)return;
     mounted=false;stand();fade.reset();level3();girl.root.visible=dog.root.visible=true;collar.removeFromParent();extras.glasses.removeFromParent();scene.remove(dog.root);
     // Not a hair of him may stay on Lili's back when she comes home.
@@ -757,6 +763,7 @@ export function* raiseYardStage({renderer,canvas,dog,tom,red=null,season,reduced
     put(dog.root,d,od);swung(dog.root,d,sd,.36);if(!wheel&&!sd)slung(dog.root,d,.3);
     if(wheel)sitDog(Math.abs(car.speed),t,dt);
     onEarth(dog.root,dt);
+    if(mounted)clothes.update(dt);
     driver(wheel);
     puss(walk,dt,mode);
     const free=toDog-d.heading-ringAt;ringAt+=Math.atan2(Math.sin(free),Math.cos(free))*(1-Math.exp(-dt*6));collar.userData.turn(ringAt);
