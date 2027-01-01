@@ -22,6 +22,7 @@ export const yard={home:shared?shared[1]:'',linked:!!shared};
 // The address after a tap on the other pet looks like a personal link and is none.
 const picked='picked';
 let childLink=false;
+export let artFamily=false;
 const signed=!!(family||invitation||viewer||shared)&&fragment!==incoming;
 function clean(){history.replaceState(null,'',location.pathname+location.search+fragment)}
 async function home(){
@@ -29,7 +30,7 @@ async function home(){
   try{
     return await Promise.race([
       fetch('/api/home',{mode:'same-origin',credentials:'same-origin',cache:'no-store',redirect:'error'})
-        .then(r=>{if(!r.ok)throw Error();setClock(Date.parse(r.headers.get('date')));return r.json()}),
+        .then(r=>{if(!r.ok)throw Error();setClock(Date.parse(r.headers.get('date')));return r.json().then(data=>({data,canDraw:r.headers.get('X-Lili-Art')==='1'}))}),
       new Promise((_,fail)=>{timer=setTimeout(fail,4500)})
     ])
   }finally{clearTimeout(timer)}
@@ -39,21 +40,25 @@ async function home(){
 export async function findHome(){
   const saved=read(homeKey);
   let room=saved?.room;
+  let canDraw=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
   if(location.protocol==='https:'){
     let data;
-    try{data=await home()}catch{return false}
+    try{({data,canDraw}=await home())}catch{return false}
     if(data.viewer){
       if(signed&&viewer!==data.room){
         const r=await fetch('/api/family',{method:'POST',credentials:'same-origin',mode:'same-origin',
           referrerPolicy:'origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({ticket:incoming.slice(1)})});
         if(!r.ok)return false;
-        data=await home()
+        ({data,canDraw}=await home())
       }
       if(data.viewer){family=null;viewer=data.room}
     }
     room=data.room
   }
+  // Never mix private drafts with the cache of a spectator, a trial or a different invitation.
+  artFamily=canDraw&&!viewer&&!query.has('watch')&&!invitation&&
+    (location.protocol!=='https:'||(!shared||shared[1]===room)&&(!family||family[2]===room));
   if(signed&&!shared)clean();
   // Whoever plays on the same site is in the same yard. A computer at home that
   // serves the game has one for everybody, a site without a room one per link.
