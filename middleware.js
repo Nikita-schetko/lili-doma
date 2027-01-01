@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {next} from '@vercel/functions';
-import {authorized,configured,loginError,privateHeaders,trial,trialPlay,trialRoom,viewerRoom} from './lib/access.js';
+import {authorized,configured,loginError,privateHeaders,resident,trial,trialPlay,trialRoom,viewerRoom} from './lib/access.js';
 
 // No matcher exclusions. Assets, API calls and future routes stay private.
 export const config = {runtime:'nodejs'};
@@ -174,10 +174,10 @@ export default async function middleware(request) {
     if (status) return new Response(null,{status,headers:privateHeaders});
     return next({headers:privateHeaders});
   }
-  // The settings of the grown up are posted too, but only by the family: a viewer or a stranger stops below.
-  const settings = url.pathname==='/api/parent' && request.method==='POST';
-  if (settings) {
-    const status = loginError(request,'/api/parent');
+  // Neither the parent's settings nor the drawings are available to spectators.
+  const art = url.pathname==='/api/art';
+  if ((art || url.pathname==='/api/parent') && request.method==='POST') {
+    const status = loginError(request,url.pathname);
     if (status) return new Response(null,{status,headers:privateHeaders});
   } else if (request.method!=='GET' && request.method!=='HEAD') {
     return new Response(null,{status:405,headers:{...privateHeaders,Allow:'GET, HEAD'}});
@@ -189,12 +189,14 @@ export default async function middleware(request) {
     watched=await viewerRoom(cookies,password);
     if (!watched) return locked(request,401);
   }
+  if (art && !await resident(cookies,password)) return locked(request,403);
   if (url.pathname==='/api/home') {
     // The family room is deployment-specific. Never include its code in the build.
     const room=process.env.FAMILY_ROOM?.trim();
     const data=watched?{room:watched,viewer:true}:{room:/^[a-f0-9]{32}$/.test(room||'')?room:null};
     return new Response(request.method==='HEAD'?null:JSON.stringify(data),{
-      headers:{...privateHeaders,'Content-Type':'application/json; charset=utf-8'}
+      headers:{...privateHeaders,'Content-Type':'application/json; charset=utf-8',
+        ...(!watched && await resident(cookies,password) ? {'X-Lili-Art':'1'} : {})}
     });
   }
   return next({headers:privateHeaders});
