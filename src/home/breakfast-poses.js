@@ -55,7 +55,7 @@ export function breakfastPose(f,h,m,idleTime){
     f.hx=.15+.049*still*sin(phase*2.4)+.079*sniff+.30*dip+.10*crunch+.056*chew-.36*swallow-.21*yum;
     f.neck=.16*sniff+.35*dip+.045*chew-.23*swallow;
     f.mouth=max(.19*still,bite,.40*chew,.24*yum);
-    f.tongue=.84*lick;
+    f.tongue=.84*lick-(dog?hold(t,.22,.72,2.54,2.84):0);
     f.lap=sin((t-2.89-.025*i)*8.6)*lick;
     f.droop=.16*sniff+.28*crunch+.11*chew;
     f.wag=min(1,(dog?.40:.18)+.16*sniff+.44*full+.77*yum);

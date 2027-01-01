@@ -857,6 +857,8 @@ export function makeLili(msaa=true,lightDevice=false){
     // Against a face the tip cannot curl under: it lies on the chin, and the stroke ends in a flick.
     const loose=1-abs(lap);
     tongue.rotation.x=mix(tongue.rotation.x,-jaw.rotation.x*(.10+.25*want+.45*max(0,lap)),w);tongue.scale.z=mix(tongue.scale.z,1,w);
+    // A negative reach tucks the panting tongue safely behind the teeth during a bite.
+    if(f.tongue<0)tongue.scale.z*=1-.72*share(-f.tongue)*k;
     down.set(0,-1,0).applyQuaternion(q2.copy(gaze).conjugate()).applyAxisAngle(lateral,-jaw.rotation.x-tongue.rotation.x);
     // On her back it falls out at the corner of the mouth, not over the nose.
     let sx=down.x,sy=down.y;
