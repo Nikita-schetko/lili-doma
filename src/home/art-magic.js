@@ -31,17 +31,17 @@ function writeBook(book){
 }
 
 // One modal over the album. Its children and timers never outlive the page they belong to.
-export function openMagic({item,items=[],draw,mode='watch',play=()=>{},close=()=>{}}){
+export function openMagic({item,items=[],draw,mode='watch',play=()=>{},close=()=>{},project=null}){
   const previous=document.activeElement;
   const root=document.createElement('div');
   root.id='art-magic';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');
   root.setAttribute('aria-label','Волшебные рисунки');
-  root.innerHTML='<style>'+magicStyle+'</style>'+lights()+'<nav aria-label="Игры с рисунком"></nav><div class="theatre"><div class="caption" aria-live="polite"></div><div class="scene"><div class="sheet"><canvas width="960" height="720"></canvas></div></div></div><footer></footer>';
+  root.innerHTML='<style>'+magicStyle+'</style>'+lights()+'<nav aria-label="Игры с рисунком"></nav><div class="theatre"><div class="magic-heading"><div class="caption" aria-live="polite"></div></div><div class="scene"><div class="sheet"><canvas width="960" height="720"></canvas></div></div></div><footer></footer>';
   const el=q=>root.querySelector(q);
   const canvas=el('canvas'),ctx=canvas.getContext('2d'),bar=el('footer'),nav=el('nav'),caption=el('.caption'),sheet=el('.sheet'),scene=el('.scene');
   const gallery=[item].concat(items.filter(p=>p.id!==item.id)).filter(visible);
   let current=item,book=readBook(gallery),page=Math.max(0,book.indexOf(item)),frame=0,finished=false,discard=null;
-  let playing=false,pace=0,picking=null,last=0,arrow=null;
+  let playing=false,pace=0,picking=null,last=0,arrow=null,slide=null;
   const say=s=>{caption.textContent=s};
   function fit(){
     const width=Math.floor(Math.min(1024,scene.clientWidth-8,scene.clientHeight*4/3));
@@ -74,6 +74,8 @@ export function openMagic({item,items=[],draw,mode='watch',play=()=>{},close=()=
   }
   function reset(){
     stop();arrow=null;
+    if(slide){slide=null;root.classList.remove('projecting');project(null)}
+    if(beamer)beamer.hidden=true;
     if(discard){discard();discard=null}
     if(picking){
       for(const c of picking.querySelectorAll('canvas'))c.width=c.height=1;
@@ -87,7 +89,9 @@ export function openMagic({item,items=[],draw,mode='watch',play=()=>{},close=()=
   function leave(){
     if(finished)return;
     finished=true;reset();free(ctx);
-    window.removeEventListener('resize',fit);window.removeEventListener('keydown',key,true);
+    window.removeEventListener('resize',resized);window.removeEventListener('orientationchange',resized);
+    document.removeEventListener('visibilitychange',suspend);window.removeEventListener('pagehide',suspend);
+    window.removeEventListener('keydown',key,true);
     root.remove();
     if(previous&&document.body.contains(previous))previous.focus({preventScroll:true});
     close()
@@ -95,8 +99,9 @@ export function openMagic({item,items=[],draw,mode='watch',play=()=>{},close=()=
   function key(e){
     if(e.key==='Escape'){
       e.preventDefault();e.stopImmediatePropagation();
-      if(picking)show('book');else leave()
+      if(slide)backToBook();else if(picking)show('book');else leave()
     }else if(e.key==='Tab'){
+      if(slide){e.preventDefault();back.focus();return}
       const all=root.querySelectorAll('button:not(:disabled),input'),front=all[0],end=all[all.length-1];
       if(!root.contains(document.activeElement)||e.shiftKey&&document.activeElement===front||!e.shiftKey&&document.activeElement===end){
         e.preventDefault();(e.shiftKey?end:front).focus()
@@ -221,7 +226,32 @@ export function openMagic({item,items=[],draw,mode='watch',play=()=>{},close=()=
     if(many)button(bar,'later','next','Дальше',()=>library(first+9)).disabled=first+9>=gallery.length;
     fit()
   }
+  function backToBook(){
+    if(!slide)return;
+    show('book');beamer.focus({preventScroll:true})
+  }
+  function resized(){if(slide)backToBook();else fit()}
+  function suspend(){if(slide)backToBook()}
+  function projectBook(){
+    const next={canvas,version:1};
+    if(!project(next)){say('Проектор занят');return}
+    slide=next;root.classList.add('projecting');back.focus({preventScroll:true});
+    // One stable canvas. Only a new page changes its version, even on a one-page reel.
+    let check=0,time=-.75;
+    animate(dt=>{
+      check+=dt;time+=dt;
+      if(check>=.25){
+        check=0;
+        if(!project(slide)){backToBook();say('Проектор занят');return false}
+      }
+      if(book.length>1&&time>=(pace?2:.34)){
+        page=(page+1)%book.length;time=0;
+        draw(ctx,book[page],{secret:false,paper:true});slide.version++
+      }
+    })
+  }
   function stories(){
+    if(beamer)beamer.hidden=false;
     bar.className='many';
     let time=0;
     const back=button(bar,'back','back','Предыдущая страница',()=>turn(page-1));
@@ -271,8 +301,12 @@ export function openMagic({item,items=[],draw,mode='watch',play=()=>{},close=()=
   }
   for(const key of Object.keys(tabs))button(nav,key,key,tabs[key],()=>show(key),tabs[key]);
   const cross=button(nav,'close','close','В альбом',leave);
+  const beamer=project&&button(el('.magic-heading'),'project','project','На стену',projectBook,'На стену',true);
+  const back=project&&button(root,'return','back','Назад',backToBook,'Назад',true);
   document.body.appendChild(root);
-  window.addEventListener('resize',fit);window.addEventListener('keydown',key,true);
+  window.addEventListener('resize',resized);window.addEventListener('orientationchange',resized);
+  document.addEventListener('visibilitychange',suspend);window.addEventListener('pagehide',suspend);
+  window.addEventListener('keydown',key,true);
   show(mode);cross.focus({preventScroll:true});
   return {close:leave}
 }

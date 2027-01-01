@@ -15,7 +15,14 @@ export function makePaint({w,tell,emit}){
   const book=makeBook({w,tell,emit(kind,d){if(kind==='medal'){if(earned.indexOf(d.id)<0)earned.push(d.id)}else emit(kind,d)}});
   const {n,mine}=book,me=w.me(),pose=Object.assign({},plain);
   const lamp=()=>!w.projectorTaken||!w.projectorTaken();
-  w.picture=()=>book.onWall()&&n.mode&&book.visible()&&lamp()?n:null;
+  // A room-wide show always takes precedence over a local storybook.
+  // The same hook feeds the album's borrowed optics before the cinema opens.
+  w.albumOnWall=()=>!!(book.onWall()&&n.mode&&book.visible());
+  w.picture=()=>{
+    if(!lamp())return null;
+    if(w.albumOnWall())return n;
+    return w.artPicture&&w.artPicture()||null
+  };
   const now={aspect:4/3,aim:[.30,.66,.10,.90][mine]};
   const enough=b=>b&&hypot(b.x-rug.x,b.z-rug.z)<1.6;
   function* sit(k){

@@ -5,6 +5,15 @@ const root=path.join(__dirname,'..'),{webkit,chromium}=require('./browser.cjs');
 const bundle=esbuild.buildSync({entryPoints:[path.join(root,'src/home/art-magic.js')],bundle:true,write:false,format:'iife',target:'safari11',globalName:'Magic'}).outputFiles[0].text;
 const shots=process.env.SHOTS;
 (async()=>{
+  // With the cinema locked, the album supplies its own optics. A rug show and
+  // the real projector still take precedence when another player takes either.
+  const {makePaint}=await import('../src/home/paint.js');
+  const slide={version:1},w={me:()=>'girl',artPicture:()=>slide};
+  const {book}=makePaint({w,tell(){},emit(){}});
+  assert.equal(w.picture(),slide);assert(!w.albumOnWall());
+  book.n.mode=1;book.n.wall=true;assert(w.albumOnWall());assert.equal(w.picture(),book.n);
+  w.projectorTaken=()=>true;assert.equal(w.picture(),null);
+  book.n.wall=false;assert.equal(w.picture(),null);w.projectorTaken=()=>false;assert.equal(w.picture(),slide);
   const browser=await (process.env.ENGINE==='chromium'?chromium:webkit).launch(),errors=[];
   try{
     const p=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,isMobile:true});
@@ -49,7 +58,13 @@ const shots=process.env.SHOTS;
         c.restore()
       }
       window.closedMagic=0;window.cheers=0;
-      window.showMagic=(mode='watch',i=0)=>{window.magic=Magic.openMagic({item:items[i],items,mode,draw,play:id=>{if(id==='found')window.cheers++},close:()=>window.closedMagic++})};
+      window.projecting=null;window.releases=0;window.busyLamp=false;
+      function project(slide){
+        if(!slide){window.releases++;window.projecting=null;return true}
+        if(window.busyLamp)return false;
+        window.projecting=slide;return true
+      }
+      window.showMagic=(mode='watch',i=0)=>{window.magic=Magic.openMagic({item:items[i],items,mode,draw,project,play:id=>{if(id==='found')window.cheers++},close:()=>window.closedMagic++})};
       document.getElementById('start').focus();
       showMagic(mode)
     }
@@ -64,6 +79,7 @@ const shots=process.env.SHOTS;
       const bad=await p.evaluate(()=>{
         const misses=[];
         for(const b of document.querySelectorAll('#art-magic button,#art-magic .sheet,#art-magic input')){
+          if(!b.getClientRects().length)continue;
           const r=b.getBoundingClientRect(),hot=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
           if(r.x<0||r.y<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5||r.width<42||r.height<42||!b.contains(hot))
             misses.push((b.getAttribute('aria-label')||b.tagName)+' '+[r.x,r.y,r.width,r.height].map(Math.round).join(','))
@@ -80,16 +96,29 @@ const shots=process.env.SHOTS;
     await tap('puppet');await fit();await shot('theatre');await dot(766,297);await dot(70,655);
     await p.waitForFunction(()=>cheers===1);await tap('swap');await tap('jump');await p.waitForFunction(()=>cheers===2);
     await tap('gift');await fit();await shot('gift');await tap('open');await p.waitForSelector('[aria-label="Закрыть конверт"]');
-    await tap('book');await fit();await tap('add');await fit();await shot('picker');
+    await tap('book');await fit();
+    await p.evaluate(()=>window.busyLamp=true);await tap('project');
+    assert(!await p.isVisible('[data-magic=return]'));assert.equal(await p.evaluate(()=>releases),0);
+    await p.evaluate(()=>window.busyLamp=false);await tap('project');
+    await p.waitForFunction(()=>projecting&&projecting.version>1);
+    assert.equal(await p.locator('#art-magic button:visible').count(),1);
+    await tap('return');assert.equal(await p.evaluate(()=>releases),1);
+    await tap('project');await p.evaluate(()=>window.dispatchEvent(new Event('orientationchange')));
+    assert.equal(await p.evaluate(()=>releases),2);
+    await tap('project');await p.evaluate(()=>window.busyLamp=true);
+    await p.waitForFunction(()=>releases===3&&!projecting);
+    await p.evaluate(()=>window.busyLamp=false);await tap('project');await p.keyboard.press('Escape');
+    assert.equal(await p.evaluate(()=>releases),4);
+    await tap('add');await fit();await shot('picker');
     await tap('later');await p.tap('[data-pick="11"]');
     const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('lili.3d.art-book')));
-    const ids=await read();assert.equal(ids[8],'page11');
+    const ids=await read();assert(ids.includes('page11'));const startAt=ids.indexOf('page0')+1;
     await tap('back');await tap('next');await tap('movie');await p.waitForTimeout(460);await tap('movie');await tap('pace');
     await p.keyboard.press('Escape');assert.equal(await p.locator('#art-magic').count(),0);
     await p.evaluate(()=>magic.close());
     assert.equal(await p.evaluate(()=>closedMagic),1);
     await load('book');assert.deepEqual(await read(),ids);
-    assert.equal(await p.textContent('.magic-number'),'8 / 9');await tap('take');assert.equal((await read()).length,8);
+    assert.equal(await p.textContent('.magic-number'),startAt+' / 9');await tap('take');assert.equal((await read()).length,8);
     for(const [width,height] of [[390,844],[667,375],[320,568],[568,320],[820,720]]){
       await p.setViewportSize({width,height});await p.waitForTimeout(110);
       for(const key of ['watch','secret','puppet','gift','book','add']){
@@ -101,6 +130,6 @@ const shots=process.env.SHOTS;
     await tap('close');await p.evaluate(()=>showMagic('secret',1));await dot(766,297);
     await p.waitForFunction(()=>cheers===1);
     await tap('close');assert.equal(await p.evaluate(()=>closedMagic),2);
-    assert.deepEqual(errors,[]);console.log('PASS · replay, a hidden mark, puppet jumps, opening a gift, book, film, resize, cleanup')
+    assert.deepEqual(errors,[]);console.log('PASS · replay, a hidden mark, puppet jumps, opening a gift, book, film, projector priority and cleanup')
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

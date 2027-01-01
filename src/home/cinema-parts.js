@@ -163,7 +163,18 @@ export function cinemaParts({scene,world,models,lightDevice,reduced,loose,tools}
     screen.material.opacity=bright*(.13+.87*night);beam.material.opacity=bright*(.02+.055*night)*(1+.05*sin(clock*17));dust.material.opacity=face?0:.75*night*bright;
     sheet+=dt;slip+=dt;if(ran0<0)ran0=f.n;
     if(paper){
-      if(version!==paper.version){version=paper.version;drawWall(can.getContext('2d'),paper);screen.material.map.needsUpdate=true}
+      if(version!==paper.version){
+        version=paper.version;
+        const c=can.getContext('2d');
+        if(paper.canvas){
+          // A 4:3 storybook on the wide wall. Keep the whole sheet, including the edges.
+          const page=paper.canvas,k=min(can.width/page.width,can.height/page.height);
+          const width=page.width*k,height=page.height*k;
+          c.save();c.setTransform(1,0,0,1,0,0);c.fillStyle='#29365d';c.fillRect(0,0,can.width,can.height);
+          c.drawImage(page,(can.width-width)/2,(can.height-height)/2,width,height);c.restore()
+        }else drawWall(c,paper);
+        screen.material.map.needsUpdate=true
+      }
     }else if(sheet-drawn>(lightDevice?.09:.045)||drawn<0||slip<.5){drawn=sheet;paint(can.getContext('2d'),g,tools.own());if(slip<.42&&older)slide();screen.material.map.needsUpdate=true}
     chooserOn(g,!paper&&inside&&!face&&night>.5?bright*soft(night*2-1):0,dt,camera);
     const a=dust.geometry.attributes.position.array;for(let i=0;i<specks;i++){const s=.12+.86*rand(i,1),u=((rand(i,2)+clock*.014*(1+rand(i,4))+.02*sin(clock*.6+i))%1),v=((rand(i,3)+clock*.010)%1);a[i*3]=lens.x+(wall.x-lens.x)*s;a[i*3+1]=lens.y+(wall.y0+(wall.y1-wall.y0)*v-lens.y)*s;a[i*3+2]=lens.z+(wall.z0+(wall.z1-wall.z0)*u-lens.z)*s}dust.geometry.attributes.position.needsUpdate=true;
