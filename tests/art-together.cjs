@@ -12,7 +12,8 @@ const safe=s=>String(s).split(home).join('…');
   let step='enter a fresh room';
   const shot=(p,key)=>shots&&p.screenshot({path:shots+'/art-'+key+'.png'});
   async function guest(name,seat,width,height){
-    const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true});
+    const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,
+      userAgent:seat===0?'Mozilla/5.0 (iPad; CPU OS 17 like Mac OS X) Mobile Safari':'Mozilla/5.0 (Linux; Android 14) Chrome'});
     p.setDefaultTimeout(30000);
     p.on('pageerror',e=>errors.push(e.message));
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
@@ -80,6 +81,7 @@ const safe=s=>String(s).split(home).join('…');
     step='sit at the desk and draw before anyone is watching';
     await enter(a,7.78,-4.05);await card(a,'Рисовать за столом');
     await free(a,'#art-pad');
+    assert.equal(await a.locator('#art-stylus').count(),0,'no iPad tip on Android');
     // Join a large in-progress page. A full replay at normal live-ink
     // speed would take minutes, and must not flood the relay afterwards.
     const start=await lines(a);
@@ -95,6 +97,7 @@ const safe=s=>String(s).split(home).join('…');
     assert(!await b.isVisible('#art-pad'));
     const act=b.locator('#yard-act',{hasText:'Заглянуть'});await act.waitFor();await wait(500);await act.tap();
     await b.waitForSelector('#art-pad');await free(b,'#art-heart');
+    assert.equal(await b.locator('#art-stylus').count(),0,'no pen invitation for an iPad spectator');
     const started=Date.now();
     await b.waitForFunction(()=>desk().art.show()[0]?.length===57004,null,{timeout:12000});
     console.log('Late entry to 19000 points in '+(Date.now()-started)+' ms');

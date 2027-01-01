@@ -1,3 +1,4 @@
+import {isIPad} from './ipad.js';
 import {topicOf} from './study-topics.js';
 // What one browser tells the page of the grown up about its sums: the whole notebook in short, each time
 // anew. So nothing is counted twice, and what was lost on the way comes with the next lesson. Used by the
@@ -40,6 +41,6 @@ export function together(list){
 }
 export function kindOf(nav){
   const ua=nav.userAgent||'';
-  if(/iPad/.test(ua)||/Macintosh/.test(ua)&&nav.maxTouchPoints>1||/Android/.test(ua)&&!/Mobile/.test(ua))return 'pad';
+  if(isIPad(nav)||/Android/.test(ua)&&!/Mobile/.test(ua))return 'pad';
   return /iPhone|iPod|Mobile/.test(ua)?'phone':'desk'
 }

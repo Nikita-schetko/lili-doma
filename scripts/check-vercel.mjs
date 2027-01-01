@@ -60,8 +60,8 @@ function build(temp) {
   // .env.family is the exception: the build needs it, and it is no secret of the server.
   const inputs = ['build.mjs','art','private/street','private/music/songs.json','.env.family','api','lib','middleware.js','node_modules','package.json','package-lock.json',
     'public','server.mjs','vercel.json','.vercelignore'];
-  // The settings of the grown up are checked by the same rules as in the game: api/parent.js reads these four.
-  if (!flag) inputs.push('src'); else inputs.push(...['study-rules.js','study-topics.js','tickets.js','parent-record.js'].map(f=>'src/'+f));
+  // The parent and art handlers use the same validation modules as the game.
+  if (!flag) inputs.push('src'); else inputs.push(...['study-rules.js','study-topics.js','tickets.js','parent-record.js','ipad.js','home/art-format.js'].map(f=>'src/'+f));
   for (const input of inputs) {
     const source = join(root,input);
     if (!existsSync(source)) continue;
@@ -133,7 +133,7 @@ function build(temp) {
   assert.equal(builds.target,'production');
   assert.equal(builds.cliVersion,version);
   for (const file of ['index.html','game.js','parent.html','parent.js','parent.css','style.css','street-summer.jpg','street-winter.jpg']) assert(existsSync(join(out,'static',file)),file);
-  const functions=['api/duo','api/yard'];
+  const functions=['api/duo','api/yard','api/art'];
   for (const name of ['api/family.js','api/parent.js','middleware.js']) {
     if (!existsSync(join(project,name))) console.warn('Not checked (file absent): '+name);
   }
@@ -149,9 +149,10 @@ function build(temp) {
     const dir=join(out,'functions',name+'.func');
     const details=json(join(dir,'.vc-config.json'));
     assert(existsSync(join(dir,details.handler || details.entrypoint)));
-    if (name==='api/duo' || name==='api/yard') {
+    if (name==='api/duo' || name==='api/yard' || name==='api/art') {
       assert(details.runtime.startsWith('nodejs'));
-      for (const pkg of ['ws','ioredis']) assert(existsSync(join(dir,'node_modules',pkg,'package.json')),pkg);
+      if (name==='api/art') assert(existsSync(join(dir,'src/home/art-format.js')),'album validation');
+      for (const pkg of name==='api/art'?['ioredis']:['ws','ioredis']) assert(existsSync(join(dir,'node_modules',pkg,'package.json')),pkg);
     }
     console.log(name,details.runtime);
   }

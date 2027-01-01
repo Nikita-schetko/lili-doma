@@ -6,7 +6,9 @@ assert(['127.0.0.1','localhost'].includes(new URL(base).hostname),'Use a local d
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
   const browser=await engine.launch(engine===chromium?{args:['--use-angle=metal','--ignore-gpu-blocklist']}:{}),errors=[];
-  const p=await browser.newPage({viewport:{width:1024,height:768},isMobile:true,hasTouch:true,acceptDownloads:true});
+  const p=await browser.newPage({viewport:{width:1024,height:768},isMobile:true,hasTouch:true,acceptDownloads:true,
+    userAgent:"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 Version/18.2 Safari/605.1.15"});
+  await p.addInitScript(()=>Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5}));
   const shot=async name=>{if(shots)await p.screenshot({path:shots+'/'+name+'.jpg',type:'jpeg',quality:90})};
   p.setDefaultTimeout(28000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   let step='open';
@@ -25,7 +27,9 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
       }).map(el=>el.id));
       assert.deepEqual(off,[],width+' × '+height+' inaccessible controls: '+off)
     };
-    await enter();step='draw with finger';await p.tap('#art-pad');assert.equal((await strokes()).length,1);await p.tap('#art-undo');assert.deepEqual(await strokes(),[]);
+    await enter();step='iPad hint';await p.waitForSelector('#art-stylus');await wait(1400);await shot('first-pen');
+    assert.equal(await p.getAttribute('#art-hand','aria-pressed'),'false');
+    step='draw with finger';await p.tap('#art-pad');assert.equal(await p.locator('#art-stylus').count(),0);assert.equal((await strokes()).length,1);await p.tap('#art-undo');assert.deepEqual(await strokes(),[]);
     step='pen and palm';await p.evaluate(()=>{
       const canvas=document.getElementById('art-pad'),b=canvas.getBoundingClientRect();
       // Playwright cannot inject a physical pen. Use a synthetic pointer for brush
@@ -62,7 +66,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     await alone(p,'free');await p.waitForFunction(()=>!!liliTest.games.rules?.find('lessons')?.exhibit.e.pins.frame);await p.tap('#play-open');
     await p.locator('#play-cards button',{hasText:'Рисовать за столом'}).tap();await p.waitForSelector('#art-pad');
     assert.deepEqual(await strokes(),original);
-    await p.tap('#art-new');assert.deepEqual(await strokes(),[]);
+    await p.tap('#art-new');assert.deepEqual(await strokes(),[]);assert.equal(await p.locator('#art-stylus').count(),0);
     await p.tap('#art-archive');await p.tap('#art-edit');assert.deepEqual(await strokes(),original);
     // Test the most crowded toolbar on a small screen, without four GPU contexts.
     step='three visitors';await p.evaluate(()=>{

@@ -33,6 +33,25 @@ export const artStyle=`
 #art-studio .art-pens button[aria-pressed=true]:before{content:'';position:absolute;z-index:2;bottom:8px;right:7px;width:4px;height:8px;border:solid #276266;border-width:0 3px 3px 0;transform:rotate(45deg)}
 #art-studio .art-tip{position:absolute;transform:translate(-25%,-20%);pointer-events:none;filter:drop-shadow(0 2px 2px #5a312c73);z-index:3}
 #art-studio .art-tip svg{width:50px;height:50px}
+#art-stylus{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:94%;display:flex;flex-direction:column;align-items:center;pointer-events:none;text-align:center;color:#276c70;font-size:20px;line-height:1.15}
+#art-stylus svg{width:190px;max-width:54%;margin-bottom:7px}
+#art-stylus .art-pen-nib{transform:translate(136px,51px)}
+@media(max-width:590px),(max-height:490px){#art-stylus{font-size:15px}}
+@media(prefers-reduced-motion:no-preference){
+ #art-stylus{animation:art-gently 5.7s ease both}
+ #art-stylus .art-pen-nib{animation:art-taps 1.7s ease-in-out both}
+ #art-stylus svg>g:first-child path{animation:art-twinkle .25s .35s ease both}
+ #art-stylus svg>g:first-child path:nth-child(2){animation-delay:.85s}
+ #art-stylus svg>g:first-child path:nth-child(3){animation-delay:1.35s}
+}
+@keyframes art-gently{0%,100%{opacity:0}7%,90%{opacity:1}}
+@keyframes art-twinkle{from{opacity:0}to{opacity:1}}
+@keyframes art-taps{
+ 0%{transform:translate(39px,47px)}21%{transform:translate(39px,70px)}
+ 38%{transform:translate(87px,32px)}50%{transform:translate(87px,53px)}
+ 68%{transform:translate(135px,47px)}80%{transform:translate(135px,70px)}
+ 100%{transform:translate(136px,51px)}
+}
 #art-studio .art-tip svg+svg{width:30px;height:30px;margin-left:-19px}
 #art-studio .art-toast{position:absolute;bottom:16%;max-width:90%;z-index:6;border:2px solid #a36141;padding:10px 18px;border-radius:24px;box-shadow:0 5px 10px #57352d45;background:#fff6dc;text-align:center;pointer-events:none}
 #art-studio .art-toast:empty{display:none}

@@ -6,6 +6,7 @@ import {draw,deskInk,bindPaper,names,paints} from './art-ink.js';
 import {artStyle} from './art-style.js';
 import {painters} from './art-wire.js';
 import {initOutfit,artRevision,outfit} from './art-outfit.js';
+import {stylusHint} from './art-stylus.js';
 import {makeArtHouse} from './art-house.js';
 
 const brushes=[['Карандаш',pics.pencil],
@@ -24,6 +25,7 @@ export function makeStudio(context){
   let g=null,album=null,root,canvas,layer,paint,finish,wire,modal,magic=null;
   let drawing=false,writer=false,open=false,closing=0,frame=0,stamp=-1,last='',rev=-1,toastTimer,draftTimer,refreshTimer;
   let ink=1,brush=0,size=1,visible=false,holding=false,lastSave='',draftId='',tipTimer,source=null,pageMark=0,drawn=-1;
+  const hint=stylusHint();
   const pen={only:false,detected:false,input:'',detect,begin,move,end,cancel};
   const $=id=>root.querySelector('#art-'+id);
   const lines=()=>values(wire.show());
@@ -62,7 +64,8 @@ export function makeStudio(context){
   function changePage(item){
     if(lines().length&&!save())return;
     holding=false;lastSave=item?JSON.stringify(item.lines):'';draftId=item?item.id:uid();
-    wire.replace(item?item.lines:[]);visible=false;brush=0;back();syncTools();stash();sound('paint-flick')
+    wire.replace(item?item.lines:[]);visible=false;brush=0;back();syncTools();stash();sound('paint-flick');
+    if(!item&&!pen.detected)hint.show($('paper'))
   }
   function playMagic(item,mode){
     if(magic||!item)return;
@@ -94,7 +97,7 @@ export function makeStudio(context){
     if(!open)return;
     if(frame){cancelAnimationFrame(frame);frame=0}
     closing=0;finish();stash();open=writer=holding=false;modal.hide();root.hidden=true;source=null;pageMark++;
-    clearTimeout(tipTimer);clearTimeout(toastTimer);$('toast').textContent='';$('tip').hidden=true;
+    hint.hide();clearTimeout(tipTimer);clearTimeout(toastTimer);$('toast').textContent='';$('tip').hidden=true;
     window.removeEventListener('resize',fit);window.removeEventListener('blur',saveNow);
     window.removeEventListener('pagehide',saveNow);document.removeEventListener('visibilitychange',saveNow);
     window.removeEventListener('keydown',key,true);document.body.classList.remove('at-desk');
@@ -111,6 +114,7 @@ export function makeStudio(context){
   function detect(){syncTools();notice('Рисует только перо. Ладошка вернёт палец')}
   function begin(x,y,p){
     if(holding||!open)return false;
+    hint.hide();
     if(!wire.allowed()){wire.tip(x,y);showTip(wire.me(),x,y);return true}
     if(!wire.can()){notice(wire.ready()?'Лист заполнен. Возьми новый':'Подождём рисунок…');return false}
     drawing=wire.begin(brush,ink,sizes[size],x,y,p);repaint();return drawing
@@ -181,7 +185,7 @@ export function makeStudio(context){
     if(!open)return;
     crew();
     if(wire.a.stamp===stamp)return;
-    stamp=wire.a.stamp;const q=wire.show();paint(q,visible&&writer||brush===4);pageMark++;
+    stamp=wire.a.stamp;const q=wire.show();if(q.length)hint.hide();paint(q,visible&&writer||brush===4);pageMark++;
     $('undo').disabled=!q.some(l=>l[0]===wire.me());
     $('save').disabled=!q.some(l=>l.length>6);
     const hideLayers=!writer||!q.some(l=>l[0]!==wire.me());
@@ -199,7 +203,7 @@ export function makeStudio(context){
   }
   function action(id){
     if(!open)return;
-    finish();sound();
+    finish();sound();hint.hide();
     if(id==='close'){leave();return}
     if(id==='new'){changePage(null);return}
     if(id==='archive'||id==='save'){
@@ -248,7 +252,8 @@ export function makeStudio(context){
       const draft=album.resume();draftId=draft?draft.id:uid();
       wire.replace(draft?draft.lines:[]);
       if(draft&&album.items().some(p=>p.id===draft.id&&JSON.stringify(p.lines)===JSON.stringify(draft.lines)))lastSave=JSON.stringify(draft.lines);
-      if(draft)notice('Продолжаем рисунок')
+      if(draft)notice('Продолжаем рисунок');
+      else if(!pen.detected)hint.show($('paper'))
     }
     window.addEventListener('resize',fit);window.addEventListener('blur',saveNow);
     window.addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',saveNow);

@@ -11,6 +11,7 @@ import Redis from 'ioredis';
 import api,{book} from '../api/parent.js';
 import {hideCode,makeTicket,matchesCode,matchesPass,parentPass,sessionCookie} from '../lib/access.js';
 import {cleanWork,kindOf,together,workOf} from '../src/parent-record.js';
+import {isIPad} from '../src/ipad.js';
 import {parentLink} from '../src/parent-link.js';
 import {clean,defaults,makePupil} from '../src/study-rules.js';
 
@@ -39,6 +40,12 @@ const ask=(body,more={},to='/api/parent')=>api.fetch(new Request(origin+to,{meth
   const odd=cleanWork({id:'0a1b2c3d',kind:'<b>',at:-1,sets:1e9,runs:'x',topics:{plus:[-5,'7',1,'012',NaN],alien:[1,1,1,'1',1],__proto__:[1]},misses:[['plus','a\n\u0000b'+'я'.repeat(900),{},null,1],['alien','','','',1],7],name:'someone'});
   assert.deepEqual(odd,{id:'0a1b2c3d',kind:'desk',at:0,sets:99999,perfect:0,runs:[0,0],topics:{plus:[0,0,1,'',0]},misses:[['plus','a b'+'я'.repeat(87),'[object Object]','',1]]});
   const ua='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Safari/605';
+  assert(isIPad({userAgent:'Mozilla/5.0 (iPad; CPU OS 12_5 like Mac OS X) Mobile'}));
+  assert(isIPad({userAgent:ua,maxTouchPoints:5}));
+  assert(isIPad({platform:'MacIntel',maxTouchPoints:5}));
+  assert(!isIPad({userAgent:ua,platform:'MacIntel',maxTouchPoints:0}));
+  assert(!isIPad({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17) Mobile',maxTouchPoints:5}));
+  assert(!isIPad({userAgent:'Mozilla/5.0 (Linux; Android 15)',maxTouchPoints:10}));
   assert.equal(kindOf({userAgent:ua,maxTouchPoints:5}),'pad');assert.equal(kindOf({userAgent:ua,maxTouchPoints:0}),'desk');assert.equal(kindOf({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17) Mobile/15'}),'phone');assert.equal(kindOf({}),'desk');
   console.log('One small record without names, '+bytes+' bytes, nothing foreign in it OK');
 }
