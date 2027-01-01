@@ -10,6 +10,7 @@ import {artPage,artSlots} from '../src/home/art-format.js';
 import middleware from '../middleware.js';
 import {sessionCookie,viewerCookie} from '../lib/access.js';
 import api from '../api/art.js';
+import {withBase} from '../lib/base.js';
 
 const drawing=(id,n=12)=>({id,lines:[[0,0,11,48,n,29,50,960,720,100],[3,4,1,6,0,0,0]]});
 const memory=()=>{
@@ -21,7 +22,8 @@ const one=drawing('one'),two=drawing('two');
 assert.deepEqual(artPage({...one,who:'ignored'}),one);
 for(const v of [null,{},drawing('a b'),drawing('!'),drawing('a'.repeat(49)),drawing('a',961),drawing('a',-1),drawing('a',2.5),{id:'a',lines:Array(1001).fill(one.lines[0])}])assert.equal(artPage(v),null);
 {
-  const device=memory(),p=makeArchive(device);
+  const device=memory(),p=makeArchive({...device,request:()=>assert.fail('private page sent')});
+  assert.equal(await p.publish(42,[12]),false);assert.equal(await p.snapshot(42),null);
   const mutable=drawing('one');
   assert(p.draft(mutable));assert(p.save(mutable));mutable.lines[0][4]=999;
   assert(p.pin('frame',one.id));assert(!p.pin('other',one.id));assert(!p.pin('fridge','missing'));
@@ -47,7 +49,7 @@ try{
   const req=(body,cookie=family,headers={},path='/api/art')=>new Request(origin+path,{method:body?'POST':'GET',
     headers:{cookie,origin,'Content-Type':'application/json',...headers},body:body?JSON.stringify(body):undefined});
   for(const run of [middleware,api.fetch]){
-    for(const body of [undefined,{save:one},{read:['one']},{pin:{slot:'frame',id:'one',from:''}}]){
+    for(const body of [undefined,{save:one},{read:['one']},{pin:{slot:'frame',id:'one',from:''}},{snapshot:42},{publish:{tag:42,words:[12]}}]){
       for(const cookie of ['',viewer])assert.equal((await run(req(body,cookie))).status,401);
       assert.equal((await run(req(body,guest))).status,403)
     }
@@ -74,6 +76,31 @@ try{
   const testDevice=()=>Object.assign(memory(),{shared:true,request:call});
   const left=testDevice(),right=testDevice();
   const a=makeArchive(left),b=makeArchive(right);
+  // Even a maximum roll is one expiring key outside the index. No draft, pin
+  // or saved artwork is created. A new sheet immediately replaces the old one.
+  const large=Array(26000).fill(90000000);
+  large[0]=-12008;
+  for(const tag of [0,1.25,'1',1000000]){
+    assert.equal(await status({publish:{tag,words:[]}}),400);
+    assert.equal(await status({snapshot:tag}),400)
+  }
+  for(const words of [[-12009],[90000001],[1.1],[null],['1'],large.concat(0)]){
+    assert(!await a.publish(42,words));
+    assert.equal(await status({publish:{tag:42,words}}),400)
+  }
+  assert(await a.publish(42,large));
+  assert.deepEqual(await b.snapshot(42),large);
+  assert.deepEqual(await call(),{ids:[],pins:{}});
+  assert.equal(a.items().length,0);assert.equal(a.resume(),null);
+  assert(await b.publish(999999,[10,55,0]));assert.equal(await a.snapshot(42),null);
+  assert.deepEqual(await a.snapshot(999999),[10,55,0]);
+  await withBase(async db=>{
+    const key='family:{art}:live:v1';
+    assert.equal(await db.dbsize(),1);
+    const ttl=await db.ttl(key);assert(ttl>0&&ttl<=90);
+    await db.expire(key,0)
+  });
+  assert.equal(await b.snapshot(999999),null);
   assert(a.save(one));assert(a.pin('frame','one'));assert(await a.flush());
   assert(await b.load());assert.deepEqual(b.items(),[one]);assert.equal(b.pins().frame,'one');
   assert.equal(await status({save:one}),204);assert.equal(await status({save:drawing('one',17)}),409);
@@ -86,18 +113,21 @@ try{
   const third=drawing('three');
   let offline=true;
   const device=Object.assign(testDevice(),{request(body){if(offline)throw Error('offline');return call(body)}});
-  const c=makeArchive(device);c.save(third);c.pin('rug',third.id);c.draft(two);
+  const c=makeArchive(device);
+  assert(!await c.publish(9,[9]));assert.equal(await c.snapshot(9),null);
+  c.save(third);c.pin('rug',third.id);c.draft(two);
   assert(!await c.load());assert.equal(c.status(),'local');c.close();
   const d=makeArchive(device);assert.deepEqual(d.items(),[third]);assert.deepEqual(d.resume(),two);
   const stranger=makeArchive({storage:device.storage,cache:memory().cache,shared:false});await stranger.load();
   assert.equal(stranger.resume(),null);assert.deepEqual(stranger.items(),[]);stranger.close();
   offline=false;assert(await d.load());assert.equal(d.status(),'saved');assert.deepEqual(d.items(),[third,two,one]);
   assert.deepEqual((await call()).pins,{rug:third.id});
+  assert.equal(await d.snapshot(9),null,'offline projections never upload later');
   for(const s of artSlots)assert(d.pin(s,third.id));
   assert(await d.flush());assert.equal(Object.keys((await call()).pins).length,artSlots.length);d.close();
   const big={id:'x'.repeat(48),lines:Array.from({length:1000},()=>[3,4,11,48,...Array(20).fill([960,720,100]).flat()])};
   assert(JSON.stringify(big).length>240000);assert.equal(await status({save:big}),204);
   assert.deepEqual(await call({read:[big.id]}),[big]);big.lines[0].push(0,0,0);
   assert.equal(await status({save:big}),400);assert.equal(await status({read:['x'.repeat(270001)]}),413);
-  console.log('PASS · private album, drafts, offline recovery, three devices, stale frames and 20000 points')
+  console.log('PASS · private album, drafts, offline recovery, three devices, 90s live copy, stale frames and 20000 points')
 }finally{redis.kill('SIGTERM');await once(redis,'exit')}

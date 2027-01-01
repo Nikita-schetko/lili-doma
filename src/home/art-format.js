@@ -3,6 +3,8 @@ export const artSlots=['frame','fridge','bed','rug','shirt','scarf','toy','postc
 export const artLimit=256;
 export const artId=s=>typeof s==='string'&&/^[a-z0-9_-]{1,48}$/i.test(s);
 const int=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
+export const artTag=t=>int(t,999999)&&t>0;
+export const artWords=words=>Array.isArray(words)&&words.length<=26000&&words.every(n=>Number.isInteger(n)&&n>=-12008&&n<=90000000);
 export function artPage(v){
   if(!v||!artId(v.id)||!Array.isArray(v.lines)||v.lines.length>1000)return null;
   let points=0;
