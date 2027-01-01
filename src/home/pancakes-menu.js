@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {cooks,food,need,MIX,SECRET,POUR,FRY,TOSS,TOP,FEAST} from './pancakes.js';
 import {makeTwirl} from '../twirl.js';
+import {breakfastPictures,breakfastStyle,breakfastKey,breakfastTray} from './breakfast-ui.js';
 import {paintCake} from './pancakes-cake.js';
 
 const path=(d,c='none',s='#66362e',w=3)=>'<path d="'+d+'" fill="'+c+'" stroke="'+s+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>';
@@ -28,6 +29,7 @@ const drawings={
   book:path('M5 10Q19 6 32 14Q45 6 59 10V52Q43 50 32 55Q18 49 5 52Z',cream)+path('M32 15V54M12 21L24 22M12 31L24 32M12 41L24 42')+dot(45,30,9,pink)
 };
 export const pancakesIcons=Object.keys(drawings).map(k=>'<symbol id="'+(k==='pancakes'?'pancakes':'cake-'+k)+'-icon" viewBox="0 0 64 64">'+drawings[k]+'</symbol>').join('');
+Object.assign(drawings,breakfastPictures(path,dot));
 const svg=k=>faces[k]?'<svg aria-hidden="true"><use href="#'+faces[k]+'" xlink:href="#'+faces[k]+'"/></svg>':'<svg viewBox="0 0 64 64" aria-hidden="true">'+drawings[k]+'</svg>';
 const style=`
 body.cooking #tools{visibility:hidden!important}
@@ -92,7 +94,7 @@ const btn=(name,icon,title,cls='',dots='')=>'<button type="button" data-bake="'+
 function count(n,k){return '<b>'+Array.from({length:n},(_,i)=>'<i class="'+(i<k?'full':'')+'"></i>').join('')+'</b>'}
 export function controls(tools){
   let el,area,title,row,pop,book,game,flat,camera,key='',sniff=false,theme=2,books=[],album=false,clock=0,end=0;
-  let drag=null,carry=null,item,turn=0,stamp='',toolClock=0;
+  let drag=null,carry=null,item,turn=0,stamp='',toolClock=0,tray='';
   const wheel=makeTwirl(),hud=document.getElementById('hud');
   const c={spin:0,stroke:null,surface:null,close,update,surprise};
   function surprise(i){
@@ -105,7 +107,7 @@ export function controls(tools){
   }
   function mount(){
     if(el)return;
-    const st=document.createElement('style');st.textContent=style;document.head.appendChild(st);
+    const st=document.createElement('style');st.textContent=style+breakfastStyle;document.head.appendChild(st);
     el=document.createElement('section');el.id='cake';el.hidden=true;
     el.innerHTML='<div id="cake-touch"></div><div id="cake-team" hidden></div><header>'+btn('album','book','Книга блинов','left')+'<div id="cake-title"></div>'+btn('exit','close','Выйти','close')+'</header><div class="row"></div><div id="cake-pop" hidden></div><div id="cake-book" hidden></div><div id="cake-drag" hidden></div>';
     hud.appendChild(el);area=el.firstElementChild;title=el.querySelector('#cake-title');row=el.querySelector('.row');pop=el.querySelector('#cake-pop');book=el.querySelector('#cake-book');item=el.querySelector('#cake-drag');
@@ -132,7 +134,16 @@ export function controls(tools){
     el.addEventListener('click',e=>{
       const b=e.target.closest('[data-bake]');
       if(!b||!game||!game.mine()||b.disabled)return;
-      press(b.dataset.bake)
+      if(b.dataset.for){
+        const h=b.dataset.for;
+        if(game.meal.phase!=='pick'||game.target()!==h)return;
+        if(!game.choose(h,+b.dataset.bake.slice(4))){
+          const sample=title.querySelector('.sample');
+          b.classList.remove('try');sample.classList.remove('hint');
+          void b.offsetWidth;
+          b.classList.add('try');sample.classList.add('hint')
+        }
+      }else press(b.dataset.bake)
     });
     function finger(e,what){
       e.preventDefault();e.stopPropagation();
@@ -180,6 +191,7 @@ export function controls(tools){
     else if(b==='flip')g.act(4);
     else if(b==='catch')g.act(5,Math.round(q.offset*100+100));
     else if(b==='serve')g.act(6);
+    else if(b==='eat')g.dine();
     else if(b[0]==='h')g.act(7,x);
     else if(b==='again')g.act(8);
     else if(b==='undo')mark(0);
@@ -240,15 +252,16 @@ export function controls(tools){
     clock+=dt;camera=cam;g.resize(cam.aspect);
     if(clock>end)pop.hidden=true;
     const q=g.q,s=q.step,chef=q.cook===w.me(),artist=g.angle(),i=cooks.indexOf(w.me()),hand=q.receiver===i,sign=q.sid+'-'+s;
-    if(sign!==stamp){stamp=sign;cancel();sniff=false;theme=2;key='';toolClock=0}
-    const friends=g.team(),a=[sign,artist,chef,hand,q.cook,s===0?q.items.join(''):q.amount,q.secret,friends,theme,sniff,!!g.trips[w.me()],album,books.length].join('/');
+    if(sign!==stamp){stamp=sign;cancel();sniff=false;theme=2;key='';toolClock=0;tray=null}
+    const dining=s===FEAST&&!album,friends=g.team(),a=[sign,dining?breakfastKey(g):'',artist,chef,hand,q.cook,s===0?q.items.join(''):q.amount,q.secret,friends,theme,sniff,!!g.trips[w.me()],album,books.length].join('/');
     // Keep the original button alive until iOS delivers touchend, even
     // when a friend adds something to the same bowl in the meantime.
     if(carry||key===a)return;key=a;
     const team=el.querySelector('#cake-team');
+    team.classList.toggle('diners',dining);
     team.hidden=album||friends.length<2||s===FEAST;
     if(!team.hidden)team.innerHTML=friends.map(h=>h===q.cook?svg(h).replace('<svg','<svg class="chef"'):svg(h)).join('');
-    let name='',icon='',out='';
+    let name='',icon='',out='',top='';
     function label(k,v){name=v;icon=k}
     if(album){label('book','Мои блинчики');out=btn('back','done','К игре','good')}
     else if(!s){
@@ -275,13 +288,17 @@ export function controls(tools){
       out=['jam','berry','banana'].map((k,n)=>btn('t'+(n+2),k,['Джем','Ягоды','Банан'][n],theme===n+2?'on':'')).join('')+btn('undo','undo','Назад');
       if(chef)out+=btn('serve','done','На стол','good')
     }else{
-      label('pancakes','Завтрак готов!');
-      for(const h of friends)out+=btn('h'+cooks.indexOf(h),h,'Угостить',cooks.indexOf(h)===q.receiver?'on':'');
-      out+=btn('save','book','В книгу');
-      if(chef)out+=btn('again','pancakes','Ещё!','good')
+      const view=breakfastTray(g,w.me(),chef,btn,svg);
+      top=view.top;out=view.out;team.hidden=!view.people;
+      if(view.people)team.innerHTML=view.people
     }
-    book.hidden=!album;el.querySelector('.left').hidden=!books.length||album;
-    title.innerHTML=svg(icon)+name;row.innerHTML=out
+    book.hidden=!album;
+    el.querySelector('.left').hidden=!books.length||album||dining&&(g.meal.phase==='pick'||g.meal.phase==='bite');
+    const selecting=dining&&g.meal.phase==='pick';
+    // A friend's check mark may arrive between touchstart and the browser's
+    // click. Refresh the portraits without recreating the food under a finger.
+    if(!selecting||out!==tray){title.innerHTML=top||svg(icon)+name;row.innerHTML=out}
+    tray=selecting?out:null
   }
   return c
 }
