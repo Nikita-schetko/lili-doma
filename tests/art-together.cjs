@@ -80,15 +80,26 @@ const safe=s=>String(s).split(home).join('…');
     step='sit at the desk and draw before anyone is watching';
     await enter(a,7.78,-4.05);await card(a,'Рисовать за столом');
     await free(a,'#art-pad');
+    // Join a large in-progress page. A full replay at normal live-ink
+    // speed would take minutes, and must not flood the relay afterwards.
     const start=await lines(a);
     await thick(a);await stroke(a,arch(278));
     await until(a,start.length+1);const first=await lines(a);
     assert(first[first.length-1].length>=10,'one continuous line is expected');
     step='a visitor looks at the drawing and receives the earlier stroke';
+    await a.evaluate(()=>{
+      const line=[0,1,5,8];for(let i=0;i<19000;i++)line.push(50+i%810,20+(i%630),50);
+      desk().art.replace([line])
+    });
     await enter(b,7.80,-3.52);await b.waitForFunction(()=>desk().now.who==='girl');
     assert(!await b.isVisible('#art-pad'));
     const act=b.locator('#yard-act',{hasText:'Заглянуть'});await act.waitFor();await wait(500);await act.tap();
-    await b.waitForSelector('#art-pad');await free(b,'#art-heart');await same(b,first);
+    await b.waitForSelector('#art-pad');await free(b,'#art-heart');
+    const started=Date.now();
+    await b.waitForFunction(()=>desk().art.show()[0]?.length===57004,null,{timeout:12000});
+    console.log('Late entry to 19000 points in '+(Date.now()-started)+' ms');
+    await a.evaluate(first=>desk().art.replace(first),first);
+    await same(b,first);
     assert(!await b.evaluate(()=>desk().art.allowed()),'watching should not grant permission to draw');
     await free(a,'#art-invite-dog');
     assert(await a.evaluate(()=>!!desk().art.a.visitors.dog));
@@ -130,7 +141,7 @@ const safe=s=>String(s).split(home).join('…');
     const old=await hasPin(a);
     await free(a,'#art-save');await a.tap('#art-save');await free(a,'#art-place');await shot(a,'album');
     step='use the saved drawing as a puppet, back to the gallery, then to the fridge';
-    await a.tap('#art-magic');await a.tap('[data-magic="puppet"]');await free(a,'[data-magic="jump"]');await shot(a,'puppet');
+    await a.tap('#art-animate');await a.tap('[data-magic="puppet"]');await free(a,'[data-magic="jump"]');await shot(a,'puppet');
     await a.tap('[data-magic="jump"]');await wait(450);await a.tap('[data-magic="close"]');
     await a.tap('#art-place');await free(a,'#art-slot-fridge');await a.tap('#art-slot-fridge');await hidden(a);
     await a.waitForFunction(old=>desk().exhibit.e.pins.fridge&&desk().exhibit.e.pins.fridge!==old,old);

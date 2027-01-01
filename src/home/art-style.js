@@ -57,6 +57,8 @@ export const artStyle=`
 #art-studio .art-row .name span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12em}
 #art-studio .art-size{display:block;border-radius:50%;background:currentColor}
 #art-studio .art-card a{color:#17606c;padding:12px;text-decoration:underline;display:block}
+#art-studio .art-grid .secret svg{height:28px;width:28px}
+#art-studio .art-head.crowd button span{display:none}
 @media(max-width:870px),(max-height:590px){
  #art-studio{--cell:44px;font-size:15px}
  #art-studio .art-pens button{width:44px;height:44px}
@@ -71,7 +73,10 @@ export const artStyle=`
  #art-studio{padding:4px 12px}
  #art-studio .art-side{flex-direction:row;flex-wrap:wrap;width:108px;padding:2px}
  #art-studio .art-line{margin:6px auto}
- #art-studio .art-pens{margin-top:6px}
+ #art-studio .art-pens{margin-top:6px;padding:0 2px}
+ #art-studio .art-head.crowd .who{display:none}
+ #art-studio .art-head.crowd .crew button{padding:1px 3px}
+ #art-studio .art-head.crowd .crew button svg+svg{position:absolute;right:-6px;bottom:4px}
 }
 @media(max-width:590px) and (orientation:portrait){
  #art-studio .art-line{flex-direction:column-reverse;margin-bottom:0}
@@ -81,6 +86,8 @@ export const artStyle=`
  #art-studio .art-pens button[aria-pressed=true] svg{transform:translateY(-3px) scale(1.15)}
  #art-studio .art-head{flex-wrap:wrap;justify-content:center}
  #art-studio .art-head .crew{flex-basis:100%;justify-content:center}
+ #art-studio .art-head .crew:not(:empty)~button{margin-left:1px;margin-right:1px}
+ #art-studio .art-head .who{margin-right:0}
  #art-studio .art-title strong{font-size:19px}
  #art-studio .art-card{padding:9px}
  #art-studio .art-card .hero{flex-direction:column}

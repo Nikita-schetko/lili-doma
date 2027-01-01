@@ -48,3 +48,31 @@ A.hear('dog',100,A.a.tag,-.02,1);assert(!A.show().length);
 dog.body.near=false;run(3);assert(!dog.now.looking&&!A.a.visitors.dog);
 cat.wire.close();red.wire.close();run(1);assert.deepEqual(A.a.visitors,{});
 console.log('PASS · artist + 3 guests, lost and duplicate packets, late entry, read-only, hints, erase layer and replace sheet')
+
+// With a family connection the owner offers a short-lived prefix for a large
+// page. Live ink keeps flowing and the prefix never overwrites a new sheet.
+dog.body.near=true;let copy=null,reads=0;
+const buf={
+  async publish(tag,words){copy={tag,words};return true},
+  async snapshot(tag){reads++;return copy&&copy.tag===tag?copy.words:null}
+};
+const settle=async s=>{for(let j=0;j<Math.round(10*s);j++){run(.1);await new Promise(resolve=>setImmediate(resolve))}};
+A.storage(buf);dog.wire.storage(buf);
+const big=[0,0,3,7];for(let i=0;i<20000;i++)big.push(i%960,i%720,i%100);
+A.replace([big]);dog.wire.look();await settle(4);
+assert(reads>0&&dog.wire.ready());equal();assert.equal(A.show()[0].length,big.length);
+A.replace([]);await settle(1);assert.equal(dog.wire.show().length,0);
+A.invite('dog');await settle(1);mark(dog.wire,4);await settle(1);equal();
+A.clearLayer(1);await settle(1);A.invite('dog');await settle(1);mark(dog.wire,2);await settle(1);equal();
+console.log('PASS · 20000 points in under 4 simulated seconds and re-invite after removing a layer')
+
+A.replace([]);cat.wire.look();red.wire.look();run(3);
+for(const h of painters.slice(1))A.invite(h);
+run(2);loss=.15;
+for(const f of friends){assert(f.wire.allowed());mark(f.wire,50)}
+run(5);loss=0;run(15);equal();
+assert.equal(A.show().length,4);assert.equal(new Set(A.show().map(l=>l[0])).size,4);
+for(const f of friends)assert(!f.wire.waiting());
+for(const f of friends.slice(1))assert(f.wire.revert());
+run(5);equal();assert.deepEqual(A.show().map(l=>l[0]),[0]);
+console.log('PASS · four painters at once, three simultaneous undos and a surviving original')

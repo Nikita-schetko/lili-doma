@@ -21,6 +21,20 @@ export function gallery({root,album,place,edit,magic,close}){
   let current='',view='',signature='',shown=12;
   const panel=root.querySelector('.art-card'),shade=root.querySelector('.art-shade');
   function action(id,fn){panel.querySelector('#art-'+id).onclick=fn}
+  function download(item){
+    const c=sheet(1920),a=document.createElement('a');
+    draw(c.getContext('2d'),item,{secret:true});
+    a.href=c.toDataURL('image/png');a.download='Lili-'+item.id+'.png';panel.appendChild(a);a.click();a.remove();c.width=c.height=1
+  }
+  // If a whole album is full, offer the *current draft*, never the previous original.
+  function unsaved(item){
+    view='draft';shade.hidden=false;
+    panel.innerHTML='<div class="art-title"><div><strong>Черновик</strong><small>'+statusText[album.status()]+'</small></div>'+
+      button('back','К рисунку',pics.back)+'</div><div class="hero"><canvas width="560" height="420"></canvas><div class="stack">'+
+      button('download','Скачать',sign('download'),'gold',true)+'</div></div>';
+    draw(panel.querySelector('.hero canvas').getContext('2d'),item,{secret:true});
+    action('back',close);action('download',()=>download(item))
+  }
   function drawCard(force=false){
     const all=album.items(),item=all.find(i=>i.id===current)||all[0],pins=album.pins();
     const key=view+(item?item.id:'')+all.length+JSON.stringify(pins)+shown;
@@ -46,30 +60,26 @@ export function gallery({root,album,place,edit,magic,close}){
     }
     const cards=all.slice(0,shown);
     panel.innerHTML=head+'<div class="hero"><canvas width="560" height="420"></canvas><div class="stack">'+
-      button('place','В дом',slots.frame[1],'gold',true)+button('magic','Оживить',sign('puppet'),'mint',true)+
-      button('edit','Дорисовать',pics.pencil,'',true)+button('download','Скачать',sign('take'),'',true)+'</div></div>'+
+      button('place','В дом',slots.frame[1],'gold',true)+button('animate','Оживить',sign('puppet'),'mint',true)+
+      button('edit','Дорисовать',pics.pencil,'',true)+button('download','Скачать',sign('download'),'',true)+'</div></div>'+
       '<div class="art-grid">'+cards.map((p,i)=>button('picture-'+i,'Рисунок '+(all.length-i),'<canvas width="196" height="147"></canvas>'+(secret(p)?'<i class="secret">'+sign('secret')+'</i>':''),p===item?'mint':'')).join('')+'</div>'+
       (shown<all.length?'<div class="art-row">'+button('more','Ещё',sign('add'),'',true)+'</div>':'');
-    draw(panel.querySelector('.hero canvas').getContext('2d'),item,{secret:true});
+    draw(panel.querySelector('.hero canvas').getContext('2d'),item);
     for(let j=0;j<cards.length;j++){
       const q=cards[j];
-      draw(panel.querySelector('#art-picture-'+j+' canvas').getContext('2d'),q,{secret:true});
+      draw(panel.querySelector('#art-picture-'+j+' canvas').getContext('2d'),q);
       action('picture-'+j,()=>{current=q.id;drawCard();panel.scrollTop=0})
     }
     action('back',close);
     action('place',()=>{view='place';drawCard();panel.scrollTop=0});
     action('edit',()=>edit(item));
-    action('magic',()=>magic(item,secret(item)?'secret':'watch'));
-    action('download',()=>{
-      const c=sheet(1920),a=document.createElement('a');
-      draw(c.getContext('2d'),item,{secret:true});
-      a.href=c.toDataURL('image/png');a.download='Lili-'+item.id+'.png';panel.appendChild(a);a.click();a.remove();c.width=c.height=1
-    });
+    action('animate',()=>magic(item,secret(item)?'secret':'watch'));
+    action('download',()=>download(item));
     if(shown<all.length)action('more',()=>{shown+=12;drawCard()})
   }
   return {
     open(id){current=id||'';view='gallery';shown=12;drawCard(true);panel.scrollTop=0},
-    update(){if(view)drawCard()},
+    unsaved,update(){if(view&&view!=='draft')drawCard()},
     back(){if(view!=='place')return false;view='gallery';drawCard();return true},
     hide(){view=signature='';shade.hidden=true;panel.innerHTML=''}
   }

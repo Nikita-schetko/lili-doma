@@ -1,5 +1,5 @@
 // The gallery stores stroke geometry, never HTML, external URLs or opaque images.
-export const artSlots=['frame','fridge','bed','rug','shirt','scarf','toy','postcard','blanket','coat','hat','gift','mug'];
+export const artSlots=['frame','fridge','bed','rug','shirt','scarf','toy','postcard'];
 export const artLimit=256;
 export const artId=s=>typeof s==='string'&&/^[a-z0-9_-]{1,48}$/i.test(s);
 const int=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;

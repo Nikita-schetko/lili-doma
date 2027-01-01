@@ -77,8 +77,8 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
   }
   function rise(){const h=lie.who;if(!h)return;lie.who='';const b=w.body(h);drop(b,lie.f);stand(b,beside)}
   function* go(k,drawing=false){yield* k.bring(w.lead(),at,2.3);yield* k.look(w.lead(),seat,.15);if(now.who)return;serial=serial%999999+1;sit(me(),0,serial,drawing===true);greet()}
-  const draw=()=>w.play(function* (k){yield* go(k,true)},{soft:true,name:'art-go'});
-  const drawCard={id:'art-go',title:'Рисовать за столом',icon:'paint',go:draw};
+  const draw=()=>w.play(function* (k){yield* go(k,true)},{soft:true,name:'lessons-art'});
+  const drawCard={id:'lessons-art',title:'Рисовать за столом',icon:'paint',go:draw};
   function* look(k){
     const h=now.who,session=now.session,b=w.lead();
     // Leave Lili her usual spot, and room between friends even if they arrive together.
@@ -150,7 +150,7 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
     extras(b){
       if(w.ordered())return none;
       const more=exhibit.extras(b);
-      if(!now.who&&hypot(b.x-at.x,b.z-at.z)<=1.15)more.unshift({id:'art-go',label:'Рисовать',icon:'paint',tap:draw});
+      if(!now.who&&hypot(b.x-at.x,b.z-at.z)<=1.15)more.unshift({id:'lessons-art',label:'Рисовать',icon:'paint',tap:draw});
       if(now.art||!now.session||mine()||time<quiet||!near(b))return more;
       const o=prank();return [{id:o.id,label:o.label,icon:o.icon,tap:()=>w.play(come,{soft:true,name:o.id})}]
     },
@@ -178,7 +178,7 @@ export function makeLessons({w,nav,emit=()=>{},tell=()=>{},heroOf,taken=()=>fals
       else if(n===3){if(now.who===h&&(!rest[0]||rest[0]===now.session))feel(v===0?'ask':moods[v],false)}else if(n===4)visit(h)},
     nameless:b=>(mine()||now.looking)&&b===w.body(now.who),
     view(){
-      if(exhibit.e.lens)return exhibit.e.lens;
+      if(exhibit.e.lens||exhibit.e.project)return exhibit.view();
       if(now.cheer){const tall=me()==='girl';return {x:lens.x,y:tall?1.32:lens.y,z:lens.z,tx:7.72,ty:tall?1.08:.80,tz:-4.05,fov:tall?70:58,time:.55,follow:5}}
       if(!mine()&&!now.looking)return null;const u=min(1,now.t/1.2),tall=now.who==='girl';
       // In the gap between the desk and the wardrobe. When the cookies lie in it the book is high: the lens looks

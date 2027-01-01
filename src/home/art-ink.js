@@ -48,10 +48,11 @@ function stroke(c,l,end,secret){
 }
 // Erasers only rub out marks on their own sheet. Preserve the order of
 // interleaved strokes on ordinary pages; isolate authors when there is a rubber.
-export function draw(c,item,{paper=true,secret=false,limit=Infinity}={}){
+const separate=lines=>lines.some(l=>l[1]===3)&&lines.some(l=>l[0]!==lines[0][0]);
+export function draw(c,item,{paper=true,secret=false,limit=Infinity,grouped=false}={}){
   const w=c.canvas.width,h=c.canvas.height,lines=item.lines;
   c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
-  const split=lines.some(l=>l[1]===3);
+  const split=grouped||separate(lines);
   const layers=new Map();
   if(!split)c.scale(w/960,h/720);
   for(const l of lines){
@@ -78,16 +79,30 @@ export function draw(c,item,{paper=true,secret=false,limit=Infinity}={}){
 // change to an earlier stroke or undo, rebuild the base on the next frame.
 export function deskInk(canvas){
   const base=sheet(canvas.width),c=canvas.getContext('2d');
-  let prev=[],lengths=[],reveal=false;
+  let prev=[],lengths=[],reveal=false,above=null,below=null,split=false;
   return (lines,secret)=>{
     const n=lines.length,l=lines[n-1];
-    if(!l||l[1]===3){prev=[];draw(c,{lines},{secret});return}
-    if(prev.length!==n||reveal!==secret||lines.some((q,i)=>i<n-1&&(q!==prev[i]||q.length!==lengths[i]))){
+    if(!l){prev=[];draw(c,{lines},{secret});return}
+    if(prev.length!==n||reveal!==secret||l!==prev[n-1]||lines.some((q,i)=>i<n-1&&(q!==prev[i]||q.length!==lengths[i]))){
       prev=lines.slice();lengths=lines.map(q=>q.length);reveal=secret;
-      draw(base.getContext('2d'),{lines:lines.slice(0,-1)},{secret})
+      // The live tip may be *under* a friend's ink. Keep the same stacking
+      // order as the gallery and never erase a different painter's layer.
+      const prior=lines.slice(0,-1);
+      split=separate(lines);
+      if(split){
+        if(!above){above=sheet(canvas.width);below=sheet(canvas.width)}
+        const authors=Array.from(new Set(lines.map(q=>q[0]))),i=authors.indexOf(l[0]);
+        const side=(target,ids)=>draw(target.getContext('2d'),{lines:prior.filter(q=>ids.includes(q[0]))},{secret,paper:false,grouped:true});
+        side(below,authors.slice(0,i));side(above,authors.slice(i+1))
+      }
+      draw(base.getContext('2d'),{lines:split?prior.filter(q=>q[0]===l[0]):prior},{secret,paper:false})
     }
-    c.drawImage(base,0,0);c.save();c.scale(canvas.width/960,canvas.height/720);
-    stroke(c,l,l.length,secret);c.restore()
+    c.clearRect(0,0,canvas.width,canvas.height);c.drawImage(base,0,0);
+    c.save();c.scale(canvas.width/960,canvas.height/720);stroke(c,l,l.length,secret);c.restore();
+    if(split)c.drawImage(above,0,0);
+    c.save();c.globalCompositeOperation='destination-over';
+    if(split)c.drawImage(below,0,0);
+    c.fillStyle='#fffdf6';c.fillRect(0,0,canvas.width,canvas.height);c.restore()
   }
 }
 

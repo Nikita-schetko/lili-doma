@@ -22,7 +22,7 @@ const values=lines=>lines.filter(l=>l.length>=7);
 export function makeStudio(context){
   const {tools}=context,house=makeArtHouse(context,outfit);
   let g=null,album=null,root,canvas,layer,paint,finish,wire,modal,magic=null;
-  let drawing=false,writer=false,open=false,first=true,stamp=-1,last='',rev=-1,toastTimer,draftTimer,refreshTime=-9;
+  let drawing=false,writer=false,open=false,closing=0,frame=0,stamp=-1,last='',rev=-1,toastTimer,draftTimer,refreshTimer;
   let ink=1,brush=0,size=1,visible=false,holding=false,lastSave='',draftId='',tipTimer,source=null,pageMark=0,drawn=-1;
   const pen={only:false,detected:false,input:'',detect,begin,move,end,cancel};
   const $=id=>root.querySelector('#art-'+id);
@@ -52,7 +52,11 @@ export function makeStudio(context){
     finish();const strokes=lines();if(!strokes.length)return '';
     const key=JSON.stringify(strokes);
     if(lastSave===key)return draftId;
-    const id=uid();if(!album.save({id,lines:strokes})){notice(statusText[album.status()]||'Скачай рисунок');return ''}
+    const id=uid();if(!album.save({id,lines:strokes})){
+      if(album.status()==='full'){holding=true;modal.unsaved({id,lines:strokes})}
+      else notice('Не удалось сохранить рисунок');
+      return ''
+    }
     draftId=id;lastSave=key;stash();sendUpdate();return id
   }
   function changePage(item){
@@ -62,8 +66,13 @@ export function makeStudio(context){
   }
   function playMagic(item,mode){
     if(magic||!item)return;
-    magic=openMagic({item,items:album.items(),draw,mode,play:()=>sound(),close(){
-      magic=null;if(g)g.exhibit.e.watching=false
+    const project=open&&writer?paper=>{
+      const ok=g&&g.exhibit.project(paper);if(!ok)return false;
+      root.hidden=!!paper;if(!paper)fit();return true
+    }:null;
+    magic=openMagic({item,items:album.items(),draw,mode,project,play:()=>sound(),close(){
+      magic=null;if(g){g.exhibit.e.watching=false;g.exhibit.project(null)}
+      if(open){root.hidden=false;fit()}
     }})
   }
   function hang(slot,id){
@@ -75,12 +84,16 @@ export function makeStudio(context){
   function leave(){
     if(!open)return;
     finish();stash();
+    if(!writer&&wire.waiting()&&!closing){
+      closing=performance.now()+4800;holding=true;notice('Передаю штрихи…');return
+    }
     if(writer)g.leave();else wire.close()
   }
   function shut(){
     if(magic){magic.close();magic=null}
     if(!open)return;
-    finish();stash();open=writer=holding=false;modal.hide();root.hidden=true;source=null;
+    if(frame){cancelAnimationFrame(frame);frame=0}
+    closing=0;finish();stash();open=writer=holding=false;modal.hide();root.hidden=true;source=null;pageMark++;
     clearTimeout(tipTimer);clearTimeout(toastTimer);$('toast').textContent='';$('tip').hidden=true;
     window.removeEventListener('resize',fit);window.removeEventListener('blur',saveNow);
     window.removeEventListener('pagehide',saveNow);document.removeEventListener('visibilitychange',saveNow);
@@ -103,7 +116,11 @@ export function makeStudio(context){
     drawing=wire.begin(brush,ink,sizes[size],x,y,p);repaint();return drawing
   }
   function move(x,y,p){
-    if(drawing)wire.move(x,y,p);
+    if(drawing){
+      if(!wire.move(x,y,p)){end();notice('Лист заполнен. Возьми новый')}
+      // Draw locally on the next screen refresh, even on a slow 3D frame.
+      if(!frame)frame=requestAnimationFrame(()=>{frame=0;repaint()})
+    }
     else if(!wire.allowed()){wire.tip(x,y);showTip(wire.me(),x,y)}
   }
   function end(){
@@ -135,6 +152,8 @@ export function makeStudio(context){
     $('heart').hidden=writer;
     $('who').innerHTML=face(painters.indexOf(g.now.who))+'<span></span>';
     $('who').lastChild.textContent=writer?'Мастерская':!wire.ready()?'Открываем…':can?'Рисуем вместе':tools.called(g.now.who)+' рисует';
+    if(writer&&people.length&&!bar.children.length)notice('Коснись друга, чтобы дать карандаш');
+    $('head').classList.toggle('crowd',people.length>1);
     bar.innerHTML='';
     for(const h of people){
       const i=painters.indexOf(h),on=!!(a.mask&1<<i);
@@ -165,7 +184,8 @@ export function makeStudio(context){
     stamp=wire.a.stamp;const q=wire.show();paint(q,visible&&writer||brush===4);pageMark++;
     $('undo').disabled=!q.some(l=>l[0]===wire.me());
     $('save').disabled=!q.some(l=>l.length>6);
-    $('layers').hidden=!writer||!q.some(l=>l[0]!==wire.me());
+    const hideLayers=!writer||!q.some(l=>l[0]!==wire.me());
+    if(hideLayers!==$('layers').hidden){$('layers').hidden=hideLayers;fit()}
     if(writer&&!draftTimer)draftTimer=setTimeout(stash,750)
   }
   function fit(){
@@ -238,10 +258,15 @@ export function makeStudio(context){
   return {
     update(dt,game){
       if(!game)return;
-      if(game!==g){g=game;if(!album)album=initOutfit(tools.artFamily&&tools.artFamily());else album.load();rev=-1}
+      if(game!==g){
+        g=game;if(!album)album=initOutfit(tools.artFamily&&tools.artFamily());else album.load();
+        g.art.storage(album);rev=-1
+      }
       if(artRevision()!==rev){rev=artRevision();changed()}
       house.update(dt,g.exhibit.e.held);
-      if(open)repaint()
+      g.exhibit.e.aspect=innerWidth/innerHeight;
+      if(open)repaint();
+      if(closing&&(!wire.waiting()||performance.now()>closing))leave()
     },
     event(what,d){
       if(!g)return;
@@ -253,7 +278,7 @@ export function makeStudio(context){
         changed();sendUpdate();sound();tools.say(d.id?'Готово!':'Сняли!',1.5)
       }
       if(what==='art-blocked')tools.say('Пройдём к рисунку ещё раз?',2);
-      if(what==='art-refresh'&&g.now.t!==undefined&&Date.now()-refreshTime>600){refreshTime=Date.now();album.load()}
+      if(what==='art-refresh'&&!refreshTimer)refreshTimer=setTimeout(()=>{refreshTimer=0;album.load()},260)
       if(what==='art-see'){
         const item=album.items().find(p=>p.id===d.id);
         if(item)playMagic(item,d.slot==='postcard'?'gift':item.lines.some(l=>l[1]===4)?'secret':'watch');
