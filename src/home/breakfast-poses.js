@@ -52,7 +52,9 @@ export function breakfastPose(f,h,m,idleTime){
     f.sit=1;
     const sniff=bell(t,.18,.46)+.76*bell(t,.44,.68);
     const lick=bell(t,2.78+.025*i,3.29+.025*i);
-    f.hx=.15+.049*still*sin(phase*2.4)+.079*sniff+.30*dip+.10*crunch+.056*chew-.36*swallow-.21*yum;
+    // Follow the arc just ahead of the treat and dip back onto its landing.
+    const track=bell(t,.86,1.38);
+    f.hx=.15+.049*still*sin(phase*2.4)+.079*sniff+.30*dip+.10*crunch+.056*chew-.36*swallow-.21*yum-(dog?.26:.32)*track;
     f.neck=.16*sniff+.35*dip+.045*chew-.23*swallow;
     f.mouth=max(.19*still,bite,.40*chew,.24*yum);
     f.tongue=.84*lick-(dog?hold(t,.22,.72,2.54,2.84):0);
