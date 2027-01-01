@@ -204,9 +204,10 @@ const fittings={
   toy:['playroom',bunny,PI/2+.17],postcard:['passage',card,PI],
   shirt:['girl',badge,0],scarf:['dog',coat,0]
 };
-const slots=Object.keys(fittings),fabric=s=>s!=='frame'&&s!=='fridge'&&s!=='postcard';
+const gallery=Object.keys(fittings),fabric=s=>s!=='frame'&&s!=='fridge'&&s!=='postcard';
 
-export function makeArtHouse({scene,models,decor,reduced,lightDevice},canvasForSlot){
+export function makeArtHouse({scene,models,decor,reduced,lightDevice,wardrobe=false,winter=false},canvasForSlot){
+  const slots=wardrobe?['shirt','scarf']:gallery;
   const pool=new Map(),mounted={},at=new T.Vector3();
   let clock=0,duvet;
   function release(slot){
@@ -239,6 +240,7 @@ export function makeArtHouse({scene,models,decor,reduced,lightDevice},canvasForS
       if(slot==='frame')g.position.x-=.025;
       if(slot==='rug')g.position.y-=.002
     }
+    if(slot==='shirt'&&winter)g.position.z=.012; // Over the zipper.
     const step=build(g,ink);
     mounted[slot]={canvas,tile,key,g,step,parent}
   }
